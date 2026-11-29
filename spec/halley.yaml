@@ -1,0 +1,26 @@
+# Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
+name: halley
+module: newton
+status: planned
+row: ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD
+signature: "pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(f: F, a: T, b: T, x0: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
+summary: "Halley's method with a bracket safeguard (refused steps become bisection steps)."
+citations:
+  - source: "Halley's method (classical, no source text)"
+    locator: "missing"
+    read: none
+  - source: "scipy.optimize.newton (BSD-3-Clause), scipy 1.16.3"
+    locator: "scipy/optimize/_zeros_py.py, function newton, Halley step (behaviour reference)"
+    read: direct
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits), tests/fixtures/problems.tsv and problems_f32.tsv; |x - r| <= w + h + 2 ulp"
+    test: tests/newton.rs
+  - route: X
+    what: "scipy 1.16.3 brentq and toms748 on scipy's own functions; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/newton.rs
+  - route: P
+    what: "the bracket rule of the stop reason (ExactZero, Tolerance, NoProgress), defined in tests/common/replay.rs"
+    test: tests/newton.rs
+evaluations: "2 * bisection_bound + 1 per row; total below the bisection total on the same rows"
+types: [f32, f64]

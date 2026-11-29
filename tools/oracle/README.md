@@ -1,0 +1,19 @@
+# tools/oracle
+
+Python tools that make the fixtures. They need mpmath and scipy (system Python is enough; no virtual
+environment). The gate does not run them; it checks their output with `tools/check_fixtures.py`.
+
+| File | Job |
+|---|---|
+| `problems.py` | The only Python definition of the test problems: each family in mpmath (value, noise scale, flat zone of the float code) and the rows (id, parameters, bracket, starting point). |
+| `gen_fixtures.py` | Writes `tests/fixtures/problems.tsv` (f64), `tests/fixtures/problems_f32.tsv` (f32) and `tests/fixtures/MANIFEST`. Route O: mpmath bisection at 60 digits with a sign check. Route X: scipy `brentq` and `toms748` on scipy's own functions. Checks its own rows against scipy's `_tstutils.py` (bracket, parameters, x0) and route X against route O. |
+
+Run from the repository root (about 10 seconds):
+
+```
+nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
+python3 -I tools/check_fixtures.py
+```
+
+A change of `problems.py` or `gen_fixtures.py` changes their sha256 in `MANIFEST`, so the gate fails until the
+generator is run again. Solver rows do not run it and do not edit this directory.
