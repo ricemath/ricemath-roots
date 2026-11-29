@@ -1,0 +1,23 @@
+# Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
+name: expand_bracket
+module: bracket
+status: planned
+row: ROOTS-BRACKET-EXPANSION
+signature: "pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, factor: T, max_steps: u32) -> Result<Bracket<T>, Error<T>>"
+summary: "Widen an interval around its centre by a factor until the function changes sign."
+citations:
+  - source: "scipy.optimize _bracket_root (BSD-3-Clause), scipy 1.16.3"
+    locator: "scipy/optimize/_bracket.py, signature and parameter text (behaviour reference)"
+    read: direct
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits) of the bisection run on the expanded bracket; |x - r| <= w + h + 2 ulp"
+    test: tests/bracket.rs
+  - route: X
+    what: "scipy brentq and toms748 values of the same rows; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/bracket.rs
+  - route: P
+    what: "the returned bracket contains a sign change (or a zero at an end) and its values are f at its ends"
+    test: tests/bracket.rs
+evaluations: "2 + 2 * max_steps for the expansion, plus bisection_bound for the bisection after it"
+types: [f32, f64]

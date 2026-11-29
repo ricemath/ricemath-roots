@@ -1,0 +1,79 @@
+# AGENTS.md: rules for every agent and person working in this repository
+
+`CLAUDE.md` points here. Read `PLAN.md` first (scope, design points R1 to R14, rows).
+
+## 1. Sources (provenance)
+
+1. Read only the code sources in `PROVENANCE.md` (today: SciPy 1.16.3, BSD-3-Clause, for the test problems,
+   the behaviour and route X; mpmath for the oracle). To add one: check its licence, then add a row first.
+2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or text), the ACM
+   TOMS algorithm 748 Fortran code (ACM licence), GSL and any other GPL or LGPL code, the source of Boost
+   (Boost.Math root finders included). The papers of the methods may be read. SciPy (BSD-3-Clause) and
+   MINPACK (BSD-like) are allowed.
+3. Write the Rust code new from the description of the method. SciPy is a reference for behaviour and for
+   the oracle, not a text to translate line by line.
+4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency and no
+   dev-dependency without the owner's approval. Tests may call `libm` (a normal dependency).
+5. Code and comments name no build box, no person other than the copyright holder, and no development
+   branch.
+
+## 2. Fixture rule
+
+1. Fixtures (`tests/fixtures/`) are made by `tools/oracle/gen_fixtures.py` from the problem definitions in
+   `tools/oracle/problems.py`. Never type a fixture value.
+2. Solver rows may not change `tests/fixtures/`, `tools/oracle/` or `tests/common/`. If a fixture looks
+   wrong, stop and report it; do not "fix" the fixture to make a test pass.
+3. `tests/fixtures/MANIFEST` holds the sha256 of each fixture file and of the generator sources.
+   `tools/check_fixtures.py` (standard library, in the gate) finds a hand edit.
+4. A validation route must not call the code under test. Route O (mpmath bisection at 60 digits) and route
+   X (scipy's own `brentq` and `toms748` on scipy's own functions) share no code with the crate.
+5. The fixture header names the generator, its version, the Python, mpmath, scipy and numpy versions, the
+   date and the precision. The tolerances of the routes are defined in that header and in
+   `tests/common/replay.rs`, not in a solver test.
+6. The generator needs mpmath and scipy. The gate does not run it and needs neither.
+
+## 3. One file set per row
+
+1. A solver row edits only its own module file (`src/<module>.rs`), its own test file
+   (`tests/<module>.rs`) and its own spec file(s) (`spec/<function>.yaml`). It adds nothing to
+   `src/lib.rs`, `src/float.rs`, `src/options.rs`, `src/outcome.rs`, `tests/common/`, `tools/`,
+   `README.md`, `PLAN.md` or `Cargo.toml`.
+2. The stub module doc gives the signature to write. Keep it exactly.
+3. When the function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks this.
+4. A row adds at most 400 lines outside `tests/fixtures/` and at most 3 new files. No `unsafe`, no new
+   `allow` of a lint, no `todo!()`, no `unimplemented!()`.
+5. Start with the failing test.
+
+## 4. Citation rule
+
+1. A citation has a source, a locator and a `read` value: `direct` (the author of the spec read it), `via`
+   (taken from another source, named in `via`) or `none` (a classical method with no source text).
+2. Never write an equation number, page, section, DOI or locator that you did not read. A missing locator is
+   written `missing`. The papers were not read for the seed: their citations are `read: via scipy` or
+   `read: via` the plan.
+
+## 5. Quality rules
+
+1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
+2. The crate is `no_std` without the default feature `std`; it allocates nothing; all transcendental math
+   goes through `libm` (through the `Float` trait), so results are bit-identical on every platform.
+3. Every public solver has a spec in `spec/` with the routes O, X and P, all three tested through
+   `tests/common/replay.rs`.
+4. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo `--offline`
+   and needs only cargo and python3 (standard library).
+5. Keep builds small and CPU-limited: `nice -n 10`, `-j 2` (the gate does this). Run no other project's
+   tests.
+6. Do not publish, push, or create remote repositories. The owner does the first publish.
+
+## 6. Where things are
+
+| Path | Content |
+|---|---|
+| `PLAN.md` | Scope, design points, rows, later work |
+| `src/float.rs`, `src/options.rs`, `src/outcome.rs` | The shared API (seed; rows do not edit) |
+| `src/bisect.rs` | Bisection (seed) |
+| `src/<solver>.rs` | One module per planned solver; the stub doc names its row and signature |
+| `tests/common/` | Test problem catalog, fixture reader, replay helper (seed; rows do not edit) |
+| `tests/fixtures/` | Generated reference values and their MANIFEST |
+| `tools/oracle/` | Problem definitions (mpmath) and the fixture generator |
+| `spec/` | One spec per public solver |

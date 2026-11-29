@@ -1,0 +1,70 @@
+"""Gate check of spec/*.yaml (standard library only): python3 -I tools/check_specs.py
+
+Each spec names an existing solver module declared in src/lib.rs, has the keys below, a
+`read:` value for each citation and the routes O, X and P with a test file. Each `pub fn`
+of a solver module has a spec; a spec has status `implemented` exactly when its function
+exists, and then its test files exist.
+"""
+
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SOLVER_MODULES = ["bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "bracket"]
+KEYS = ["name", "module", "status", "row", "signature", "summary", "citations", "validation", "evaluations"]
+READ = {"direct", "via", "none"}
+
+
+def main():
+    errors = []
+    lib = (ROOT / "src" / "lib.rs").read_text(encoding="utf-8")
+    fns = {}
+    for mod in SOLVER_MODULES:
+        path = ROOT / "src" / f"{mod}.rs"
+        if not path.is_file() or f"mod {mod};" not in lib:
+            errors.append(f"solver module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
+            continue
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.M):
+            fns[name] = mod
+    seen = set()
+    for spec in sorted((ROOT / "spec").glob("*.yaml")):
+        text = spec.read_text(encoding="utf-8")
+        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.M))
+        where = spec.relative_to(ROOT)
+        missing = [k for k in KEYS if k not in top]
+        if missing:
+            errors.append(f"{where}: missing keys {missing}")
+            continue
+        name, mod, status = top["name"], top["module"], top["status"]
+        seen.add(name)
+        if spec.stem != name:
+            errors.append(f"{where}: file name differs from name {name}")
+        if mod not in SOLVER_MODULES:
+            errors.append(f"{where}: module {mod} is not a solver module")
+        if f"pub fn {name}<" not in top["signature"]:
+            errors.append(f"{where}: signature does not name pub fn {name}")
+        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.M)
+        if not reads or any(r not in READ for r in reads):
+            errors.append(f"{where}: each citation needs read: direct, via or none")
+        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.M)
+        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.M)
+        if sorted(routes) != ["O", "P", "X"] or len(tests) != 3:
+            errors.append(f"{where}: needs the routes O, X and P, each with a test")
+        exists = fns.get(name) == mod
+        if status not in ("planned", "implemented"):
+            errors.append(f"{where}: status must be planned or implemented")
+        elif exists != (status == "implemented"):
+            errors.append(f"{where}: status {status}, but pub fn {name} in src/{mod}.rs exists: {exists}")
+        elif status == "implemented":
+            errors += [f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()]
+    errors += [f"src/{mod}.rs: pub fn {n} has no spec/{n}.yaml" for n, mod in fns.items() if n not in seen]
+    for e in errors:
+        print(f"check_specs: {e}", file=sys.stderr)
+    if errors:
+        sys.exit(1)
+    print(f"check_specs: {len(seen)} specs, {len(fns)} public solvers implemented, all consistent")
+
+
+if __name__ == "__main__":
+    main()

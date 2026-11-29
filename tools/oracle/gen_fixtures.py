@@ -1,0 +1,226 @@
+"""Write tests/fixtures/problems.tsv, problems_f32.tsv and MANIFEST.
+
+Run from the repository root (needs mpmath and scipy; the gate does not run this file):
+
+    nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
+
+Route O: the root of each problem by bisection in mpmath at DPS decimal digits, then a check
+that f changes sign across the root at that precision. Route X: scipy.optimize.brentq and
+scipy.optimize.toms748 on scipy's own problem functions (scipy/optimize/_tstutils.py) at
+their tightest tolerances. The halfwidth column is defined in HEADER_RULE below.
+"""
+
+import argparse
+import hashlib
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import mpmath  # noqa: E402
+import numpy  # noqa: E402
+import scipy  # noqa: E402
+from mpmath import mpf  # noqa: E402
+from scipy.optimize import _tstutils, brentq, toms748  # noqa: E402
+
+import problems  # noqa: E402
+
+GENERATOR_VERSION = "1.0"
+DPS = 60
+K = 64
+EPS64 = mpf(2) ** -52
+COLUMNS = ["id", "family", "params", "a", "b", "x0", "root", "root_dec", "x_brentq", "x_toms748", "halfwidth"]
+HEADER_RULE = (
+    "halfwidth h: the largest d such that every x within d of the oracle root (inside the bracket) "
+    "satisfies flat(x) or |f(x)| <= max(K * 2^-52 * scale(x), U), with K = 64, U = 2^-1074 (f64 file) "
+    "or 2^-150 (f32 file: the f64 value is rounded to f32); found by a search on powers of two and "
+    "10 bisection steps, then times 1.0001; scale and flat are defined in tools/oracle/problems.py"
+)
+
+
+def fmt(v):
+    """Shortest text that reads back to the same binary64 value."""
+    return repr(float(v))
+
+
+def bisect_mp(f, a, b):
+    fa, fb = f(a), f(b)
+    if fa == 0:
+        return a
+    if fb == 0:
+        return b
+    assert fa * fb < 0, "no sign change"
+    for _ in range(1400):
+        mid = (a + b) / 2
+        fm = f(mid)
+        if fm == 0:
+            return mid
+        if (fm < 0) == (fa < 0):
+            a, fa = mid, fm
+        else:
+            b = mid
+        if abs(b - a) <= mpf(10) ** (-(DPS - 5)) * max(abs(mid), mpf(2) ** -1100):
+            break
+    return (a + b) / 2
+
+
+def sign(v):
+    return (v > 0) - (v < 0)
+
+
+def check_sign_change(f, r):
+    d = mpf(10) ** (-(DPS - 10)) * max(abs(r), mpf(1))
+    lo, hi, mid = f(r - d), f(r + d), f(r)
+    assert mid == 0 or sign(lo) * sign(hi) <= 0, f"no sign change around {r}"
+
+
+def halfwidth(fam, p, r, side, limit, under):
+    def cond(d):
+        x = r + side * d
+        if fam.flat(x, p):
+            return True
+        return abs(fam.f(x, p)) <= max(K * EPS64 * fam.scale(x, p), under)
+
+    if limit <= 0:
+        return mpf(0)
+    lo_e, hi_e = -1100, int(math.floor(float(mpmath.log(limit, 2))))
+    if not cond(mpf(2) ** lo_e):
+        return mpf(0)
+    if cond(limit):
+        return limit
+    if cond(mpf(2) ** hi_e):
+        lo, hi = mpf(2) ** hi_e, limit
+    else:
+        while hi_e - lo_e > 1:
+            mid_e = (lo_e + hi_e) // 2
+            if cond(mpf(2) ** mid_e):
+                lo_e = mid_e
+            else:
+                hi_e = mid_e
+        lo, hi = mpf(2) ** lo_e, mpf(2) ** hi_e
+    for _ in range(10):
+        mid = (lo + hi) / 2
+        if cond(mid):
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def scipy_cases():
+    out = {}
+    for coll in ("original", "aps", "chandrupatla"):
+        for d in _tstutils.get_tests(coll):
+            out.setdefault(d["ID"], d)
+    return out
+
+
+def route_x(case, a, b):
+    eps = numpy.finfo(float).eps
+    res = []
+    for solver in (brentq, toms748):
+        try:
+            x, info = solver(case["f"], a, b, args=tuple(case.get("args", ())), xtol=5e-324,
+                             rtol=4 * eps, maxiter=2000, full_output=True)
+            res.append(fmt(x) if info.converged else "-")
+        except (ValueError, RuntimeError, ZeroDivisionError, OverflowError):
+            res.append("-")
+    return res
+
+
+def to_f32(v):
+    return float(numpy.float32(v))
+
+
+def make_rows(kind, cases):
+    under = mpf(2) ** (-1074 if kind == "f64" else -150)
+    out, dropped = [], []
+    for rid, famname, p, a, b, x0 in problems.ROWS:
+        fam = problems.FAMILIES[famname]
+        sc = cases[rid]
+        sa, sb = (float(v) for v in sc["bracket"])
+        assert (sa, sb) == (a, b), f"{rid}: bracket differs from scipy"
+        assert tuple(float(v) for v in sc.get("args", ())) == tuple(float(v) for v in p), rid
+        if x0 is not None:
+            assert float(sc["x0"]) == x0, f"{rid}: x0 differs from scipy"
+        if kind == "f32":
+            a, b = to_f32(a), to_f32(b)
+            x0 = None if x0 is None else to_f32(x0)
+        f = lambda x: fam.f(x, p)  # noqa: E731
+        try:
+            fa, fb = f(mpf(a)), f(mpf(b))
+        except ZeroDivisionError:
+            dropped.append(f"{rid}: f is not defined at an end of the bracket")
+            continue
+        limit_f = mpf(2) ** (128 if kind == "f32" else 1024)
+        if not (sign(fa) * sign(fb) <= 0 and abs(fa) < limit_f and abs(fb) < limit_f):
+            dropped.append(f"{rid}: no sign change or no finite value at the ends of the bracket")
+            continue
+        r = bisect_mp(f, mpf(a), mpf(b))
+        check_sign_change(f, r)
+        h = max(halfwidth(fam, p, r, -1, r - a, under), halfwidth(fam, p, r, 1, b - r, under))
+        h = h * mpf("1.0001")
+        xb, xt = route_x(sc, a, b)
+        for xs in (xb, xt):
+            if xs != "-":
+                err = abs(mpf(float(xs)) - r)
+                bound = 8 * EPS64 * abs(r) + h + mpf(2) ** -1070
+                assert err <= bound, f"{rid}: scipy {xs} is {err} from the oracle root, bound {bound}"
+        params = ",".join(repr(v) for v in p) if p else "-"
+        out.append([rid, famname, params, fmt(a), fmt(b), "-" if x0 is None else fmt(x0),
+                    fmt(r), mpmath.nstr(r, 30), xb, xt, fmt(h)])
+    return out, dropped
+
+
+def write(path, kind, rows, dropped, date):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; python "
+                 f"{sys.version.split()[0]}; mpmath {mpmath.__version__}; scipy {scipy.__version__}; "
+                 f"numpy {numpy.__version__}; date {date}\n")
+        fh.write(f"# file: {kind} problems; {len(rows)} rows; dropped {len(dropped)}\n")
+        fh.write(f"# route O: bisection in mpmath at {DPS} digits, sign change checked at that precision; "
+                 "root is the nearest binary64 value, root_dec 30 digits\n")
+        fh.write("# route X: scipy.optimize.brentq and toms748 on scipy's own _tstutils.py functions, "
+                 "xtol=5e-324, rtol=4*eps, maxiter=2000; '-' = no converged result\n")
+        fh.write(f"# {HEADER_RULE}\n")
+        for d in dropped:
+            fh.write(f"# dropped: {d}\n")
+        fh.write("\t".join(COLUMNS) + "\n")
+        for row in rows:
+            fh.write("\t".join(row) + "\n")
+
+
+def sha256(path):
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", required=True)
+    ap.add_argument("--out", default="tests/fixtures")
+    args = ap.parse_args()
+    problems.setup(DPS)
+    cases = scipy_cases()
+    files = []
+    for kind, name in (("f64", "problems.tsv"), ("f32", "problems_f32.tsv")):
+        rows, dropped = make_rows(kind, cases)
+        path = os.path.join(args.out, name)
+        write(path, kind, rows, dropped, args.date)
+        files.append((path, len(rows)))
+        print(f"{path}: {len(rows)} rows, {len(dropped)} dropped")
+    here = os.path.dirname(os.path.abspath(__file__))
+    tracked = files + [(os.path.join(here, "problems.py"), 0), (os.path.abspath(__file__), 0)]
+    root = os.path.abspath(os.path.join(here, "..", ".."))
+    with open(os.path.join(args.out, "MANIFEST"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("# sha256 of each fixture file and of the generator sources; rows = data rows "
+                 "(0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by "
+                 "tools/check_fixtures.py.\n")
+        for path, n in tracked:
+            rel = os.path.relpath(os.path.abspath(path), root)
+            fh.write(f"{sha256(path)}  {n}  {rel}\n")
+
+
+if __name__ == "__main__":
+    main()
