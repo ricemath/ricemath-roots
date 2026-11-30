@@ -14,7 +14,6 @@ fn sampled<T>(trace: &mut Vec<f64>, x: f64, value: T) -> T {
     trace.push(x);
     value
 }
-
 #[test]
 fn signed_zero_has_no_opposite_sign() {
     for zero in [0.0, -0.0] {
@@ -235,7 +234,6 @@ fn inverse_quadratic_interpolation_uses_all_three_ordinates() {
     assert_eq!(trace.len(), 4);
     assert!((trace[3] - 4.0).abs() <= 16.0 * f64::EPSILON * 4.0);
 }
-
 #[test]
 fn itp_projection_uses_the_absolute_tolerance_budget() {
     let mut trace = Vec::new();
