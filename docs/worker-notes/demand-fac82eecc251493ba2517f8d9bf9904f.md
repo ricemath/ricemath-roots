@@ -5,3 +5,4 @@ I will run focused tests, available mutation checks, and the declared gate, and 
 Added boundary tests for signed zero, endpoint ties, adjacent floats, expansion overflow, and exact interpolation steps; the initial mutation run is active with two workers to obey the repository CPU limit.
 The first seven public API tests pass; added exact ITP truncation and finite-extreme width cases. Initial checks also confirmed max_iter=0 is invalid, so the endpoint-tie test uses a valid one-step budget.
 Added exact linear interpolation, binary-unit invariance, derivative-unit invariance, and nonfinite-derivative checks; reviewing mutation outcomes while the initial sweep runs.
+Corrected a Rust generic-closure type mismatch in the unit-invariance helper; isolated a reported survivor for direct rechecking with the now-stable test file.
