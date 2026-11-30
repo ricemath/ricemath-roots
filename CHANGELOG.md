@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/`: static and shared library, header `capi/include/ricemath_roots.h`, not published.
+
 ## 0.1.0
 
 - One-dimensional root finding for `f32` and `f64`: bisection, Brent, TOMS 748,
