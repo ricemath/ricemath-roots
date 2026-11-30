@@ -140,7 +140,7 @@ output with this block:
 
 <!-- expected output of capi/examples/example.c -->
 ```text
-brent: root=2.09455148154275 evaluations=19 stop=2
+brent: root=3.09455148154275 evaluations=19 stop=2
 itp_f32: root=2.09455 evaluations=9 stop=2
 newton: root=0.739085133215161 evaluations=21 stop=1
 bisect: status=1 (no_sign_change)
