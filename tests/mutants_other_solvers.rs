@@ -185,38 +185,33 @@ fn changing_units_preserves_solver_steps() {
     }
 }
 #[test]
-fn derivative_units_preserve_steps() {
-    for halley_mode in [false, true] {
-        let mut reference = Vec::new();
-        for scale in [1.0, 0.25, 8.0] {
-            let mut trace = Vec::new();
-            let mut f = |x| {
-                let y = x / scale;
-                trace.push(y);
-                (y * y - 2.0, 2.0 * y / scale, 2.0 / (scale * scale))
-            };
-            let o = options(0.0, 6);
-            if halley_mode {
-                let _ = halley(&mut f, 0.0, 2.0 * scale, 0.5 * scale, &o);
-            } else {
-                let _ = newton(
-                    |x| {
-                        let (v, d, _) = f(x);
-                        (v, d)
-                    },
-                    0.0,
-                    2.0 * scale,
-                    0.5 * scale,
-                    &o,
-                );
-            }
-            if scale == 1.0 {
-                reference = trace;
-            } else {
-                assert_eq!(trace, reference);
-            }
-        }
-    }
+fn newton_uses_half_widths_for_its_two_step_safeguard() {
+    let mut trace = Vec::new();
+    let _ = newton(
+        |x| {
+            trace.push(x);
+            (x * x - 4.0, 2.0 * x)
+        },
+        0.0,
+        4.0,
+        1.0,
+        &options(0.0, 3),
+    );
+    assert_eq!(trace, [0.0, 4.0, 1.0, 2.5, 2.05]);
+    trace.clear();
+    // For x³-8 at x=8 the Newton step is 21/8, giving 43/8.
+    // The retained width 35/8 exceeds half of 7, so next comes the midpoint 51/16.
+    let _ = newton(
+        |x| {
+            trace.push(x);
+            (x * x * x - 8.0, 3.0 * x * x)
+        },
+        1.0,
+        8.0,
+        8.0,
+        &options(0.0, 3),
+    );
+    assert_eq!(trace, [1.0, 8.0, 8.0, 5.375, 3.1875]);
 }
 #[test]
 fn rounded_newton_steps_at_either_end_are_bisected() {

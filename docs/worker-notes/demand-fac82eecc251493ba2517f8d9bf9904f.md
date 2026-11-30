@@ -17,3 +17,4 @@ The final sweep exposed the other midpoint-rounding direction: expanded the adja
 Added an independent inverse-quadratic check using sqrt(x)-2 at exact-square abscissae; its known inverse polynomial predicts x=4 without reproducing solver arithmetic.
 All 16 focused tests pass. Simplified a shared test helper to reserve space for the final survivor table within the repository line budget.
 Started a targeted recheck of the exact 70 supplied mutants against the current regression test binary; this isolates their coverage from unrelated generated mutations and incorporates the latest boundary tests.
+Replaced derivative unit invariance with exact quadratic and cubic Newton traces, directly checking whether the two-step half-width safeguard accepts or bisects each step.
