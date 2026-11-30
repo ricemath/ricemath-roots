@@ -1,0 +1,82 @@
+//! Public boundary and evaluation-sequence contracts for the solver mutation audit.
+use ricemath_roots::{
+    Error, Float, Options, Stop, bisect, chandrupatla, expand_bracket, halley, itp, newton,
+    ridders,
+};
+
+fn options(xtol: f64, max_iter: u32) -> Options<f64> {
+    let mut o = Options::default();
+    o.xtol = xtol;
+    o.rtol = 0.0;
+    o.max_iter = max_iter;
+    o
+}
+
+#[test]
+fn signed_zero_has_no_opposite_sign() {
+    for zero in [0.0, -0.0] {
+        for other in [-1.0, 1.0] {
+            assert!(!<f64 as Float>::opposite_signs(other, zero));
+            assert!(!<f32 as Float>::opposite_signs(other as f32, zero as f32));
+        }
+    }
+}
+
+#[test]
+fn equal_residuals_choose_documented_endpoint() {
+    let o = options(2.0, 0);
+    for solve in [bisect, itp, ridders] {
+        let r = solve(|x: f64| x - 1.0, 0.0, 2.0, &o).unwrap();
+        assert_eq!((r.root, r.value, r.bracket), (0.0, -1.0, (0.0, 2.0)));
+        assert_eq!((r.stop, r.iterations, r.evaluations), (Stop::Tolerance, 0, 2));
+    }
+    let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 1.0, &o).unwrap();
+    assert_eq!((r.root, r.value, r.evaluations), (0.0, -1.0, 2));
+}
+
+#[test]
+fn adjacent_endpoints_stop_without_reevaluation() {
+    let lo = 1.0_f64;
+    let hi = <f64 as Float>::next_up(lo);
+    for solve in [bisect, itp, ridders, chandrupatla] {
+        let mut calls = 0;
+        let r = solve(|x| { calls += 1; assert!(calls <= 2); if x == lo { -1.0 } else { 2.0 } }, lo, hi, &options(0.0, 3)).unwrap();
+        assert_eq!((r.stop, r.iterations, r.evaluations), (Stop::NoProgress, 0, 2));
+        assert_eq!(r.root.to_bits(), lo.to_bits());
+    }
+    let r = newton(|x| (if x == lo { -1.0 } else { 2.0 }, 1.0), lo, hi, lo, &options(0.0, 3)).unwrap();
+    assert_eq!((r.stop, r.iterations, r.evaluations), (Stop::NoProgress, 0, 2));
+}
+
+#[test]
+fn expansion_rejects_one_sided_overflow_before_calling_function() {
+    let mut calls = 0;
+    let r = expand_bracket(|_: f64| { calls += 1; 1.0 }, 0.0, f64::MAX, 2.0, 1);
+    assert!(matches!(r, Err(Error::InvalidInput { .. })));
+    assert_eq!(calls, 2);
+}
+
+#[test]
+fn chandrupatla_linear_interpolation_reaches_exact_root() {
+    let mut trace = Vec::new();
+    let r = chandrupatla(|x| { trace.push(x); x - 1.0 }, 0.0, 4.0, &options(0.0, 4)).unwrap();
+    assert_eq!(trace, [0.0, 4.0, 2.0, 1.0]);
+    assert_eq!((r.root, r.value, r.stop), (1.0, 0.0, Stop::ExactZero));
+    assert_eq!((r.iterations, r.evaluations), (2, 4));
+}
+
+#[test]
+fn newton_accepts_closed_upper_start() {
+    let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 2.0, &options(0.0, 4)).unwrap();
+    assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 2, 4));
+}
+
+#[test]
+fn halley_quadratic_step_is_exact() {
+    // At x=1 for x²-4: Newton's step is -3/2 and Halley's correction is 7/4.
+    // The next point is therefore 13/7, independently of the implementation.
+    let mut trace = Vec::new();
+    let r = halley(|x| { trace.push(x); (x*x-4.0, 2.0*x, 2.0) }, 0.0, 4.0, 1.0, &options(0.0, 2));
+    assert!(matches!(r, Err(Error::IterationLimit { iterations: 2, evaluations: 4, .. })));
+    assert_eq!(trace, [0.0, 4.0, 1.0, 13.0/7.0]);
+}
