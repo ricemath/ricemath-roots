@@ -262,3 +262,38 @@ fn exactly_enough_halving_reserve_still_allows_a_secant_step() {
         (1.0, Stop::ExactZero, 1, 3)
     );
 }
+
+#[test]
+fn translated_cubic_keeps_the_shrink_decision() {
+    // Given (x-1)^3-2, then translation preserves the rational interpolation targets.
+    // The sixth point is the secant zero through 5/4 and 4954/3913 in unshifted units.
+    let expected = [
+        0.0,
+        2.0,
+        0.5,
+        1.25,
+        4954.0 / 3913.0,
+        1465437578.0 / 1163163121.0,
+    ];
+    let mut calls = 0;
+    let result = brent(
+        |x: f64| {
+            assert!(
+                (x - (1.0 + expected[calls])).abs() <= 8.0 * f64::EPSILON,
+                "call {calls}: {x}"
+            );
+            calls += 1;
+            let t = x - 1.0;
+            if calls == expected.len() {
+                f64::NAN
+            } else {
+                t * t * t - 2.0
+            }
+        },
+        1.0,
+        3.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, expected.len());
+}
