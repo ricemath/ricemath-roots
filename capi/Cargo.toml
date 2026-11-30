@@ -6,16 +6,12 @@ rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 publish = false
 description = "C ABI for ricemath-roots root finding."
-
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
-
 [dependencies]
 ricemath-roots = { path = ".." }
-
 [lints.rust]
 missing_docs = "warn"
 unsafe_op_in_unsafe_fn = "deny"
-
 [lints.clippy]
 all = { level = "warn", priority = -1 }
