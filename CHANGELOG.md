@@ -3,6 +3,7 @@
 ## Unreleased
 
 - C library `capi/`: static and shared library, header `capi/include/ricemath_roots.h`, not published.
+- C library error details: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 
 ## 0.1.0
 

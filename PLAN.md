@@ -56,6 +56,7 @@ row of its own after 0.1).
 | ROOTS-BRACKET-EXPANSION | `bracket::expand_bracket` | - |
 | ROOTS-VALIDATION-REPORT-AND-RELEASE-DRY-RUN | Validation report, root re-exports, README table of solvers with measured evaluation counts, release 0.1 dry run (the owner publishes) | all seven rows above |
 | ROOTS-C-LIBRARY-1 to -5 | C library `capi/`: C functions for every solver, header, C test, catalog replay through C, thread test, docs/c-api.md | ROOTS-VALIDATION-REPORT-AND-RELEASE-DRY-RUN |
+| ROOTS-C-LIBRARY-6 and -7 | C library error details: `rm_roots_error`, the `_detail` functions, C smoke test, catalog replay, docs/c-api.md | ROOTS-C-LIBRARY-1 to -5 |
 
 Each solver row edits only its own module file, its own test file and its own spec file(s), so the seven
 rows run in parallel without conflicts.
