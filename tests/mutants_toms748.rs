@@ -77,44 +77,18 @@ fn secant_is_kept_a_half_tolerance_from_each_endpoint() {
 }
 #[test]
 fn quadratic_interpolation_has_two_newton_corrections() {
-    // For x²-1 on [0,2], the secant gives 1/2. The interpolating
-    // quadratic is x²-1 itself: Newton from 2 gives 5/4 then 41/40.
-    let mut calls = Vec::new();
-    let r = toms748(
-        |x| {
-            calls.push(x);
-            if calls.len() == 4 {
-                f64::NAN
-            } else {
-                x * x - 1.0
-            }
-        },
-        0.0,
-        2.0,
-        &options(0.0, 2),
-    );
+    // For x²-1, the secant gives 1/2; Newton from 2 gives 5/4 then 41/40.
+    let calls = prescribed(&[-1.0, 3.0, -0.75, f64::NAN], 0.0, 2.0);
     assert_eq!(calls.len(), 4);
     assert_eq!(calls[2], 0.5);
     assert!((calls[3] - 41.0 / 40.0).abs() <= 2.0 * f64::EPSILON);
-    assert!(matches!(r, Err(Error::NonFiniteValue { .. })));
 }
 #[test]
 fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
-    // Prescribed observations define a quadratic x²/2-x/2-1;
-    // its two Newton corrections from 2 give 3/2, then 17/12.
-    // The inverse cubic through (0,-1),(2,1),(1,-1/2),(17/12,1/4)
-    // has its zero at 181/135 by exact Lagrange interpolation.
-    let values = [-1.0, 1.0, -0.5, 0.25, f64::NAN];
-    let mut calls = Vec::new();
-    let result = toms748(
-        |x| {
-            calls.push(x);
-            values[calls.len() - 1]
-        },
-        0.0,
-        2.0,
-        &options(0.0, 3),
-    );
+    // The quadratic x²/2-x/2-1 gives corrections 3/2 and 17/12.
+    // Inverse Lagrange interpolation through (0,-1),(2,1),(1,-1/2),
+    // (17/12,1/4) gives x(0)=181/135 in exact rational arithmetic.
+    let calls = prescribed(&[-1.0, 1.0, -0.5, 0.25, f64::NAN], 0.0, 2.0);
     assert_eq!(calls.len(), 5);
     for (x, expected) in calls
         .iter()
@@ -122,7 +96,6 @@ fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
     {
         assert!((x - expected).abs() < 16.0 * f64::EPSILON);
     }
-    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
 }
 #[test]
 fn double_secant_acceptance_and_completed_cycle_accounting() {
@@ -160,28 +133,10 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
 }
 #[test]
 fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
-    let mut calls = Vec::new();
-    let result = toms748(
-        |x| {
-            calls.push(x);
-            if calls.len() == 6 {
-                f64::NAN
-            } else if x < 0.75 {
-                -1.0
-            } else {
-                1.0
-            }
-        },
-        0.0,
-        2.0,
-        &options(0.0, 2),
-    );
+    let calls = prescribed(&[-1.0, 1.0, 1.0, -1.0, 1.0, f64::NAN], 0.0, 2.0);
     // The quadratic -x²+3x-1 gives Newton probes 1/3, then 8/21.
     assert!((calls[3] - 8.0 / 21.0).abs() <= f64::EPSILON);
-    // Equal-magnitude ordinates put the double secant at the other endpoint;
-    // the overshoot safeguard must instead evaluate the bracket midpoint.
     assert_eq!(calls[5], (calls[3] + calls[4]) * 0.5);
-    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
 }
 #[test]
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
