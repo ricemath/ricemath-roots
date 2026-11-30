@@ -143,29 +143,71 @@ fn quadratic_interpolation_has_two_newton_corrections() {
 }
 
 #[test]
-fn inspect_paths() {
-    for (a, b, xtol) in [
-        (0.0, 2.0, 0.0),
-        (-2.0, 0.0, 0.0),
-        (0.0, 8.0, 0.5),
-        (-8.0, 8.0, 0.0),
-    ] {
-        let mut calls = Vec::new();
+fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
+    // The first quadratic probe for x²-1 is 41/40. Lagrange interpolation
+    // of x(y) through (0,-1), (2,3), (1/2,-3/4), (41/40,81/1600)
+    // gives x(0)=3114157/3026210, independently in rational arithmetic.
+    let mut calls = Vec::new();
+    let result = toms748(
+        |x| {
+            calls.push(x);
+            if calls.len() == 5 {
+                f64::NAN
+            } else {
+                x * x - 1.0
+            }
+        },
+        0.0,
+        2.0,
+        &options(0.0, 3),
+    );
+    assert_eq!(calls.len(), 5);
+    assert!((calls[4] - 3_114_157.0 / 3_026_210.0).abs() < 16.0 * f64::EPSILON);
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
+    let mut calls = Vec::new();
+    let result = toms748(
+        |x| {
+            calls.push(x);
+            if calls.len() == 6 {
+                f64::NAN
+            } else if x < 0.75 {
+                -1.0
+            } else {
+                1.0
+            }
+        },
+        0.0,
+        2.0,
+        &options(0.0, 2),
+    );
+    // The quadratic -x²+3x-1 gives Newton probes 1/3, then 8/21.
+    assert!((calls[3] - 8.0 / 21.0).abs() <= f64::EPSILON);
+    // Equal-magnitude ordinates put the double secant at the other endpoint;
+    // the overshoot safeguard must instead evaluate the bracket midpoint.
+    assert_eq!(calls[5], (calls[3] + calls[4]) * 0.5);
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn exact_polynomial_roots_have_a_small_evaluation_budget() {
+    for power in [2, 3, 5, 9] {
+        let mut calls = 0;
         let r = toms748(
-            |x| {
-                calls.push(x);
-                if calls.len() > 12 {
-                    f64::NAN
-                } else if x < 0.75 {
-                    -1.0
-                } else {
-                    1.0
-                }
+            |x: f64| {
+                calls += 1;
+                x.powi(power) - 1.0
             },
-            a,
-            b,
-            &options(xtol, 3),
-        );
-        eprintln!("{a} {b} {xtol}: {calls:?} {r:?}");
+            0.0,
+            2.0,
+            &options(1e-12, 100),
+        )
+        .unwrap();
+        eprintln!("power {power}: {r:?}");
+        assert!((r.root - 1.0).abs() <= 1e-12);
+        assert_eq!(r.evaluations, calls);
     }
 }
