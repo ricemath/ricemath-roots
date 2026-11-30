@@ -23,7 +23,10 @@ fn equal_endpoint_residuals_keep_the_upper_estimate() {
     o.rtol = 0.0;
     let r = brent(|x| x - 1.0, 0.0, 2.0, &o).unwrap();
     assert_eq!((r.root, r.value, r.bracket), (2.0, 1.0, (0.0, 2.0)));
-    assert_eq!((r.stop, r.iterations, r.evaluations), (Stop::Tolerance, 0, 2));
+    assert_eq!(
+        (r.stop, r.iterations, r.evaluations),
+        (Stop::Tolerance, 0, 2)
+    );
 }
 
 #[test]
@@ -40,4 +43,47 @@ fn exhausted_budget_returns_the_best_endpoint() {
             evaluations: 3,
         })
     );
+}
+
+#[test]
+fn binary_rescaling_preserves_the_entire_evaluation_path() {
+    // Given changes of units by powers of two, then every evaluated point scales exactly.
+    for power in [2, 3, 5, 9] {
+        for budget in [3, 8, 20, 100] {
+            let run = |unit: f64, ordinate: f64| {
+                let mut o = Options::<f64>::default();
+                o.xtol = unit * 0.000_000_953_674_316_406_25;
+                o.rtol = 0.0;
+                o.max_iter = budget;
+                let mut path = Vec::new();
+                let result = brent(
+                    |x| {
+                        let t = x / unit;
+                        path.push(t.to_bits());
+                        ordinate * (libm::pow(t, f64::from(power)) - 2.0)
+                    },
+                    0.0,
+                    2.0 * unit,
+                    &o,
+                );
+                (
+                    path,
+                    result.map(|r| (r.root / unit, r.stop, r.iterations, r.evaluations)),
+                )
+            };
+            let expected = run(1.0, 1.0);
+            for unit in [0.0625, 0.5, 2.0, 16.0] {
+                for ordinate in [-1024.0, -0.125, 0.5, 256.0] {
+                    let actual = run(unit, ordinate);
+                    assert_eq!(
+                        actual.0, expected.0,
+                        "power={power}, budget={budget}, unit={unit}"
+                    );
+                    if let (Ok(actual), Ok(expected)) = (actual.1, expected.1) {
+                        assert_eq!(actual, expected);
+                    }
+                }
+            }
+        }
+    }
 }
