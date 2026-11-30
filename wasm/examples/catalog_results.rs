@@ -75,10 +75,24 @@ fn main() {
     let mut count = 0;
     for (index, p) in common::catalog().iter().enumerate() {
         let bits = |x: f64| format!("{:016x}", x.to_bits());
-        let params = if p.params.is_empty() { "-".into() }
-            else { p.params.iter().copied().map(bits).collect::<Vec<_>>().join(",") };
-        println!("P\t{index}\t{}\t{}\t{}\t{}\t{}\t{params}", p.id, p.family.name(),
-            bits(p.a), bits(p.b), p.x0.map(bits).unwrap_or_else(|| "-".into()));
+        let params = if p.params.is_empty() {
+            "-".into()
+        } else {
+            p.params
+                .iter()
+                .copied()
+                .map(bits)
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        println!(
+            "P\t{index}\t{}\t{}\t{}\t{}\t{}\t{params}",
+            p.id,
+            p.family.name(),
+            bits(p.a),
+            bits(p.b),
+            p.x0.map(bits).unwrap_or_else(|| "-".into())
+        );
         count += run_f64(index, p) + run_f32(index, p);
     }
     println!("END\t{count}");
