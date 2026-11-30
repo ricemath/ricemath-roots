@@ -145,3 +145,58 @@ fn square_secant_and_shrink_safeguard_have_exact_rational_targets() {
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
     assert_eq!(calls, expected.len());
 }
+
+#[test]
+fn a_short_interpolation_step_is_raised_to_half_the_tolerance() {
+    // Given a secant zero at 4/9 and xtol=1, then the next probe is the minimum step 1/2.
+    let mut o = Options::<f64>::default();
+    o.xtol = 1.0;
+    o.rtol = 0.0;
+    let mut calls = 0;
+    let result = brent(
+        |x| {
+            calls += 1;
+            match calls {
+                1 => -0.125,
+                2 => 1.0,
+                _ => {
+                    assert_eq!(x, 0.5);
+                    f64::NAN
+                }
+            }
+        },
+        0.0,
+        4.0,
+        &o,
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { x: 0.5, .. })));
+    assert_eq!(calls, 3);
+}
+
+#[test]
+fn rounded_away_steps_advance_one_float_in_both_directions() {
+    // Given a nonzero secant movement below one ulp, then the next representable point is used.
+    let mut o = Options::<f64>::default();
+    o.xtol = 0.0;
+    o.rtol = 0.0;
+    for (best, other, next) in [
+        (1.0, 2.0, f64::from_bits(1.0f64.to_bits() + 1)),
+        (2.0, 1.0, f64::from_bits(2.0f64.to_bits() - 1)),
+    ] {
+        let mut path = Vec::new();
+        let r = brent(
+            |x| {
+                path.push(x);
+                if x == best { -1e-100 } else { 1.0 }
+            },
+            best,
+            other,
+            &o,
+        )
+        .unwrap();
+        assert_eq!(path[2], next);
+        assert_eq!(r.root, best);
+        assert_eq!(r.stop, Stop::NoProgress);
+        assert_eq!((r.iterations, r.evaluations), (1, 3));
+    }
+}
