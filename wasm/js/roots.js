@@ -1,0 +1,160 @@
+/** @typedef {{xtol?: number, rtol?: number, maxIter?: number}} Options */
+/** @typedef {{root: number, value: number, lo: number, hi: number,
+ * iterations: number, evaluations: number, stop: string}} Root */
+/** @typedef {{lo: number, hi: number, fLo: number, fHi: number, evaluations: number}} Bracket */
+/** @typedef {(x: number) => number} Fn */
+/** @typedef {(x: number) => [number, number]} FnD1 */
+/** @typedef {(x: number) => [number, number, number]} FnD2 */
+/** @typedef {(f: Fn, a: number, b: number, options?: Options) => Root} Solver */
+/** @typedef {Object} Solvers
+ * @property {() => {xtol: number, rtol: number, maxIter: number}} defaults
+ * @property {Solver} bisect
+ * @property {Solver} brent
+ * @property {Solver} toms748
+ * @property {Solver} chandrupatla
+ * @property {Solver} itp
+ * @property {Solver} ridders
+ * @property {(f: FnD1, a: number, b: number, x0: number, options?: Options) => Root} newton
+ * @property {(f: FnD2, a: number, b: number, x0: number, options?: Options) => Root} halley
+ * @property {(f: Fn, a: number, b: number, factor: number, maxSteps: number) => Bracket} expandBracket
+ */
+/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers}} Roots */
+
+/** Numeric ABI statuses. @type {Readonly<Record<string, number>>} */
+export const STATUS = Object.freeze({
+  OK: 0, NO_SIGN_CHANGE: 1, NON_FINITE_VALUE: 2, INVALID_INPUT: 3,
+  ITERATION_LIMIT: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
+  UNKNOWN_METHOD: 100,
+});
+
+/** A solver status, with a partial root when the iteration limit is reached. */
+export class RootsError extends Error {
+  name = 'RootsError';
+  /**
+   * @param {number} status Numeric ABI status.
+   * @param {string} code ABI status name.
+   * @param {Root | null} [partial=null] Partial root for status 4.
+   */
+  constructor(status, code, partial = null) {
+    super(`${code} (status ${status})`);
+    this.status = status;
+    this.code = code;
+    this.partial = status === STATUS.ITERATION_LIMIT ? partial : null;
+  }
+}
+
+/**
+ * Instantiate caller-supplied bytes or a compiled module, without fetching.
+ * @param {BufferSource | WebAssembly.Module} source Module bytes or compiled module.
+ * @returns {Promise<Roots>} Independent wrapper and callback table.
+ */
+export async function load(source) {
+  const callbacks = new Map();
+  let nextHandle = 1;
+  let active;
+  let exports;
+  const rm_roots_host = (handle, x, out) => {
+    try {
+      if (active.thrown) {
+        new Float64Array(exports.memory.buffer, out >>> 0, 3).fill(NaN);
+        return;
+      }
+      const value = callbacks.get(handle >>> 0)(x);
+      // Obtain the view after the callback, which may grow memory or nest a solve.
+      const slots = new Float64Array(exports.memory.buffer, out >>> 0, 3);
+      slots.fill(NaN);
+      if (Array.isArray(value)) {
+        for (let i = 0; i < Math.min(value.length, 3); i++) slots[i] = value[i];
+      } else {
+        slots[0] = value;
+      }
+    } catch (error) {
+      if (!active.thrown) {
+        active.thrown = true;
+        active.error = error;
+      }
+      new Float64Array(exports.memory.buffer, out >>> 0, 3).fill(NaN);
+    }
+  };
+  const instantiated = await WebAssembly.instantiate(source, { env: { rm_roots_host } });
+  const instance = instantiated instanceof WebAssembly.Instance ? instantiated : instantiated.instance;
+  exports = instance.exports;
+  const text = (pointer) => {
+    const bytes = new Uint8Array(exports.memory.buffer);
+    let end = pointer >>> 0;
+    const start = end;
+    while (bytes[end] !== 0) end++;
+    return new TextDecoder().decode(bytes.subarray(start, end));
+  };
+  const invalid = () => new RootsError(STATUS.INVALID_INPUT, 'invalid_input');
+  const checkCount = (count) => {
+    if (!Number.isInteger(count) || count < 0 || count > 4294967295) throw invalid();
+  };
+  const invoke = (f, call, read) => {
+    while (callbacks.has(nextHandle)) nextHandle = nextHandle % 4294967295 + 1;
+    const handle = nextHandle;
+    nextHandle = nextHandle % 4294967295 + 1;
+    callbacks.set(handle, f);
+    const previous = active;
+    const frame = { thrown: false, error: undefined };
+    active = frame;
+    try {
+      const status = call(handle);
+      if (frame.thrown) throw frame.error;
+      if (status === STATUS.OK) return read();
+      const partial = status === STATUS.ITERATION_LIMIT ? read() : null;
+      throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)), partial);
+    } finally {
+      callbacks.delete(handle);
+      active = previous;
+    }
+  };
+  const solvers = (single) => {
+    const suffix = single ? '_f32' : '';
+    const abi = (name) => exports[`rm_roots_wasm_${name}${suffix}`];
+    const FloatArray = single ? Float32Array : Float64Array;
+    const floatBytes = single ? 16 : 32;
+    const floats = (pointer) => new FloatArray(exports.memory.buffer, pointer, 4);
+    const readRoot = () => {
+      const pointer = abi('result_ptr')() >>> 0;
+      const [root, value, lo, hi] = floats(pointer);
+      const [iterations, evaluations] = new Uint32Array(exports.memory.buffer, pointer + floatBytes, 2);
+      const [stop] = new Int32Array(exports.memory.buffer, pointer + floatBytes + 8, 1);
+      return { root, value, lo, hi, iterations, evaluations,
+        stop: ['none', 'exact_zero', 'tolerance', 'no_progress'][stop] };
+    };
+    const readBracket = () => {
+      const pointer = abi('bracket_ptr')() >>> 0;
+      const [lo, hi, fLo, fHi] = floats(pointer);
+      const [evaluations] = new Uint32Array(exports.memory.buffer, pointer + floatBytes, 1);
+      return { lo, hi, fLo, fHi, evaluations };
+    };
+    const defaults = () => ({
+      xtol: abi('default_xtol')(), rtol: abi('default_rtol')(),
+      maxIter: abi('default_max_iter')(),
+    });
+    const solve = (method, f, a, b, x0, options = {}) => {
+      if (options.maxIter !== undefined) checkCount(options.maxIter);
+      const base = defaults();
+      const { xtol = base.xtol, rtol = base.rtol, maxIter = base.maxIter } = options;
+      return invoke(f, (handle) => abi('solve')(method, handle, a, b, x0, xtol, rtol, maxIter), readRoot);
+    };
+    return {
+      defaults,
+      bisect: (f, a, b, options) => solve(0, f, a, b, 0, options),
+      brent: (f, a, b, options) => solve(1, f, a, b, 0, options),
+      toms748: (f, a, b, options) => solve(2, f, a, b, 0, options),
+      chandrupatla: (f, a, b, options) => solve(3, f, a, b, 0, options),
+      itp: (f, a, b, options) => solve(4, f, a, b, 0, options),
+      ridders: (f, a, b, options) => solve(5, f, a, b, 0, options),
+      newton: (f, a, b, x0, options) => solve(6, f, a, b, x0, options),
+      halley: (f, a, b, x0, options) => solve(7, f, a, b, x0, options),
+      expandBracket: (f, a, b, factor, maxSteps) => {
+        checkCount(maxSteps);
+        return invoke(f, (handle) => abi('expand')(handle, a, b, factor, maxSteps), readBracket);
+      },
+    };
+  };
+  return { version: text(exports.rm_roots_wasm_version()), exports,
+    f64: solvers(false), f32: solvers(true) };
+}
