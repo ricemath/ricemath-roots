@@ -15,3 +15,4 @@ Refined the Newton timeout proof: multiplying the zero counter disables both the
 The gate completed with GATE GREEN, including C and WebAssembly checks. The expanded mutation sweep is still running; its outcomes will determine the final killed and unresolved counts.
 The final sweep exposed the other midpoint-rounding direction: expanded the adjacent-float test to cover both even and odd lower significands, so rounding to either endpoint is checked.
 Added an independent inverse-quadratic check using sqrt(x)-2 at exact-square abscissae; its known inverse polynomial predicts x=4 without reproducing solver arithmetic.
+All 16 focused tests pass. Simplified a shared test helper to reserve space for the final survivor table within the repository line budget.

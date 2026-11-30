@@ -165,20 +165,12 @@ fn unit_trace(solver: usize, scale: f64, xtol: f64) -> Vec<f64> {
         y * y - 2.0
     };
     let o = options(xtol * scale, 6);
-    match solver {
-        0 => {
-            let _ = bisect(&mut f, 0.0, 2.0 * scale, &o);
-        }
-        1 => {
-            let _ = itp(&mut f, 0.0, 2.0 * scale, &o);
-        }
-        2 => {
-            let _ = ridders(&mut f, 0.0, 2.0 * scale, &o);
-        }
-        _ => {
-            let _ = chandrupatla(&mut f, 0.0, 2.0 * scale, &o);
-        }
-    }
+    let _ = match solver {
+        0 => bisect(&mut f, 0.0, 2.0 * scale, &o),
+        1 => itp(&mut f, 0.0, 2.0 * scale, &o),
+        2 => ridders(&mut f, 0.0, 2.0 * scale, &o),
+        _ => chandrupatla(&mut f, 0.0, 2.0 * scale, &o),
+    };
     trace
 }
 #[test]
