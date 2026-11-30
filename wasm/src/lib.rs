@@ -208,7 +208,7 @@ mod tests {
         ($($a:expr => $b:expr),+ $(,)?) => { $(assert_eq!($a.to_bits(), $b.to_bits());)+ };
     }
     macro_rules! precision {
-        ($t:ty, $solve:ident, $expand:ident, $r:tt, $b:tt, $xt:ident, $rt:ident, $mi:ident) => {{
+        ($t:ty; $solve:ident, $expand:ident; $r:tt, $b:tt; $xt:ident, $rt:ident, $mi:ident) => {{
             let o = Options::<$t>::default();
             assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
             let f = |x: $t| {
@@ -300,40 +300,14 @@ mod tests {
     #[test]
     fn methods_and_boundary_contract() {
         NATIVE_HOST.set(Some(cubic));
-        precision!(
-            f64,
-            rm_roots_wasm_solve,
-            rm_roots_wasm_expand,
-            0,
-            2,
-            rm_roots_wasm_default_xtol,
-            rm_roots_wasm_default_rtol,
-            rm_roots_wasm_default_max_iter
-        );
-        precision!(
-            f32,
-            rm_roots_wasm_solve_f32,
-            rm_roots_wasm_expand_f32,
-            1,
-            3,
-            rm_roots_wasm_default_xtol_f32,
-            rm_roots_wasm_default_rtol_f32,
-            rm_roots_wasm_default_max_iter_f32
-        );
-        assert_eq!(
-            (
-                size_of::<RmRootsResult<f64>>(),
-                size_of::<RmRootsResult<f32>>()
-            ),
-            (48, 28)
-        );
-        assert_eq!(
-            (
-                size_of::<RmRootsBracket<f64>>(),
-                size_of::<RmRootsBracket<f32>>()
-            ),
-            (40, 20)
-        );
+        precision!(f64; rm_roots_wasm_solve, rm_roots_wasm_expand; 0, 2;
+            rm_roots_wasm_default_xtol, rm_roots_wasm_default_rtol, rm_roots_wasm_default_max_iter);
+        precision!(f32; rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32; 1, 3;
+            rm_roots_wasm_default_xtol_f32, rm_roots_wasm_default_rtol_f32, rm_roots_wasm_default_max_iter_f32);
+        assert_eq!(size_of::<RmRootsResult<f64>>(), 48);
+        assert_eq!(size_of::<RmRootsResult<f32>>(), 28);
+        assert_eq!(size_of::<RmRootsBracket<f64>>(), 40);
+        assert_eq!(size_of::<RmRootsBracket<f32>>(), 20);
         NATIVE_HOST.set(Some(nested));
         assert_eq!(
             rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100),
@@ -349,21 +323,22 @@ mod tests {
         // SAFETY: this test alone accesses the static buffers.
         unsafe {
             assert_eq!(outer, (*BUFFERS.0.get()).0);
+            let p = BUFFERS.0.get();
             assert_eq!(
                 rm_roots_wasm_result_ptr(),
-                core::ptr::addr_of!((*BUFFERS.0.get()).0) as usize as u32
+                core::ptr::addr_of!((*p).0) as usize as u32
             );
             assert_eq!(
                 rm_roots_wasm_result_ptr_f32(),
-                core::ptr::addr_of!((*BUFFERS.0.get()).1) as usize as u32
+                core::ptr::addr_of!((*p).1) as usize as u32
             );
             assert_eq!(
                 rm_roots_wasm_bracket_ptr(),
-                core::ptr::addr_of!((*BUFFERS.0.get()).2) as usize as u32
+                core::ptr::addr_of!((*p).2) as usize as u32
             );
             assert_eq!(
                 rm_roots_wasm_bracket_ptr_f32(),
-                core::ptr::addr_of!((*BUFFERS.0.get()).3) as usize as u32
+                core::ptr::addr_of!((*p).3) as usize as u32
             );
         }
         for status in 0..8 {
