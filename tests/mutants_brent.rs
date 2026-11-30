@@ -87,3 +87,12 @@ fn binary_rescaling_preserves_the_entire_evaluation_path() {
         }
     }
 }
+
+#[test]
+fn inspect_paths() {
+    for power in [2, 3, 5] {
+        let mut path = Vec::new();
+        let result = brent(|x: f64| { path.push(x); libm::pow(x, f64::from(power)) - 2.0 }, 0.0, 2.0, &Options::default());
+        eprintln!("{power}: {path:?} {result:?}");
+    }
+}
