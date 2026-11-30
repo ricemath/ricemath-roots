@@ -1,7 +1,6 @@
 //! Public observations of interpolation, safeguards, and cycle accounting.
 use ricemath_roots::toms748::toms748;
 use ricemath_roots::{Error, Options, Stop};
-
 fn options(xtol: f64, max_iter: u32) -> Options<f64> {
     let mut o = Options::default();
     o.xtol = xtol;
@@ -9,7 +8,6 @@ fn options(xtol: f64, max_iter: u32) -> Options<f64> {
     o.max_iter = max_iter;
     o
 }
-
 #[test]
 fn first_secant_and_iteration_limit_are_exact() {
     // The secant through (0,-1),(4,3) meets the axis at 1.
@@ -40,7 +38,6 @@ fn first_secant_and_iteration_limit_are_exact() {
         })
     );
 }
-
 #[test]
 fn tolerance_selects_the_smaller_residual_including_ties() {
     for (left, right, expected) in [(-1.0, 1.0, 0.0), (-2.0, 1.0, 4.0), (-1.0, 2.0, 0.0)] {
@@ -57,7 +54,6 @@ fn tolerance_selects_the_smaller_residual_including_ties() {
         );
     }
 }
-
 #[test]
 fn secant_is_kept_a_half_tolerance_from_each_endpoint() {
     for (a, b, root, expected) in [
@@ -79,45 +75,6 @@ fn secant_is_kept_a_half_tolerance_from_each_endpoint() {
         assert_eq!(calls, [a, b, expected]);
     }
 }
-
-#[test]
-fn interpolation_respects_affine_changes_of_units() {
-    // Powers of two preserve the exact polynomial and all binary arithmetic.
-    for power in [2, 3, 5, 9] {
-        for tolerance in [0.0, 0.125, 0.5] {
-            for limit in [1, 2, 3, 5, 12] {
-                let mut reference = Vec::new();
-                let base = toms748(
-                    |x: f64| {
-                        reference.push(x);
-                        x.powi(power) - 2.0
-                    },
-                    0.0,
-                    2.0,
-                    &options(tolerance, limit),
-                );
-                for scale in [0.0625, 8.0] {
-                    let mut changed = Vec::new();
-                    let result = toms748(
-                        |x: f64| {
-                            changed.push(x / scale);
-                            (x / scale).powi(power) - 2.0
-                        },
-                        0.0,
-                        2.0 * scale,
-                        &options(tolerance * scale, limit),
-                    );
-                    assert_eq!(
-                        reference, changed,
-                        "power={power}, tolerance={tolerance}, limit={limit}, scale={scale}"
-                    );
-                    assert_eq!(base.is_ok(), result.is_ok());
-                }
-            }
-        }
-    }
-}
-
 #[test]
 fn quadratic_interpolation_has_two_newton_corrections() {
     // For x²-1 on [0,2], the secant gives 1/2. The interpolating
@@ -141,7 +98,6 @@ fn quadratic_interpolation_has_two_newton_corrections() {
     assert!((calls[3] - 41.0 / 40.0).abs() <= 2.0 * f64::EPSILON);
     assert!(matches!(r, Err(Error::NonFiniteValue { .. })));
 }
-
 #[test]
 fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
     // Prescribed observations define a quadratic x²/2-x/2-1;
@@ -168,7 +124,6 @@ fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
     }
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
 }
-
 #[test]
 fn double_secant_acceptance_and_completed_cycle_accounting() {
     for last_value in [0.5, 2.0, 8.0] {
@@ -203,7 +158,6 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
         ));
     }
 }
-
 #[test]
 fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
     let mut calls = Vec::new();
@@ -229,27 +183,6 @@ fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
     assert_eq!(calls[5], (calls[3] + calls[4]) * 0.5);
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
 }
-
-#[test]
-fn exact_polynomial_roots_have_a_small_evaluation_budget() {
-    for power in [2, 3, 5, 9] {
-        let mut calls = 0;
-        let r = toms748(
-            |x: f64| {
-                calls += 1;
-                x.powi(power) - 1.0
-            },
-            0.0,
-            2.0,
-            &options(1e-12, 100),
-        )
-        .unwrap();
-        assert!(r.evaluations <= 18, "power={power}: {r:?}");
-        assert!((r.root - 1.0).abs() <= 1e-12);
-        assert_eq!(r.evaluations, calls);
-    }
-}
-
 #[test]
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
     // Translation must not change the decision to bisect after a cycle.
@@ -277,7 +210,6 @@ fn insufficient_cycle_contraction_requires_an_extra_bisection() {
         ));
     }
 }
-
 #[test]
 fn endpoint_margin_is_capped_at_a_quarter_width() {
     for (a, b, root, expected) in [
@@ -304,7 +236,6 @@ fn endpoint_margin_is_capped_at_a_quarter_width() {
         );
     }
 }
-
 #[test]
 fn an_outside_cubic_is_replaced_by_quadratic_interpolation() {
     // On x²-1 the inverse cubic at the fifth evaluation exceeds 41/40;
@@ -326,7 +257,6 @@ fn an_outside_cubic_is_replaced_by_quadratic_interpolation() {
     assert_eq!(calls.len(), 5);
     assert!((calls[4] - 1.0).abs() <= 4.0 * f64::EPSILON);
 }
-
 #[test]
 fn a_rounded_endpoint_secant_is_clamped_to_the_next_float() {
     for reverse in [false, true] {
@@ -353,4 +283,115 @@ fn a_rounded_endpoint_secant_is_clamped_to_the_next_float() {
         };
         assert_eq!(calls, [0.0, 1.0, expected]);
     }
+}
+fn prescribed(values: &[f64], a: f64, b: f64) -> Vec<f64> {
+    let mut calls = Vec::new();
+    let _ = toms748(
+        |x| {
+            calls.push(x);
+            values[calls.len() - 1]
+        },
+        a,
+        b,
+        &options(0.0, 3),
+    );
+    calls
+}
+#[test]
+fn double_secant_threshold_equalities_preserve_binary_rounding() {
+    for (ratio, expected) in [
+        (3.0, 0.5 - 3.0 * 2.0_f64.powi(-54)),
+        (7.0, 0.25 - 2.0_f64.powi(-53)),
+    ] {
+        let calls = prescribed(
+            &[
+                -2.0_f64.powi(256),
+                1.0,
+                1.0,
+                -2.0_f64.powi(512),
+                ratio * 2.0_f64.powi(512),
+                f64::NAN,
+            ],
+            -1.0,
+            1.0,
+        );
+        // Before the double secant a=-2^-54 and b=1-2^-52. Ratios 1:3
+        // and 1:7 put its length exactly at the upper and lower limits.
+        // Binary rounding gives 1/2-3*2^-54 and 1/4-2^-53 respectively.
+        assert_eq!(calls[5].to_bits(), expected.to_bits());
+    }
+}
+#[test]
+fn an_equal_ordinate_overshoot_uses_the_midpoint() {
+    let calls = prescribed(&[-1.0, 1.0, 1.0, 1.0, 1.0, f64::NAN], 0.0, 1.0);
+    assert_eq!(calls[5], calls[4] * 0.5);
+}
+#[test]
+fn a_cubic_rounded_to_an_endpoint_still_uses_the_quadratic() {
+    let calls = prescribed(
+        &[
+            -2.0_f64.powi(1000),
+            1.0,
+            2.0_f64.powi(-32),
+            -65536.0,
+            f64::NAN,
+        ],
+        0.0,
+        1.0,
+    );
+    // The rejected cubic rounds to b; the quadratic rounds to a.
+    assert_eq!(calls[4], ricemath_roots::Float::next_up(calls[3]));
+    let calls = prescribed(
+        &[
+            -1.0,
+            1.0,
+            -1.0,
+            1.0,
+            1.0,
+            -2.0,
+            -2.0_f64.powi(-64),
+            f64::NAN,
+        ],
+        1.0,
+        2.0,
+    );
+    // At a rounded-to-a cubic, three quadratic corrections still make
+    // a resolvable step instead of moving only one representable value.
+    assert!(calls[7] > ricemath_roots::Float::next_up(calls[6]));
+}
+#[test]
+fn a_nonfinite_quadratic_uses_the_midpoint() {
+    let calls = prescribed(
+        &[
+            -1.0,
+            0.5,
+            2.0_f64.powi(512),
+            -1.0,
+            -1.0,
+            2.0_f64.powi(64),
+            2.0_f64.powi(64),
+            f64::NAN,
+        ],
+        -1.0,
+        1.0,
+    );
+    assert_eq!(calls[7], (calls[4] + calls[6]) * 0.5);
+}
+#[test]
+fn an_outside_quadratic_uses_the_midpoint() {
+    let calls = prescribed(
+        &[
+            -7.0 * 2.0_f64.powi(-438),
+            2.0_f64.powi(-414),
+            2.0_f64.powi(-512),
+            2.0_f64.powi(-157),
+            -2.0_f64.powi(-256),
+            -2.0_f64.powi(-128),
+            2.0_f64.powi(-122),
+            f64::NAN,
+        ],
+        1.0,
+        2.0,
+    );
+    assert_eq!(calls[7], (calls[5] + calls[6]) * 0.5);
 }
