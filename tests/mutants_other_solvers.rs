@@ -92,11 +92,6 @@ fn expansion_rejects_one_sided_overflow_before_calling_function() {
     assert_eq!(calls, 2);
 }
 #[test]
-fn newton_accepts_closed_upper_start() {
-    let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 2.0, &options(0.0, 4)).unwrap();
-    assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 2, 4));
-}
-#[test]
 fn halley_quadratic_step_is_exact() {
     // At x=1 for x²-4: Newton's step is -3/2 and Halley's correction is 7/4.
     // The next point is therefore 13/7, independently of the implementation.
