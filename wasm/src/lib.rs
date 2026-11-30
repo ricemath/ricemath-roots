@@ -186,6 +186,24 @@ mod tests {
         LAST.set(h);
         *out = [x * x * x - 2.0 * x - 5.0, 3.0 * x * x - 2.0, 6.0 * x];
     }
+    fn nested(h: u32, x: f64, out: &mut [f64; 3]) {
+        if h == 42 {
+            assert_eq!(
+                rm_roots_wasm_solve(
+                    1,
+                    17,
+                    2.0,
+                    3.0,
+                    2.5,
+                    rm_roots_wasm_default_xtol(),
+                    rm_roots_wasm_default_rtol(),
+                    100
+                ),
+                0
+            );
+        }
+        cubic(h, x, out);
+    }
     macro_rules! bits {
         ($($a:expr => $b:expr),+ $(,)?) => { $(assert_eq!($a.to_bits(), $b.to_bits());)+ };
     }
@@ -316,6 +334,49 @@ mod tests {
             ),
             (40, 20)
         );
+        NATIVE_HOST.set(Some(nested));
+        assert_eq!(
+            rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100),
+            0
+        );
+        // SAFETY: this test alone accesses the static; the outer result must win.
+        let outer = unsafe { (*BUFFERS.0.get()).0 };
+        NATIVE_HOST.set(Some(cubic));
+        assert_eq!(
+            rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100),
+            0
+        );
+        // SAFETY: this test alone accesses the static buffers.
+        unsafe {
+            assert_eq!(outer, (*BUFFERS.0.get()).0);
+            assert_eq!(
+                rm_roots_wasm_result_ptr(),
+                core::ptr::addr_of!((*BUFFERS.0.get()).0) as usize as u32
+            );
+            assert_eq!(
+                rm_roots_wasm_result_ptr_f32(),
+                core::ptr::addr_of!((*BUFFERS.0.get()).1) as usize as u32
+            );
+            assert_eq!(
+                rm_roots_wasm_bracket_ptr(),
+                core::ptr::addr_of!((*BUFFERS.0.get()).2) as usize as u32
+            );
+            assert_eq!(
+                rm_roots_wasm_bracket_ptr_f32(),
+                core::ptr::addr_of!((*BUFFERS.0.get()).3) as usize as u32
+            );
+        }
+        for status in 0..8 {
+            assert_eq!(
+                rm_roots_wasm_status_name(status),
+                rm_roots_status_name(status) as usize as u32
+            );
+        }
+        assert_eq!(
+            rm_roots_wasm_status_name(100),
+            c"unknown_method".as_ptr() as usize as u32
+        );
+        assert_eq!(rm_roots_wasm_version(), rm_roots_version() as usize as u32);
         NATIVE_HOST.set(None);
     }
 }
