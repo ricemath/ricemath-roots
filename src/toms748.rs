@@ -236,6 +236,10 @@ mod tests {
                 let cubic: [($float, $float); 4] =
                     [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
                 bit_eq(inverse_cubic(cubic), 5.0);
+                // Power-of-two rescaling preserves the interpolant, even at extreme magnitudes.
+                for scale in [<$float>::MIN_POSITIVE, <$float>::MAX / 2.0] {
+                    bit_eq(inverse_cubic(cubic.map(|(x, y)| (x, y * scale))), 5.0);
+                }
                 bit_eq(inverse_cubic([cubic[3], cubic[2], cubic[1], cubic[0]]), 5.0);
                 bit_eq(inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]), 2.0);
                 for i in 0..4 {
@@ -248,11 +252,11 @@ mod tests {
 
                 // A line has zero curvature: one Newton step is already exact.
                 for steps in [1, 2, 3] {
-                    bit_eq(quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (18.0, 6.0), steps), 6.0);
+                    bit_eq(quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (14.0, 4.0), steps), 6.0);
                 }
                 // y = (x - 2)^2 on [0, 4]: Newton from zero halves the error.
                 for (steps, expected) in [(0, 0.0), (1, 1.0), (2, 1.5), (3, 1.75)] {
-                    bit_eq(quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (8.0, 36.0), steps), expected);
+                    bit_eq(quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (6.0, 16.0), steps), expected);
                 }
             }
         };
