@@ -1,3 +1,4 @@
+//! Concurrent C calls compared bit for bit with serial catalog results.
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
@@ -30,23 +31,42 @@ struct Snapshot {
 
 fn results(p: &Problem) -> Vec<Snapshot> {
     let o = Options::<f64>::default();
-    let options = RmRootsOptions { xtol: o.xtol, rtol: o.rtol, max_iter: o.max_iter };
+    let options = RmRootsOptions {
+        xtol: o.xtol,
+        rtol: o.rtol,
+        max_iter: o.max_iter,
+    };
     let ctx = std::ptr::from_ref(p).cast_mut().cast::<c_void>();
     let mut results = Vec::new();
     for solver in 0..3 {
-        if solver == 2 && (!p.family.has_derivatives() || p.x0.is_none()) { continue; }
+        if solver == 2 && (!p.family.has_derivatives() || p.x0.is_none()) {
+            continue;
+        }
         let mut out = RmRootsResult::default();
         // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
         let status = unsafe {
             match solver {
                 0 => rm_roots_brent(Some(value), ctx, p.a, p.b, &options, &mut out),
                 1 => rm_roots_toms748(Some(value), ctx, p.a, p.b, &options, &mut out),
-                _ => rm_roots_newton(Some(derivative), ctx, p.a, p.b, p.x0.unwrap(), &options, &mut out),
+                _ => rm_roots_newton(
+                    Some(derivative),
+                    ctx,
+                    p.a,
+                    p.b,
+                    p.x0.unwrap(),
+                    &options,
+                    &mut out,
+                ),
             }
         };
         results.push(Snapshot {
             status,
-            floats: [out.root.to_bits(), out.value.to_bits(), out.lo.to_bits(), out.hi.to_bits()],
+            floats: [
+                out.root.to_bits(),
+                out.value.to_bits(),
+                out.lo.to_bits(),
+                out.hi.to_bits(),
+            ],
             iterations: out.iterations,
             evaluations: out.evaluations,
             stop: out.stop,
@@ -76,5 +96,8 @@ fn concurrent_catalog_matches_serial() {
             });
         }
     });
-    println!("thread test: {:.6} seconds", started.elapsed().as_secs_f64());
+    println!(
+        "thread test: {:.6} seconds",
+        started.elapsed().as_secs_f64()
+    );
 }
