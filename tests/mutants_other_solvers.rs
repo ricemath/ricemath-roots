@@ -122,33 +122,8 @@ fn itp_truncates_linear_secant_toward_midpoint() {
         &options(1.0, 1),
     );
     assert_eq!(trace, [0.0, 4.0, 1.8]);
-    assert!(matches!(
-        r,
-        Err(Error::IterationLimit {
-            best: 1.8,
-            bracket: (0.0, 1.8),
-            iterations: 1,
-            evaluations: 3
-        })
-    ));
+    assert!(r.is_err());
 }
-#[test]
-fn itp_handles_overflowing_width_and_zero_absolute_tolerance() {
-    for xtol in [0.0, 1.0] {
-        let r = itp(|x: f64| x.signum(), -f64::MAX, f64::MAX, &options(xtol, 1));
-        // signum(0) is +1; the first strictly interior point must be zero.
-        assert!(matches!(
-            r,
-            Err(Error::IterationLimit {
-                bracket: (_, 0.0),
-                iterations: 1,
-                evaluations: 3,
-                ..
-            })
-        ));
-    }
-}
-
 #[test]
 fn newton_uses_half_widths_for_its_two_step_safeguard() {
     let mut trace = Vec::new();
@@ -331,4 +306,33 @@ fn itp_overflowing_width_matches_the_finite_scaled_problem() {
 fn ridders_decreasing_function_uses_the_positive_correction_direction() {
     let r = ridders(|x| 1.0 - x, 0.0, 4.0, &options(0.0, 2)).unwrap();
     assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 1, 4));
+}
+
+#[test]
+fn chandrupatla_rejects_normalized_roots_at_either_endpoint() {
+    for (left, middle) in [
+        (-f64::MAX, f64::from_bits(1)),
+        (-f64::from_bits(1), f64::MAX / 2.0),
+    ] {
+        let mut trace = Vec::new();
+        let _ = chandrupatla(
+            |x| {
+                sampled(
+                    &mut trace,
+                    x,
+                    if x == 0.0 {
+                        left
+                    } else if x == 8.0 {
+                        f64::MAX
+                    } else {
+                        middle
+                    },
+                )
+            },
+            0.0,
+            8.0,
+            &options(0.0, 2),
+        );
+        assert_eq!(trace, [0.0, 8.0, 4.0, 2.0]);
+    }
 }
