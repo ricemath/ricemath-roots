@@ -200,3 +200,30 @@ fn rounded_away_steps_advance_one_float_in_both_directions() {
         assert_eq!((r.iterations, r.evaluations), (1, 3));
     }
 }
+
+#[test]
+fn underflowed_direction_product_uses_bisection() {
+    // Given a tiny bracket whose direction product rounds to zero, then the midpoint is probed.
+    let mut o = Options::<f64>::default();
+    o.xtol = 0.0;
+    o.rtol = 0.0;
+    let mut calls = 0;
+    let result = brent(
+        |x| {
+            calls += 1;
+            match calls {
+                1 => -1.0,
+                2 => 3.0,
+                _ => {
+                    assert_eq!(x, 2e-200);
+                    f64::NAN
+                }
+            }
+        },
+        0.0,
+        4e-200,
+        &o,
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, 3);
+}
