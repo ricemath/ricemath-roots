@@ -10,11 +10,26 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
     let mut expansion_evaluations = 0_u64;
     let report = common::replay::replay::<T, _, _>(
         |case, probe, options| {
-            // Keep the original centre so expansion stays within the function's domain.
-            let c = T::midpoint(case.a, case.b);
-            let scale = T::from_u32(64);
-            let a = c - (c - case.a) / scale;
-            let b = c + (case.b - c) / scale;
+            // Offset toward the farther end, leaving room to expand past the root.
+            let root = T::from_f64(case.row.root);
+            let left = root - case.a;
+            let right = case.b - root;
+            let d = left.min(right);
+            if !d.is_finite() || d <= T::ZERO {
+                return None;
+            }
+            let offset = d / T::from_u32(4);
+            let c = if left < right {
+                root + offset
+            } else {
+                root - offset
+            };
+            let halfwidth = d / T::from_u32(64);
+            let a = c - halfwidth;
+            let b = c + halfwidth;
+            if a == b {
+                return None;
+            }
             let value = |x: T| T::from_f64(case.problem.f(x.to_f64()));
             let (fa, fb) = (value(a), value(b));
             if fa == T::ZERO
@@ -28,6 +43,14 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
                 Ok(bracket) => bracket,
                 Err(e) => return Some(Err(e)),
             };
+            assert!(
+                bracket.lo >= case.a && bracket.hi <= case.b,
+                "{}: expanded bracket {:?} leaves [{:?}, {:?}]",
+                case.row.id,
+                bracket,
+                case.a,
+                case.b
+            );
             assert!(bracket.evaluations <= 2 + 2 * MAX_STEPS, "{}", case.row.id);
             assert!(
                 bracket.f_lo == T::ZERO
