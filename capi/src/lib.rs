@@ -72,8 +72,8 @@ pub struct RmRootsError<T> {
 }
 fn reason_bytes(text: &str) -> [c_char; 64] {
     let mut reason = [0; 64];
-    for i in 0..text.len().min(63) {
-        reason[i] = text.as_bytes()[i] as c_char;
+    for (i, byte) in reason.iter_mut().enumerate().take(text.len().min(63)) {
+        *byte = text.as_bytes()[i] as c_char;
     }
     reason
 }
