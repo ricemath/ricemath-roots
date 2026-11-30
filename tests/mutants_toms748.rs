@@ -254,7 +254,7 @@ fn exact_polynomial_roots_have_a_small_evaluation_budget() {
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
     // Translation must not change the decision to bisect after a cycle.
     for offset in [0.0, 8.0, -8.0] {
-        let values = [-1.0, 1023.0, -0.5, -0.25, -200.0, -128.0, f64::NAN];
+        let values = [-1.0, 1023.0, -0.5, -0.25, -200.0, -128.0, -64.0];
         let mut calls = Vec::new();
         let result = toms748(
             |x| {
@@ -267,7 +267,14 @@ fn insufficient_cycle_contraction_requires_an_extra_bisection() {
         );
         assert_eq!(calls.len(), 7, "{calls:?}: {result:?}");
         assert_eq!(calls[6], (calls[5] + offset + 2.0) * 0.5);
-        assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+        assert!(matches!(
+            result,
+            Err(Error::IterationLimit {
+                iterations: 2,
+                evaluations: 7,
+                ..
+            })
+        ));
     }
 }
 
