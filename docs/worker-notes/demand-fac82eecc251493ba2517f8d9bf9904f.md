@@ -2,3 +2,4 @@ I will add public-API regression tests for the listed solver mutants and documen
 I will inspect the plan, provenance, solver code, and existing tests before choosing exact boundary cases.
 Production source and generated fixtures will remain unchanged; temporary mutations will be restored.
 I will run focused tests, available mutation checks, and the declared gate, and record remaining limits.
+Added boundary tests for signed zero, endpoint ties, adjacent floats, expansion overflow, and exact interpolation steps; the initial mutation run is active with two workers to obey the repository CPU limit.
