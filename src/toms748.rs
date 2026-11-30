@@ -215,7 +215,11 @@ mod tests {
             #[test]
             fn $name() {
                 let bit_eq = |actual: $float, expected: $float| {
-                    assert_eq!(actual.to_bits(), expected.to_bits(), "{actual} != {expected}");
+                    assert_eq!(
+                        actual.to_bits(),
+                        expected.to_bits(),
+                        "{actual} != {expected}"
+                    );
                 };
                 // Lines through these points cross zero at the stated abscissae.
                 for (a, b, root) in [
@@ -241,7 +245,10 @@ mod tests {
                     bit_eq(inverse_cubic(cubic.map(|(x, y)| (x, y * scale))), 5.0);
                 }
                 bit_eq(inverse_cubic([cubic[3], cubic[2], cubic[1], cubic[0]]), 5.0);
-                bit_eq(inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]), 2.0);
+                bit_eq(
+                    inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]),
+                    2.0,
+                );
                 for i in 0..4 {
                     for j in i + 1..4 {
                         let mut repeated = cubic;
@@ -250,13 +257,44 @@ mod tests {
                     }
                 }
 
+                // The repeated-ordinate guard includes equality at 32 eps of the scale.
+                let eps = <$float>::EPSILON;
+                for gap in [31.0, 32.0, 33.0] {
+                    let value = inverse_cubic::<$float>([
+                        (3.0, 1.0 - gap * eps),
+                        (3.0, 1.0),
+                        (3.0, -1.0),
+                        (3.0, -0.5),
+                    ]);
+                    if gap <= 32.0 {
+                        assert!(value.is_nan());
+                    } else {
+                        bit_eq(value, 3.0);
+                    }
+                }
+
                 // A line has zero curvature: one Newton step is already exact.
                 for steps in [1, 2, 3] {
-                    bit_eq(quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (14.0, 4.0), steps), 6.0);
+                    bit_eq(
+                        quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (14.0, 4.0), steps),
+                        6.0,
+                    );
                 }
+                // y = (x - 2)^2 - 4 starts Newton at the right endpoint.
+                bit_eq(
+                    quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 0),
+                    6.0,
+                );
+                bit_eq(
+                    quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 1),
+                    4.5,
+                );
                 // y = (x - 2)^2 on [0, 4]: Newton from zero halves the error.
                 for (steps, expected) in [(0, 0.0), (1, 1.0), (2, 1.5), (3, 1.75)] {
-                    bit_eq(quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (6.0, 16.0), steps), expected);
+                    bit_eq(
+                        quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (6.0, 16.0), steps),
+                        expected,
+                    );
                 }
             }
         };
