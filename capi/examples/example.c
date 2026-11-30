@@ -19,6 +19,7 @@ int main(void) {
     rm_roots_options o;
     rm_roots_options_f32 o32;
     rm_roots_result r;
+    rm_roots_error detail;
     rm_roots_result_f32 r32;
     int32_t status;
     if (rm_roots_options_default(&o) != RM_ROOTS_OK ||
@@ -32,7 +33,12 @@ int main(void) {
     if (rm_roots_newton(cosine, NULL, 0, 1, 0.5, &o, &r) != RM_ROOTS_OK) return 1;
     printf("newton: root=%.15g evaluations=%" PRIu32 " stop=%" PRId32 "\n",
            r.root, r.evaluations, r.stop);
-    status = rm_roots_bisect(positive, NULL, -1, 1, &o, &r);
-    printf("bisect: status=%" PRId32 " (%s)\n", status, rm_roots_status_name(status));
+    status = rm_roots_bisect_detail(positive, NULL, -1, 1, &o, &r, &detail);
+    printf("bisect: status=%" PRId32 " (%s) f(lo)=%.15g f(hi)=%.15g\n",
+           status, rm_roots_status_name(status), detail.f_lo, detail.f_hi);
+    o.max_iter = 0;
+    status = rm_roots_bisect_detail(cubic, NULL, 2, 3, &o, &r, &detail);
+    printf("bisect: status=%" PRId32 " (%s) reason=%s\n",
+           status, rm_roots_status_name(status), detail.reason);
     return 0;
 }

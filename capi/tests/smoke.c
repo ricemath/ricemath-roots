@@ -49,6 +49,7 @@ static void run##S(void) { \
     rm_roots_options##S o; \
     rm_roots_result##S r = {0}, marker; \
     rm_roots_bracket##S b; \
+    rm_roots_error##S detail; \
     unsigned count = 0; \
     size_t i; \
     CHECK("defaults" #S, rm_roots_options_default##S(&o) == RM_ROOTS_OK); \
@@ -69,6 +70,16 @@ static void run##S(void) { \
     CHECK("expand" #S, rm_roots_expand_bracket##S(linear##S, &count, 0, 1, 2, 10, &b) == RM_ROOTS_OK); \
     CHECK("expanded bracket" #S, b.lo <= 10 && 10 <= b.hi); \
     CHECK("expansion count" #S, b.evaluations == count); \
+    CHECK("detail no sign change" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, &detail) == RM_ROOTS_NO_SIGN_CHANGE); \
+    CHECK("detail endpoints" #S, detail.status == 1 && detail.f_lo == 2 && detail.f_hi == 2); \
+    o.max_iter = 0; \
+    CHECK("detail invalid limit" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, &detail) == RM_ROOTS_INVALID_INPUT); \
+    CHECK("detail reason" #S, detail.status == 3 && strcmp(detail.reason, "max_iter must be at least 1") == 0); \
+    CHECK("detail restore defaults" #S, rm_roots_options_default##S(&o) == RM_ROOTS_OK); \
+    CHECK("detail success" #S, rm_roots_brent_detail##S(cubic##S, &count, 2, 3, &o, &r, &detail) == RM_ROOTS_OK); \
+    CHECK("detail success fields" #S, detail.status == 0 && isnan(detail.x)); \
+    { int32_t status = rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r); \
+      CHECK("null detail" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, NULL) == status); } \
     memset(&r, 0x5a, sizeof r); \
     memcpy(&marker, &r, sizeof r); \
     CHECK("no sign change" #S, rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r) == RM_ROOTS_NO_SIGN_CHANGE); \
@@ -125,6 +136,24 @@ int main(void) {
     OFFSET(rm_roots_bracket_f32, lo, 0); OFFSET(rm_roots_bracket_f32, hi, 4);
     OFFSET(rm_roots_bracket_f32, f_lo, 8); OFFSET(rm_roots_bracket_f32, f_hi, 12);
     OFFSET(rm_roots_bracket_f32, evaluations, 16);
+    LAYOUT(rm_roots_error, 120);
+    OFFSET(rm_roots_error, status, 0);
+    OFFSET(rm_roots_error, x, 8);
+    OFFSET(rm_roots_error, value, 16);
+    OFFSET(rm_roots_error, lo, 24);
+    OFFSET(rm_roots_error, hi, 32);
+    OFFSET(rm_roots_error, f_lo, 40);
+    OFFSET(rm_roots_error, f_hi, 48);
+    OFFSET(rm_roots_error, reason, 56);
+    LAYOUT(rm_roots_error_f32, 92);
+    OFFSET(rm_roots_error_f32, status, 0);
+    OFFSET(rm_roots_error_f32, x, 4);
+    OFFSET(rm_roots_error_f32, value, 8);
+    OFFSET(rm_roots_error_f32, lo, 12);
+    OFFSET(rm_roots_error_f32, hi, 16);
+    OFFSET(rm_roots_error_f32, f_lo, 20);
+    OFFSET(rm_roots_error_f32, f_hi, 24);
+    OFFSET(rm_roots_error_f32, reason, 28);
     /* Stop before ABI calls if the header layout disagrees. */
     if (!failures) { run(); run_f32(); }
     for (i = 0; i < 8; ++i)

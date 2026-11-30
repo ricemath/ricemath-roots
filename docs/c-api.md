@@ -163,7 +163,8 @@ must prevent data races on options, output storage and callback data.
 The complete C99 program is [capi/examples/example.c](../capi/examples/example.c).
 It solves `x*x*x - 2*x - 5` on `[2, 3]` with Brent (f64) and ITP (f32), then
 `cos(x) - x` on `[0, 1]` with Newton, derivative `-sin(x) - 1` and `x0 = 0.5`.
-The last call demonstrates the no-sign-change error for `x*x + 1` on `[-1, 1]`.
+The last two calls show the error details: no sign change for `x*x + 1` on
+`[-1, 1]`, and invalid options with `max_iter = 0`.
 Compile it by replacing `prog.c` in either command above with
 `capi/examples/example.c`.
 
@@ -175,5 +176,6 @@ output with this block:
 brent: root=2.09455148154275 evaluations=19 stop=2
 itp_f32: root=2.09455 evaluations=9 stop=2
 newton: root=0.739085133215161 evaluations=21 stop=1
-bisect: status=1 (no_sign_change)
+bisect: status=1 (no_sign_change) f(lo)=2 f(hi)=2
+bisect: status=3 (invalid_input) reason=max_iter must be at least 1
 ```
