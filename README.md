@@ -146,3 +146,4 @@ See the [release checklist](docs/release-checklist-0.1.md) for dry-run results.
 
 MIT OR Apache-2.0. See [NOTICE](NOTICE) and [PROVENANCE.md](PROVENANCE.md) for
 third-party material used to design and validate the crate.
+Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
