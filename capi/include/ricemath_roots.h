@@ -9,6 +9,10 @@
  * RM_ROOTS_UNKNOWN_ERROR (7): unrecognized core error.
  * Output: status 0 writes *out. Solver status 4 writes the best estimate,
  * with value NaN and stop 0. Every other status leaves *out unchanged.
+ * A non-null detail is written once for every status, including 5: status is set,
+ * all six floats start as NaN and reason[64] as zero. Status 1 fills lo, hi,
+ * f_lo, f_hi; 2 fills x, value; 3 copies at most 63 reason bytes then zero;
+ * 4 fills x = best and lo, hi = bracket. Statuses 0, 5, 6, 7 fill only status.
  * A null f, options or out returns 5 where that argument exists; ctx may be null.
  * Other pointers must be aligned, valid for their types, and free of data races.
  * Callbacks must not unwind or longjmp out of the library, invalidate caller
@@ -65,6 +69,15 @@ typedef struct rm_roots_bracket {
 typedef struct rm_roots_bracket_f32 {
     float lo; float hi; float f_lo; float f_hi; uint32_t evaluations;
 } rm_roots_bracket_f32;
+
+typedef struct rm_roots_error {
+    int32_t status; double x; double value; double lo; double hi;
+    double f_lo; double f_hi; char reason[64];
+} rm_roots_error;
+typedef struct rm_roots_error_f32 {
+    int32_t status; float x; float value; float lo; float hi;
+    float f_lo; float f_hi; char reason[64];
+} rm_roots_error_f32;
 
 /* Solver statuses: 0 success, 1 no sign change, 2 nonfinite value, 3 invalid
  * input, 4 iteration limit, 5 null pointer, 6 panic, 7 unknown error.
@@ -128,6 +141,43 @@ int32_t rm_roots_expand_bracket(rm_roots_fn f, void *ctx, double a, double b,
 /* Centre expansion, f32: at most 2 + 2*max_steps evaluations. Statuses: 0-3, 5-7. */
 int32_t rm_roots_expand_bracket_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
     float factor, uint32_t max_steps, rm_roots_bracket_f32 *out);
+/* Same as the function without _detail; a non-null detail receives the error data (see rm_roots_error). */
+int32_t rm_roots_bisect_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_bisect_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_brent_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_brent_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_toms748_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_toms748_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_chandrupatla_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_chandrupatla_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_itp_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_itp_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_ridders_detail(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_ridders_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_newton_detail(rm_roots_fn_d1 f, void *ctx, double a, double b, double x0,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_newton_detail_f32(rm_roots_fn_d1_f32 f, void *ctx, float a, float b, float x0,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_halley_detail(rm_roots_fn_d2 f, void *ctx, double a, double b, double x0,
+    const rm_roots_options *options, rm_roots_result *out, rm_roots_error *detail);
+int32_t rm_roots_halley_detail_f32(rm_roots_fn_d2_f32 f, void *ctx, float a, float b, float x0,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out, rm_roots_error_f32 *detail);
+int32_t rm_roots_expand_bracket_detail(rm_roots_fn f, void *ctx, double a, double b,
+    double factor, uint32_t max_steps, rm_roots_bracket *out, rm_roots_error *detail);
+int32_t rm_roots_expand_bracket_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    float factor, uint32_t max_steps, rm_roots_bracket_f32 *out, rm_roots_error_f32 *detail);
 /* Returns the static status name, or "unknown" for an unrecognized code. */
 const char *rm_roots_status_name(int32_t status);
 /* Returns the static, nonempty core version string. */
