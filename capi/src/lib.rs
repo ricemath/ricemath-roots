@@ -1,3 +1,221 @@
+//! C types and allocation-free C boundary wrappers for root finding.
+use core::ffi::{CStr, c_char, c_void};
+use ricemath_roots::{Error, Float, Options, Root, Stop};
+
+/// C solver tolerances and iteration limit.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmRootsOptions<T> {
+    /// Absolute tolerance.
+    pub xtol: T,
+    /// Relative tolerance.
+    pub rtol: T,
+    /// Maximum iterations.
+    pub max_iter: u32,
+}
+/// C solver result, including a partial result at the iteration limit.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmRootsResult<T> {
+    /// Best root estimate.
+    pub root: T,
+    /// Function value, or NaN for an iteration limit.
+    pub value: T,
+    /// Lower bracket end.
+    pub lo: T,
+    /// Upper bracket end.
+    pub hi: T,
+    /// Iteration count.
+    pub iterations: u32,
+    /// Callback count.
+    pub evaluations: u32,
+    /// Stop code.
+    pub stop: i32,
+}
+/// C bracket expansion result.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmRootsBracket<T> {
+    /// Lower bracket end.
+    pub lo: T,
+    /// Upper bracket end.
+    pub hi: T,
+    /// Value at the lower end.
+    pub f_lo: T,
+    /// Value at the upper end.
+    pub f_hi: T,
+    /// Callback count.
+    pub evaluations: u32,
+}
+/// Nullable C callback; ctx is forwarded unchanged. It must not unwind.
+pub type RmRootsFn<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
+
+macro_rules! codes {
+    ($($name:ident = $value:literal, $doc:literal;)+) => {$(
+        #[doc = $doc]
+        pub const $name: i32 = $value;
+    )+};
+}
+codes! {
+    RM_ROOTS_OK = 0, "Successful result.";
+    RM_ROOTS_NO_SIGN_CHANGE = 1, "No sign change in the bracket.";
+    RM_ROOTS_NON_FINITE_VALUE = 2, "Non-finite callback value.";
+    RM_ROOTS_INVALID_INPUT = 3, "Invalid input or options.";
+    RM_ROOTS_ITERATION_LIMIT = 4, "Iteration limit; partial result written.";
+    RM_ROOTS_NULL_POINTER = 5, "Null required pointer or callback.";
+    RM_ROOTS_PANIC = 6, "Caught Rust panic.";
+    RM_ROOTS_UNKNOWN_ERROR = 7, "Unrecognized core error.";
+    RM_ROOTS_STOP_NONE = 0, "No successful stop reason.";
+    RM_ROOTS_STOP_EXACT_ZERO = 1, "Exact zero found.";
+    RM_ROOTS_STOP_TOLERANCE = 2, "Bracket meets tolerance.";
+    RM_ROOTS_STOP_NO_PROGRESS = 3, "Bracket cannot shrink.";
+}
+fn stop_code(stop: Stop) -> i32 {
+    match stop {
+        Stop::ExactZero => RM_ROOTS_STOP_EXACT_ZERO,
+        Stop::Tolerance => RM_ROOTS_STOP_TOLERANCE,
+        Stop::NoProgress => RM_ROOTS_STOP_NO_PROGRESS,
+        _ => RM_ROOTS_STOP_NONE,
+    }
+}
+// The caller guarantees valid pointers and a callable callback, as for the exports.
+unsafe fn run<T: Float>(
+    f: RmRootsFn<T>,
+    options: *const RmRootsOptions<T>,
+    out: *mut RmRootsResult<T>,
+    solve: impl FnOnce(
+        unsafe extern "C" fn(T, *mut c_void) -> T,
+        Options<T>,
+    ) -> Result<Root<T>, Error<T>>,
+) -> i32 {
+    let Some(f) = f else {
+        return RM_ROOTS_NULL_POINTER;
+    };
+    if options.is_null() || out.is_null() {
+        return RM_ROOTS_NULL_POINTER;
+    }
+    // SAFETY: non-null options points to an initialized, aligned caller value.
+    let input = unsafe { *options };
+    let mut o = Options::<T>::default();
+    o.xtol = input.xtol;
+    o.rtol = input.rtol;
+    o.max_iter = input.max_iter;
+    let (status, result) =
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| solve(f, o))) {
+            Ok(Ok(r)) => (
+                RM_ROOTS_OK,
+                RmRootsResult {
+                    root: r.root,
+                    value: r.value,
+                    lo: r.bracket.0,
+                    hi: r.bracket.1,
+                    iterations: r.iterations,
+                    evaluations: r.evaluations,
+                    stop: stop_code(r.stop),
+                },
+            ),
+            Ok(Err(Error::IterationLimit {
+                best,
+                bracket,
+                iterations,
+                evaluations,
+            })) => (
+                RM_ROOTS_ITERATION_LIMIT,
+                RmRootsResult {
+                    root: best,
+                    value: T::NAN,
+                    lo: bracket.0,
+                    hi: bracket.1,
+                    iterations,
+                    evaluations,
+                    stop: RM_ROOTS_STOP_NONE,
+                },
+            ),
+            Ok(Err(e)) => {
+                return match e {
+                    Error::NoSignChange { .. } => RM_ROOTS_NO_SIGN_CHANGE,
+                    Error::NonFiniteValue { .. } => RM_ROOTS_NON_FINITE_VALUE,
+                    Error::InvalidInput { .. } => RM_ROOTS_INVALID_INPUT,
+                    _ => RM_ROOTS_UNKNOWN_ERROR,
+                };
+            }
+            Err(_) => return RM_ROOTS_PANIC,
+        };
+    // SAFETY: non-null out is aligned and writable, with no concurrent access.
+    unsafe { out.write(result) };
+    status
+}
+macro_rules! exports {
+    ($t:ty, $defaults:ident, $bisect:ident) => {
+        /// Writes the core default options, or returns the null-pointer status.
+        /// # Safety
+        /// A non-null out must be aligned and writable for one options value.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $defaults(out: *mut RmRootsOptions<$t>) -> i32 {
+            if out.is_null() {
+                return RM_ROOTS_NULL_POINTER;
+            }
+            let o = Options::<$t>::default();
+            // SAFETY: the caller guarantees a valid output pointer.
+            unsafe {
+                out.write(RmRootsOptions {
+                    xtol: o.xtol,
+                    rtol: o.rtol,
+                    max_iter: o.max_iter,
+                })
+            };
+            RM_ROOTS_OK
+        }
+        /// Bisects a bracket; writes a result only on success or iteration limit.
+        /// # Safety
+        /// Non-null options must be aligned and readable; non-null out must be
+        /// aligned and writable. Access must not race. The callback must accept
+        /// each x and ctx, must not unwind, and must not invalidate these pointers.
+        /// ctx may be null if the callback accepts it. Null required pointers return 5.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $bisect(
+            f: RmRootsFn<$t>,
+            ctx: *mut c_void,
+            a: $t,
+            b: $t,
+            options: *const RmRootsOptions<$t>,
+            out: *mut RmRootsResult<$t>,
+        ) -> i32 {
+            // SAFETY: the export's caller guarantees the pointer and callback contracts.
+            unsafe {
+                run(f, options, out, |f, o| {
+                    ricemath_roots::bisect(|x| f(x, ctx), a, b, &o)
+                })
+            }
+        }
+    };
+}
+exports!(f64, rm_roots_options_default, rm_roots_bisect);
+exports!(f32, rm_roots_options_default_f32, rm_roots_bisect_f32);
+
+/// Returns a static nul-terminated status name.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
+    match status {
+        RM_ROOTS_OK => c"ok",
+        RM_ROOTS_NO_SIGN_CHANGE => c"no_sign_change",
+        RM_ROOTS_NON_FINITE_VALUE => c"non_finite_value",
+        RM_ROOTS_INVALID_INPUT => c"invalid_input",
+        RM_ROOTS_ITERATION_LIMIT => c"iteration_limit",
+        RM_ROOTS_NULL_POINTER => c"null_pointer",
+        RM_ROOTS_PANIC => c"panic",
+        RM_ROOTS_UNKNOWN_ERROR => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
+}
+const CORE_VERSION: &CStr = c"0.1.0";
+/// Returns the static nul-terminated core version.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_version() -> *const c_char {
+    CORE_VERSION.as_ptr()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -13,8 +231,12 @@ mod tests {
                     unsafe { *ctx.cast::<u32>() += 1 };
                     x * x * x - 2.0 * x - 5.0
                 }
-                unsafe extern "C" fn positive(x: $t, _: *mut c_void) -> $t { x * x + 1.0 }
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn positive(x: $t, _: *mut c_void) -> $t {
+                    x * x + 1.0
+                }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
+                    <$t>::NAN
+                }
                 let mut count = 0u32;
                 let ctx = (&mut count as *mut u32).cast();
                 let mut options = RmRootsOptions::<$t>::default();
@@ -25,56 +247,152 @@ mod tests {
                 unsafe {
                     assert_eq!($defaults(null_mut()), RM_ROOTS_NULL_POINTER);
                     assert_eq!($defaults(&mut options), RM_ROOTS_OK);
-                    assert_eq!((options.xtol, options.rtol, options.max_iter), (core.xtol, core.rtol, core.max_iter));
-                    assert_eq!($bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out), RM_ROOTS_OK);
-                    let expected = ricemath_roots::bisect(|x: $t| x*x*x-2.0*x-5.0, 2.0, 3.0, &core).unwrap();
-                    assert_eq!([out.root.to_bits(), out.value.to_bits(), out.lo.to_bits(), out.hi.to_bits()], [expected.root.to_bits(), expected.value.to_bits(), expected.bracket.0.to_bits(), expected.bracket.1.to_bits()]);
-                    assert_eq!((out.iterations, out.evaluations, out.stop), (expected.iterations, expected.evaluations, RM_ROOTS_STOP_TOLERANCE));
+                    assert_eq!(
+                        (options.xtol, options.rtol, options.max_iter),
+                        (core.xtol, core.rtol, core.max_iter)
+                    );
+                    assert_eq!(
+                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
+                        RM_ROOTS_OK
+                    );
+                    let expected =
+                        ricemath_roots::bisect(|x: $t| x * x * x - 2.0 * x - 5.0, 2.0, 3.0, &core)
+                            .unwrap();
+                    assert_eq!(
+                        [
+                            out.root.to_bits(),
+                            out.value.to_bits(),
+                            out.lo.to_bits(),
+                            out.hi.to_bits()
+                        ],
+                        [
+                            expected.root.to_bits(),
+                            expected.value.to_bits(),
+                            expected.bracket.0.to_bits(),
+                            expected.bracket.1.to_bits()
+                        ]
+                    );
+                    assert_eq!(
+                        (out.iterations, out.evaluations, out.stop),
+                        (
+                            expected.iterations,
+                            expected.evaluations,
+                            RM_ROOTS_STOP_TOLERANCE
+                        )
+                    );
                     assert_eq!(count, out.evaluations);
                     count = 0;
                     let sentinel = out;
-                    assert_eq!($bisect(None, ctx, 2.0, 3.0, &options, &mut out), RM_ROOTS_NULL_POINTER);
-                    assert_eq!($bisect(Some(cubic), ctx, 2.0, 3.0, null(), &mut out), RM_ROOTS_NULL_POINTER);
-                    assert_eq!($bisect(Some(cubic), ctx, 2.0, 3.0, &options, null_mut()), RM_ROOTS_NULL_POINTER);
+                    assert_eq!(
+                        $bisect(None, ctx, 2.0, 3.0, &options, &mut out),
+                        RM_ROOTS_NULL_POINTER
+                    );
+                    assert_eq!(
+                        $bisect(Some(cubic), ctx, 2.0, 3.0, null(), &mut out),
+                        RM_ROOTS_NULL_POINTER
+                    );
+                    assert_eq!(
+                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, null_mut()),
+                        RM_ROOTS_NULL_POINTER
+                    );
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
-                    assert_eq!($bisect(Some(positive), null_mut(), -1.0, 1.0, &options, &mut out), RM_ROOTS_NO_SIGN_CHANGE);
+                    assert_eq!(
+                        $bisect(Some(positive), null_mut(), -1.0, 1.0, &options, &mut out),
+                        RM_ROOTS_NO_SIGN_CHANGE
+                    );
                     assert_eq!(out, sentinel);
-                    assert_eq!($bisect(Some(nan), null_mut(), -1.0, 1.0, &options, &mut out), RM_ROOTS_NON_FINITE_VALUE);
+                    assert_eq!(
+                        $bisect(Some(nan), null_mut(), -1.0, 1.0, &options, &mut out),
+                        RM_ROOTS_NON_FINITE_VALUE
+                    );
                     assert_eq!(out, sentinel);
                     options.max_iter = 0;
-                    assert_eq!($bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out), RM_ROOTS_INVALID_INPUT);
+                    assert_eq!(
+                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
+                        RM_ROOTS_INVALID_INPUT
+                    );
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
                     options.max_iter = 1;
-                    assert_eq!($bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out), RM_ROOTS_ITERATION_LIMIT);
+                    assert_eq!(
+                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
+                        RM_ROOTS_ITERATION_LIMIT
+                    );
                     let mut limited = core;
                     limited.max_iter = 1;
-                    let Err(Error::IterationLimit { best, bracket, iterations, evaluations }) = ricemath_roots::bisect(|x: $t| x*x*x-2.0*x-5.0, 2.0, 3.0, &limited) else { panic!("expected iteration limit") };
-                    assert_eq!([out.root.to_bits(), out.lo.to_bits(), out.hi.to_bits()], [best.to_bits(), bracket.0.to_bits(), bracket.1.to_bits()]);
-                    assert_eq!((out.iterations, out.evaluations, out.stop), (iterations, evaluations, RM_ROOTS_STOP_NONE));
+                    let Err(Error::IterationLimit {
+                        best,
+                        bracket,
+                        iterations,
+                        evaluations,
+                    }) = ricemath_roots::bisect(
+                        |x: $t| x * x * x - 2.0 * x - 5.0,
+                        2.0,
+                        3.0,
+                        &limited,
+                    )
+                    else {
+                        panic!("expected iteration limit")
+                    };
+                    assert_eq!(
+                        [out.root.to_bits(), out.lo.to_bits(), out.hi.to_bits()],
+                        [best.to_bits(), bracket.0.to_bits(), bracket.1.to_bits()]
+                    );
+                    assert_eq!(
+                        (out.iterations, out.evaluations, out.stop),
+                        (iterations, evaluations, RM_ROOTS_STOP_NONE)
+                    );
                     assert!(out.value.is_nan());
                     assert_eq!(count, evaluations);
                     out = sentinel;
-                    assert_eq!(run(Some(cubic), &options, &mut out, |_, _| panic!("core panic")), RM_ROOTS_PANIC);
+                    assert_eq!(
+                        run(Some(cubic), &options, &mut out, |_, _| panic!("core panic")),
+                        RM_ROOTS_PANIC
+                    );
                     assert_eq!(out, sentinel);
                 }
             }
         };
     }
     precision_tests!(f64_boundary, f64, rm_roots_bisect, rm_roots_options_default);
-    precision_tests!(f32_boundary, f32, rm_roots_bisect_f32, rm_roots_options_default_f32);
+    precision_tests!(
+        f32_boundary,
+        f32,
+        rm_roots_bisect_f32,
+        rm_roots_options_default_f32
+    );
 
     #[test]
     fn names_and_version() {
-        for (code, name) in ["ok", "no_sign_change", "non_finite_value", "invalid_input", "iteration_limit", "null_pointer", "panic", "unknown_error"].iter().enumerate() {
+        for (code, name) in [
+            "ok",
+            "no_sign_change",
+            "non_finite_value",
+            "invalid_input",
+            "iteration_limit",
+            "null_pointer",
+            "panic",
+            "unknown_error",
+        ]
+        .iter()
+        .enumerate()
+        {
             // SAFETY: status_name returns a static nul-terminated string.
-            assert_eq!(unsafe { CStr::from_ptr(rm_roots_status_name(code as i32)) }.to_str().unwrap(), *name);
+            assert_eq!(
+                unsafe { CStr::from_ptr(rm_roots_status_name(code as i32)) }
+                    .to_str()
+                    .unwrap(),
+                *name
+            );
         }
         // SAFETY: both functions return static nul-terminated strings.
         unsafe {
             assert_eq!(CStr::from_ptr(rm_roots_status_name(99)), c"unknown");
-            assert_eq!(CStr::from_ptr(rm_roots_version()).to_str().unwrap(), ricemath_roots::VERSION);
+            assert_eq!(
+                CStr::from_ptr(rm_roots_version()).to_str().unwrap(),
+                ricemath_roots::VERSION
+            );
         }
         assert_eq!(stop_code(Stop::ExactZero), RM_ROOTS_STOP_EXACT_ZERO);
         assert_eq!(stop_code(Stop::NoProgress), RM_ROOTS_STOP_NO_PROGRESS);
