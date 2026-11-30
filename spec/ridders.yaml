@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: ridders
 module: ridders
-status: planned
+status: implemented
 row: ROOTS-RIDDERS-SOLVER
 signature: "pub fn ridders<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "Ridders' method: the midpoint and an exponential correction."
