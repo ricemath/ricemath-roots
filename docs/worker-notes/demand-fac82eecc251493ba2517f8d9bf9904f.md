@@ -10,3 +10,4 @@ All 15 focused tests pass in under a second. Started the final full mutation swe
 Formatting and clippy passed. Removed the redundant untranslated linear test to keep room within the 400-line change limit; the stronger translated test checks the same exact-root contract.
 The initial snapshot has survivors and many build-unviable mutations; the final sweep uses the expanded tests. Checking one build-unviable comparison separately before claiming any mutation coverage count.
 Added a Ridders test where rounding places the correction exactly on each retained endpoint; it checks that neither endpoint is reevaluated. All workspace tests in the gate have passed so far.
+Drafted six equivalence proofs and all eight timeout analyses. Mutation counts remain explicitly pending until the final sweep finishes; no survivor is being called equivalent merely because it survives.
