@@ -325,3 +325,26 @@ fn translated_linear_interpolation_has_the_exact_secant_root() {
         assert_eq!((r.root, r.iterations, r.evaluations), (origin + 1.0, 2, 4));
     }
 }
+
+#[test]
+fn ridders_rejects_corrections_rounded_to_retained_endpoints() {
+    for tiny_on_left in [false, true] {
+        let mut trace = Vec::new();
+        let _ = ridders(
+            |x| {
+                trace.push(x);
+                if tiny_on_left {
+                    if x == 0.0 { -f64::from_bits(1) } else { 1.0 }
+                } else if x == 1.0 {
+                    f64::from_bits(1)
+                } else {
+                    -1.0
+                }
+            },
+            0.0,
+            1.0,
+            &options(0.0, 1),
+        );
+        assert_eq!(trace, [0.0, 1.0, 0.5]);
+    }
+}
