@@ -35,3 +35,4 @@ The full sweep reached the ITP setup timeouts, matching the documented unbounded
 The full sweep has passed the ITP arithmetic tests apart from the already rechecked overflow division snapshot; proceeding through Newton and Ridders with the expected timeout audit intact.
 Kept both overflow projection tolerances in the test, preserving all earlier checks while adding the division-mutant check. Focused tests pass; the full sweep is finishing its last module.
 The full sweep finished: 320 caught, 55 build-unviable, eight timeouts, and seven survivors. Iteration now rechecks only the seven survivors and eight timeouts with both overflow tolerances retained.
+- 2026-11-30T06:53:48Z launcher: no commit for 60 s; 1724 s elapsed. Files changed so far: docs/mutants/other-solvers.md, docs/worker-notes/demand-fac82eecc251493ba2517f8d9bf9904f.md, tests/mutants_other_solvers.rs.
