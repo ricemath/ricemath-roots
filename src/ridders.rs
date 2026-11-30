@@ -44,11 +44,11 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
     options: &Options<T>,
 ) -> Result<Root<T>, Error<T>> {
     let mut evaluations = 0;
-    let (mut lo, mut hi, mut f_lo, mut f_hi) =
-        match start(&mut f, a, b, options, &mut evaluations)? {
-            Start::Done(root) => return Ok(root),
-            Start::Bracket { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
-        };
+    let (mut lo, mut hi, mut f_lo, mut f_hi) = match start(&mut f, a, b, options, &mut evaluations)?
+    {
+        Start::Done(root) => return Ok(root),
+        Start::Bracket { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    };
     let mut iterations = 0;
     loop {
         let (best, value) = if f_lo.abs() <= f_hi.abs() {

@@ -77,12 +77,20 @@ fn errors_and_evaluation_accounting() {
         &short,
     );
     match result {
-        Err(Error::IterationLimit { best, bracket, iterations, evaluations }) => {
+        Err(Error::IterationLimit {
+            best,
+            bracket,
+            iterations,
+            evaluations,
+        }) => {
             assert_eq!(iterations, 1);
             assert_eq!(evaluations, calls);
             assert_eq!(evaluations, 4);
             assert!(bracket.0 <= best && best <= bracket.1);
-            assert!(Float::opposite_signs(bracket.0 * bracket.0 - 2.0, bracket.1 * bracket.1 - 2.0));
+            assert!(Float::opposite_signs(
+                bracket.0 * bracket.0 - 2.0,
+                bracket.1 * bracket.1 - 2.0
+            ));
         }
         other => panic!("expected iteration limit, got {other:?}"),
     }
@@ -100,4 +108,39 @@ fn adjacent_floats_and_extreme_function_scales() {
         let r = ridders(|x| scale * (x * x - 2.0), 0.0, 2.0, &Options::default()).unwrap();
         assert!((r.root - core::f64::consts::SQRT_2).abs() < 1e-11);
     }
+}
+
+#[test]
+fn correction_uses_the_exponential_fit_and_checks_function_values() {
+    let mut o = Options::<f64>::default();
+    o.max_iter = 1;
+    let mut points = Vec::new();
+    let result = ridders(
+        |x| {
+            points.push(x);
+            x * x - 2.0
+        },
+        0.0,
+        2.0,
+        &o,
+    );
+    assert!(matches!(result, Err(Error::IterationLimit { .. })));
+    assert_eq!(points.len(), 4);
+    assert_eq!(points[2], 1.0);
+    assert!((points[3] - (1.0 + 1.0 / Float::sqrt(5.0_f64))).abs() < f64::EPSILON);
+    let result = ridders(
+        |x| {
+            if x == 0.0 || x == 1.0 || x == 2.0 {
+                x * x - 2.0
+            } else {
+                f64::NAN
+            }
+        },
+        0.0,
+        2.0,
+        &o,
+    );
+    assert!(
+        matches!(result, Err(Error::NonFiniteValue { x, value }) if x == points[3] && value.is_nan())
+    );
 }
