@@ -93,4 +93,17 @@ else
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
 fi
 
+step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly catalog replay"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
+else
+  cargo clippy --offline --locked $J -p ricemath-roots-wasm --features catalog --all-targets -- -D warnings
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm --features catalog
+  cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm_catalog.wasm
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/wasm/catalog_results.tsv
+  node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm < target/wasm/catalog_results.tsv
+fi
+
 printf '\nGATE GREEN\n'

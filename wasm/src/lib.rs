@@ -10,6 +10,51 @@ use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots_capi::*;
 
+#[cfg(feature = "catalog")]
+#[path = "../../tests/common/mod.rs"]
+mod common;
+#[cfg(feature = "catalog")]
+static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
+#[cfg(feature = "catalog")]
+struct CatalogOutput(UnsafeCell<[f64; 3]>);
+#[cfg(feature = "catalog")]
+// SAFETY: the instance is single threaded; native callers must serialize access.
+unsafe impl Sync for CatalogOutput {}
+#[cfg(feature = "catalog")]
+static CATALOG_OUTPUT: CatalogOutput = CatalogOutput(UnsafeCell::new([f64::NAN; 3]));
+#[cfg(feature = "catalog")]
+fn catalog() -> &'static [common::Problem] {
+    CATALOG.get_or_init(common::catalog)
+}
+/// Returns the number of problems in the optional catalog.
+#[cfg(feature = "catalog")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_catalog_len() -> u32 {
+    catalog().len() as u32
+}
+/// Returns the address of three f64 catalog outputs: value, d1, d2.
+#[cfg(feature = "catalog")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_catalog_out_ptr() -> u32 {
+    CATALOG_OUTPUT.0.get() as usize as u32
+}
+/// Evaluates a catalog problem, or writes three NaNs and returns 1 for an invalid index.
+#[cfg(feature = "catalog")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_catalog_eval(index: u32, x: f64) -> i32 {
+    let problem = catalog().get(index as usize);
+    let out = problem.map_or([f64::NAN; 3], |p| {
+        [
+            p.f(x),
+            p.d1(x).unwrap_or(f64::NAN),
+            p.d2(x).unwrap_or(f64::NAN),
+        ]
+    });
+    // SAFETY: single-thread access; no references to the output span a callback.
+    unsafe { CATALOG_OUTPUT.0.get().write(out) };
+    i32::from(problem.is_none())
+}
+
 /// Status for a method outside 0 through 7; no callback is invoked.
 pub const RM_ROOTS_WASM_UNKNOWN_METHOD: i32 = 100;
 #[cfg(target_arch = "wasm32")]
