@@ -26,3 +26,4 @@ All 20 focused tests passed, including the subnormal-coordinate epsilon check. R
 The supplied-mutant recheck caught the subnormal epsilon mutation. One overflow-width division mutant survived a coincidental projection equality; tightened that test's tolerance to separate the projected points.
 The 70-mutant sweep finished with 63 caught and seven survivors: six proven equivalents plus the overflow division case now under isolated recheck. The final complete sweep is running against the strengthened tests.
 The isolated overflow division mutant is caught. Combined targeted evidence now accounts for all 70 supplied mutants: 64 caught and six proven equivalents; the final full sweep and gate are still running.
+The final gate passed with GATE GREEN on the current tests, including no_std, C, and WebAssembly checks. Waiting for the full mutation sweep to complete before the final report.
