@@ -8,7 +8,7 @@ The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [cap
 | 1 | Crate, host callback, f64/f32 exports | done |
 | 2 | JavaScript wrapper and handle table | done |
 | 3 | Gate smoke test and types check | done |
-| 4 | Problem catalog replay with equal bits | pending |
+| 4 | Problem catalog replay with equal bits | done |
 | 5 | Complete documentation and example | pending |
 
 With `wasm32-unknown-unknown` installed, build and inspect imports:
@@ -90,3 +90,21 @@ solver objects and the loaded root object. It also checks private package metada
 `node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm`
 checks the sole host import, all solvers in both precisions, evaluation counts,
 expansion, errors, repeated callback exceptions, nested calls, and crate version.
+
+## Proof of equal bits
+
+JavaScript `Math.sin`, `Math.exp`, and `Math.pow` cannot prove equal bits with
+Rust `libm`. The optional `catalog` feature exports the repository's 204 problem
+functions and derivatives compiled with `libm` into WebAssembly. The replay's
+catalog callbacks call those exports through JavaScript, exercising the wrapper
+and both solver precisions against direct core results from `catalog_results`.
+A second callback uses pure JavaScript arithmetic, with the catalog's operation
+order, for `f1`, `f2`, `f3`, `f4`, `f5`, `aps07`, `aps11`, `fun1`, `fun2`, `fun3`.
+It covers bracketing solvers and expansion; derivative solvers use catalog callbacks.
+
+The gate's catalog step compares every result float bit, status, iteration and
+evaluation count, and stop code, including iteration-limit partial results and
+f32 rounding. The reference stream includes every problem even when a call fails.
+Missing records or methods and mismatches fail the replay, which reports at most
+20 differences with problem id, method, precision, and callback kind.
+The default module built by the preceding smoke step has no catalog exports.

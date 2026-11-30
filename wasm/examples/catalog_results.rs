@@ -14,7 +14,7 @@ fn status<T>(r: &Result<T, Error<impl Float>>) -> i32 {
     }
 }
 macro_rules! precision {
-    ($run:ident, $t:ty, $width:literal) => {
+    ($run:ident, $t:ty, $width:literal, [$($solver:ident),+]) => {
         fn $run(index: usize, p: &common::Problem) -> usize {
             let bits = |x: $t| format!(concat!("{:0", $width, "x}"), x.to_bits());
             let output = |method: &str, result: Result<Root<$t>, Error<$t>>| {
@@ -41,11 +41,7 @@ macro_rules! precision {
             let b = <$t>::from_f64(p.b);
             let f = |x: $t| p.f(f64::from(x)) as $t;
             let options = Options::<$t>::default();
-            macro_rules! bracketed {
-                ($($solver:ident),+) => {$(output(stringify!($solver),
-                    ricemath_roots::$solver(f, a, b, &options));)+};
-            }
-            bracketed!(bisect, brent, toms748, chandrupatla, itp, ridders);
+            $(output(stringify!($solver), ricemath_roots::$solver(f, a, b, &options));)+
             let mut count = 7;
             if let Some(x0) = p.x0.filter(|_| p.family.has_derivatives()) {
                 let x0 = <$t>::from_f64(x0);
@@ -69,8 +65,18 @@ macro_rules! precision {
         }
     };
 }
-precision!(run_f64, f64, "16");
-precision!(run_f32, f32, "8");
+precision!(
+    run_f64,
+    f64,
+    "16",
+    [bisect, brent, toms748, chandrupatla, itp, ridders]
+);
+precision!(
+    run_f32,
+    f32,
+    "8",
+    [bisect, brent, toms748, chandrupatla, itp, ridders]
+);
 fn main() {
     let mut count = 0;
     for (index, p) in common::catalog().iter().enumerate() {
