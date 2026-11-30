@@ -2,7 +2,7 @@
 
 mod common;
 
-use ricemath_roots::{Error, Float, Options, Stop, itp::itp};
+use ricemath_roots::{Error, Options, Stop, itp::itp};
 
 #[test]
 fn itp_replays_the_f64_fixtures() {
@@ -89,5 +89,25 @@ fn zero_tolerances_reach_neighbouring_floats() {
     options.max_iter = 2000;
     let r = itp(|x| if x * x < 2.0 { -1.0 } else { 1.0 }, 1.0, 2.0, &options).unwrap();
     assert_eq!(r.stop, Stop::NoProgress);
-    assert_eq!(r.bracket.0.next_up(), r.bracket.1);
+    assert_eq!(ricemath_roots::Float::next_up(r.bracket.0), r.bracket.1);
+}
+
+#[test]
+fn extreme_brackets_values_and_subnormal_tolerance() {
+    let mut options = Options::<f64>::default();
+    options.max_iter = 2200;
+    options.rtol = 0.0;
+    let r = itp(
+        |x| if x < 1.0 { -f64::MAX } else { f64::MAX },
+        -f64::MAX,
+        f64::MAX,
+        &options,
+    )
+    .unwrap();
+    assert!(r.bracket.0 < 1.0 && r.bracket.1 >= 1.0);
+    assert!(options.converged(r.bracket.0, r.bracket.1, r.root));
+    options.xtol = f64::from_bits(1);
+    let r = itp(|x| if x < 0.0 { -1.0 } else { 1.0 }, -1.0, 1.0, &options).unwrap();
+    assert_eq!(r.stop, Stop::Tolerance);
+    assert_eq!(r.bracket, (-f64::from_bits(1), 0.0));
 }
