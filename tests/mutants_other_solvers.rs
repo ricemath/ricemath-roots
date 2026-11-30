@@ -10,7 +10,6 @@ fn options(xtol: f64, max_iter: u32) -> Options<f64> {
     o.max_iter = max_iter;
     o
 }
-
 #[test]
 fn signed_zero_has_no_opposite_sign() {
     for zero in [0.0, -0.0] {
@@ -20,7 +19,6 @@ fn signed_zero_has_no_opposite_sign() {
         }
     }
 }
-
 #[test]
 fn equal_residuals_choose_documented_endpoint() {
     let o = options(2.0, 1);
@@ -35,7 +33,6 @@ fn equal_residuals_choose_documented_endpoint() {
     let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 1.0, &o).unwrap();
     assert_eq!((r.root, r.value, r.evaluations), (0.0, -1.0, 2));
 }
-
 #[test]
 fn adjacent_endpoints_stop_without_reevaluation() {
     let lo = 1.0_f64;
@@ -72,7 +69,6 @@ fn adjacent_endpoints_stop_without_reevaluation() {
         (Stop::NoProgress, 0, 2)
     );
 }
-
 #[test]
 fn expansion_rejects_one_sided_overflow_before_calling_function() {
     let mut calls = 0;
@@ -89,13 +85,11 @@ fn expansion_rejects_one_sided_overflow_before_calling_function() {
     assert!(matches!(r, Err(Error::InvalidInput { .. })));
     assert_eq!(calls, 2);
 }
-
 #[test]
 fn newton_accepts_closed_upper_start() {
     let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 2.0, &options(0.0, 4)).unwrap();
     assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 2, 4));
 }
-
 #[test]
 fn halley_quadratic_step_is_exact() {
     // At x=1 for x²-4: Newton's step is -3/2 and Halley's correction is 7/4.
@@ -121,7 +115,6 @@ fn halley_quadratic_step_is_exact() {
     ));
     assert_eq!(trace, [0.0, 4.0, 1.0, 13.0 / 7.0]);
 }
-
 #[test]
 fn itp_truncates_linear_secant_toward_midpoint() {
     // Secant root 1, midpoint 2, truncation distance 0.8 in a width-4 bracket.
@@ -146,7 +139,6 @@ fn itp_truncates_linear_secant_toward_midpoint() {
         })
     ));
 }
-
 #[test]
 fn itp_handles_overflowing_width_and_zero_absolute_tolerance() {
     for xtol in [0.0, 1.0] {
@@ -188,7 +180,6 @@ fn unit_trace(solver: usize, scale: f64, xtol: f64) -> Vec<f64> {
     }
     trace
 }
-
 #[test]
 fn changing_units_preserves_solver_steps() {
     for solver in 0..4 {
@@ -200,7 +191,6 @@ fn changing_units_preserves_solver_steps() {
         }
     }
 }
-
 #[test]
 fn derivative_units_preserve_steps() {
     for halley_mode in [false, true] {
@@ -235,7 +225,6 @@ fn derivative_units_preserve_steps() {
         }
     }
 }
-
 #[test]
 fn rounded_newton_steps_at_either_end_are_bisected() {
     for x0 in [1.0, 4.0] {
@@ -253,7 +242,6 @@ fn rounded_newton_steps_at_either_end_are_bisected() {
         assert_eq!(trace, [1.0, 4.0, x0, 2.5]);
     }
 }
-
 #[test]
 fn exactly_halved_newton_bracket_accepts_derivative_step() {
     // Prescribed derivatives make the second bracket exactly half the original width.
@@ -278,7 +266,6 @@ fn exactly_halved_newton_bracket_accepts_derivative_step() {
     ));
     assert_eq!(trace, [0.0, 8.0, 8.0, 4.0, 3.0]);
 }
-
 #[test]
 fn translated_linear_interpolation_has_the_exact_secant_root() {
     for origin in [-16.0, 1.0, 16.0] {
@@ -297,7 +284,6 @@ fn translated_linear_interpolation_has_the_exact_secant_root() {
         assert_eq!((r.root, r.iterations, r.evaluations), (origin + 1.0, 2, 4));
     }
 }
-
 #[test]
 fn ridders_rejects_corrections_rounded_to_retained_endpoints() {
     for tiny_on_left in [false, true] {
@@ -320,7 +306,6 @@ fn ridders_rejects_corrections_rounded_to_retained_endpoints() {
         assert_eq!(trace, [0.0, 1.0, 0.5]);
     }
 }
-
 #[test]
 fn chandrupatla_keeps_a_tolerance_margin_from_the_endpoint() {
     let mut trace = Vec::new();
