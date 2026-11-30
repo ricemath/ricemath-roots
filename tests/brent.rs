@@ -58,7 +58,11 @@ fn reports_sign_and_nonfinite_errors() {
     let o = Options::<f64>::default();
     assert!(matches!(
         brent(|x| x * x + 1.0, 1.0, -1.0, &o),
-        Err(Error::NoSignChange { lo: -1.0, hi: 1.0, .. })
+        Err(Error::NoSignChange {
+            lo: -1.0,
+            hi: 1.0,
+            ..
+        })
     ));
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(matches!(
@@ -66,7 +70,12 @@ fn reports_sign_and_nonfinite_errors() {
             Err(Error::NonFiniteValue { x: -1.0, .. })
         ));
         assert!(matches!(
-            brent(|x| if x == -1.0 || x == 1.0 { x } else { value }, -1.0, 1.0, &o),
+            brent(
+                |x| if x == -1.0 || x == 1.0 { x } else { value },
+                -1.0,
+                1.0,
+                &o
+            ),
             Err(Error::NonFiniteValue { x: 0.0, .. })
         ));
     }
@@ -78,7 +87,12 @@ fn reports_iteration_limit_with_counts_and_bracket() {
     let mut o = Options::<f64>::default();
     o.max_iter = 1;
     match brent(|x| x * x - 2.0, 0.0, 2.0, &o) {
-        Err(Error::IterationLimit { best, bracket, iterations, evaluations }) => {
+        Err(Error::IterationLimit {
+            best,
+            bracket,
+            iterations,
+            evaluations,
+        }) => {
             assert_eq!((iterations, evaluations), (1, 3));
             assert!(bracket.0 <= best && best <= bracket.1);
             assert!((bracket.0 * bracket.0 - 2.0) * (bracket.1 * bracket.1 - 2.0) < 0.0);
@@ -93,7 +107,10 @@ fn handles_reversed_brackets_and_exact_zeros() {
     let o = Options::<f64>::default();
     for (a, b, expected_calls) in [(1.0, 5.0, 1), (-2.0, 1.0, 2), (5.0, 1.0, 1)] {
         let r = brent(|x| x - 1.0, a, b, &o).unwrap();
-        assert_eq!((r.root, r.value, r.stop, r.evaluations), (1.0, 0.0, Stop::ExactZero, expected_calls));
+        assert_eq!(
+            (r.root, r.value, r.stop, r.evaluations),
+            (1.0, 0.0, Stop::ExactZero, expected_calls)
+        );
     }
     let r = brent(|x| x - 1.0, 0.0, 2.0, &o).unwrap();
     assert_eq!((r.root, r.stop, r.evaluations), (1.0, Stop::ExactZero, 3));
