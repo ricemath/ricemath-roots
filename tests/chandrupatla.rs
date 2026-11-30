@@ -61,7 +61,12 @@ fn reports_each_error() {
     let mut short = options;
     short.max_iter = 1;
     match chandrupatla(|x| x * x - 2.0, 0.0, 2.0, &short) {
-        Err(Error::IterationLimit { best, bracket, iterations, evaluations }) => {
+        Err(Error::IterationLimit {
+            best,
+            bracket,
+            iterations,
+            evaluations,
+        }) => {
             assert_eq!((iterations, evaluations), (1, 3));
             assert_eq!(bracket, (1.0, 2.0));
             assert_eq!(best, 1.0);
@@ -75,10 +80,16 @@ fn exact_zeros_and_reversed_bracket() {
     let options = Options::<f64>::default();
     for (a, b, expected_calls) in [(1.0, 5.0, 1), (-2.0, 1.0, 2), (5.0, 1.0, 1)] {
         let root = chandrupatla(|x| x - 1.0, a, b, &options).unwrap();
-        assert_eq!((root.root, root.stop, root.evaluations), (1.0, Stop::ExactZero, expected_calls));
+        assert_eq!(
+            (root.root, root.stop, root.evaluations),
+            (1.0, Stop::ExactZero, expected_calls)
+        );
     }
     let root = chandrupatla(|x| x - 2.0, 4.0, 0.0, &options).unwrap();
-    assert_eq!((root.root, root.stop, root.evaluations), (2.0, Stop::ExactZero, 3));
+    assert_eq!(
+        (root.root, root.stop, root.evaluations),
+        (2.0, Stop::ExactZero, 3)
+    );
 }
 
 #[test]
