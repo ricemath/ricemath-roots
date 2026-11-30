@@ -171,7 +171,7 @@ fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
 
 #[test]
 fn double_secant_acceptance_and_completed_cycle_accounting() {
-    for last_value in [2.0, 8.0] {
+    for last_value in [0.5, 2.0, 8.0] {
         let values = [-1.0, 1.0, -0.5, 0.25, last_value, -0.125];
         let mut calls = Vec::new();
         let result = toms748(
@@ -252,22 +252,23 @@ fn exact_polynomial_roots_have_a_small_evaluation_budget() {
 
 #[test]
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
-    // The large right ordinate holds the early probes near the left end.
-    // A later double-secant step retains over half the starting width.
-    let values = [-1.0, 1023.0, -0.5, -0.25, -200.0, -128.0, f64::NAN];
-    let mut calls = Vec::new();
-    let result = toms748(
-        |x| {
-            calls.push(x);
-            values[calls.len() - 1]
-        },
-        0.0,
-        2.0,
-        &options(0.0, 2),
-    );
-    assert_eq!(calls.len(), 7, "{calls:?}: {result:?}");
-    assert_eq!(calls[6], (calls[5] + 2.0) * 0.5);
-    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    // Translation must not change the decision to bisect after a cycle.
+    for offset in [0.0, 8.0, -8.0] {
+        let values = [-1.0, 1023.0, -0.5, -0.25, -200.0, -128.0, f64::NAN];
+        let mut calls = Vec::new();
+        let result = toms748(
+            |x| {
+                calls.push(x);
+                values[calls.len() - 1]
+            },
+            offset,
+            offset + 2.0,
+            &options(0.0, 2),
+        );
+        assert_eq!(calls.len(), 7, "{calls:?}: {result:?}");
+        assert_eq!(calls[6], (calls[5] + offset + 2.0) * 0.5);
+        assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    }
 }
 
 #[test]
