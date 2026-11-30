@@ -156,10 +156,9 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             }
             3 => {
                 let step = T::TWO * (secant(a, b) - best.0);
-                if step.abs() > b.0 * T::HALF - a.0 * T::HALF
-                    || step.abs() < options.tolerance(best.0)
-                    || best.0 + step == best.0
-                {
+                let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
+                // Refuse both overshoots and steps that leave most of the bracket.
+                if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
                     midpoint
                 } else {
                     best.0 + step
