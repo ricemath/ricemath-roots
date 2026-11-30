@@ -7,7 +7,7 @@
 static unsigned checks, failures;
 #define CHECK(name, condition) do { \
     ++checks; \
-    if (!(condition)) { printf("FAIL: %s\n", name); ++failures; } \
+    if (!(condition)) { printf("FAIL: %s: %s\n", name, #condition); ++failures; } \
 } while (0)
 
 /* Exercise identical contracts with each public precision. */
