@@ -277,17 +277,19 @@ mod tests {
 
                 // The repeated-ordinate guard includes equality at 32 eps of the scale.
                 let eps = <$float>::EPSILON;
-                for gap in [31.0, 32.0, 33.0] {
-                    let value = inverse_cubic::<$float>([
-                        (3.0, 1.0 - gap * eps),
-                        (3.0, 1.0),
-                        (3.0, -1.0),
-                        (3.0, -0.5),
-                    ]);
-                    if gap <= 32.0 {
-                        assert!(value.is_nan());
-                    } else {
-                        bit_eq(value, 3.0);
+                for magnitude in [1.0, 0.5] {
+                    for gap in [31.0, 32.0, 33.0] {
+                        let value = inverse_cubic::<$float>([
+                            (3.0, magnitude * (1.0 - gap * eps)),
+                            (3.0, magnitude),
+                            (3.0, -1.0),
+                            (3.0, -0.25),
+                        ]);
+                        if gap <= 32.0 {
+                            assert!(value.is_nan());
+                        } else {
+                            bit_eq(value, 3.0);
+                        }
                     }
                 }
 
