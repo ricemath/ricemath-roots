@@ -302,19 +302,18 @@ fn rounded_newton_steps_at_either_end_are_bisected() {
 
 #[test]
 fn exactly_halved_newton_bracket_accepts_derivative_step() {
-    // Prescribed finite derivative data exercise the safeguard independently of convergence.
+    // Prescribed derivatives make the second bracket exactly half the original width.
     let mut trace = Vec::new();
     let r = newton(
         |x| {
             trace.push(x);
-            (x - 1.0, 3.0)
+            (x - 1.0, if x == 8.0 { 1.75 } else { 3.0 })
         },
         0.0,
         8.0,
-        4.0,
+        8.0,
         &options(0.0, 3),
     );
-    // First step 4 -> 3; after two evaluations width 3 is less than half of 8.
     assert!(matches!(
         r,
         Err(Error::IterationLimit {
@@ -323,5 +322,24 @@ fn exactly_halved_newton_bracket_accepts_derivative_step() {
             ..
         })
     ));
-    assert_eq!(trace, [0.0, 8.0, 4.0, 3.0, 7.0 / 3.0]);
+    assert_eq!(trace, [0.0, 8.0, 8.0, 4.0, 3.0]);
+}
+
+#[test]
+fn translated_linear_interpolation_has_the_exact_secant_root() {
+    for origin in [-16.0, 1.0, 16.0] {
+        let mut trace = Vec::new();
+        let r = chandrupatla(
+            |x| {
+                trace.push(x - origin);
+                x - origin - 1.0
+            },
+            origin,
+            origin + 8.0,
+            &options(0.0, 4),
+        )
+        .unwrap();
+        assert_eq!(trace, [0.0, 8.0, 4.0, 1.0]);
+        assert_eq!((r.root, r.iterations, r.evaluations), (origin + 1.0, 2, 4));
+    }
 }

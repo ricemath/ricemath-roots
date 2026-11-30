@@ -6,3 +6,4 @@ Added boundary tests for signed zero, endpoint ties, adjacent floats, expansion 
 The first seven public API tests pass; added exact ITP truncation and finite-extreme width cases. Initial checks also confirmed max_iter=0 is invalid, so the endpoint-tie test uses a valid one-step budget.
 Added exact linear interpolation, binary-unit invariance, derivative-unit invariance, and nonfinite-derivative checks; reviewing mutation outcomes while the initial sweep runs.
 Corrected a Rust generic-closure type mismatch in the unit-invariance helper; isolated a reported survivor for direct rechecking with the now-stable test file.
+All 15 focused tests pass in under a second. Started the final full mutation sweep and the project gate; added translated interpolation and exact half-width safeguard cases after reviewing initial survivors.
