@@ -11,6 +11,8 @@ The audit uses cargo-mutants 27.1.0, two workers (the repository CPU limit), and
 | newton.rs:167:38 | `||` to `&&` | A zero or nonfinite first derivative still produces a nonfinite candidate or the just-evaluated endpoint, both replaced by the midpoint before the next evaluation. |
 | newton.rs:167:57 | `||` to `&&` | Invalid derivatives still produce a nonfinite candidate or the just-evaluated endpoint, both replaced by the midpoint before the next evaluation. |
 
+Rechecked survivor: `itp.rs:56:26`, `-` to `/`, is caught by the tightened overflowing-width test because the altered half-width changes the projected evaluation point.
+
 Timeout audit (all eight supplied mutations; these are not equivalence claims):
 
 | Location | Mutation | Iteration limit and termination fact |
