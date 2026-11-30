@@ -122,7 +122,7 @@ The gate compares the output with this block:
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-brent: root=3.09455148154275 evaluations=19 stop=tolerance
+brent: root=2.09455148154275 evaluations=19 stop=tolerance
 itp_f32: root=2.09455 evaluations=8 stop=tolerance
 newton: root=1.41421356237309 evaluations=38 stop=tolerance
 bisect: status=1 code=no_sign_change
