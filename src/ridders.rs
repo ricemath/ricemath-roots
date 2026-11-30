@@ -1,8 +1,7 @@
 //! Ridders' method: the midpoint and an exponential correction, two evaluations per iteration.
 //!
-//! Status: planned. Row `ROOTS-RIDDERS-SOLVER` writes this module,
-//! its test file `tests/ridders.rs` and its spec file(s) in `spec/`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `ROOTS-RIDDERS-SOLVER`; tests in `tests/ridders.rs`
+//! and specification in `spec/ridders.yaml`.
 //!
 //! Signature to write:
 //!
@@ -18,3 +17,120 @@
 //!   read).
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
+
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Error, Root, Start, Stop, eval, start};
+
+/// Finds a root in a sign-changing bracket by Ridders' exponential-fit method.
+///
+/// The ends may be in either order. Each iteration evaluates the midpoint, then a
+/// correction if it is representable inside the retained half bracket. Scaling the
+/// function values avoids overflow in the fit; a degenerate fit uses only bisection.
+/// The returned estimate is the bracket end with the smaller absolute function value.
+/// There are two initial evaluations and at most two per iteration. Every iteration
+/// at least halves the bracket, apart from rounding.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid options or nonfinite bracket ends,
+/// [`Error::NoSignChange`] for nonzero end values of the same sign,
+/// [`Error::NonFiniteValue`] for a nonfinite function value, and
+/// [`Error::IterationLimit`] when the iteration budget is exhausted.
+pub fn ridders<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Root<T>, Error<T>> {
+    let mut evaluations = 0;
+    let (mut lo, mut hi, mut f_lo, mut f_hi) =
+        match start(&mut f, a, b, options, &mut evaluations)? {
+            Start::Done(root) => return Ok(root),
+            Start::Bracket { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+        };
+    let mut iterations = 0;
+    loop {
+        let (best, value) = if f_lo.abs() <= f_hi.abs() {
+            (lo, f_lo)
+        } else {
+            (hi, f_hi)
+        };
+        let result = |root, value, stop| Root {
+            root,
+            value,
+            bracket: (lo, hi),
+            iterations,
+            evaluations,
+            stop,
+        };
+        if options.converged(lo, hi, best) {
+            return Ok(result(best, value, Stop::Tolerance));
+        }
+        let mid = T::midpoint(lo, hi);
+        if !(lo < mid && mid < hi) {
+            return Ok(result(best, value, Stop::NoProgress));
+        }
+        if iterations == options.max_iter {
+            return Err(Error::IterationLimit {
+                best,
+                bracket: (lo, hi),
+                iterations,
+                evaluations,
+            });
+        }
+        iterations += 1;
+        let fm = eval(&mut f, mid, &mut evaluations)?;
+        if fm == T::ZERO {
+            return Ok(Root {
+                root: mid,
+                value: fm,
+                bracket: (lo, hi),
+                iterations,
+                evaluations,
+                stop: Stop::ExactZero,
+            });
+        }
+
+        // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
+        // make this a sum of nonnegative terms; if both underflow, bisect.
+        let scale = fm.abs().max(f_lo.abs()).max(f_hi.abs());
+        let u = fm / scale;
+        let v = f_lo / scale;
+        let w = f_hi / scale;
+        let denominator = (u * u - v * w).sqrt();
+        let direction = if f_lo > f_hi { T::ONE } else { -T::ONE };
+        let candidate = mid + (mid - lo) * (direction * (u / denominator));
+
+        // Retain the midpoint half first, so even an unusable correction makes
+        // progress. A valid Ridders correction lies in this half.
+        if T::opposite_signs(f_lo, fm) {
+            hi = mid;
+            f_hi = fm;
+        } else {
+            lo = mid;
+            f_lo = fm;
+        }
+        if denominator == T::ZERO || !(lo < candidate && candidate < hi) {
+            continue;
+        }
+        let fc = eval(&mut f, candidate, &mut evaluations)?;
+        if fc == T::ZERO {
+            return Ok(Root {
+                root: candidate,
+                value: fc,
+                bracket: (lo, hi),
+                iterations,
+                evaluations,
+                stop: Stop::ExactZero,
+            });
+        }
+        if T::opposite_signs(f_lo, fc) {
+            hi = candidate;
+            f_hi = fc;
+        } else {
+            lo = candidate;
+            f_lo = fc;
+        }
+    }
+}
