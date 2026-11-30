@@ -188,17 +188,10 @@ mod tests {
     }
     fn nested(h: u32, x: f64, out: &mut [f64; 3]) {
         if h == 42 {
+            let xtol = rm_roots_wasm_default_xtol();
+            let rtol = rm_roots_wasm_default_rtol();
             assert_eq!(
-                rm_roots_wasm_solve(
-                    1,
-                    17,
-                    2.0,
-                    3.0,
-                    2.5,
-                    rm_roots_wasm_default_xtol(),
-                    rm_roots_wasm_default_rtol(),
-                    100
-                ),
+                rm_roots_wasm_solve(1, 17, 2.0, 3.0, 2.5, xtol, rtol, 100),
                 0
             );
         }
@@ -323,23 +316,18 @@ mod tests {
         // SAFETY: this test alone accesses the static buffers.
         unsafe {
             assert_eq!(outer, (*BUFFERS.0.get()).0);
-            let p = BUFFERS.0.get();
-            assert_eq!(
-                rm_roots_wasm_result_ptr(),
-                core::ptr::addr_of!((*p).0) as usize as u32
-            );
-            assert_eq!(
-                rm_roots_wasm_result_ptr_f32(),
-                core::ptr::addr_of!((*p).1) as usize as u32
-            );
-            assert_eq!(
-                rm_roots_wasm_bracket_ptr(),
-                core::ptr::addr_of!((*p).2) as usize as u32
-            );
-            assert_eq!(
-                rm_roots_wasm_bracket_ptr_f32(),
-                core::ptr::addr_of!((*p).3) as usize as u32
-            );
+            macro_rules! pointer {
+                ($export:ident, $field:tt) => {
+                    assert_eq!(
+                        $export(),
+                        core::ptr::addr_of!((*BUFFERS.0.get()).$field) as usize as u32
+                    );
+                };
+            }
+            pointer!(rm_roots_wasm_result_ptr, 0);
+            pointer!(rm_roots_wasm_result_ptr_f32, 1);
+            pointer!(rm_roots_wasm_bracket_ptr, 2);
+            pointer!(rm_roots_wasm_bracket_ptr_f32, 3);
         }
         for status in 0..8 {
             assert_eq!(

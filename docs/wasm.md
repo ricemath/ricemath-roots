@@ -19,13 +19,12 @@ node -e 'const fs = require("node:fs"); const m = new WebAssembly.Module(fs.read
 ```
 
 Exactly one import is required: `env.rm_roots_host`, kind `function`, parameters
-`(i32, f64, i32)`, no result. The host receives handle, x, and three f64 output
-slots initialized to NaN (value, first derivative, second derivative). f32
-callbacks compute in f64 and round outputs to f32. Methods 0..7 are bisection,
-Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley; only 6/7 use x0.
-Status 100 is `unknown_method`, without a callback. Other codes and layouts match
-capi. Result buffers change only on status 0/4; bracket buffers only on status 0.
-Pointer exports return u32 linear-memory addresses; strings are nul terminated.
-Use one instance per thread. Nested callbacks are supported through local
-results copied at completion. Copy shared results before the next successful
-call. A Rust panic traps; JavaScript receives `WebAssembly.RuntimeError`.
+`(i32, f64, i32)`, no result. It receives handle, x, and three NaN-initialized f64
+slots (value, first derivative, second derivative); f32 rounds these outputs.
+Methods 0..7: bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley.
+Only 6/7 use x0. Status 100 means `unknown_method` without calling the host.
+Other statuses/layouts match capi. Result buffers change only on status 0/4;
+bracket buffers only on 0. Pointers are u32 addresses; strings are nul terminated.
+One instance serves one thread. Nested calls use local results copied at the end.
+Copy shared results before another successful call. Rust panics trap and reach
+JavaScript as `WebAssembly.RuntimeError`.
