@@ -8,7 +8,7 @@ fn secant_finds_an_exact_affine_root_in_one_step() {
         (0.0, 4.0, 1.0),
         (-4.0, 0.0, -1.0),
         (2.0, 10.0, 4.0),
-        (-4.0, 4.0, 1.0),
+        (-4.0, 4.0, 2.0),
     ] {
         for scale in [1.0, -1.0, 0.125, 1024.0] {
             let r = brent(|x| scale * (x - zero), a, b, &Options::default()).unwrap();
