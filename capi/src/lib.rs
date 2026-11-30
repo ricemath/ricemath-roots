@@ -46,6 +46,59 @@ pub struct RmRootsBracket<T> {
     /// Callback count.
     pub evaluations: u32,
 }
+/// Optional error data, written once before returning for every status, including 5.
+/// All six floats start as NaN and all 64 reason bytes as zero. Status 1 fills
+/// lo, hi, f_lo, f_hi; 2 fills x, value; 3 copies at most 63 reason bytes followed
+/// by zero; 4 fills x = best and lo, hi = bracket. Statuses 0, 5, 6, 7 fill only status.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmRootsError<T> {
+    /// Returned status code.
+    pub status: i32,
+    /// Nonfinite argument, or best estimate at the iteration limit.
+    pub x: T,
+    /// Nonfinite callback value.
+    pub value: T,
+    /// Lower bracket end.
+    pub lo: T,
+    /// Upper bracket end.
+    pub hi: T,
+    /// Value at the lower end when no sign change exists.
+    pub f_lo: T,
+    /// Value at the upper end when no sign change exists.
+    pub f_hi: T,
+    /// Core reason text, truncated to 63 bytes and terminated by zero.
+    pub reason: [c_char; 64],
+}
+fn reason_bytes(text: &str) -> [c_char; 64] {
+    let mut reason = [0; 64];
+    for (i, byte) in reason.iter_mut().enumerate().take(text.len().min(63)) {
+        *byte = text.as_bytes()[i] as c_char;
+    }
+    reason
+}
+// The caller guarantees that non-null detail is aligned and writable without races.
+unsafe fn with_detail<T: Float>(
+    detail: *mut RmRootsError<T>,
+    call: impl FnOnce(&mut RmRootsError<T>) -> i32,
+) -> i32 {
+    let mut data = RmRootsError {
+        status: 0,
+        x: T::NAN,
+        value: T::NAN,
+        lo: T::NAN,
+        hi: T::NAN,
+        f_lo: T::NAN,
+        f_hi: T::NAN,
+        reason: [0; 64],
+    };
+    data.status = call(&mut data);
+    if !detail.is_null() {
+        // SAFETY: the caller guarantees valid exclusive storage for detail.
+        unsafe { detail.write(data) };
+    }
+    data.status
+}
 /// Nullable C callback; ctx is forwarded unchanged. It must not unwind.
 pub type RmRootsFn<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
 /// Nullable value/first-derivative callback; outputs start as NaN on each call.
@@ -89,6 +142,18 @@ unsafe fn run<T: Float, C>(
     f: Option<C>,
     options: *const RmRootsOptions<T>,
     out: *mut RmRootsResult<T>,
+    detail: *mut RmRootsError<T>,
+    solve: impl FnOnce(C, Options<T>) -> Result<Root<T>, Error<T>>,
+) -> i32 {
+    // SAFETY: the caller guarantees valid detail, options and output storage.
+    unsafe { with_detail(detail, |data| run_solver(f, options, out, data, solve)) }
+}
+// The caller guarantees valid pointers and a callable callback, as for run.
+unsafe fn run_solver<T: Float, C>(
+    f: Option<C>,
+    options: *const RmRootsOptions<T>,
+    out: *mut RmRootsResult<T>,
+    data: &mut RmRootsError<T>,
     solve: impl FnOnce(C, Options<T>) -> Result<Root<T>, Error<T>>,
 ) -> i32 {
     let Some(f) = f else {
@@ -117,13 +182,15 @@ unsafe fn run<T: Float, C>(
                     stop: stop_code(r.stop),
                 },
             ),
-            Ok(Err(Error::IterationLimit {
-                best,
-                bracket,
-                iterations,
-                evaluations,
-            })) => (
-                RM_ROOTS_ITERATION_LIMIT,
+            Ok(Err(
+                e @ Error::IterationLimit {
+                    best,
+                    bracket,
+                    iterations,
+                    evaluations,
+                },
+            )) => (
+                error_detail(data, e),
                 RmRootsResult {
                     root: best,
                     value: T::NAN,
@@ -135,7 +202,7 @@ unsafe fn run<T: Float, C>(
                 },
             ),
             Ok(Err(e)) => {
-                return error_code(e);
+                return error_detail(data, e);
             }
             Err(_) => return RM_ROOTS_PANIC,
         };
@@ -143,16 +210,35 @@ unsafe fn run<T: Float, C>(
     unsafe { out.write(result) };
     status
 }
-fn error_code<T>(error: Error<T>) -> i32 {
+fn error_detail<T>(data: &mut RmRootsError<T>, error: Error<T>) -> i32 {
     match error {
-        Error::NoSignChange { .. } => RM_ROOTS_NO_SIGN_CHANGE,
-        Error::NonFiniteValue { .. } => RM_ROOTS_NON_FINITE_VALUE,
-        Error::InvalidInput { .. } => RM_ROOTS_INVALID_INPUT,
+        Error::NoSignChange { lo, hi, f_lo, f_hi } => {
+            data.lo = lo;
+            data.hi = hi;
+            data.f_lo = f_lo;
+            data.f_hi = f_hi;
+            RM_ROOTS_NO_SIGN_CHANGE
+        }
+        Error::NonFiniteValue { x, value } => {
+            data.x = x;
+            data.value = value;
+            RM_ROOTS_NON_FINITE_VALUE
+        }
+        Error::InvalidInput { reason } => {
+            data.reason = reason_bytes(reason);
+            RM_ROOTS_INVALID_INPUT
+        }
+        Error::IterationLimit { best, bracket, .. } => {
+            data.x = best;
+            data.lo = bracket.0;
+            data.hi = bracket.1;
+            RM_ROOTS_ITERATION_LIMIT
+        }
         _ => RM_ROOTS_UNKNOWN_ERROR,
     }
 }
 macro_rules! exports {
-    ($t:ty, $defaults:ident, $bisect:ident) => {
+    ($t:ty, $defaults:ident, $bisect:ident, $detail:ident) => {
         /// Writes the core default options, or returns the null-pointer status.
         /// # Safety
         /// A non-null out must be aligned and writable for one options value.
@@ -187,19 +273,46 @@ macro_rules! exports {
             options: *const RmRootsOptions<$t>,
             out: *mut RmRootsResult<$t>,
         ) -> i32 {
+            // SAFETY: the caller guarantees the same pointer and callback contracts.
+            unsafe { $detail(f, ctx, a, b, options, out, core::ptr::null_mut()) }
+        }
+        /// Performs the solver call and writes optional error details for every status.
+        /// # Safety
+        /// The contracts of the function without `_detail` apply. Non-null detail
+        /// must be aligned and writable without races, and remain valid through callbacks.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $detail(
+            f: RmRootsFn<$t>,
+            ctx: *mut c_void,
+            a: $t,
+            b: $t,
+            options: *const RmRootsOptions<$t>,
+            out: *mut RmRootsResult<$t>,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
             unsafe {
-                run(f, options, out, |f, o| {
+                run(f, options, out, detail, |f, o| {
                     ricemath_roots::bisect(|x| f(x, ctx), a, b, &o)
                 })
             }
         }
     };
 }
-exports!(f64, rm_roots_options_default, rm_roots_bisect);
-exports!(f32, rm_roots_options_default_f32, rm_roots_bisect_f32);
+exports!(
+    f64,
+    rm_roots_options_default,
+    rm_roots_bisect,
+    rm_roots_bisect_detail
+);
+exports!(
+    f32,
+    rm_roots_options_default_f32,
+    rm_roots_bisect_f32,
+    rm_roots_bisect_detail_f32
+);
 macro_rules! bracket_exports {
-    ($t:ty; $($name:ident => $solver:ident),+) => {$(
+    ($t:ty; $($name:ident, $detail:ident => $solver:ident),+) => {$(
         /// Solves a bracket; writes a result only on success or iteration limit.
         /// # Safety
         /// Non-null options must be aligned and readable, and non-null out aligned
@@ -209,20 +322,31 @@ macro_rules! bracket_exports {
         pub unsafe extern "C" fn $name(f: RmRootsFn<$t>, ctx: *mut c_void,
             a: $t, b: $t, options: *const RmRootsOptions<$t>,
             out: *mut RmRootsResult<$t>) -> i32 {
+            // SAFETY: the caller guarantees the same pointer and callback contracts.
+            unsafe { $detail(f, ctx, a, b, options, out, core::ptr::null_mut()) }
+        }
+        /// Performs the solver call and writes optional error details for every status.
+        /// # Safety
+        /// The contracts of the function without `_detail` apply. Non-null detail
+        /// must be aligned and writable without races, and remain valid through callbacks.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $detail(f: RmRootsFn<$t>, ctx: *mut c_void,
+            a: $t, b: $t, options: *const RmRootsOptions<$t>,
+            out: *mut RmRootsResult<$t>, detail: *mut RmRootsError<$t>) -> i32 {
             // SAFETY: the caller guarantees valid pointers and callback access.
-            unsafe { run(f, options, out, |f, o| {
+            unsafe { run(f, options, out, detail, |f, o| {
                 ricemath_roots::$solver(|x| f(x, ctx), a, b, &o)
             }) }
         }
     )+};
 }
-bracket_exports!(f64; rm_roots_brent => brent, rm_roots_toms748 => toms748,
-    rm_roots_chandrupatla => chandrupatla, rm_roots_itp => itp, rm_roots_ridders => ridders);
-bracket_exports!(f32; rm_roots_brent_f32 => brent, rm_roots_toms748_f32 => toms748,
-    rm_roots_chandrupatla_f32 => chandrupatla, rm_roots_itp_f32 => itp,
-    rm_roots_ridders_f32 => ridders);
+bracket_exports!(f64; rm_roots_brent, rm_roots_brent_detail => brent, rm_roots_toms748, rm_roots_toms748_detail => toms748,
+    rm_roots_chandrupatla, rm_roots_chandrupatla_detail => chandrupatla, rm_roots_itp, rm_roots_itp_detail => itp, rm_roots_ridders, rm_roots_ridders_detail => ridders);
+bracket_exports!(f32; rm_roots_brent_f32, rm_roots_brent_detail_f32 => brent, rm_roots_toms748_f32, rm_roots_toms748_detail_f32 => toms748,
+    rm_roots_chandrupatla_f32, rm_roots_chandrupatla_detail_f32 => chandrupatla, rm_roots_itp_f32, rm_roots_itp_detail_f32 => itp,
+    rm_roots_ridders_f32, rm_roots_ridders_detail_f32 => ridders);
 macro_rules! derivative_export {
-    ($t:ty, $name:ident, $solver:ident, $callback:ident; $($d:ident),+) => {
+    ($t:ty, $name:ident, $detail:ident, $solver:ident, $callback:ident; $($d:ident),+) => {
         /// Solves with derivatives; writes only on success or iteration limit.
         /// Missing values yield status 2; nonfinite derivatives cause bisection.
         /// # Safety
@@ -234,9 +358,20 @@ macro_rules! derivative_export {
         pub unsafe extern "C" fn $name(f: $callback<$t>, ctx: *mut c_void,
             a: $t, b: $t, x0: $t, options: *const RmRootsOptions<$t>,
             out: *mut RmRootsResult<$t>) -> i32 {
+            // SAFETY: the caller guarantees the same pointer and callback contracts.
+            unsafe { $detail(f, ctx, a, b, x0, options, out, core::ptr::null_mut()) }
+        }
+        /// Performs the solver call and writes optional error details for every status.
+        /// # Safety
+        /// The contracts of the function without `_detail` apply. Non-null detail
+        /// must be aligned and writable without races, and remain valid through callbacks.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $detail(f: $callback<$t>, ctx: *mut c_void,
+            a: $t, b: $t, x0: $t, options: *const RmRootsOptions<$t>,
+            out: *mut RmRootsResult<$t>, detail: *mut RmRootsError<$t>) -> i32 {
             // SAFETY: the caller guarantees the pointer and callback contracts;
             // callback outputs are distinct writable locals for each invocation.
-            unsafe { run(f, options, out, |f, o| {
+            unsafe { run(f, options, out, detail, |f, o| {
                 ricemath_roots::$solver(|x| {
                     let mut value = <$t>::NAN;
                     $(let mut $d = <$t>::NAN;)+
@@ -247,12 +382,12 @@ macro_rules! derivative_export {
         }
     };
 }
-derivative_export!(f64, rm_roots_newton, newton, RmRootsFnD1; d1);
-derivative_export!(f32, rm_roots_newton_f32, newton, RmRootsFnD1; d1);
-derivative_export!(f64, rm_roots_halley, halley, RmRootsFnD2; d1, d2);
-derivative_export!(f32, rm_roots_halley_f32, halley, RmRootsFnD2; d1, d2);
+derivative_export!(f64, rm_roots_newton, rm_roots_newton_detail, newton, RmRootsFnD1; d1);
+derivative_export!(f32, rm_roots_newton_f32, rm_roots_newton_detail_f32, newton, RmRootsFnD1; d1);
+derivative_export!(f64, rm_roots_halley, rm_roots_halley_detail, halley, RmRootsFnD2; d1, d2);
+derivative_export!(f32, rm_roots_halley_f32, rm_roots_halley_detail_f32, halley, RmRootsFnD2; d1, d2);
 macro_rules! expansion_export {
-    ($t:ty, $name:ident) => {
+    ($t:ty, $name:ident, $detail:ident) => {
         /// Expands an interval; writes a bracket only on success.
         /// # Safety
         /// Non-null out must be aligned and writable without races. The callback
@@ -268,38 +403,65 @@ macro_rules! expansion_export {
             max_steps: u32,
             out: *mut RmRootsBracket<$t>,
         ) -> i32 {
-            let Some(f) = f else {
-                return RM_ROOTS_NULL_POINTER;
-            };
-            if out.is_null() {
-                return RM_ROOTS_NULL_POINTER;
-            }
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                // SAFETY: the caller guarantees the callback accepts x and ctx.
-                ricemath_roots::expand_bracket(|x| unsafe { f(x, ctx) }, a, b, factor, max_steps)
-            }));
-            match result {
-                Ok(Ok(r)) => {
-                    // SAFETY: out points to a writable aligned caller value.
-                    unsafe {
-                        out.write(RmRootsBracket {
-                            lo: r.lo,
-                            hi: r.hi,
-                            f_lo: r.f_lo,
-                            f_hi: r.f_hi,
-                            evaluations: r.evaluations,
-                        });
+            // SAFETY: the caller guarantees the same pointer and callback contracts.
+            unsafe { $detail(f, ctx, a, b, factor, max_steps, out, core::ptr::null_mut()) }
+        }
+        /// Performs the solver call and writes optional error details for every status.
+        /// # Safety
+        /// The contracts of the function without `_detail` apply. Non-null detail
+        /// must be aligned and writable without races, and remain valid through callbacks.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $detail(
+            f: RmRootsFn<$t>,
+            ctx: *mut c_void,
+            a: $t,
+            b: $t,
+            factor: $t,
+            max_steps: u32,
+            out: *mut RmRootsBracket<$t>,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the caller guarantees writable detail storage when non-null.
+            unsafe {
+                with_detail(detail, |data| {
+                    let Some(f) = f else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    if out.is_null() {
+                        return RM_ROOTS_NULL_POINTER;
                     }
-                    RM_ROOTS_OK
-                }
-                Ok(Err(error)) => error_code(error),
-                Err(_) => RM_ROOTS_PANIC,
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        // SAFETY: the caller guarantees the callback accepts x and ctx.
+                        ricemath_roots::expand_bracket(|x| f(x, ctx), a, b, factor, max_steps)
+                    }));
+                    match result {
+                        Ok(Ok(r)) => {
+                            // SAFETY: out points to a writable aligned caller value.
+                            {
+                                out.write(RmRootsBracket {
+                                    lo: r.lo,
+                                    hi: r.hi,
+                                    f_lo: r.f_lo,
+                                    f_hi: r.f_hi,
+                                    evaluations: r.evaluations,
+                                });
+                            }
+                            RM_ROOTS_OK
+                        }
+                        Ok(Err(error)) => error_detail(data, error),
+                        Err(_) => RM_ROOTS_PANIC,
+                    }
+                })
             }
         }
     };
 }
-expansion_export!(f64, rm_roots_expand_bracket);
-expansion_export!(f32, rm_roots_expand_bracket_f32);
+expansion_export!(f64, rm_roots_expand_bracket, rm_roots_expand_bracket_detail);
+expansion_export!(
+    f32,
+    rm_roots_expand_bracket_f32,
+    rm_roots_expand_bracket_detail_f32
+);
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
@@ -331,6 +493,93 @@ mod tests {
         ($($actual:expr => $expected:expr),+) => {
             $(assert_eq!($actual.to_bits(), $expected.to_bits());)+
         };
+    }
+    macro_rules! detail_tests {
+        ($name:ident, $t:ty; $brent:ident, $bd:ident, $bisect:ident, $newton:ident, $expand:ident,
+         $size:expr, [$($offset:expr),+]) => {
+            #[test]
+            fn $name() {
+                fn cubic(x: $t) -> $t { x*x*x - 2.0*x - 5.0 }
+                unsafe extern "C" fn f(x: $t, _: *mut c_void) -> $t { cubic(x) }
+                unsafe extern "C" fn positive(x: $t, _: *mut c_void) -> $t { x*x + 1.0 }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn d1(_: $t, _: *mut c_void, _: *mut $t, _: *mut $t) {}
+                let mut core = Options::<$t>::default();
+                let mut options = RmRootsOptions { xtol: core.xtol, rtol: core.rtol, max_iter: core.max_iter };
+                let mut out = RmRootsResult::<$t>::default();
+                let mut old = out;
+                let mut detail = RmRootsError { status: -1, x: 0.0, value: 0.0, lo: 0.0,
+                    hi: 0.0, f_lo: 0.0, f_hi: 0.0, reason: [1; 64] };
+                // SAFETY: pointers refer to live, distinct locals; callbacks obey their contracts.
+                unsafe {
+                    assert_eq!($brent(Some(f), null_mut(), 2.0, 3.0, &options, &mut old), 0);
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 0);
+                    bits!(out.root => old.root, out.value => old.value, out.lo => old.lo, out.hi => old.hi);
+                    assert_eq!((out.iterations, out.evaluations, out.stop), (old.iterations, old.evaluations, old.stop));
+                    assert_eq!(detail.status, 0);
+                    assert!([detail.x, detail.value, detail.lo, detail.hi, detail.f_lo, detail.f_hi].iter().all(|v| v.is_nan()));
+                    assert_eq!(detail.reason, [0; 64]);
+                    assert_eq!($bisect(Some(positive), null_mut(), -1.0, 1.0, &options, &mut out, &mut detail), 1);
+                    let Error::NoSignChange { lo, hi, f_lo, f_hi } = ricemath_roots::bisect(
+                        |x: $t| x*x+1.0, -1.0, 1.0, &core).unwrap_err() else { panic!("expected no sign change") };
+                    assert_eq!(detail.status, 1);
+                    bits!(detail.lo => lo, detail.hi => hi, detail.f_lo => f_lo, detail.f_hi => f_hi);
+                    assert_eq!($bisect(Some(nan), null_mut(), -1.0, 1.0, &options, &mut out, &mut detail), 2);
+                    let Error::NonFiniteValue { x, .. } = ricemath_roots::bisect(
+                        |_: $t| <$t>::NAN, -1.0, 1.0, &core).unwrap_err() else { panic!("expected nonfinite value") };
+                    assert_eq!(detail.status, 2);
+                    bits!(detail.x => x);
+                    assert!(detail.value.is_nan());
+                    options.max_iter = 0;
+                    assert_eq!($bisect(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 3);
+                    assert_eq!(detail.status, 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "max_iter must be at least 1");
+                    options.max_iter = core.max_iter;
+                    assert_eq!($newton(Some(d1), null_mut(), 2.0, 3.0, 9.0, &options, &mut out, &mut detail), 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "x0 must be finite and inside the bracket");
+                    let mut bracket = RmRootsBracket::<$t>::default();
+                    assert_eq!($expand(Some(f), null_mut(), 2.0, 3.0, 1.0, 10, &mut bracket, &mut detail), 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "factor must be finite and greater than one");
+                    options.max_iter = 1;
+                    core.max_iter = 1;
+                    assert_eq!($bisect(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 4);
+                    let Error::IterationLimit { best, bracket, .. } = ricemath_roots::bisect(
+                        cubic, 2.0, 3.0, &core).unwrap_err() else { panic!("expected iteration limit") };
+                    assert_eq!(detail.status, 4);
+                    bits!(detail.x => best, detail.lo => bracket.0, detail.hi => bracket.1);
+                    assert!(detail.f_lo.is_nan());
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, null_mut(), &mut detail), 5);
+                    assert_eq!(detail.status, 5);
+                    assert!([detail.x, detail.value, detail.lo, detail.hi, detail.f_lo, detail.f_hi].iter().all(|v| v.is_nan()));
+                    assert_eq!(detail.reason, [0; 64]);
+                    let sentinel = out;
+                    assert_eq!(run(Some(f), &options, &mut out, &mut detail, |_, _| panic!("core panic")), 6);
+                    assert_eq!(detail.status, 6);
+                    assert!(detail.x.is_nan());
+                    assert_eq!(detail.reason, [0; 64]);
+                    bits!(out.root => sentinel.root, out.lo => sentinel.lo, out.hi => sentinel.hi);
+                    options.max_iter = 100;
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, null_mut()),
+                        $brent(Some(f), null_mut(), 2.0, 3.0, &options, &mut old));
+                    assert_eq!(out, old);
+                }
+                assert_eq!(size_of::<RmRootsError<$t>>(), $size);
+                assert_eq!([offset_of!(RmRootsError<$t>, status), offset_of!(RmRootsError<$t>, x),
+                    offset_of!(RmRootsError<$t>, value), offset_of!(RmRootsError<$t>, lo),
+                    offset_of!(RmRootsError<$t>, hi), offset_of!(RmRootsError<$t>, f_lo),
+                    offset_of!(RmRootsError<$t>, f_hi), offset_of!(RmRootsError<$t>, reason)], [$($offset),+]);
+            }
+        };
+    }
+    detail_tests!(detail_f64, f64; rm_roots_brent, rm_roots_brent_detail, rm_roots_bisect_detail,
+        rm_roots_newton_detail, rm_roots_expand_bracket_detail, 120, [0, 8, 16, 24, 32, 40, 48, 56]);
+    detail_tests!(detail_f32, f32; rm_roots_brent_f32, rm_roots_brent_detail_f32, rm_roots_bisect_detail_f32,
+        rm_roots_newton_detail_f32, rm_roots_expand_bracket_detail_f32, 92, [0, 4, 8, 12, 16, 20, 24, 28]);
+    #[test]
+    fn reason_is_truncated_and_terminated() {
+        let bytes = reason_bytes(core::str::from_utf8(&[b'a'; 100]).unwrap());
+        assert_eq!(&bytes[..63], &[b'a' as c_char; 63]);
+        assert_eq!(bytes[63], 0);
     }
     macro_rules! precision_tests {
         ($name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
@@ -417,7 +666,7 @@ mod tests {
                     assert_eq!(count, evaluations);
                     out = sentinel;
                     assert_eq!(
-                        run(Some(cubic), &options, &mut out, |_, _| panic!("core panic")),
+                        run(Some(cubic), &options, &mut out, null_mut(), |_, _| panic!("core panic")),
                         RM_ROOTS_PANIC
                     );
                     assert_eq!(out, sentinel);

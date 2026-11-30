@@ -110,6 +110,38 @@ status before reading an output; do not treat a partial result as a successful s
 `"unknown"` for an unrecognized code. `rm_roots_version()` returns a static,
 nul-terminated core version string. Do not free either string.
 
+## Error details
+
+Each of `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`,
+`newton`, `halley` and `expand_bracket` has `rm_roots_<solver>_detail` and
+`rm_roots_<solver>_detail_f32` variants (18 functions). They take the same
+arguments plus a final `rm_roots_error *detail` or `rm_roots_error_f32 *detail`.
+The existing functions keep their status and output behavior.
+
+```c
+typedef struct rm_roots_error {
+    int32_t status; double x; double value; double lo; double hi;
+    double f_lo; double f_hi; char reason[64];
+} rm_roots_error;
+```
+
+`rm_roots_error_f32` replaces all six `double` fields with `float`.
+A null `detail` is accepted. A non-null `detail` must be aligned and writable
+without races throughout the call. The library writes it once before returning,
+for every status including 5. All six floats start as NaN and all 64 bytes of
+`reason` start as zero; the following fields are then written:
+
+| Status | Fields written |
+|---|---|
+| 0 | `status` only |
+| 1 | `status`, `lo`, `hi`, `f_lo`, `f_hi` from the core error |
+| 2 | `status`, `x`, `value` from the core error |
+| 3 | `status`, `reason` |
+| 4 | `status`, `x = best`, `lo`, `hi` from the core error bracket |
+| 5, 6, 7 | `status` only |
+
+`reason` is the text of the Rust core, cut at 63 bytes and ended by a 0 byte.
+
 ## Pointer, panic and thread rules
 
 A null callback, options pointer or output pointer returns status 5 where that
