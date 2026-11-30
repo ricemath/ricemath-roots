@@ -35,18 +35,32 @@ fn equal_residuals_choose_documented_endpoint() {
 }
 #[test]
 fn adjacent_endpoints_stop_without_reevaluation() {
-    let lo = 1.0_f64;
-    let hi = <f64 as Float>::next_up(lo);
-    for solve in [bisect, itp, ridders, chandrupatla] {
-        let mut calls = 0;
-        let r = solve(
-            move |x| {
-                calls += 1;
-                assert!(calls <= 2);
-                if x == lo { -1.0 } else { 2.0 }
-            },
+    for lo in [1.0_f64, <f64 as Float>::next_up(1.0)] {
+        let hi = <f64 as Float>::next_up(lo);
+        for solve in [bisect, itp, ridders, chandrupatla] {
+            let mut calls = 0;
+            let r = solve(
+                move |x| {
+                    calls += 1;
+                    assert!(calls <= 2);
+                    if x == lo { -1.0 } else { 2.0 }
+                },
+                lo,
+                hi,
+                &options(0.0, 3),
+            )
+            .unwrap();
+            assert_eq!(
+                (r.stop, r.iterations, r.evaluations),
+                (Stop::NoProgress, 0, 2)
+            );
+            assert_eq!(r.root.to_bits(), lo.to_bits());
+        }
+        let r = newton(
+            |x| (if x == lo { -1.0 } else { 2.0 }, 1.0),
             lo,
             hi,
+            lo,
             &options(0.0, 3),
         )
         .unwrap();
@@ -54,20 +68,7 @@ fn adjacent_endpoints_stop_without_reevaluation() {
             (r.stop, r.iterations, r.evaluations),
             (Stop::NoProgress, 0, 2)
         );
-        assert_eq!(r.root.to_bits(), lo.to_bits());
     }
-    let r = newton(
-        |x| (if x == lo { -1.0 } else { 2.0 }, 1.0),
-        lo,
-        hi,
-        lo,
-        &options(0.0, 3),
-    )
-    .unwrap();
-    assert_eq!(
-        (r.stop, r.iterations, r.evaluations),
-        (Stop::NoProgress, 0, 2)
-    );
 }
 #[test]
 fn expansion_rejects_one_sided_overflow_before_calling_function() {

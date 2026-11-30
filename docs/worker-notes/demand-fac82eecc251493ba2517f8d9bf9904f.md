@@ -13,3 +13,4 @@ Added a Ridders test where rounding places the correction exactly on each retain
 Drafted six equivalence proofs and all eight timeout analyses. Mutation counts remain explicitly pending until the final sweep finishes; no survivor is being called equivalent merely because it survives.
 Refined the Newton timeout proof: multiplying the zero counter disables both the limit and interior-step safeguard, permitting a finite two-point cycle. Production code remains unchanged.
 The gate completed with GATE GREEN, including C and WebAssembly checks. The expanded mutation sweep is still running; its outcomes will determine the final killed and unresolved counts.
+The final sweep exposed the other midpoint-rounding direction: expanded the adjacent-float test to cover both even and odd lower significands, so rounding to either endpoint is checked.
