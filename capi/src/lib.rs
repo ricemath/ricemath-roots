@@ -78,10 +78,20 @@ fn reason_bytes(text: &str) -> [c_char; 64] {
     reason
 }
 // The caller guarantees that non-null detail is aligned and writable without races.
-unsafe fn with_detail<T: Float>(detail: *mut RmRootsError<T>,
-    call: impl FnOnce(&mut RmRootsError<T>) -> i32) -> i32 {
-    let mut data = RmRootsError { status: 0, x: T::NAN, value: T::NAN,
-        lo: T::NAN, hi: T::NAN, f_lo: T::NAN, f_hi: T::NAN, reason: [0; 64] };
+unsafe fn with_detail<T: Float>(
+    detail: *mut RmRootsError<T>,
+    call: impl FnOnce(&mut RmRootsError<T>) -> i32,
+) -> i32 {
+    let mut data = RmRootsError {
+        status: 0,
+        x: T::NAN,
+        value: T::NAN,
+        lo: T::NAN,
+        hi: T::NAN,
+        f_lo: T::NAN,
+        f_hi: T::NAN,
+        reason: [0; 64],
+    };
     data.status = call(&mut data);
     if !detail.is_null() {
         // SAFETY: the caller guarantees valid exclusive storage for detail.
@@ -136,75 +146,88 @@ unsafe fn run<T: Float, C>(
     solve: impl FnOnce(C, Options<T>) -> Result<Root<T>, Error<T>>,
 ) -> i32 {
     // SAFETY: the caller guarantees valid detail storage when non-null.
-    unsafe { with_detail(detail, |data| {
-    let Some(f) = f else {
-        return RM_ROOTS_NULL_POINTER;
-    };
-    if options.is_null() || out.is_null() {
-        return RM_ROOTS_NULL_POINTER;
-    }
-    // SAFETY: non-null options points to an initialized, aligned caller value.
-    let input = *options;
-    let mut o = Options::<T>::default();
-    o.xtol = input.xtol;
-    o.rtol = input.rtol;
-    o.max_iter = input.max_iter;
-    let (status, result) =
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| solve(f, o))) {
-            Ok(Ok(r)) => (
-                RM_ROOTS_OK,
-                RmRootsResult {
-                    root: r.root,
-                    value: r.value,
-                    lo: r.bracket.0,
-                    hi: r.bracket.1,
-                    iterations: r.iterations,
-                    evaluations: r.evaluations,
-                    stop: stop_code(r.stop),
-                },
-            ),
-            Ok(Err(e @ Error::IterationLimit {
-                best,
-                bracket,
-                iterations,
-                evaluations,
-            })) => (
-                error_detail(data, e),
-                RmRootsResult {
-                    root: best,
-                    value: T::NAN,
-                    lo: bracket.0,
-                    hi: bracket.1,
-                    iterations,
-                    evaluations,
-                    stop: RM_ROOTS_STOP_NONE,
-                },
-            ),
-            Ok(Err(e)) => {
-                return error_detail(data, e);
+    unsafe {
+        with_detail(detail, |data| {
+            let Some(f) = f else {
+                return RM_ROOTS_NULL_POINTER;
+            };
+            if options.is_null() || out.is_null() {
+                return RM_ROOTS_NULL_POINTER;
             }
-            Err(_) => return RM_ROOTS_PANIC,
-        };
-    // SAFETY: non-null out is aligned and writable, with no concurrent access.
-    out.write(result);
-    status
-    }) }
+            // SAFETY: non-null options points to an initialized, aligned caller value.
+            let input = *options;
+            let mut o = Options::<T>::default();
+            o.xtol = input.xtol;
+            o.rtol = input.rtol;
+            o.max_iter = input.max_iter;
+            let (status, result) =
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| solve(f, o))) {
+                    Ok(Ok(r)) => (
+                        RM_ROOTS_OK,
+                        RmRootsResult {
+                            root: r.root,
+                            value: r.value,
+                            lo: r.bracket.0,
+                            hi: r.bracket.1,
+                            iterations: r.iterations,
+                            evaluations: r.evaluations,
+                            stop: stop_code(r.stop),
+                        },
+                    ),
+                    Ok(Err(
+                        e @ Error::IterationLimit {
+                            best,
+                            bracket,
+                            iterations,
+                            evaluations,
+                        },
+                    )) => (
+                        error_detail(data, e),
+                        RmRootsResult {
+                            root: best,
+                            value: T::NAN,
+                            lo: bracket.0,
+                            hi: bracket.1,
+                            iterations,
+                            evaluations,
+                            stop: RM_ROOTS_STOP_NONE,
+                        },
+                    ),
+                    Ok(Err(e)) => {
+                        return error_detail(data, e);
+                    }
+                    Err(_) => return RM_ROOTS_PANIC,
+                };
+            // SAFETY: non-null out is aligned and writable, with no concurrent access.
+            out.write(result);
+            status
+        })
+    }
 }
 fn error_detail<T>(data: &mut RmRootsError<T>, error: Error<T>) -> i32 {
     match error {
         Error::NoSignChange { lo, hi, f_lo, f_hi } => {
-            data.lo = lo; data.hi = hi; data.f_lo = f_lo; data.f_hi = f_hi;
+            data.lo = lo;
+            data.hi = hi;
+            data.f_lo = f_lo;
+            data.f_hi = f_hi;
             RM_ROOTS_NO_SIGN_CHANGE
-        },
+        }
         Error::NonFiniteValue { x, value } => {
-            data.x = x; data.value = value; RM_ROOTS_NON_FINITE_VALUE
-        },
+            data.x = x;
+            data.value = value;
+            RM_ROOTS_NON_FINITE_VALUE
+        }
         Error::InvalidInput { reason } => {
-            data.reason = reason_bytes(reason); RM_ROOTS_INVALID_INPUT
-        },
+            data.reason = reason_bytes(reason);
+            RM_ROOTS_INVALID_INPUT
+        }
         Error::IterationLimit { best, bracket, .. } => {
-            data.x = best; data.lo = bracket.0; data.hi = bracket.1; RM_ROOTS_ITERATION_LIMIT
-        },
+            data.x = best;
+            data.lo = bracket.0;
+            data.hi = bracket.1;
+            RM_ROOTS_ITERATION_LIMIT
+        }
         _ => RM_ROOTS_UNKNOWN_ERROR,
     }
 }
@@ -270,8 +293,18 @@ macro_rules! exports {
         }
     };
 }
-exports!(f64, rm_roots_options_default, rm_roots_bisect, rm_roots_bisect_detail);
-exports!(f32, rm_roots_options_default_f32, rm_roots_bisect_f32, rm_roots_bisect_detail_f32);
+exports!(
+    f64,
+    rm_roots_options_default,
+    rm_roots_bisect,
+    rm_roots_bisect_detail
+);
+exports!(
+    f32,
+    rm_roots_options_default_f32,
+    rm_roots_bisect_f32,
+    rm_roots_bisect_detail_f32
+);
 macro_rules! bracket_exports {
     ($t:ty; $($name:ident, $detail:ident => $solver:ident),+) => {$(
         /// Solves a bracket; writes a result only on success or iteration limit.
@@ -383,40 +416,46 @@ macro_rules! expansion_export {
             detail: *mut RmRootsError<$t>,
         ) -> i32 {
             // SAFETY: the caller guarantees writable detail storage when non-null.
-            unsafe { with_detail(detail, |data| {
-            let Some(f) = f else {
-                return RM_ROOTS_NULL_POINTER;
-            };
-            if out.is_null() {
-                return RM_ROOTS_NULL_POINTER;
-            }
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                // SAFETY: the caller guarantees the callback accepts x and ctx.
-                ricemath_roots::expand_bracket(|x| f(x, ctx), a, b, factor, max_steps)
-            }));
-            match result {
-                Ok(Ok(r)) => {
-                    // SAFETY: out points to a writable aligned caller value.
-                    {
-                        out.write(RmRootsBracket {
-                            lo: r.lo,
-                            hi: r.hi,
-                            f_lo: r.f_lo,
-                            f_hi: r.f_hi,
-                            evaluations: r.evaluations,
-                        });
+            unsafe {
+                with_detail(detail, |data| {
+                    let Some(f) = f else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    if out.is_null() {
+                        return RM_ROOTS_NULL_POINTER;
                     }
-                    RM_ROOTS_OK
-                }
-                Ok(Err(error)) => error_detail(data, error),
-                Err(_) => RM_ROOTS_PANIC,
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        // SAFETY: the caller guarantees the callback accepts x and ctx.
+                        ricemath_roots::expand_bracket(|x| f(x, ctx), a, b, factor, max_steps)
+                    }));
+                    match result {
+                        Ok(Ok(r)) => {
+                            // SAFETY: out points to a writable aligned caller value.
+                            {
+                                out.write(RmRootsBracket {
+                                    lo: r.lo,
+                                    hi: r.hi,
+                                    f_lo: r.f_lo,
+                                    f_hi: r.f_hi,
+                                    evaluations: r.evaluations,
+                                });
+                            }
+                            RM_ROOTS_OK
+                        }
+                        Ok(Err(error)) => error_detail(data, error),
+                        Err(_) => RM_ROOTS_PANIC,
+                    }
+                })
             }
-            }) }
         }
     };
 }
 expansion_export!(f64, rm_roots_expand_bracket, rm_roots_expand_bracket_detail);
-expansion_export!(f32, rm_roots_expand_bracket_f32, rm_roots_expand_bracket_detail_f32);
+expansion_export!(
+    f32,
+    rm_roots_expand_bracket_f32,
+    rm_roots_expand_bracket_detail_f32
+);
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
@@ -518,10 +557,28 @@ mod tests {
             }
         };
     }
-    detail_tests!(detail_f64, f64, rm_roots_brent, rm_roots_brent_detail, rm_roots_bisect_detail,
-        rm_roots_newton_detail, rm_roots_expand_bracket_detail, 120, [0, 8, 16, 24, 32, 40, 48, 56]);
-    detail_tests!(detail_f32, f32, rm_roots_brent_f32, rm_roots_brent_detail_f32, rm_roots_bisect_detail_f32,
-        rm_roots_newton_detail_f32, rm_roots_expand_bracket_detail_f32, 92, [0, 4, 8, 12, 16, 20, 24, 28]);
+    detail_tests!(
+        detail_f64,
+        f64,
+        rm_roots_brent,
+        rm_roots_brent_detail,
+        rm_roots_bisect_detail,
+        rm_roots_newton_detail,
+        rm_roots_expand_bracket_detail,
+        120,
+        [0, 8, 16, 24, 32, 40, 48, 56]
+    );
+    detail_tests!(
+        detail_f32,
+        f32,
+        rm_roots_brent_f32,
+        rm_roots_brent_detail_f32,
+        rm_roots_bisect_detail_f32,
+        rm_roots_newton_detail_f32,
+        rm_roots_expand_bracket_detail_f32,
+        92,
+        [0, 4, 8, 12, 16, 20, 24, 28]
+    );
     #[test]
     fn reason_is_truncated_and_terminated() {
         let bytes = reason_bytes(&"a".repeat(100));
