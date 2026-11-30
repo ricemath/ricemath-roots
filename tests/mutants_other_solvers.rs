@@ -24,7 +24,7 @@ fn signed_zero_has_no_opposite_sign() {
 
 #[test]
 fn equal_residuals_choose_documented_endpoint() {
-    let o = options(2.0, 0);
+    let o = options(2.0, 1);
     for solve in [bisect, itp, ridders] {
         let r = solve(|x: f64| x - 1.0, 0.0, 2.0, &o).unwrap();
         assert_eq!((r.root, r.value, r.bracket), (0.0, -1.0, (0.0, 2.0)));
@@ -40,7 +40,7 @@ fn adjacent_endpoints_stop_without_reevaluation() {
     let hi = <f64 as Float>::next_up(lo);
     for solve in [bisect, itp, ridders, chandrupatla] {
         let mut calls = 0;
-        let r = solve(|x| { calls += 1; assert!(calls <= 2); if x == lo { -1.0 } else { 2.0 } }, lo, hi, &options(0.0, 3)).unwrap();
+        let r = solve(move |x| { calls += 1; assert!(calls <= 2); if x == lo { -1.0 } else { 2.0 } }, lo, hi, &options(0.0, 3)).unwrap();
         assert_eq!((r.stop, r.iterations, r.evaluations), (Stop::NoProgress, 0, 2));
         assert_eq!(r.root.to_bits(), lo.to_bits());
     }
