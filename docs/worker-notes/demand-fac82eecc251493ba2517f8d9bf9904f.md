@@ -20,3 +20,4 @@ Started a targeted recheck of the exact 70 supplied mutants against the current 
 Replaced derivative unit invariance with exact quadratic and cubic Newton traces, directly checking whether the two-step half-width safeguard accepts or bisects each step.
 - 2026-11-30T06:38:42Z launcher: no commit for 60 s; 817 s elapsed. Files changed so far: docs/mutants/other-solvers.md, docs/worker-notes/demand-fac82eecc251493ba2517f8d9bf9904f.md, tests/mutants_other_solvers.rs.
 The targeted sweep identifies remaining ITP budget cases. Added projection and zero-tolerance equivalence tests, an asymmetric overflowing-width test, and a decreasing-function Ridders direction check; replaced the broad unit helper to retain the line budget.
+Added extreme ordinate ratios that normalize an interpolated root to exactly either endpoint; the public evaluation trace must show midpoint fallback, covering the candidate guards and boolean mutations.
