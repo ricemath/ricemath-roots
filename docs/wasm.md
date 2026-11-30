@@ -7,7 +7,7 @@ The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [cap
 |---|---|---|
 | 1 | Crate, host callback, f64/f32 exports | done |
 | 2 | JavaScript wrapper and handle table | done |
-| 3 | Gate smoke test and types check | pending |
+| 3 | Gate smoke test and types check | done |
 | 4 | Problem catalog replay with equal bits | pending |
 | 5 | Complete documentation and example | pending |
 
@@ -75,3 +75,18 @@ const roots = await load(bytes);
 const answer = roots.f64.brent(x => x * x - 2, 0, 2);
 console.log(answer.root, answer.stop);
 ```
+
+## Tests
+
+Run `nice -n 10 tools/gate.sh`. Its step
+`WebAssembly: module builds; wrapper smoke test and types check under Node`
+builds the release module offline, then runs both scripts below. If Node or
+`wasm32-unknown-unknown` is missing, it prints a `SKIPPED` line and continues.
+
+`node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm`
+compares wrapper exports and declaration names, including the members of both
+solver objects and the loaded root object. It also checks private package metadata.
+
+`node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm`
+checks the sole host import, all solvers in both precisions, evaluation counts,
+expansion, errors, repeated callback exceptions, nested calls, and crate version.
