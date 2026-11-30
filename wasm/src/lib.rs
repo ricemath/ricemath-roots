@@ -18,8 +18,10 @@ unsafe extern "C" {
     fn rm_roots_host(handle: u32, x: f64, out: *mut f64);
 }
 #[cfg(not(target_arch = "wasm32"))]
+type NativeHost = fn(u32, f64, &mut [f64; 3]);
+#[cfg(not(target_arch = "wasm32"))]
 std::thread_local! {
-    static NATIVE_HOST: Cell<Option<fn(u32, f64, &mut [f64; 3])>> = const { Cell::new(None) };
+    static NATIVE_HOST: Cell<Option<NativeHost>> = const { Cell::new(None) };
 }
 fn host_call(handle: u32, x: f64) -> [f64; 3] {
     let mut out = [f64::NAN; 3];
@@ -77,36 +79,9 @@ type Storage = (
 struct Buffers(UnsafeCell<Storage>);
 // SAFETY: each instance has one thread; native callers must serialize all access.
 unsafe impl Sync for Buffers {}
-macro_rules! empty_result {
-    () => {
-        RmRootsResult {
-            root: 0.0,
-            value: 0.0,
-            lo: 0.0,
-            hi: 0.0,
-            iterations: 0,
-            evaluations: 0,
-            stop: 0,
-        }
-    };
-}
-macro_rules! empty_bracket {
-    () => {
-        RmRootsBracket {
-            lo: 0.0,
-            hi: 0.0,
-            f_lo: 0.0,
-            f_hi: 0.0,
-            evaluations: 0,
-        }
-    };
-}
-static BUFFERS: Buffers = Buffers(UnsafeCell::new((
-    empty_result!(),
-    empty_result!(),
-    empty_bracket!(),
-    empty_bracket!(),
-)));
+// SAFETY: all four repr(C) buffer types contain only floats and integers;
+// zero is a valid initial value for every field, including stop (NONE).
+static BUFFERS: Buffers = Buffers(UnsafeCell::new(unsafe { core::mem::zeroed() }));
 macro_rules! exports {
     ($t:ty, $solve:ident, $expand:ident, $result_ptr:ident, $bracket_ptr:ident,
      $xtol:ident, $rtol:ident, $max_iter:ident, $defaults:ident, $r:tt, $b:tt,
@@ -211,6 +186,9 @@ mod tests {
         LAST.set(h);
         *out = [x * x * x - 2.0 * x - 5.0, 3.0 * x * x - 2.0, 6.0 * x];
     }
+    macro_rules! bits {
+        ($($a:expr => $b:expr),+ $(,)?) => { $(assert_eq!($a.to_bits(), $b.to_bits());)+ };
+    }
     macro_rules! precision {
         ($t:ty, $solve:ident, $expand:ident, $r:tt, $b:tt, $xt:ident, $rt:ident, $mi:ident) => {{
             let o = Options::<$t>::default();
@@ -255,20 +233,8 @@ mod tests {
                 );
                 // SAFETY: this single test is the only user of the buffers.
                 let actual = unsafe { (*BUFFERS.0.get()).$r };
-                assert_eq!(
-                    [
-                        actual.root.to_bits(),
-                        actual.value.to_bits(),
-                        actual.lo.to_bits(),
-                        actual.hi.to_bits()
-                    ],
-                    [
-                        expected.root.to_bits(),
-                        expected.value.to_bits(),
-                        expected.bracket.0.to_bits(),
-                        expected.bracket.1.to_bits()
-                    ]
-                );
+                bits!(actual.root => expected.root, actual.value => expected.value,
+                    actual.lo => expected.bracket.0, actual.hi => expected.bracket.1);
                 assert_eq!(
                     (actual.iterations, actual.evaluations),
                     (expected.iterations, expected.evaluations)
@@ -305,20 +271,8 @@ mod tests {
             let expected = ricemath_roots::expand_bracket(f, 0.0, 1.0, 2.0, 10).unwrap();
             // SAFETY: exclusive test access.
             let bracket = unsafe { (*BUFFERS.0.get()).$b };
-            assert_eq!(
-                [
-                    bracket.lo.to_bits(),
-                    bracket.hi.to_bits(),
-                    bracket.f_lo.to_bits(),
-                    bracket.f_hi.to_bits()
-                ],
-                [
-                    expected.lo.to_bits(),
-                    expected.hi.to_bits(),
-                    expected.f_lo.to_bits(),
-                    expected.f_hi.to_bits()
-                ]
-            );
+            bits!(bracket.lo => expected.lo, bracket.hi => expected.hi,
+                bracket.f_lo => expected.f_lo, bracket.f_hi => expected.f_hi);
             assert_eq!(bracket.evaluations, expected.evaluations);
             assert_eq!($expand(17, 0.0, 1.0, 1.0, 10), 3);
             // SAFETY: exclusive test access.
