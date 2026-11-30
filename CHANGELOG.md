@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
-- Repository seeded from the ricemath-psychro template (gate, rules, licences).
-- Shared API: the sealed `Float` trait (f32, f64, libm), `Options`, `Root`, `Stop`, `Bracket`, `Error`.
-- `bisect`, with unit tests and the replay of every fixture row (f64 and f32).
-- Test problem catalog (204 problems from scipy's `_tstutils.py`), fixtures with an mpmath oracle and
-  scipy values, fixture and spec checks in the gate.
+- One-dimensional root finding for `f32` and `f64`: bisection, Brent, TOMS 748,
+  Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion.
+- Root-level solver exports, configurable tolerances, typed outcomes and errors.
+- Allocation-free `no_std` support with `libm` as the only dependency.
+- Independent oracle and SciPy fixture checks, bracket properties, and a
+  reproducible validation report with measured closure evaluation counts.
+- Usage examples, package include list, and first-release dry-run checklist.
+  Publication remains disabled; the owner publishes.
