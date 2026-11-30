@@ -4,7 +4,12 @@ use ricemath_roots::{Error, Options, Stop, brent::brent};
 #[test]
 fn secant_finds_an_exact_affine_root_in_one_step() {
     // Given an affine function, when interpolation is allowed, then its zero needs one step.
-    for (a, b, zero) in [(0.0, 4.0, 1.0), (-4.0, 0.0, -1.0), (2.0, 10.0, 4.0)] {
+    for (a, b, zero) in [
+        (0.0, 4.0, 1.0),
+        (-4.0, 0.0, -1.0),
+        (2.0, 10.0, 4.0),
+        (-4.0, 4.0, 1.0),
+    ] {
         for scale in [1.0, -1.0, 0.125, 1024.0] {
             let r = brent(|x| scale * (x - zero), a, b, &Options::default()).unwrap();
             assert_eq!(r.root, zero);
@@ -112,4 +117,31 @@ fn cubic_inverse_interpolation_uses_three_distinct_ordinates() {
     for (x, wanted) in path.into_iter().zip(expected) {
         assert!((x - wanted).abs() <= 2.0 * f64::EPSILON, "{x} != {wanted}");
     }
+}
+
+#[test]
+fn square_secant_and_shrink_safeguard_have_exact_rational_targets() {
+    // Given x^2-2, then midpoint, secant, and mandatory shrink steps visit 1, 4/3, 5/3.
+    let expected = [0.0, 2.0, 1.0, 4.0 / 3.0, 5.0 / 3.0];
+    let mut calls = 0;
+    let result = brent(
+        |x: f64| {
+            let wanted = expected[calls];
+            assert!(
+                (x - wanted).abs() <= 2.0 * f64::EPSILON,
+                "call {calls}: {x} != {wanted}"
+            );
+            calls += 1;
+            if calls == expected.len() {
+                f64::NAN
+            } else {
+                x * x - 2.0
+            }
+        },
+        0.0,
+        2.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, expected.len());
 }
