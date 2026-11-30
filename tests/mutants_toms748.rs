@@ -117,3 +117,55 @@ fn interpolation_respects_affine_changes_of_units() {
         }
     }
 }
+
+#[test]
+fn quadratic_interpolation_has_two_newton_corrections() {
+    // For x²-1 on [0,2], the secant gives 1/2. The interpolating
+    // quadratic is x²-1 itself: Newton from 2 gives 5/4 then 41/40.
+    let mut calls = Vec::new();
+    let r = toms748(
+        |x| {
+            calls.push(x);
+            if calls.len() == 4 {
+                f64::NAN
+            } else {
+                x * x - 1.0
+            }
+        },
+        0.0,
+        2.0,
+        &options(0.0, 2),
+    );
+    assert_eq!(calls.len(), 4);
+    assert_eq!(calls[2], 0.5);
+    assert!((calls[3] - 41.0 / 40.0).abs() <= 2.0 * f64::EPSILON);
+    assert!(matches!(r, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn inspect_paths() {
+    for (a, b, xtol) in [
+        (0.0, 2.0, 0.0),
+        (-2.0, 0.0, 0.0),
+        (0.0, 8.0, 0.5),
+        (-8.0, 8.0, 0.0),
+    ] {
+        let mut calls = Vec::new();
+        let r = toms748(
+            |x| {
+                calls.push(x);
+                if calls.len() > 12 {
+                    f64::NAN
+                } else if x < 0.75 {
+                    -1.0
+                } else {
+                    1.0
+                }
+            },
+            a,
+            b,
+            &options(xtol, 3),
+        );
+        eprintln!("{a} {b} {xtol}: {calls:?} {r:?}");
+    }
+}
