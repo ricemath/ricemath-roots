@@ -249,3 +249,23 @@ fn exact_polynomial_roots_have_a_small_evaluation_budget() {
         assert_eq!(r.evaluations, calls);
     }
 }
+
+#[test]
+fn insufficient_cycle_contraction_requires_an_extra_bisection() {
+    // The large right ordinate holds the early probes near the left end.
+    // A later double-secant step retains over half the starting width.
+    let values = [-1.0, 1023.0, -0.5, -0.25, -256.0, -128.0, f64::NAN];
+    let mut calls = Vec::new();
+    let result = toms748(
+        |x| {
+            calls.push(x);
+            values[calls.len() - 1]
+        },
+        0.0,
+        2.0,
+        &options(0.0, 2),
+    );
+    assert_eq!(calls.len(), 7, "{calls:?}: {result:?}");
+    assert_eq!(calls[6], (calls[5] + 2.0) * 0.5);
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
