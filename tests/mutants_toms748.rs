@@ -254,7 +254,7 @@ fn exact_polynomial_roots_have_a_small_evaluation_budget() {
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
     // The large right ordinate holds the early probes near the left end.
     // A later double-secant step retains over half the starting width.
-    let values = [-1.0, 1023.0, -0.5, -0.25, -256.0, -128.0, f64::NAN];
+    let values = [-1.0, 1023.0, -0.5, -0.25, -200.0, -128.0, f64::NAN];
     let mut calls = Vec::new();
     let result = toms748(
         |x| {
@@ -268,4 +268,31 @@ fn insufficient_cycle_contraction_requires_an_extra_bisection() {
     assert_eq!(calls.len(), 7, "{calls:?}: {result:?}");
     assert_eq!(calls[6], (calls[5] + 2.0) * 0.5);
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn endpoint_margin_is_capped_at_a_quarter_width() {
+    for (a, b, root, expected) in [
+        (0.0, 8.0, 0.25, 2.0),
+        (0.0, 8.0, 7.75, 6.0),
+        (-8.0, 0.0, -7.75, -6.0),
+        (-8.0, 0.0, -0.25, -2.0),
+    ] {
+        let mut calls = Vec::new();
+        let r = toms748(
+            |x| {
+                calls.push(x);
+                x - root
+            },
+            a,
+            b,
+            &options(6.0, 1),
+        )
+        .unwrap();
+        assert_eq!(calls, [a, b, expected]);
+        assert_eq!(
+            (r.stop, r.iterations, r.evaluations),
+            (Stop::Tolerance, 1, 3)
+        );
+    }
 }
