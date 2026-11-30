@@ -182,34 +182,38 @@ fn itp_handles_overflowing_width_and_zero_absolute_tolerance() {
     }
 }
 
+fn unit_trace(solver: usize, scale: f64, xtol: f64) -> Vec<f64> {
+    let mut trace = Vec::new();
+    let mut f = |x| {
+        let y = x / scale;
+        trace.push(y);
+        y * y - 2.0
+    };
+    let o = options(xtol * scale, 6);
+    match solver {
+        0 => {
+            let _ = bisect(&mut f, 0.0, 2.0 * scale, &o);
+        }
+        1 => {
+            let _ = itp(&mut f, 0.0, 2.0 * scale, &o);
+        }
+        2 => {
+            let _ = ridders(&mut f, 0.0, 2.0 * scale, &o);
+        }
+        _ => {
+            let _ = chandrupatla(&mut f, 0.0, 2.0 * scale, &o);
+        }
+    }
+    trace
+}
+
 #[test]
 fn changing_units_preserves_solver_steps() {
-    // Binary powers change units exactly, including the absolute tolerance.
-    for solve in [bisect, itp, ridders, chandrupatla] {
+    for solver in 0..4 {
         for xtol in [0.0, 0.125, 0.75] {
-            let mut reference = Vec::new();
-            let _ = solve(
-                |x| {
-                    reference.push(x);
-                    x * x - 2.0
-                },
-                0.0,
-                2.0,
-                &options(xtol, 6),
-            );
+            let reference = unit_trace(solver, 1.0, xtol);
             for scale in [0.25, 8.0] {
-                let mut trace = Vec::new();
-                let _ = solve(
-                    |x| {
-                        let y = x / scale;
-                        trace.push(y);
-                        y * y - 2.0
-                    },
-                    0.0,
-                    2.0 * scale,
-                    &options(xtol * scale, 6),
-                );
-                assert_eq!(trace, reference);
+                assert_eq!(unit_trace(solver, scale, xtol), reference);
             }
         }
     }
