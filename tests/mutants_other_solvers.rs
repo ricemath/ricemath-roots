@@ -326,3 +326,21 @@ fn chandrupatla_keeps_a_tolerance_margin_from_the_endpoint() {
         (0.5, (0.0, 0.5), Stop::Tolerance)
     );
 }
+#[test]
+fn inverse_quadratic_interpolation_uses_all_three_ordinates() {
+    // Inverse of sqrt(x)-2 is the quadratic (y+2)², whose zero ordinate is x=4.
+    // Endpoints 1 and 49 and their midpoint 25 are all exact squares.
+    let mut trace = Vec::new();
+    let _ = chandrupatla(
+        |x| {
+            trace.push(x);
+            libm::sqrt(x) - 2.0
+        },
+        1.0,
+        49.0,
+        &options(0.0, 2),
+    );
+    assert_eq!(&trace[..3], &[1.0, 49.0, 25.0]);
+    assert_eq!(trace.len(), 4);
+    assert!((trace[3] - 4.0).abs() <= 16.0 * f64::EPSILON * 4.0);
+}
