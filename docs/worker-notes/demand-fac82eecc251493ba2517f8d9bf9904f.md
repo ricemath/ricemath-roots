@@ -8,3 +8,4 @@ Added exact linear interpolation, binary-unit invariance, derivative-unit invari
 Corrected a Rust generic-closure type mismatch in the unit-invariance helper; isolated a reported survivor for direct rechecking with the now-stable test file.
 All 15 focused tests pass in under a second. Started the final full mutation sweep and the project gate; added translated interpolation and exact half-width safeguard cases after reviewing initial survivors.
 Formatting and clippy passed. Removed the redundant untranslated linear test to keep room within the 400-line change limit; the stronger translated test checks the same exact-root contract.
+The initial snapshot has survivors and many build-unviable mutations; the final sweep uses the expanded tests. Checking one build-unviable comparison separately before claiming any mutation coverage count.
