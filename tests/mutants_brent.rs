@@ -324,3 +324,24 @@ fn large_absolute_tolerance_keeps_a_valid_minimum_step() {
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
     assert_eq!(calls, 3);
 }
+
+#[test]
+fn an_inverse_step_larger_than_half_the_recent_step_is_rejected() {
+    // Given these ordinates, the inverse quadratic zero is 103/28; the safe probe is 13/4.
+    let expected = [0.0, 4.0, 1.0, 2.5, 3.25];
+    let values = [-1.0, 3.0, -1.0, -0.5, f64::NAN];
+    let mut calls = 0;
+    let result = brent(
+        |x| {
+            assert_eq!(x, expected[calls]);
+            let value = values[calls];
+            calls += 1;
+            value
+        },
+        0.0,
+        4.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, 5);
+}
