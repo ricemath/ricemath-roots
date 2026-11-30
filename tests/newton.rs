@@ -130,6 +130,28 @@ macro_rules! solver_tests {
             }
 
             #[test]
+            fn bisects_after_two_steps_without_halving() {
+                let mut o = Options::default();
+                o.max_iter = 3;
+                let mut calls = Vec::new();
+                let result = run(
+                    |x| {
+                        calls.push(x);
+                        let fx = x - 0.9;
+                        (fx, -100.0 * fx, 0.0)
+                    },
+                    0.0,
+                    1.0,
+                    0.1,
+                    &o,
+                );
+                assert!(matches!(result, Err(Error::IterationLimit { .. })));
+                assert_eq!(calls.len(), 5);
+                assert!((calls[3] - 0.11).abs() < f64::EPSILON);
+                assert_eq!(calls[4], <f64 as Float>::midpoint(calls[3], 1.0));
+            }
+
+            #[test]
             fn safeguards_and_endpoints() {
                 let o = Options::default();
                 for derivative in [0.0, f64::NAN, f64::INFINITY, 1e-300, -1.0] {
@@ -165,3 +187,23 @@ macro_rules! solver_tests {
 
 solver_tests!(newton_cases, newton, d1, |v: (f64, f64, f64)| (v.0, v.1));
 solver_tests!(halley_cases, halley, d2, |v: (f64, f64, f64)| v);
+
+#[test]
+fn halley_refuses_invalid_second_derivatives_and_singular_correction() {
+    for d2 in [f64::NAN, f64::INFINITY, -2.0] {
+        let mut calls = Vec::new();
+        let r = halley(
+            |x: f64| {
+                calls.push(x);
+                (x - 1.0, 1.0, d2)
+            },
+            0.0,
+            3.0,
+            0.0,
+            &Options::default(),
+        )
+        .unwrap();
+        assert!((r.root - 1.0).abs() < 1e-11);
+        assert_eq!(calls[3], 1.5);
+    }
+}
