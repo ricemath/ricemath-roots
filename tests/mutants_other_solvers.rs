@@ -93,8 +93,7 @@ fn expansion_rejects_one_sided_overflow_before_calling_function() {
 }
 #[test]
 fn halley_quadratic_step_is_exact() {
-    // At x=1 for x²-4: Newton's step is -3/2 and Halley's correction is 7/4.
-    // The next point is therefore 13/7, independently of the implementation.
+    // For x²-4 at x=1, Newton step -3/2 and Halley correction 7/4 give 13/7.
     let mut trace = Vec::new();
     let r = halley(
         |x| sampled(&mut trace, x, (x * x - 4.0, 2.0 * x, 2.0)),
@@ -131,8 +130,7 @@ fn newton_uses_half_widths_for_its_two_step_safeguard() {
     );
     assert_eq!(trace, [0.0, 4.0, 1.0, 2.5, 2.05]);
     trace.clear();
-    // For x³-8 at x=8 the Newton step is 21/8, giving 43/8.
-    // The retained width 35/8 exceeds half of 7, so next comes the midpoint 51/16.
+    // For x³-8, Newton gives 43/8; width 35/8 > 7/2 then forces midpoint 51/16.
     let _ = newton(
         |x| sampled(&mut trace, x, (x * x * x - 8.0, 3.0 * x * x)),
         1.0,
@@ -225,8 +223,7 @@ fn chandrupatla_keeps_a_tolerance_margin_from_the_endpoint() {
 }
 #[test]
 fn inverse_quadratic_interpolation_uses_all_three_ordinates() {
-    // Inverse of sqrt(x)-2 is the quadratic (y+2)², whose zero ordinate is x=4.
-    // Endpoints 1 and 49 and their midpoint 25 are all exact squares.
+    // The inverse (y+2)² gives x=4 at y=0; samples 1, 49 and midpoint 25 are squares.
     let mut trace = Vec::new();
     let _ = chandrupatla(
         |x| sampled(&mut trace, x, libm::sqrt(x) - 2.0),
@@ -278,15 +275,17 @@ fn itp_zero_absolute_tolerance_uses_the_documented_epsilon() {
 #[test]
 fn itp_overflowing_width_matches_the_finite_scaled_problem() {
     let scale = f64::from_bits(2046_u64 << 52);
-    let mut trace = Vec::new();
-    let _ = itp(
-        |x| sampled(&mut trace, x / scale, x / scale + 0.75),
-        -scale,
-        1.5 * scale,
-        &options(0.25 * scale, 1),
-    );
-    assert_eq!(&trace[..2], &[-1.0, 1.5]);
-    assert!((trace[2] + 0.25).abs() <= 8.0 * f64::EPSILON);
+    for xtol in [0.5 * scale, 0.25 * scale] {
+        let mut trace = Vec::new();
+        let _ = itp(
+            |x| sampled(&mut trace, x / scale, x / scale + 0.75),
+            -scale,
+            1.5 * scale,
+            &options(xtol, 1),
+        );
+        assert_eq!(&trace[..2], &[-1.0, 1.5]);
+        assert!((trace[2] + 0.25).abs() <= 8.0 * f64::EPSILON);
+    }
 }
 #[test]
 fn ridders_decreasing_function_uses_the_positive_correction_direction() {
