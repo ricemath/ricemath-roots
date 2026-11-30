@@ -1,9 +1,8 @@
 //! Algorithm 748 of Alefeld, Potra and Shi: enclosing zeros with cubic inverse interpolation
 //! and double-length secant steps.
 //!
-//! Status: planned. Row `ROOTS-TOMS-748-SOLVER` writes this module,
-//! its test file `tests/toms748.rs` and its spec file(s) in `spec/`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `ROOTS-TOMS-748-SOLVER`; tests in `tests/toms748.rs`
+//! and specification in `spec/toms748.yaml`.
 //!
 //! Signature to write:
 //!
@@ -22,3 +21,179 @@
 //!
 //! Evaluation bound in the test: at most 3 times the bisection bound per problem; fewer
 //! evaluations than bisection in total over the fixture rows.
+
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Error, Root, Start, Stop, eval, start};
+
+type Point<T> = (T, T);
+
+// Scale the ordinates before forming ratios, avoiding overflow in f(b) - f(a).
+fn secant<T: Float>(a: Point<T>, b: Point<T>) -> T {
+    let scale = a.1.abs().max(b.1.abs());
+    let fa = a.1 / scale;
+    let fb = b.1 / scale;
+    let t = -fa / (fb - fa);
+    (T::ONE - t) * a.0 + t * b.0
+}
+
+// Neville interpolation of x(f) at f = 0. Repeated ordinates disable the cubic.
+fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
+    let scale = points.iter().fold(T::ZERO, |s, p| s.max(p.1.abs()));
+    let y = points.map(|p| p.1 / scale);
+    let mut x = points.map(|p| p.0);
+    for order in 1..4 {
+        for i in 0..4 - order {
+            let delta = y[i + order] - y[i];
+            if delta.abs() <= T::from_u32(32) * T::EPSILON * y[i].abs().max(y[i + order].abs()) {
+                return T::NAN;
+            }
+            x[i] = x[i] + (x[i] - x[i + 1]) * (y[i] / delta);
+        }
+    }
+    x[0]
+}
+
+// Newton steps on the quadratic through a, b and the most recently discarded end.
+// Work in t = (x-a)/(b-a), with scaled ordinates, to keep coefficients moderate.
+fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
+    let scale = a.1.abs().max(b.1.abs()).max(d.1.abs());
+    let (fa, fb, fd) = (a.1 / scale, b.1 / scale, d.1 / scale);
+    let td = (d.0 - a.0) / (b.0 - a.0);
+    let slope = fb - fa;
+    let curvature = ((fd - fb) / (td - T::ONE) - slope) / td;
+    let mut t = if T::opposite_signs(curvature, fa) {
+        T::ONE
+    } else {
+        T::ZERO
+    };
+    for _ in 0..steps {
+        let value = fa + t * (slope + curvature * (t - T::ONE));
+        let derivative = slope + curvature * (T::TWO * t - T::ONE);
+        t = t - value / derivative;
+    }
+    (T::ONE - t) * a.0 + t * b.0
+}
+
+/// Finds a zero in a sign-changing bracket by TOMS 748, with two interpolation
+/// steps per cycle (`k = 2`), then a double-length secant step. A bisection step
+/// follows when the cycle has not halved the bracket. Either endpoint order is accepted.
+///
+/// The first iteration is a secant step; later iterations use at most four evaluations.
+/// The returned estimate is the endpoint with the smaller absolute function value.
+/// Iteration and evaluation counts include only work actually performed.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid options or nonfinite endpoints,
+/// [`Error::NoSignChange`] when the endpoints do not bracket a zero,
+/// [`Error::NonFiniteValue`] when a function evaluation is nonfinite, and
+/// [`Error::IterationLimit`] when `max_iter` cycles do not converge.
+pub fn toms748<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Root<T>, Error<T>> {
+    let mut evaluations = 0;
+    let (mut a, mut b) = match start(&mut f, a, b, options, &mut evaluations)? {
+        Start::Done(root) => return Ok(root),
+        Start::Bracket { lo, hi, f_lo, f_hi } => ((lo, f_lo), (hi, f_hi)),
+    };
+    let mut d: Option<Point<T>> = None;
+    let mut e: Option<Point<T>> = None;
+    let mut iterations = 0;
+    let mut phase = 0;
+    let mut old_halfwidth = T::ZERO;
+    loop {
+        let best = if a.1.abs() <= b.1.abs() { a } else { b };
+        let result = |stop| Root {
+            root: best.0,
+            value: best.1,
+            bracket: (a.0, b.0),
+            iterations,
+            evaluations,
+            stop,
+        };
+        if options.converged(a.0, b.0, best.0) {
+            return Ok(result(Stop::Tolerance));
+        }
+        if a.0.next_up() >= b.0 {
+            return Ok(result(Stop::NoProgress));
+        }
+        // A completed cycle must reduce the width by at least one half.
+        if phase == 4 && b.0 - a.0 <= old_halfwidth {
+            phase = 1;
+            continue;
+        }
+        if phase <= 1 {
+            if iterations == options.max_iter {
+                return Err(Error::IterationLimit {
+                    best: best.0,
+                    bracket: (a.0, b.0),
+                    iterations,
+                    evaluations,
+                });
+            }
+            iterations += 1;
+            old_halfwidth = b.0 * T::HALF - a.0 * T::HALF;
+        }
+        let midpoint = T::midpoint(a.0, b.0);
+        let mut x = match phase {
+            0 => secant(a, b),
+            1 | 2 => {
+                let mut candidate = match (d, e) {
+                    (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
+                    _ => T::NAN,
+                };
+                if !(a.0 < candidate && candidate < b.0) {
+                    candidate = match d {
+                        Some(d) => quadratic(a, b, d, phase + 1),
+                        None => secant(a, b),
+                    };
+                }
+                candidate
+            }
+            3 => {
+                let step = T::TWO * (secant(a, b) - best.0);
+                if step.abs() > b.0 * T::HALF - a.0 * T::HALF {
+                    midpoint
+                } else {
+                    best.0 + step
+                }
+            }
+            _ => midpoint,
+        };
+        if !x.is_finite() || x < a.0 || x > b.0 {
+            x = midpoint;
+        }
+        // Rounded endpoint proposals must still move inward, even with zero tolerance.
+        x = x.max(a.0.next_up()).min(b.0.next_down());
+        let fx = eval(&mut f, x, &mut evaluations)?;
+        if fx == T::ZERO {
+            return Ok(Root {
+                root: x,
+                value: fx,
+                bracket: (a.0, b.0),
+                iterations,
+                evaluations,
+                stop: Stop::ExactZero,
+            });
+        }
+        e = d;
+        d = Some(if T::opposite_signs(a.1, fx) {
+            let discarded = b;
+            b = (x, fx);
+            discarded
+        } else {
+            let discarded = a;
+            a = (x, fx);
+            discarded
+        });
+        phase = if phase == 0 || phase == 4 {
+            1
+        } else {
+            phase + 1
+        };
+    }
+}

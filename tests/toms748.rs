@@ -33,26 +33,49 @@ fn toms748_replays_the_f32_fixtures() {
 #[test]
 fn errors_and_evaluation_counts() {
     let o = Options::<f64>::default();
-    assert!(matches!(toms748(|x| x * x + 1.0, -1.0, 1.0, &o),
-        Err(Error::NoSignChange { .. })));
+    assert!(matches!(
+        toms748(|x| x * x + 1.0, -1.0, 1.0, &o),
+        Err(Error::NoSignChange { .. })
+    ));
     for bad in [f64::NAN, f64::INFINITY] {
-        assert!(matches!(toms748(|_| bad, 0.0, 1.0, &o),
-            Err(Error::NonFiniteValue { x: 0.0, .. })));
-        assert!(matches!(toms748(|x| x, bad, 1.0, &o),
-            Err(Error::InvalidInput { .. })));
+        assert!(matches!(
+            toms748(|_| bad, 0.0, 1.0, &o),
+            Err(Error::NonFiniteValue { x: 0.0, .. })
+        ));
+        assert!(matches!(
+            toms748(|x| x, bad, 1.0, &o),
+            Err(Error::InvalidInput { .. })
+        ));
     }
-    assert!(matches!(toms748(|x| 1.0 / (x - 0.5), 0.0, 1.0, &o),
-        Err(Error::NonFiniteValue { x: 0.5, .. })));
+    assert!(matches!(
+        toms748(|x| 1.0 / (x - 0.5), 0.0, 1.0, &o),
+        Err(Error::NonFiniteValue { x: 0.5, .. })
+    ));
     let mut invalid = o;
     invalid.xtol = -1.0;
-    assert!(matches!(toms748(|x| x, 0.0, 1.0, &invalid),
-        Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        toms748(|x| x, 0.0, 1.0, &invalid),
+        Err(Error::InvalidInput { .. })
+    ));
     let mut short = o;
     short.max_iter = 1;
     let mut calls = 0;
-    let result = toms748(|x| { calls += 1; x * x - 2.0 }, 0.0, 2.0, &short);
+    let result = toms748(
+        |x| {
+            calls += 1;
+            x * x - 2.0
+        },
+        0.0,
+        2.0,
+        &short,
+    );
     match result {
-        Err(Error::IterationLimit { iterations, evaluations, best, bracket }) => {
+        Err(Error::IterationLimit {
+            iterations,
+            evaluations,
+            best,
+            bracket,
+        }) => {
             assert_eq!(iterations, 1);
             assert_eq!(evaluations, calls);
             assert!(bracket.0 <= best && best <= bracket.1);
@@ -67,7 +90,10 @@ fn endpoints_reversal_and_adjacent_floats() {
     let o = Options::<f64>::default();
     for (a, b, calls) in [(1.0, 3.0, 1), (-1.0, 1.0, 2)] {
         let r = toms748(|x| x - 1.0, a, b, &o).unwrap();
-        assert_eq!((r.root, r.stop, r.evaluations), (1.0, Stop::ExactZero, calls));
+        assert_eq!(
+            (r.root, r.stop, r.evaluations),
+            (1.0, Stop::ExactZero, calls)
+        );
     }
     let r = toms748(|x: f32| x * x - 2.0, 2.0, 0.0, &Options::default()).unwrap();
     assert!((r.root - core::f32::consts::SQRT_2).abs() <= 4.0 * f32::EPSILON);
