@@ -345,3 +345,27 @@ fn an_inverse_step_larger_than_half_the_recent_step_is_rejected() {
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
     assert_eq!(calls, 5);
 }
+
+#[test]
+fn a_proposal_at_the_acceptance_limit_keeps_bisection_history() {
+    // Given an inverse zero at 27/8 exactly on the step limit, then two bisections follow.
+    let expected = [0.0, 4.0, 1.5, 2.75, 3.375, 3.6875];
+    let values = [-3.0, 5.0, -2.5, -1.0, -0.5, f64::NAN];
+    let mut calls = 0;
+    let result = brent(
+        |x: f64| {
+            assert!(
+                (x - expected[calls]).abs() <= 4.0 * f64::EPSILON,
+                "call {calls}: {x}"
+            );
+            let value = values[calls];
+            calls += 1;
+            value
+        },
+        0.0,
+        4.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, 6);
+}
