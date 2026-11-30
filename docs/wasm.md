@@ -108,3 +108,14 @@ f32 rounding. The reference stream includes every problem even when a call fails
 Missing records or methods and mismatches fail the replay, which reports at most
 20 differences with problem id, method, precision, and callback kind.
 The default module built by the preceding smoke step has no catalog exports.
+
+A successful full run prints `wasm replay: 3484 catalog calls and 378 JavaScript
+calls with equal bits (f64 and f32)`. Each precision runs six bracketing solvers
+and expansion on all 204 problems, plus Newton and Halley on 157 problems with
+both derivatives and a starting point. The arithmetic subset has 27 problems.
+
+To run the replay directly after building with `--features catalog`:
+```sh
+cargo run --offline --locked -j 2 -p ricemath-roots-wasm --features catalog --example catalog_results | node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm
+```
+The gate builds and copies that catalog module separately from the default module.
