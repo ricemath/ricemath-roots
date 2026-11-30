@@ -5,9 +5,9 @@
 //! to shared buffers only at the end. Copy a result before the next successful call.
 //! A Rust panic in WebAssembly stops the instance with a trap; capi's catch_unwind
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
-use core::{cell::UnsafeCell, ffi::c_void};
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
+use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots_capi::*;
 
 /// Status for a method outside 0 through 7; no callback is invoked.
@@ -25,9 +25,15 @@ fn host_call(handle: u32, x: f64) -> [f64; 3] {
     let mut out = [f64::NAN; 3];
     #[cfg(target_arch = "wasm32")]
     // SAFETY: the host may write only these three live, aligned f64 values.
-    unsafe { rm_roots_host(handle, x, out.as_mut_ptr()) };
+    unsafe {
+        rm_roots_host(handle, x, out.as_mut_ptr())
+    };
     #[cfg(not(target_arch = "wasm32"))]
-    NATIVE_HOST.with(|host| { if let Some(f) = host.get() { f(handle, x, &mut out); } });
+    NATIVE_HOST.with(|host| {
+        if let Some(f) = host.get() {
+            f(handle, x, &mut out);
+        }
+    });
     out
 }
 macro_rules! callbacks {
@@ -38,28 +44,69 @@ macro_rules! callbacks {
         unsafe extern "C" fn $d1(x: $t, ctx: *mut c_void, value: *mut $t, d1: *mut $t) {
             let out = host_call(ctx.addr() as u32, f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
-            unsafe { value.write(out[0] as $t); d1.write(out[1] as $t); }
+            unsafe {
+                value.write(out[0] as $t);
+                d1.write(out[1] as $t);
+            }
         }
-        unsafe extern "C" fn $d2(x: $t, ctx: *mut c_void, value: *mut $t, d1: *mut $t, d2: *mut $t) {
+        unsafe extern "C" fn $d2(
+            x: $t,
+            ctx: *mut c_void,
+            value: *mut $t,
+            d1: *mut $t,
+            d2: *mut $t,
+        ) {
             let out = host_call(ctx.addr() as u32, f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
-            unsafe { value.write(out[0] as $t); d1.write(out[1] as $t); d2.write(out[2] as $t); }
+            unsafe {
+                value.write(out[0] as $t);
+                d1.write(out[1] as $t);
+                d2.write(out[2] as $t);
+            }
         }
     };
 }
 callbacks!(f64, value_f64, d1_f64, d2_f64);
 callbacks!(f32, value_f32, d1_f32, d2_f32);
-type Storage = (RmRootsResult<f64>, RmRootsResult<f32>, RmRootsBracket<f64>, RmRootsBracket<f32>);
+type Storage = (
+    RmRootsResult<f64>,
+    RmRootsResult<f32>,
+    RmRootsBracket<f64>,
+    RmRootsBracket<f32>,
+);
 struct Buffers(UnsafeCell<Storage>);
 // SAFETY: each instance has one thread; native callers must serialize all access.
 unsafe impl Sync for Buffers {}
 macro_rules! empty_result {
-    () => { RmRootsResult { root: 0.0, value: 0.0, lo: 0.0, hi: 0.0, iterations: 0, evaluations: 0, stop: 0 } };
+    () => {
+        RmRootsResult {
+            root: 0.0,
+            value: 0.0,
+            lo: 0.0,
+            hi: 0.0,
+            iterations: 0,
+            evaluations: 0,
+            stop: 0,
+        }
+    };
 }
 macro_rules! empty_bracket {
-    () => { RmRootsBracket { lo: 0.0, hi: 0.0, f_lo: 0.0, f_hi: 0.0, evaluations: 0 } };
+    () => {
+        RmRootsBracket {
+            lo: 0.0,
+            hi: 0.0,
+            f_lo: 0.0,
+            f_hi: 0.0,
+            evaluations: 0,
+        }
+    };
 }
-static BUFFERS: Buffers = Buffers(UnsafeCell::new((empty_result!(), empty_result!(), empty_bracket!(), empty_bracket!())));
+static BUFFERS: Buffers = Buffers(UnsafeCell::new((
+    empty_result!(),
+    empty_result!(),
+    empty_bracket!(),
+    empty_bracket!(),
+)));
 macro_rules! exports {
     ($t:ty, $solve:ident, $expand:ident, $result_ptr:ident, $bracket_ptr:ident,
      $xtol:ident, $rtol:ident, $max_iter:ident, $defaults:ident, $r:tt, $b:tt,
@@ -142,13 +189,18 @@ exports!(f32, rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32, rm_roots_wasm_r
 /// Returns the address of a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
-    let ptr = if status == RM_ROOTS_WASM_UNKNOWN_METHOD { c"unknown_method".as_ptr() }
-        else { rm_roots_status_name(status) };
+    let ptr = if status == RM_ROOTS_WASM_UNKNOWN_METHOD {
+        c"unknown_method".as_ptr()
+    } else {
+        rm_roots_status_name(status)
+    };
     ptr as usize as u32
 }
 /// Returns the address of the static nul-terminated core version.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_roots_wasm_version() -> u32 { rm_roots_version() as usize as u32 }
+pub extern "C" fn rm_roots_wasm_version() -> u32 {
+    rm_roots_version() as usize as u32
+}
 
 #[cfg(test)]
 mod tests {
@@ -157,13 +209,16 @@ mod tests {
     std::thread_local! { static LAST: Cell<u32> = const { Cell::new(0) }; }
     fn cubic(h: u32, x: f64, out: &mut [f64; 3]) {
         LAST.set(h);
-        *out = [x*x*x - 2.0*x - 5.0, 3.0*x*x - 2.0, 6.0*x];
+        *out = [x * x * x - 2.0 * x - 5.0, 3.0 * x * x - 2.0, 6.0 * x];
     }
     macro_rules! precision {
         ($t:ty, $solve:ident, $expand:ident, $r:tt, $b:tt, $xt:ident, $rt:ident, $mi:ident) => {{
             let o = Options::<$t>::default();
             assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
-            let f = |x: $t| { let x = f64::from(x); (x*x*x - 2.0*x - 5.0) as $t };
+            let f = |x: $t| {
+                let x = f64::from(x);
+                (x * x * x - 2.0 * x - 5.0) as $t
+            };
             for method in 0..8 {
                 let expected = match method {
                     0 => ricemath_roots::bisect(f, 2.0, 3.0, &o),
@@ -172,18 +227,61 @@ mod tests {
                     3 => ricemath_roots::chandrupatla(f, 2.0, 3.0, &o),
                     4 => ricemath_roots::itp(f, 2.0, 3.0, &o),
                     5 => ricemath_roots::ridders(f, 2.0, 3.0, &o),
-                    6 => ricemath_roots::newton(|x| { let y = f64::from(x);
-                        (f(x), (3.0*y*y - 2.0) as $t) }, 2.0, 3.0, 2.5, &o),
-                    _ => ricemath_roots::halley(|x| { let y = f64::from(x);
-                        (f(x), (3.0*y*y - 2.0) as $t, (6.0*y) as $t) }, 2.0, 3.0, 2.5, &o),
-                }.unwrap();
-                assert_eq!($solve(method, u32::MAX, 2.0, 3.0, 2.5, o.xtol, o.rtol, o.max_iter), 0);
+                    6 => ricemath_roots::newton(
+                        |x| {
+                            let y = f64::from(x);
+                            (f(x), (3.0 * y * y - 2.0) as $t)
+                        },
+                        2.0,
+                        3.0,
+                        2.5,
+                        &o,
+                    ),
+                    _ => ricemath_roots::halley(
+                        |x| {
+                            let y = f64::from(x);
+                            (f(x), (3.0 * y * y - 2.0) as $t, (6.0 * y) as $t)
+                        },
+                        2.0,
+                        3.0,
+                        2.5,
+                        &o,
+                    ),
+                }
+                .unwrap();
+                assert_eq!(
+                    $solve(method, u32::MAX, 2.0, 3.0, 2.5, o.xtol, o.rtol, o.max_iter),
+                    0
+                );
                 // SAFETY: this single test is the only user of the buffers.
                 let actual = unsafe { (*BUFFERS.0.get()).$r };
-                assert_eq!([actual.root.to_bits(), actual.value.to_bits(), actual.lo.to_bits(), actual.hi.to_bits()],
-                    [expected.root.to_bits(), expected.value.to_bits(), expected.bracket.0.to_bits(), expected.bracket.1.to_bits()]);
-                assert_eq!((actual.iterations, actual.evaluations), (expected.iterations, expected.evaluations));
-                assert_eq!(actual.stop, match expected.stop { Stop::ExactZero => 1, Stop::Tolerance => 2, Stop::NoProgress => 3, _ => 0 });
+                assert_eq!(
+                    [
+                        actual.root.to_bits(),
+                        actual.value.to_bits(),
+                        actual.lo.to_bits(),
+                        actual.hi.to_bits()
+                    ],
+                    [
+                        expected.root.to_bits(),
+                        expected.value.to_bits(),
+                        expected.bracket.0.to_bits(),
+                        expected.bracket.1.to_bits()
+                    ]
+                );
+                assert_eq!(
+                    (actual.iterations, actual.evaluations),
+                    (expected.iterations, expected.evaluations)
+                );
+                assert_eq!(
+                    actual.stop,
+                    match expected.stop {
+                        Stop::ExactZero => 1,
+                        Stop::Tolerance => 2,
+                        Stop::NoProgress => 3,
+                        _ => 0,
+                    }
+                );
                 assert_eq!(LAST.get(), u32::MAX);
             }
             // SAFETY: no other test accesses the buffers.
@@ -207,8 +305,20 @@ mod tests {
             let expected = ricemath_roots::expand_bracket(f, 0.0, 1.0, 2.0, 10).unwrap();
             // SAFETY: exclusive test access.
             let bracket = unsafe { (*BUFFERS.0.get()).$b };
-            assert_eq!([bracket.lo.to_bits(), bracket.hi.to_bits(), bracket.f_lo.to_bits(), bracket.f_hi.to_bits()],
-                [expected.lo.to_bits(), expected.hi.to_bits(), expected.f_lo.to_bits(), expected.f_hi.to_bits()]);
+            assert_eq!(
+                [
+                    bracket.lo.to_bits(),
+                    bracket.hi.to_bits(),
+                    bracket.f_lo.to_bits(),
+                    bracket.f_hi.to_bits()
+                ],
+                [
+                    expected.lo.to_bits(),
+                    expected.hi.to_bits(),
+                    expected.f_lo.to_bits(),
+                    expected.f_hi.to_bits()
+                ]
+            );
             assert_eq!(bracket.evaluations, expected.evaluations);
             assert_eq!($expand(17, 0.0, 1.0, 1.0, 10), 3);
             // SAFETY: exclusive test access.
@@ -218,12 +328,40 @@ mod tests {
     #[test]
     fn methods_and_boundary_contract() {
         NATIVE_HOST.set(Some(cubic));
-        precision!(f64, rm_roots_wasm_solve, rm_roots_wasm_expand, 0, 2,
-            rm_roots_wasm_default_xtol, rm_roots_wasm_default_rtol, rm_roots_wasm_default_max_iter);
-        precision!(f32, rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32, 1, 3,
-            rm_roots_wasm_default_xtol_f32, rm_roots_wasm_default_rtol_f32, rm_roots_wasm_default_max_iter_f32);
-        assert_eq!((size_of::<RmRootsResult<f64>>(), size_of::<RmRootsResult<f32>>()), (48, 28));
-        assert_eq!((size_of::<RmRootsBracket<f64>>(), size_of::<RmRootsBracket<f32>>()), (40, 20));
+        precision!(
+            f64,
+            rm_roots_wasm_solve,
+            rm_roots_wasm_expand,
+            0,
+            2,
+            rm_roots_wasm_default_xtol,
+            rm_roots_wasm_default_rtol,
+            rm_roots_wasm_default_max_iter
+        );
+        precision!(
+            f32,
+            rm_roots_wasm_solve_f32,
+            rm_roots_wasm_expand_f32,
+            1,
+            3,
+            rm_roots_wasm_default_xtol_f32,
+            rm_roots_wasm_default_rtol_f32,
+            rm_roots_wasm_default_max_iter_f32
+        );
+        assert_eq!(
+            (
+                size_of::<RmRootsResult<f64>>(),
+                size_of::<RmRootsResult<f32>>()
+            ),
+            (48, 28)
+        );
+        assert_eq!(
+            (
+                size_of::<RmRootsBracket<f64>>(),
+                size_of::<RmRootsBracket<f32>>()
+            ),
+            (40, 20)
+        );
         NATIVE_HOST.set(None);
     }
 }
