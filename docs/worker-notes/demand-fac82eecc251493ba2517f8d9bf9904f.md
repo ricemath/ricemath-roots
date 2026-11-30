@@ -24,3 +24,5 @@ Added extreme ordinate ratios that normalize an interpolated root to exactly eit
 Strict admissibility-bound tests pass. Extended the ITP epsilon check to near-minimum-normal coordinates, where subnormal rounding can distinguish the remaining multiplier mutation.
 All 20 focused tests passed, including the subnormal-coordinate epsilon check. Removed the redundant upper-start test: the exact half-width trace already starts at the upper endpoint and detects its rejection.
 The supplied-mutant recheck caught the subnormal epsilon mutation. One overflow-width division mutant survived a coincidental projection equality; tightened that test's tolerance to separate the projected points.
+The 70-mutant sweep finished with 63 caught and seven survivors: six proven equivalents plus the overflow division case now under isolated recheck. The final complete sweep is running against the strengthened tests.
+The isolated overflow division mutant is caught. Combined targeted evidence now accounts for all 70 supplied mutants: 64 caught and six proven equivalents; the final full sweep and gate are still running.

@@ -1,6 +1,6 @@
-Before: 70 missed; killed by this row: pending final sweep; proven equivalent: 6.
+Before: 70 missed; killed by this row: 64; proven equivalent: 6.
 
-The audit uses cargo-mutants 27.1.0, two workers (the repository CPU limit), and public API tests in `tests/mutants_other_solvers.rs`; generated fixtures and production sources are unchanged.
+The audit uses cargo-mutants 27.1.0, two workers (the repository CPU limit), and public API tests in `tests/mutants_other_solvers.rs`; generated fixtures and production sources are unchanged. The supplied set was checked separately: 63 caught in the 70-case sweep, then the remaining overflow division caught after tightening its projection tolerance.
 
 | Location | Mutation | Code fact establishing equivalence |
 |---|---|---|
