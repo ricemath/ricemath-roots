@@ -32,3 +32,4 @@ The earlier full sweep finished; the current full sweep now advances without com
 The current full sweep passed the Chandrupatla guard and interpolation mutations; only its three proven ordering/admissibility equivalents survive so far.
 The full sweep reached the ITP setup timeouts, matching the documented unbounded-loop mechanisms; the overflow division survivor is explicitly recorded with its successful isolated recheck.
 - 2026-11-30T06:50:17Z launcher: no commit for 60 s; 1512 s elapsed. Files changed so far: docs/mutants/other-solvers.md, docs/worker-notes/demand-fac82eecc251493ba2517f8d9bf9904f.md, tests/mutants_other_solvers.rs.
+The full sweep has passed the ITP arithmetic tests apart from the already rechecked overflow division snapshot; proceeding through Newton and Ridders with the expected timeout audit intact.
