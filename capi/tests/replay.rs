@@ -1,3 +1,4 @@
+//! Catalog comparisons between the C exports and the core for both float types.
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
