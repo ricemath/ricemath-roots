@@ -350,7 +350,7 @@ fn an_inverse_step_larger_than_half_the_recent_step_is_rejected() {
 fn a_proposal_at_the_acceptance_limit_keeps_bisection_history() {
     // Given an inverse zero at 27/8 exactly on the step limit, then two bisections follow.
     let expected = [0.0, 4.0, 1.5, 2.75, 3.375, 3.6875];
-    let values = [-3.0, 5.0, -2.5, -1.0, -0.5, f64::NAN];
+    let values = [-3.0, 5.0, -2.5, -1.0, -0.375, f64::NAN];
     let mut calls = 0;
     let result = brent(
         |x: f64| {
