@@ -227,3 +227,38 @@ fn underflowed_direction_product_uses_bisection() {
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
     assert_eq!(calls, 3);
 }
+
+#[test]
+fn crossing_zero_resets_the_step_to_the_endpoint_distance() {
+    // Given probes -1, 7, 1 with residuals -1, 3, 1/2, then the next secant probe is 1/3.
+    let expected = [-1.0, 7.0, 1.0, 1.0 / 3.0];
+    let values = [-1.0, 3.0, 0.5, f64::NAN];
+    let mut calls = 0;
+    let result = brent(
+        |x: f64| {
+            assert!((x - expected[calls]).abs() <= f64::EPSILON);
+            let value = values[calls];
+            calls += 1;
+            value
+        },
+        -1.0,
+        7.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, 4);
+}
+
+#[test]
+fn exactly_enough_halving_reserve_still_allows_a_secant_step() {
+    // Given width/xtol=16 and seven steps, then four halvings plus two leave interpolation room.
+    let mut o = Options::<f64>::default();
+    o.xtol = 0.25;
+    o.rtol = 0.0;
+    o.max_iter = 7;
+    let r = brent(|x| x - 1.0, 0.0, 4.0, &o).unwrap();
+    assert_eq!(
+        (r.root, r.stop, r.iterations, r.evaluations),
+        (1.0, Stop::ExactZero, 1, 3)
+    );
+}
