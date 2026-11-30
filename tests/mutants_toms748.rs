@@ -85,7 +85,7 @@ fn quadratic_interpolation_has_two_newton_corrections() {
 }
 #[test]
 fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
-    // The quadratic x²/2-x/2-1 gives corrections 3/2 and 17/12.
+    // The quadratic x²/2-1 gives corrections 3/2 and 17/12.
     // Inverse Lagrange interpolation through (0,-1),(2,1),(1,-1/2),
     // (17/12,1/4) gives x(0)=181/135 in exact rational arithmetic.
     let calls = prescribed(&[-1.0, 1.0, -0.5, 0.25, f64::NAN], 0.0, 2.0);
