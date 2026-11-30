@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: chandrupatla
 module: chandrupatla
-status: planned
+status: implemented
 row: ROOTS-CHANDRUPATLA-SOLVER
 signature: "pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "Chandrupatla's hybrid of inverse quadratic interpolation and bisection."
