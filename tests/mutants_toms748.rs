@@ -296,3 +296,53 @@ fn endpoint_margin_is_capped_at_a_quarter_width() {
         );
     }
 }
+
+#[test]
+fn an_outside_cubic_is_replaced_by_quadratic_interpolation() {
+    // On x²-1 the inverse cubic at the fifth evaluation exceeds 41/40;
+    // three Newton corrections on the exact quadratic instead reach 1.
+    let mut calls = Vec::new();
+    let _ = toms748(
+        |x| {
+            calls.push(x);
+            if calls.len() == 5 {
+                f64::NAN
+            } else {
+                x * x - 1.0
+            }
+        },
+        0.0,
+        2.0,
+        &options(0.0, 3),
+    );
+    assert_eq!(calls.len(), 5);
+    assert!((calls[4] - 1.0).abs() <= 4.0 * f64::EPSILON);
+}
+
+#[test]
+fn a_rounded_endpoint_secant_is_clamped_to_the_next_float() {
+    for reverse in [false, true] {
+        let mut calls = Vec::new();
+        let _ = toms748(
+            |x| {
+                calls.push(x);
+                if calls.len() == 3 {
+                    f64::NAN
+                } else if (x == 0.0) != reverse {
+                    -f64::from_bits(1)
+                } else {
+                    f64::MAX
+                }
+            },
+            0.0,
+            1.0,
+            &options(0.0, 1),
+        );
+        let expected = if reverse {
+            1.0 - f64::EPSILON / 2.0
+        } else {
+            f64::from_bits(1)
+        };
+        assert_eq!(calls, [0.0, 1.0, expected]);
+    }
+}
