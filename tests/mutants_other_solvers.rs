@@ -299,7 +299,7 @@ fn ridders_decreasing_function_uses_the_positive_correction_direction() {
     assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 1, 4));
 }
 
-fn ordinate_trace(left: f64, middle: f64) -> Vec<f64> {
+fn ordinate_trace(left: f64, middle: f64, right: f64) -> Vec<f64> {
     let mut trace = Vec::new();
     let _ = chandrupatla(
         |x| {
@@ -309,7 +309,7 @@ fn ordinate_trace(left: f64, middle: f64) -> Vec<f64> {
                 if x == 0.0 {
                     left
                 } else if x == 8.0 {
-                    1.0
+                    right
                 } else {
                     middle
                 },
@@ -323,16 +323,17 @@ fn ordinate_trace(left: f64, middle: f64) -> Vec<f64> {
 }
 #[test]
 fn chandrupatla_rejects_normalized_roots_at_either_endpoint() {
-    // Scaling the tiny ordinate by the endpoint maximum underflows it to zero.
-    let tiny = f64::from_bits(1) / f64::MAX;
-    for (left, middle) in [(-1.0, tiny), (-tiny, 0.5)] {
-        assert_eq!(ordinate_trace(left, middle), [0.0, 8.0, 4.0, 2.0]);
+    for (left, middle) in [
+        (-f64::MAX, f64::from_bits(1)),
+        (-f64::from_bits(1), f64::MAX / 2.0),
+    ] {
+        assert_eq!(ordinate_trace(left, middle, f64::MAX), [0.0, 8.0, 4.0, 2.0]);
     }
 }
 #[test]
 fn chandrupatla_admissibility_bounds_are_strict() {
     let q = libm::sqrt(0.5);
     for middle in [1.25 * (1.0 - q) - 0.25, 1.25 * q - 0.25] {
-        assert_eq!(ordinate_trace(-0.25, middle), [0.0, 8.0, 4.0, 2.0]);
+        assert_eq!(ordinate_trace(-0.25, middle, 1.0), [0.0, 8.0, 4.0, 2.0]);
     }
 }
