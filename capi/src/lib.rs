@@ -320,6 +320,105 @@ mod tests {
         rm_roots_bisect_f32,
         rm_roots_options_default_f32
     );
+    macro_rules! all_solver_tests {
+        ($name:ident, $t:ty, [$($export:ident => $solver:ident),+],
+         $newton:ident, $halley:ident, $expand:ident) => {
+            #[test]
+            fn $name() {
+                fn cubic(x: $t) -> $t { x * x * x - 2.0 * x - 5.0 }
+                unsafe extern "C" fn value(x: $t, _: *mut c_void) -> $t { cubic(x) }
+                unsafe extern "C" fn linear(x: $t, _: *mut c_void) -> $t { x - 10.0 }
+                unsafe extern "C" fn d1(x: $t, _: *mut c_void, v: *mut $t, d: *mut $t) {
+                    // SAFETY: the wrapper supplies writable local outputs.
+                    unsafe { *v = cubic(x); *d = 3.0 * x * x - 2.0; }
+                }
+                unsafe extern "C" fn d2(x: $t, ctx: *mut c_void,
+                    v: *mut $t, d: *mut $t, dd: *mut $t) {
+                    // SAFETY: the wrapper supplies writable local outputs.
+                    unsafe { d1(x, ctx, v, d); *dd = 6.0 * x; }
+                }
+                unsafe extern "C" fn empty(_: $t, _: *mut c_void, _: *mut $t, _: *mut $t) {}
+                unsafe extern "C" fn value_only(x: $t, _: *mut c_void,
+                    v: *mut $t, _: *mut $t) {
+                    // SAFETY: the wrapper supplies a writable local value.
+                    unsafe { *v = cubic(x); }
+                }
+                let core = Options::<$t>::default();
+                let options = RmRootsOptions { xtol: core.xtol, rtol: core.rtol,
+                    max_iter: core.max_iter };
+                let mut out = RmRootsResult::<$t>::default();
+                let check = |out: RmRootsResult<$t>, expected: Root<$t>| {
+                    bits!(out.root => expected.root, out.value => expected.value,
+                        out.lo => expected.bracket.0, out.hi => expected.bracket.1);
+                    assert_eq!((out.iterations, out.evaluations, out.stop),
+                        (expected.iterations, expected.evaluations, stop_code(expected.stop)));
+                };
+                // SAFETY: all pointers refer to live locals and callbacks obey their contracts.
+                unsafe {
+                    let solvers: &[(unsafe extern "C" fn(RmRootsFn<$t>, *mut c_void,
+                        $t, $t, *const RmRootsOptions<$t>, *mut RmRootsResult<$t>) -> i32,
+                        Root<$t>)] = &[$(($export,
+                            ricemath_roots::$solver(cubic, 2.0, 3.0, &core).unwrap())),+];
+                    for &(export, expected) in solvers {
+                        assert_eq!(export(Some(value), null_mut(), 2.0, 3.0,
+                            &options, &mut out), RM_ROOTS_OK);
+                        check(out, expected);
+                        assert_eq!(export(None, null_mut(), 2.0, 3.0,
+                            &options, &mut out), RM_ROOTS_NULL_POINTER);
+                    }
+                    macro_rules! derivative_check {
+                        ($export:ident, $callback:ident, $expected:expr) => {
+                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                                2.5, &options, &mut out), RM_ROOTS_OK);
+                            check(out, $expected);
+                            let sentinel = out;
+                            assert_eq!($export(None, null_mut(), 2.0, 3.0, 2.5,
+                                &options, &mut out), RM_ROOTS_NULL_POINTER);
+                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                                2.5, null(), &mut out), RM_ROOTS_NULL_POINTER);
+                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                                2.5, &options, null_mut()), RM_ROOTS_NULL_POINTER);
+                            assert_eq!(out, sentinel);
+                        };
+                    }
+                    derivative_check!($newton, d1, ricemath_roots::newton(
+                        |x| (cubic(x), 3.0*x*x-2.0), 2.0, 3.0, 2.5, &core).unwrap());
+                    derivative_check!($halley, d2, ricemath_roots::halley(
+                        |x| (cubic(x), 3.0*x*x-2.0, 6.0*x), 2.0, 3.0, 2.5, &core).unwrap());
+                    derivative_check!($newton, value_only, ricemath_roots::newton(
+                        |x| (cubic(x), <$t>::NAN), 2.0, 3.0, 2.5, &core).unwrap());
+                    let sentinel = out;
+                    assert_eq!($newton(Some(empty), null_mut(), 2.0, 3.0, 2.5,
+                        &options, &mut out), RM_ROOTS_NON_FINITE_VALUE);
+                    assert_eq!(out, sentinel);
+                    let mut bracket = RmRootsBracket::<$t>::default();
+                    assert_eq!($expand(Some(linear), null_mut(), 0.0, 1.0, 2.0, 10,
+                        &mut bracket), RM_ROOTS_OK);
+                    let expected = ricemath_roots::expand_bracket(
+                        |x: $t| x - 10.0, 0.0, 1.0, 2.0, 10).unwrap();
+                    bits!(bracket.lo => expected.lo, bracket.hi => expected.hi,
+                        bracket.f_lo => expected.f_lo, bracket.f_hi => expected.f_hi);
+                    assert_eq!(bracket.evaluations, expected.evaluations);
+                    let sentinel = bracket;
+                    assert_eq!($expand(Some(linear), null_mut(), 0.0, 1.0, 1.0, 10,
+                        &mut bracket), RM_ROOTS_INVALID_INPUT);
+                    assert_eq!($expand(None, null_mut(), 0.0, 1.0, 2.0, 10,
+                        &mut bracket), RM_ROOTS_NULL_POINTER);
+                    assert_eq!($expand(Some(linear), null_mut(), 0.0, 1.0, 2.0, 10,
+                        null_mut()), RM_ROOTS_NULL_POINTER);
+                    assert_eq!(bracket, sentinel);
+                }
+            }
+        };
+    }
+    all_solver_tests!(all_f64, f64, [rm_roots_brent => brent,
+        rm_roots_toms748 => toms748, rm_roots_chandrupatla => chandrupatla,
+        rm_roots_itp => itp, rm_roots_ridders => ridders],
+        rm_roots_newton, rm_roots_halley, rm_roots_expand_bracket);
+    all_solver_tests!(all_f32, f32, [rm_roots_brent_f32 => brent,
+        rm_roots_toms748_f32 => toms748, rm_roots_chandrupatla_f32 => chandrupatla,
+        rm_roots_itp_f32 => itp, rm_roots_ridders_f32 => ridders],
+        rm_roots_newton_f32, rm_roots_halley_f32, rm_roots_expand_bracket_f32);
     #[test]
     fn names_and_version() {
         let names = "ok,no_sign_change,non_finite_value,invalid_input,iteration_limit,null_pointer,panic,unknown_error";
