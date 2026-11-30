@@ -99,11 +99,11 @@ fn chandrupatla_linear_interpolation_reaches_exact_root() {
             x - 1.0
         },
         0.0,
-        4.0,
+        8.0,
         &options(0.0, 4),
     )
     .unwrap();
-    assert_eq!(trace, [0.0, 4.0, 2.0, 1.0]);
+    assert_eq!(trace, [0.0, 8.0, 4.0, 1.0]);
     assert_eq!((r.root, r.value, r.stop), (1.0, 0.0, Stop::ExactZero));
     assert_eq!((r.iterations, r.evaluations), (2, 4));
 }
@@ -179,5 +179,101 @@ fn itp_handles_overflowing_width_and_zero_absolute_tolerance() {
                 ..
             })
         ));
+    }
+}
+
+#[test]
+fn changing_units_preserves_solver_steps() {
+    // Binary powers change units exactly, including the absolute tolerance.
+    for solve in [bisect, itp, ridders, chandrupatla] {
+        for xtol in [0.0, 0.125, 0.75] {
+            let mut reference = Vec::new();
+            let _ = solve(
+                |x| {
+                    reference.push(x);
+                    x * x - 2.0
+                },
+                0.0,
+                2.0,
+                &options(xtol, 6),
+            );
+            for scale in [0.25, 8.0] {
+                let mut trace = Vec::new();
+                let _ = solve(
+                    |x| {
+                        let y = x / scale;
+                        trace.push(y);
+                        y * y - 2.0
+                    },
+                    0.0,
+                    2.0 * scale,
+                    &options(xtol * scale, 6),
+                );
+                assert_eq!(trace, reference);
+            }
+        }
+    }
+}
+
+#[test]
+fn derivative_units_preserve_steps() {
+    for halley_mode in [false, true] {
+        let mut reference = Vec::new();
+        for scale in [1.0, 0.25, 8.0] {
+            let mut trace = Vec::new();
+            let mut f = |x| {
+                let y = x / scale;
+                trace.push(y);
+                (y * y - 2.0, 2.0 * y / scale, 2.0 / (scale * scale))
+            };
+            let o = options(0.0, 6);
+            if halley_mode {
+                let _ = halley(&mut f, 0.0, 2.0 * scale, 0.5 * scale, &o);
+            } else {
+                let _ = newton(
+                    |x| {
+                        let (v, d, _) = f(x);
+                        (v, d)
+                    },
+                    0.0,
+                    2.0 * scale,
+                    0.5 * scale,
+                    &o,
+                );
+            }
+            if scale == 1.0 {
+                reference = trace;
+            } else {
+                assert_eq!(trace, reference);
+            }
+        }
+    }
+}
+
+#[test]
+fn nonfinite_derivatives_force_midpoint_without_poisoning_result() {
+    for d1 in [0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        for d2 in [0.0, f64::INFINITY, f64::NAN] {
+            let mut trace = Vec::new();
+            let r = halley(
+                |x| {
+                    trace.push(x);
+                    (x - 2.0, d1, d2)
+                },
+                0.0,
+                4.0,
+                1.0,
+                &options(0.0, 2),
+            );
+            assert_eq!(trace, [0.0, 4.0, 1.0, 2.5]);
+            assert!(matches!(
+                r,
+                Err(Error::IterationLimit {
+                    iterations: 2,
+                    evaluations: 4,
+                    ..
+                })
+            ));
+        }
     }
 }
