@@ -7,3 +7,4 @@ The first seven public API tests pass; added exact ITP truncation and finite-ext
 Added exact linear interpolation, binary-unit invariance, derivative-unit invariance, and nonfinite-derivative checks; reviewing mutation outcomes while the initial sweep runs.
 Corrected a Rust generic-closure type mismatch in the unit-invariance helper; isolated a reported survivor for direct rechecking with the now-stable test file.
 All 15 focused tests pass in under a second. Started the final full mutation sweep and the project gate; added translated interpolation and exact half-width safeguard cases after reviewing initial survivors.
+Formatting and clippy passed. Removed the redundant untranslated linear test to keep room within the 400-line change limit; the stronger translated test checks the same exact-root contract.

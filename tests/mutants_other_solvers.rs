@@ -91,24 +91,6 @@ fn expansion_rejects_one_sided_overflow_before_calling_function() {
 }
 
 #[test]
-fn chandrupatla_linear_interpolation_reaches_exact_root() {
-    let mut trace = Vec::new();
-    let r = chandrupatla(
-        |x| {
-            trace.push(x);
-            x - 1.0
-        },
-        0.0,
-        8.0,
-        &options(0.0, 4),
-    )
-    .unwrap();
-    assert_eq!(trace, [0.0, 8.0, 4.0, 1.0]);
-    assert_eq!((r.root, r.value, r.stop), (1.0, 0.0, Stop::ExactZero));
-    assert_eq!((r.iterations, r.evaluations), (2, 4));
-}
-
-#[test]
 fn newton_accepts_closed_upper_start() {
     let r = newton(|x| (x - 1.0, 1.0), 0.0, 2.0, 2.0, &options(0.0, 4)).unwrap();
     assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 2, 4));
