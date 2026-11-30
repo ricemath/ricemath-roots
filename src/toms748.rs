@@ -207,7 +207,7 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
 
 #[cfg(test)]
 mod tests {
-    use super::{inverse_cubic, quadratic, secant};
+    use super::{Options, Stop, inverse_cubic, quadratic, secant, toms748};
 
     // Run identical exact algebraic cases in each supported floating-point type.
     macro_rules! helper_cases {
@@ -221,6 +221,24 @@ mod tests {
                         "{actual} != {expected}"
                     );
                 };
+                // A first secant step lands on the exact root of this line.
+                let result = toms748(|x: $float| x - 4.0, 2.0, 10.0, &Options::default()).unwrap();
+                bit_eq(result.root, 4.0);
+                bit_eq(result.value, 0.0);
+                assert_eq!(result.stop, Stop::ExactZero);
+                assert_eq!((result.iterations, result.evaluations), (1, 3));
+
+                // Equality at the width tolerance stops before interpolation or evaluation.
+                let mut options = Options::<$float>::default();
+                options.xtol = 1.0;
+                options.rtol = 0.0;
+                options.max_iter = 0;
+                let result = toms748(|x| x - 0.25, 0.0, 1.0, &options).unwrap();
+                bit_eq(result.root, 0.0);
+                bit_eq(result.value, -0.25);
+                assert_eq!(result.stop, Stop::Tolerance);
+                assert_eq!((result.iterations, result.evaluations), (0, 2));
+
                 // Lines through these points cross zero at the stated abscissae.
                 for (a, b, root) in [
                     ((2.0, -2.0), (10.0, 2.0), 6.0),
