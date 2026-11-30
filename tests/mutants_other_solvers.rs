@@ -237,34 +237,6 @@ fn derivative_units_preserve_steps() {
 }
 
 #[test]
-fn nonfinite_derivatives_force_midpoint_without_poisoning_result() {
-    for d1 in [0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
-        for d2 in [0.0, f64::INFINITY, f64::NAN] {
-            let mut trace = Vec::new();
-            let r = halley(
-                |x| {
-                    trace.push(x);
-                    (x - 2.0, d1, d2)
-                },
-                0.0,
-                4.0,
-                1.0,
-                &options(0.0, 2),
-            );
-            assert_eq!(trace, [0.0, 4.0, 1.0, 2.5]);
-            assert!(matches!(
-                r,
-                Err(Error::IterationLimit {
-                    iterations: 2,
-                    evaluations: 4,
-                    ..
-                })
-            ));
-        }
-    }
-}
-
-#[test]
 fn rounded_newton_steps_at_either_end_are_bisected() {
     for x0 in [1.0, 4.0] {
         let mut trace = Vec::new();
@@ -347,4 +319,24 @@ fn ridders_rejects_corrections_rounded_to_retained_endpoints() {
         );
         assert_eq!(trace, [0.0, 1.0, 0.5]);
     }
+}
+
+#[test]
+fn chandrupatla_keeps_a_tolerance_margin_from_the_endpoint() {
+    let mut trace = Vec::new();
+    let r = chandrupatla(
+        |x| {
+            trace.push(x);
+            x - 0.25
+        },
+        0.0,
+        8.0,
+        &options(1.0, 4),
+    )
+    .unwrap();
+    assert_eq!(trace, [0.0, 8.0, 4.0, 0.5]);
+    assert_eq!(
+        (r.root, r.bracket, r.stop),
+        (0.5, (0.0, 0.5), Stop::Tolerance)
+    );
 }

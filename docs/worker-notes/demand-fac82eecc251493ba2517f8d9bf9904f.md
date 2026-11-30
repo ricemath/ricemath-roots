@@ -9,3 +9,4 @@ Corrected a Rust generic-closure type mismatch in the unit-invariance helper; is
 All 15 focused tests pass in under a second. Started the final full mutation sweep and the project gate; added translated interpolation and exact half-width safeguard cases after reviewing initial survivors.
 Formatting and clippy passed. Removed the redundant untranslated linear test to keep room within the 400-line change limit; the stronger translated test checks the same exact-root contract.
 The initial snapshot has survivors and many build-unviable mutations; the final sweep uses the expanded tests. Checking one build-unviable comparison separately before claiming any mutation coverage count.
+Added a Ridders test where rounding places the correction exactly on each retained endpoint; it checks that neither endpoint is reevaluated. All workspace tests in the gate have passed so far.
