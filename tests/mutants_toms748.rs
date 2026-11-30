@@ -144,26 +144,64 @@ fn quadratic_interpolation_has_two_newton_corrections() {
 
 #[test]
 fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
-    // The first quadratic probe for x²-1 is 41/40. Lagrange interpolation
-    // of x(y) through (0,-1), (2,3), (1/2,-3/4), (41/40,81/1600)
-    // gives x(0)=3114157/3026210, independently in rational arithmetic.
+    // Prescribed observations define a quadratic x²/2-x/2-1;
+    // its two Newton corrections from 2 give 3/2, then 17/12.
+    // The inverse cubic through (0,-1),(2,1),(1,-1/2),(17/12,1/4)
+    // has its zero at 181/135 by exact Lagrange interpolation.
+    let values = [-1.0, 1.0, -0.5, 0.25, f64::NAN];
     let mut calls = Vec::new();
     let result = toms748(
         |x| {
             calls.push(x);
-            if calls.len() == 5 {
-                f64::NAN
-            } else {
-                x * x - 1.0
-            }
+            values[calls.len() - 1]
         },
         0.0,
         2.0,
         &options(0.0, 3),
     );
     assert_eq!(calls.len(), 5);
-    assert!((calls[4] - 3_114_157.0 / 3_026_210.0).abs() < 16.0 * f64::EPSILON);
+    for (x, expected) in calls
+        .iter()
+        .zip([0.0, 2.0, 1.0, 17.0 / 12.0, 181.0 / 135.0])
+    {
+        assert!((x - expected).abs() < 16.0 * f64::EPSILON);
+    }
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn double_secant_acceptance_and_completed_cycle_accounting() {
+    for last_value in [1.5, 8.0] {
+        let values = [-1.0, 1.0, -0.5, 0.25, last_value, -0.125];
+        let mut calls = Vec::new();
+        let result = toms748(
+            |x| {
+                calls.push(x);
+                assert!(
+                    calls.len() <= 6,
+                    "a sufficiently contracted cycle needs no extra bisection"
+                );
+                values[calls.len() - 1]
+            },
+            0.0,
+            2.0,
+            &options(0.0, 2),
+        );
+        let expected = if last_value == 1.5 {
+            1.0 + (2.0 / 5.0) * (181.0 / 135.0 - 1.0)
+        } else {
+            (1.0 + 181.0 / 135.0) * 0.5
+        };
+        assert!((calls[5] - expected).abs() < 16.0 * f64::EPSILON);
+        assert!(matches!(
+            result,
+            Err(Error::IterationLimit {
+                iterations: 2,
+                evaluations: 6,
+                ..
+            })
+        ));
+    }
 }
 
 #[test]
@@ -206,7 +244,7 @@ fn exact_polynomial_roots_have_a_small_evaluation_budget() {
             &options(1e-12, 100),
         )
         .unwrap();
-        eprintln!("power {power}: {r:?}");
+        assert!(r.evaluations <= 18, "power={power}: {r:?}");
         assert!((r.root - 1.0).abs() <= 1e-12);
         assert_eq!(r.evaluations, calls);
     }
