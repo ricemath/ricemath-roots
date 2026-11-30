@@ -204,3 +204,60 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
         };
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{inverse_cubic, quadratic, secant};
+
+    // Run identical exact algebraic cases in each supported floating-point type.
+    macro_rules! helper_cases {
+        ($name:ident, $float:ty) => {
+            #[test]
+            fn $name() {
+                let bit_eq = |actual: $float, expected: $float| {
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "{actual} != {expected}");
+                };
+                // Lines through these points cross zero at the stated abscissae.
+                for (a, b, root) in [
+                    ((2.0, -2.0), (10.0, 2.0), 6.0),
+                    ((2.0, -1.0), (10.0, 3.0), 4.0),
+                    ((4.0, -3.0), (12.0, 1.0), 10.0),
+                    ((2.0, 1.0), (6.0, 2.0), -2.0),
+                    ((2.0, -2.0), (6.0, -1.0), 10.0),
+                    ((2.0, 0.0), (6.0, 2.0), 2.0),
+                    ((2.0, -2.0), (6.0, 0.0), 6.0),
+                ] {
+                    bit_eq(secant::<$float>(a, b), root);
+                    bit_eq(secant::<$float>(b, a), root);
+                }
+                assert!(!secant::<$float>((2.0, 1.0), (6.0, 1.0)).is_finite());
+
+                // Inverse polynomials x(y) = 5 + y + y^2 + y^3 and x(y) = 2 + y.
+                let cubic: [($float, $float); 4] =
+                    [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
+                bit_eq(inverse_cubic(cubic), 5.0);
+                bit_eq(inverse_cubic([cubic[3], cubic[2], cubic[1], cubic[0]]), 5.0);
+                bit_eq(inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]), 2.0);
+                for i in 0..4 {
+                    for j in i + 1..4 {
+                        let mut repeated = cubic;
+                        repeated[j].1 = repeated[i].1;
+                        assert!(inverse_cubic(repeated).is_nan());
+                    }
+                }
+
+                // A line has zero curvature: one Newton step is already exact.
+                for steps in [1, 2, 3] {
+                    bit_eq(quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (18.0, 6.0), steps), 6.0);
+                }
+                // y = (x - 2)^2 on [0, 4]: Newton from zero halves the error.
+                for (steps, expected) in [(0, 0.0), (1, 1.0), (2, 1.5), (3, 1.75)] {
+                    bit_eq(quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (8.0, 36.0), steps), expected);
+                }
+            }
+        };
+    }
+
+    helper_cases!(helpers_f64, f64);
+    helper_cases!(helpers_f32, f32);
+}
