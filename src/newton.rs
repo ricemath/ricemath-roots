@@ -5,9 +5,8 @@
 //! over the last two iterations. The closure returns the value and the derivative(s); one
 //! call is one evaluation.
 //!
-//! Status: implemented. Row `ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD` writes this module,
-//! its test file `tests/newton.rs` and its spec file(s) in `spec/`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD`.
+//! Tests: `tests/newton.rs`; specifications: `spec/newton.yaml` and `spec/halley.yaml`.
 //!
 //! Signature to write:
 //!
@@ -87,13 +86,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
             reason: "x0 must be finite and inside the bracket",
         });
     }
-    // Retain derivatives from the same call that the shared helpers count and validate.
-    let mut derivatives = (T::ZERO, T::ZERO);
-    let mut value = |x| {
-        let (fx, d1, d2) = f(x);
-        derivatives = (d1, d2);
-        fx
-    };
+    let mut value = |x| f(x).0;
     let mut evaluations = 0;
     let (mut lo, mut hi, mut f_lo, mut f_hi) =
         match start(&mut value, a, b, options, &mut evaluations)? {
@@ -142,7 +135,8 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
         {
             candidate = midpoint;
         }
-        // Reborrow the closure here so its derivative cache is available after evaluation.
+        // Keep derivatives from the same call that the shared helper counts and validates.
+        let mut derivatives = (T::ZERO, T::ZERO);
         let mut value = |x| {
             let (fx, d1, d2) = f(x);
             derivatives = (d1, d2);
