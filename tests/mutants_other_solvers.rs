@@ -248,14 +248,7 @@ fn inverse_quadratic_interpolation_uses_all_three_ordinates() {
 fn itp_projection_uses_the_absolute_tolerance_budget() {
     let mut trace = Vec::new();
     let r = itp(
-        |x| {
-            trace.push(x);
-            if x < 3.5 {
-                (x - 3.5) * f64::from_bits(1)
-            } else {
-                x - 3.5
-            }
-        },
+        |x| sampled(&mut trace, x, flat_left(x, 3.5)),
         0.0,
         4.0,
         &options(2.5, 4),
@@ -264,28 +257,26 @@ fn itp_projection_uses_the_absolute_tolerance_budget() {
     assert_eq!(trace, [0.0, 4.0, 0.8, 1.5]);
     assert_eq!((r.bracket, r.stop), ((1.5, 4.0), Stop::Tolerance));
 }
+fn flat_left(x: f64, root: f64) -> f64 {
+    (x - root) * if x < root { f64::from_bits(1) } else { 1.0 }
+}
 #[test]
 fn itp_zero_absolute_tolerance_uses_the_documented_epsilon() {
-    let mut reference = Vec::new();
-    for xtol in [5.0 * f64::EPSILON, 0.0] {
-        let mut trace = Vec::new();
-        let _ = itp(
-            |x| {
-                trace.push(x);
-                if x < 4.75 {
-                    (x - 4.75) * f64::from_bits(1)
-                } else {
-                    x - 4.75
-                }
-            },
-            3.0,
-            5.0,
-            &options(xtol, 8),
-        );
-        if xtol == 0.0 {
-            assert_eq!(trace, reference);
-        } else {
-            reference = trace;
+    for scale in [1.0, f64::MIN_POSITIVE] {
+        let mut reference = Vec::new();
+        for xtol in [5.0 * scale * f64::EPSILON, 0.0] {
+            let mut trace = Vec::new();
+            let _ = itp(
+                |x| sampled(&mut trace, x / scale, flat_left(x / scale, 4.75)),
+                3.0 * scale,
+                5.0 * scale,
+                &options(xtol, 8),
+            );
+            if xtol == 0.0 {
+                assert_eq!(trace, reference);
+            } else {
+                reference = trace;
+            }
         }
     }
 }
@@ -308,57 +299,40 @@ fn ridders_decreasing_function_uses_the_positive_correction_direction() {
     assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 1, 4));
 }
 
+fn ordinate_trace(left: f64, middle: f64) -> Vec<f64> {
+    let mut trace = Vec::new();
+    let _ = chandrupatla(
+        |x| {
+            sampled(
+                &mut trace,
+                x,
+                if x == 0.0 {
+                    left
+                } else if x == 8.0 {
+                    1.0
+                } else {
+                    middle
+                },
+            )
+        },
+        0.0,
+        8.0,
+        &options(0.0, 2),
+    );
+    trace
+}
 #[test]
 fn chandrupatla_rejects_normalized_roots_at_either_endpoint() {
-    for (left, middle) in [
-        (-f64::MAX, f64::from_bits(1)),
-        (-f64::from_bits(1), f64::MAX / 2.0),
-    ] {
-        let mut trace = Vec::new();
-        let _ = chandrupatla(
-            |x| {
-                sampled(
-                    &mut trace,
-                    x,
-                    if x == 0.0 {
-                        left
-                    } else if x == 8.0 {
-                        f64::MAX
-                    } else {
-                        middle
-                    },
-                )
-            },
-            0.0,
-            8.0,
-            &options(0.0, 2),
-        );
-        assert_eq!(trace, [0.0, 8.0, 4.0, 2.0]);
+    // Scaling the tiny ordinate by the endpoint maximum underflows it to zero.
+    let tiny = f64::from_bits(1) / f64::MAX;
+    for (left, middle) in [(-1.0, tiny), (-tiny, 0.5)] {
+        assert_eq!(ordinate_trace(left, middle), [0.0, 8.0, 4.0, 2.0]);
     }
 }
 #[test]
 fn chandrupatla_admissibility_bounds_are_strict() {
     let q = libm::sqrt(0.5);
     for middle in [1.25 * (1.0 - q) - 0.25, 1.25 * q - 0.25] {
-        let mut trace = Vec::new();
-        let _ = chandrupatla(
-            |x| {
-                sampled(
-                    &mut trace,
-                    x,
-                    if x == 0.0 {
-                        -0.25
-                    } else if x == 8.0 {
-                        1.0
-                    } else {
-                        middle
-                    },
-                )
-            },
-            0.0,
-            8.0,
-            &options(0.0, 2),
-        );
-        assert_eq!(trace, [0.0, 8.0, 4.0, 2.0]);
+        assert_eq!(ordinate_trace(-0.25, middle), [0.0, 8.0, 4.0, 2.0]);
     }
 }
