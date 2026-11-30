@@ -1,10 +1,12 @@
 # WebAssembly
 The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [capi](c-api.md), without wasm-bindgen.
 
+## Status
+
 | Part | Work | Status |
 |---|---|---|
 | 1 | Crate, host callback, f64/f32 exports | done |
-| 2 | JavaScript wrapper and handle table | pending |
+| 2 | JavaScript wrapper and handle table | done |
 | 3 | Gate smoke test and types check | pending |
 | 4 | Problem catalog replay with equal bits | pending |
 | 5 | Complete documentation and example | pending |
@@ -14,6 +16,8 @@ With `wasm32-unknown-unknown` installed, build and inspect imports:
 cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
 node -e 'const fs = require("node:fs"); const m = new WebAssembly.Module(fs.readFileSync("target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm")); console.log(WebAssembly.Module.imports(m));'
 ```
+## Module ABI
+
 Exactly one import is required: `env.rm_roots_host`, kind `function`, parameters `(i32, f64, i32)`, no result.
 It receives handle, x, and three NaN-initialized f64 slots: value, first derivative, second derivative. f32 rounds these outputs.
 Methods 0..7: bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley. Only 6/7 use x0.
@@ -21,3 +25,43 @@ Status 100 means `unknown_method` without calling the host. Other statuses/layou
 Result buffers change only on status 0/4; bracket buffers only on 0. Pointers are u32 addresses; strings are nul terminated.
 One instance serves one thread. Nested calls use local results copied at the end. Copy shared results before another successful call.
 Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
+
+
+## JavaScript wrapper
+
+`wasm/js/roots.js` is an ES module for Node 22 and browsers. It exports `STATUS`
+(frozen numeric ABI statuses), `RootsError`, and `load(source)`. Supply an
+`ArrayBuffer`, typed array, or compiled `WebAssembly.Module`; `load` returns
+`{ version, exports, f64, f32 }`. The raw instance exports are available for expert use.
+The private `@ricemath/roots` package includes declarations in `roots.d.ts`; callers
+supply the module bytes themselves.
+
+Both precisions provide `defaults`, `bisect`, `brent`, `toms748`, `chandrupatla`,
+`itp`, `ridders`, `newton`, `halley`, and `expandBracket`. Solvers take `(f, a, b,
+options?)`; Newton and Halley insert `x0` before options and require callbacks
+returning `[value, d1]` and `[value, d1, d2]`, respectively. Missing `xtol`, `rtol`,
+and `maxIter` fields use `defaults()`. f32 arguments and callback outputs round to f32.
+`maxIter` and `maxSteps` must be integers from 0 through 4294967295.
+
+A solver returns `{ root, value, lo, hi, iterations, evaluations, stop }`, where
+`stop` is `none`, `exact_zero`, `tolerance`, or `no_progress`.
+`expandBracket(f, a, b, factor, maxSteps)` returns `{ lo, hi, fLo, fHi, evaluations }`.
+Failures throw `RootsError` with numeric `status`, ABI name `code`, and message
+`<code> (status <status>)`. Only iteration limit (4) carries a root in `partial`;
+other statuses set it to null. WebAssembly traps propagate as runtime errors.
+
+Each call registers its callback under a fresh handle in a Map, deleting it in
+`finally`. Nested calls have their own handles and error state. The host writes
+number or array results into three f64 slots, obtaining a fresh memory view on
+each callback because memory can grow. It saves the first thrown value and writes
+NaN rather than throwing through WebAssembly frames, which would leave the module
+stack pointer unrestored. After the export returns, the wrapper rethrows that
+same value. Result objects copy the shared buffers before another call can change them.
+
+```js
+import { load } from './wasm/js/roots.js';
+// bytes is an ArrayBuffer or typed array supplied by the application.
+const roots = await load(bytes);
+const answer = roots.f64.brent(x => x * x - 2, 0, 2);
+console.log(answer.root, answer.stop);
+```
