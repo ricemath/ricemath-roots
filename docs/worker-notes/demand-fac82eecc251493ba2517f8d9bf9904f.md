@@ -11,3 +11,4 @@ Formatting and clippy passed. Removed the redundant untranslated linear test to 
 The initial snapshot has survivors and many build-unviable mutations; the final sweep uses the expanded tests. Checking one build-unviable comparison separately before claiming any mutation coverage count.
 Added a Ridders test where rounding places the correction exactly on each retained endpoint; it checks that neither endpoint is reevaluated. All workspace tests in the gate have passed so far.
 Drafted six equivalence proofs and all eight timeout analyses. Mutation counts remain explicitly pending until the final sweep finishes; no survivor is being called equivalent merely because it survives.
+Refined the Newton timeout proof: multiplying the zero counter disables both the limit and interior-step safeguard, permitting a finite two-point cycle. Production code remains unchanged.
