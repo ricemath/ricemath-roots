@@ -23,6 +23,16 @@ It receives handle, x, and three NaN-initialized f64 slots: value, first derivat
 Methods 0..7: bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley. Only 6/7 use x0.
 Status 100 means `unknown_method` without calling the host. Other statuses/layouts match capi.
 Result buffers change only on status 0/4; bracket buffers only on 0. Pointers are u32 addresses; strings are nul terminated.
+The four result floats are `root`, `value`, `lo`, `hi`; bracket floats are
+`lo`, `hi`, `fLo`, `fHi`. Offsets below are bytes from the corresponding pointer:
+
+| Fields | f64 offsets | f32 offsets | Type |
+|---|---|---|---|
+| Four floats | 0, 8, 16, 24 | 0, 4, 8, 12 | f64 or f32 |
+| Result iterations, evaluations | 32, 36 | 16, 20 | u32 |
+| Result stop | 40 | 24 | i32 |
+| Bracket evaluations | 32 | 16 | u32 |
+
 One instance serves one thread. Nested calls use local results copied at the end. Copy shared results before another successful call.
 Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
 
