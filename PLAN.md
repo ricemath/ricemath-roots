@@ -20,7 +20,7 @@ Owner rules: licence `MIT OR Apache-2.0`, copyright holder Kevin J. Rice; all tr
 
 Later, not in 0.1: polynomial roots (Aberth-Ehrlich, companion matrix), systems of equations
 (multidimensional Newton, Broyden, Powell hybrid from MINPACK), complex roots, a Python package (its own
-repository, per D25), C ABI and other languages, the platform matrix of the owner decision of 2026-11-28 (a
+repository, per D25), other languages, the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).
 
 ## Design points
@@ -55,6 +55,7 @@ row of its own after 0.1).
 | ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD | `newton::newton`, `newton::halley` | - |
 | ROOTS-BRACKET-EXPANSION | `bracket::expand_bracket` | - |
 | ROOTS-VALIDATION-REPORT-AND-RELEASE-DRY-RUN | Validation report, root re-exports, README table of solvers with measured evaluation counts, release 0.1 dry run (the owner publishes) | all seven rows above |
+| ROOTS-C-LIBRARY-1 to -5 | C library `capi/`: C functions for every solver, header, C test, catalog replay through C, thread test, docs/c-api.md | ROOTS-VALIDATION-REPORT-AND-RELEASE-DRY-RUN |
 
 Each solver row edits only its own module file, its own test file and its own spec file(s), so the seven
 rows run in parallel without conflicts.
