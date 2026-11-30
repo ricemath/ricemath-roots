@@ -283,7 +283,7 @@ fn itp_overflowing_width_matches_the_finite_scaled_problem() {
         |x| sampled(&mut trace, x / scale, x / scale + 0.75),
         -scale,
         1.5 * scale,
-        &options(0.5 * scale, 1),
+        &options(0.25 * scale, 1),
     );
     assert_eq!(&trace[..2], &[-1.0, 1.5]);
     assert!((trace[2] + 0.25).abs() <= 8.0 * f64::EPSILON);

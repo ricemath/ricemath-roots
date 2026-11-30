@@ -23,3 +23,4 @@ The targeted sweep identifies remaining ITP budget cases. Added projection and z
 Added extreme ordinate ratios that normalize an interpolated root to exactly either endpoint; the public evaluation trace must show midpoint fallback, covering the candidate guards and boolean mutations.
 Strict admissibility-bound tests pass. Extended the ITP epsilon check to near-minimum-normal coordinates, where subnormal rounding can distinguish the remaining multiplier mutation.
 All 20 focused tests passed, including the subnormal-coordinate epsilon check. Removed the redundant upper-start test: the exact half-width trace already starts at the upper endpoint and detects its rejection.
+The supplied-mutant recheck caught the subnormal epsilon mutation. One overflow-width division mutant survived a coincidental projection equality; tightened that test's tolerance to separate the projected points.
