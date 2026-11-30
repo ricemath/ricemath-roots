@@ -19,5 +19,6 @@ dependencies = [
 name = "ricemath-roots-capi"
 version = "0.1.0"
 dependencies = [
+ "libm",
  "ricemath-roots",
 ]
