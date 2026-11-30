@@ -29,21 +29,36 @@ fn itp_replays_the_f32_fixtures() {
 #[test]
 fn errors() {
     let mut options = Options::<f64>::default();
-    assert!(matches!(itp(|x| x * x + 1.0, -1.0, 1.0, &options),
-        Err(Error::NoSignChange { .. })));
-    assert!(matches!(itp(|_| f64::NAN, -1.0, 1.0, &options),
-        Err(Error::NonFiniteValue { x: -1.0, .. })));
-    assert!(matches!(itp(|x| 1.0 / x, -1.0, 1.0, &options),
-        Err(Error::NonFiniteValue { x: 0.0, .. })));
-    assert!(matches!(itp(|x| x, f64::INFINITY, 1.0, &options),
-        Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        itp(|x| x * x + 1.0, -1.0, 1.0, &options),
+        Err(Error::NoSignChange { .. })
+    ));
+    assert!(matches!(
+        itp(|_| f64::NAN, -1.0, 1.0, &options),
+        Err(Error::NonFiniteValue { x: -1.0, .. })
+    ));
+    assert!(matches!(
+        itp(|x| 1.0 / x, -1.0, 1.0, &options),
+        Err(Error::NonFiniteValue { x: 0.0, .. })
+    ));
+    assert!(matches!(
+        itp(|x| x, f64::INFINITY, 1.0, &options),
+        Err(Error::InvalidInput { .. })
+    ));
     options.xtol = -1.0;
-    assert!(matches!(itp(|x| x, -1.0, 1.0, &options),
-        Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        itp(|x| x, -1.0, 1.0, &options),
+        Err(Error::InvalidInput { .. })
+    ));
     options = Options::default();
     options.max_iter = 1;
     match itp(|x| x * x - 2.0, 0.0, 2.0, &options) {
-        Err(Error::IterationLimit { iterations, evaluations, best, bracket }) => {
+        Err(Error::IterationLimit {
+            iterations,
+            evaluations,
+            best,
+            bracket,
+        }) => {
             assert_eq!((iterations, evaluations), (1, 3));
             assert!(bracket.0 <= best && best <= bracket.1);
             assert!(bracket.0 * bracket.0 < 2.0 && bracket.1 * bracket.1 > 2.0);
@@ -59,7 +74,10 @@ fn reversed_bracket_and_exact_zeros() {
     assert!((r.root - core::f32::consts::SQRT_2).abs() <= options.tolerance(r.root));
     for (a, b, evaluations) in [(1.0, 5.0, 1), (0.0, 1.0, 2), (0.0, 2.0, 3)] {
         let r = itp(|x| x - 1.0, a, b, &Options::<f64>::default()).unwrap();
-        assert_eq!((r.root, r.stop, r.evaluations), (1.0, Stop::ExactZero, evaluations));
+        assert_eq!(
+            (r.root, r.stop, r.evaluations),
+            (1.0, Stop::ExactZero, evaluations)
+        );
     }
 }
 
