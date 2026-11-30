@@ -7,17 +7,43 @@ creates the release tag. No publish, tag, push, or remote deployment was run.
 
 Run from the repository root, offline, with at most two Cargo build jobs.
 
-- `nice -n 10 tools/gate.sh`: pending final run. This includes fixture hashes,
+- `nice -n 10 tools/gate.sh`: PASS, exit 0, last line `GATE GREEN`. This includes fixture hashes,
   solver specs, formatting, Clippy with warnings denied, default and host `no_std`
   tests, documentation, and regeneration/comparison of the validation report.
-- `nice -n 10 cargo build --offline --locked -j 2`, then
-  `nice -n 10 rustdoc --test --edition=2024 README.md --extern ricemath_roots=target/debug/libricemath_roots.rlib -L dependency=target/debug/deps --test-args=--test-threads=2`:
-  pending; exercises all nine README Rust examples as doctests.
-- `nice -n 10 cargo package --list --offline --allow-dirty`: pending. Review the
-  archive list against the manifest include list. Cargo also supplies its generated
+- README doctests: PASS, 9 passed, 0 failed, all nine solver/helper examples.
+  Run the following command to obtain artifact paths from Cargo (compatible with
+  both conventional and per-crate artifact directories), then invoke rustdoc:
+
+  ```sh
+  nice -n 10 python3 - <<'PYTHON'
+  import json
+  from pathlib import Path
+  import subprocess
+  build = subprocess.run(
+      ['cargo', 'build', '--offline', '--locked', '-j', '2',
+       '--message-format=json'], check=True, text=True, capture_output=True)
+  artifacts = [json.loads(line) for line in build.stdout.splitlines()]
+  files = [Path(f).resolve() for a in artifacts
+           if a.get('reason') == 'compiler-artifact'
+           for f in a['filenames'] if f.endswith('.rlib')]
+  root = next(f for f in files if f.name.startswith('libricemath_roots'))
+  cmd = ['rustdoc', '--test', '--edition=2024', 'README.md', '--extern',
+         f'ricemath_roots={root}', '--test-args=--test-threads=2']
+  for directory in sorted({f.parent for f in files}):
+      cmd += ['-L', f'dependency={directory}']
+  subprocess.run(cmd, check=True)
+  PYTHON
+  ```
+
+- `nice -n 10 cargo package --list --offline --allow-dirty`: PASS, 38 files. The
+  archive contains only the manifest include set and Cargo-generated metadata. Cargo also supplies its generated
   manifest, original manifest, lockfile, and VCS metadata where applicable.
-- `nice -n 10 cargo package --offline --allow-dirty -j 2`: pending archive build
-  verification; this creates a local package only.
+- `nice -n 10 cargo package --offline --allow-dirty -j 2`: PASS, archive built and
+  verified offline (219.6 KiB uncompressed, 50.4 KiB compressed in this run).
+  This creates a local package only; byte sizes may vary with VCS metadata.
+
+The embedded check reported `SKIPPED`: `thumbv7em-none-eabihf` is not installed.
+An explicit Rust 1.85 toolchain run and the platform matrix were not performed.
 
 The lockfile's root package version must match the manifest's 0.1.0; regenerate
 with `cargo generate-lockfile --offline` when changing that version.
