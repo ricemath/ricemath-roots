@@ -156,7 +156,10 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             }
             3 => {
                 let step = T::TWO * (secant(a, b) - best.0);
-                if step.abs() > b.0 * T::HALF - a.0 * T::HALF {
+                if step.abs() > b.0 * T::HALF - a.0 * T::HALF
+                    || step.abs() < options.tolerance(best.0)
+                    || best.0 + step == best.0
+                {
                     midpoint
                 } else {
                     best.0 + step
@@ -167,8 +170,13 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
         if !x.is_finite() || x < a.0 || x > b.0 {
             x = midpoint;
         }
-        // Rounded endpoint proposals must still move inward, even with zero tolerance.
-        x = x.max(a.0.next_up()).min(b.0.next_down());
+        // Keep a tolerance-sized distance from either end. Without this safeguard,
+        // a flat function can spend whole cycles moving by just one ulp.
+        let margin =
+            (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
+        x = x
+            .max((a.0 + margin).max(a.0.next_up()))
+            .min((b.0 - margin).min(b.0.next_down()));
         let fx = eval(&mut f, x, &mut evaluations)?;
         if fx == T::ZERO {
             return Ok(Root {
