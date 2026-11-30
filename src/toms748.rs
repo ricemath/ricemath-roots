@@ -258,7 +258,7 @@ mod tests {
                 let cubic: [($float, $float); 4] =
                     [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
                 bit_eq(inverse_cubic(cubic), 5.0);
-                // Power-of-two rescaling preserves the interpolant, even at extreme magnitudes.
+                // Uniform rescaling preserves this interpolant, even at extreme magnitudes.
                 for scale in [<$float>::MIN_POSITIVE, <$float>::MAX / 2.0] {
                     bit_eq(inverse_cubic(cubic.map(|(x, y)| (x, y * scale))), 5.0);
                 }
