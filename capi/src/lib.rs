@@ -367,16 +367,16 @@ mod tests {
                             &options, &mut out), RM_ROOTS_NULL_POINTER);
                     }
                     macro_rules! derivative_check {
-                        ($export:ident, $callback:ident, $expected:expr) => {
-                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                        ($api:ident, $callback:ident, $expected:expr) => {
+                            assert_eq!($api(Some($callback), null_mut(), 2.0, 3.0,
                                 2.5, &options, &mut out), RM_ROOTS_OK);
                             check(out, $expected);
                             let sentinel = out;
-                            assert_eq!($export(None, null_mut(), 2.0, 3.0, 2.5,
+                            assert_eq!($api(None, null_mut(), 2.0, 3.0, 2.5,
                                 &options, &mut out), RM_ROOTS_NULL_POINTER);
-                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                            assert_eq!($api(Some($callback), null_mut(), 2.0, 3.0,
                                 2.5, null(), &mut out), RM_ROOTS_NULL_POINTER);
-                            assert_eq!($export(Some($callback), null_mut(), 2.0, 3.0,
+                            assert_eq!($api(Some($callback), null_mut(), 2.0, 3.0,
                                 2.5, &options, null_mut()), RM_ROOTS_NULL_POINTER);
                             assert_eq!(out, sentinel);
                         };
