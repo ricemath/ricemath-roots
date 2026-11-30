@@ -297,3 +297,30 @@ fn translated_cubic_keeps_the_shrink_decision() {
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
     assert_eq!(calls, expected.len());
 }
+
+#[test]
+fn large_absolute_tolerance_keeps_a_valid_minimum_step() {
+    // Given a secant zero at 24 and xtol=60 on [0,64], then the minimum step probes 30.
+    let mut o = Options::<f64>::default();
+    o.xtol = 60.0;
+    o.rtol = 0.0;
+    let mut calls = 0;
+    let result = brent(
+        |x| {
+            calls += 1;
+            match calls {
+                1 => -3.0,
+                2 => 5.0,
+                _ => {
+                    assert_eq!(x, 30.0);
+                    f64::NAN
+                }
+            }
+        },
+        0.0,
+        64.0,
+        &o,
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(calls, 3);
+}
