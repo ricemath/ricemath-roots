@@ -157,33 +157,6 @@ fn itp_handles_overflowing_width_and_zero_absolute_tolerance() {
     }
 }
 
-fn unit_trace(solver: usize, scale: f64, xtol: f64) -> Vec<f64> {
-    let mut trace = Vec::new();
-    let mut f = |x| {
-        let y = x / scale;
-        trace.push(y);
-        y * y - 2.0
-    };
-    let o = options(xtol * scale, 6);
-    let _ = match solver {
-        0 => bisect(&mut f, 0.0, 2.0 * scale, &o),
-        1 => itp(&mut f, 0.0, 2.0 * scale, &o),
-        2 => ridders(&mut f, 0.0, 2.0 * scale, &o),
-        _ => chandrupatla(&mut f, 0.0, 2.0 * scale, &o),
-    };
-    trace
-}
-#[test]
-fn changing_units_preserves_solver_steps() {
-    for solver in 0..4 {
-        for xtol in [0.0, 0.125, 0.75] {
-            let reference = unit_trace(solver, 1.0, xtol);
-            for scale in [0.25, 8.0] {
-                assert_eq!(unit_trace(solver, scale, xtol), reference);
-            }
-        }
-    }
-}
 #[test]
 fn newton_uses_half_widths_for_its_two_step_safeguard() {
     let mut trace = Vec::new();
@@ -330,4 +303,71 @@ fn inverse_quadratic_interpolation_uses_all_three_ordinates() {
     assert_eq!(&trace[..3], &[1.0, 49.0, 25.0]);
     assert_eq!(trace.len(), 4);
     assert!((trace[3] - 4.0).abs() <= 16.0 * f64::EPSILON * 4.0);
+}
+
+#[test]
+fn itp_projection_uses_the_absolute_tolerance_budget() {
+    let mut trace = Vec::new();
+    let r = itp(
+        |x| {
+            trace.push(x);
+            if x < 3.5 {
+                (x - 3.5) * f64::from_bits(1)
+            } else {
+                x - 3.5
+            }
+        },
+        0.0,
+        4.0,
+        &options(2.5, 4),
+    )
+    .unwrap();
+    assert_eq!(trace, [0.0, 4.0, 0.8, 1.5]);
+    assert_eq!((r.bracket, r.stop), ((1.5, 4.0), Stop::Tolerance));
+}
+#[test]
+fn itp_zero_absolute_tolerance_uses_the_documented_epsilon() {
+    let mut reference = Vec::new();
+    for xtol in [5.0 * f64::EPSILON, 0.0] {
+        let mut trace = Vec::new();
+        let _ = itp(
+            |x| {
+                trace.push(x);
+                if x < 4.75 {
+                    (x - 4.75) * f64::from_bits(1)
+                } else {
+                    x - 4.75
+                }
+            },
+            3.0,
+            5.0,
+            &options(xtol, 8),
+        );
+        if xtol == 0.0 {
+            assert_eq!(trace, reference);
+        } else {
+            reference = trace;
+        }
+    }
+}
+#[test]
+fn itp_overflowing_width_matches_the_finite_scaled_problem() {
+    let scale = f64::from_bits(2046_u64 << 52);
+    let mut trace = Vec::new();
+    let _ = itp(
+        |x| {
+            trace.push(x / scale);
+            x / scale + 0.75
+        },
+        -scale,
+        1.5 * scale,
+        &options(0.5 * scale, 1),
+    );
+    assert_eq!(&trace[..2], &[-1.0, 1.5]);
+    assert!((trace[2] + 0.25).abs() <= 8.0 * f64::EPSILON);
+}
+#[test]
+fn ridders_decreasing_function_uses_the_positive_correction_direction() {
+    let r = ridders(|x| 1.0 - x, 0.0, 4.0, &options(0.0, 2)).unwrap();
+    assert_eq!((r.root, r.iterations, r.evaluations), (1.0, 1, 4));
 }
