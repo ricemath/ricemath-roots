@@ -36,9 +36,15 @@ pub use float::Float;
 pub use options::Options;
 pub use outcome::{Bracket, Error, Root, Stop};
 
-// Root-level re-exports of the solvers. A solver row adds nothing here: the last row of
-// release 0.1 adds the re-exports of the solvers that the other rows wrote.
+// Root-level re-exports of the solvers.
 pub use bisect::bisect;
+pub use bracket::expand_bracket;
+pub use brent::brent;
+pub use chandrupatla::chandrupatla;
+pub use itp::itp;
+pub use newton::{halley, newton};
+pub use ridders::ridders;
+pub use toms748::toms748;
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
