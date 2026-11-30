@@ -133,6 +133,7 @@ macro_rules! replay {
                         for (label, end, opts, c_opts) in [
                             ("max_iter=0", b, &invalid_options, &invalid_c_options),
                             ("equal endpoints", a, &options, &c_options),
+                            ("half bracket", <$t>::midpoint(a, b), &options, &c_options),
                         ] {
                             let expected = ricemath_roots::$core(f, a, end, opts);
                             let mut detailed_out = RmRootsResult::default();
