@@ -3,3 +3,4 @@ I will inspect the plan, provenance, solver code, and existing tests before choo
 Production source and generated fixtures will remain unchanged; temporary mutations will be restored.
 I will run focused tests, available mutation checks, and the declared gate, and record remaining limits.
 Added boundary tests for signed zero, endpoint ties, adjacent floats, expansion overflow, and exact interpolation steps; the initial mutation run is active with two workers to obey the repository CPU limit.
+The first seven public API tests pass; added exact ITP truncation and finite-extreme width cases. Initial checks also confirmed max_iter=0 is invalid, so the endpoint-tie test uses a valid one-step budget.
