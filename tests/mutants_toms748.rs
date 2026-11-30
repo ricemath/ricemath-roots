@@ -171,7 +171,7 @@ fn cubic_inverse_interpolation_uses_four_distinct_ordinates() {
 
 #[test]
 fn double_secant_acceptance_and_completed_cycle_accounting() {
-    for last_value in [1.5, 8.0] {
+    for last_value in [2.0, 8.0] {
         let values = [-1.0, 1.0, -0.5, 0.25, last_value, -0.125];
         let mut calls = Vec::new();
         let result = toms748(
@@ -187,7 +187,7 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
             2.0,
             &options(0.0, 2),
         );
-        let expected = if last_value == 1.5 {
+        let expected = if last_value == 2.0 {
             1.0 + (2.0 / 5.0) * (181.0 / 135.0 - 1.0)
         } else {
             (1.0 + 181.0 / 135.0) * 0.5
