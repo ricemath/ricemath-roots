@@ -281,3 +281,47 @@ fn nonfinite_derivatives_force_midpoint_without_poisoning_result() {
         }
     }
 }
+
+#[test]
+fn rounded_newton_steps_at_either_end_are_bisected() {
+    for x0 in [1.0, 4.0] {
+        let mut trace = Vec::new();
+        let _ = newton(
+            |x| {
+                trace.push(x);
+                (x - 2.0, f64::MAX)
+            },
+            1.0,
+            4.0,
+            x0,
+            &options(0.0, 2),
+        );
+        assert_eq!(trace, [1.0, 4.0, x0, 2.5]);
+    }
+}
+
+#[test]
+fn exactly_halved_newton_bracket_accepts_derivative_step() {
+    // Prescribed finite derivative data exercise the safeguard independently of convergence.
+    let mut trace = Vec::new();
+    let r = newton(
+        |x| {
+            trace.push(x);
+            (x - 1.0, 3.0)
+        },
+        0.0,
+        8.0,
+        4.0,
+        &options(0.0, 3),
+    );
+    // First step 4 -> 3; after two evaluations width 3 is less than half of 8.
+    assert!(matches!(
+        r,
+        Err(Error::IterationLimit {
+            iterations: 3,
+            evaluations: 5,
+            ..
+        })
+    ));
+    assert_eq!(trace, [0.0, 8.0, 4.0, 3.0, 7.0 / 3.0]);
+}
