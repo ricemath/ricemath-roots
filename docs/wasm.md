@@ -9,13 +9,22 @@ The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [cap
 | 2 | JavaScript wrapper and handle table | done |
 | 3 | Gate smoke test and types check | done |
 | 4 | Problem catalog replay with equal bits | done |
-| 5 | Complete documentation and example | pending |
+| 5 | Complete documentation and example | done |
 
-With `wasm32-unknown-unknown` installed, build and inspect imports:
+## Build
+
+Run from the repository root. Installing the target is an owner step; the gate
+checks for it but does not install it:
+
 ```sh
-cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
-node -e 'const fs = require("node:fs"); const m = new WebAssembly.Module(fs.readFileSync("target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm")); console.log(WebAssembly.Module.imports(m));'
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
 ```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm`.
+The module needs no wasm-bindgen, wasm-pack, or npm. The gate builds offline and
+copies the default module to `target/wasm/ricemath_roots_wasm.wasm` for its checks.
+
 ## Module ABI
 
 Exactly one import is required: `env.rm_roots_host`, kind `function`, parameters `(i32, f64, i32)`, no result.
@@ -68,12 +77,55 @@ NaN rather than throwing through WebAssembly frames, which would leave the modul
 stack pointer unrestored. After the export returns, the wrapper rethrows that
 same value. Result objects copy the shared buffers before another call can change them.
 
+## Use from Node
+
+Load the module bytes with Node's standard library. Run this ES module from the
+repository root after the build above:
+
 ```js
+import { readFileSync } from 'node:fs';
 import { load } from './wasm/js/roots.js';
-// bytes is an ArrayBuffer or typed array supplied by the application.
-const roots = await load(bytes);
+
+const roots = await load(readFileSync(
+  'target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm',
+));
 const answer = roots.f64.brent(x => x * x - 2, 0, 2);
 console.log(answer.root, answer.stop);
+```
+
+## Rules
+
+One instance is for one thread. A nested call from a callback is permitted;
+results are copied into separate JavaScript objects before returning. An exception
+from a callback is thrown again after the solver call returns. A Rust panic is a
+`WebAssembly.RuntimeError` (a trap).
+
+`@ricemath/roots` in `wasm/js/package.json` is private and not published. Import
+the wrapper by its repository path and supply the module bytes. A browser example
+page is not made yet.
+
+## Example
+
+The complete ES module is [wasm/js/example.mjs](../wasm/js/example.mjs).
+It solves `x*x*x - 2*x - 5` on `[2, 3]` with Brent (f64) and ITP (f32), then
+`x*x - 2` on `[0, 2]` with Newton, derivative `2*x` and `x0 = 1`.
+The last call catches `RootsError` for `x*x + 1` on `[-1, 1]` and prints its
+status and code. The callbacks use JavaScript arithmetic only.
+
+After the gate has copied the default module, run:
+
+```sh
+node wasm/js/example.mjs target/wasm/ricemath_roots_wasm.wasm
+```
+
+The gate compares the output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+brent: root=2.09455148154275 evaluations=19 stop=tolerance
+itp_f32: root=2.09455 evaluations=8 stop=tolerance
+newton: root=1.41421356237309 evaluations=38 stop=tolerance
+bisect: status=1 code=no_sign_change
 ```
 
 ## Tests
@@ -90,6 +142,12 @@ solver objects and the loaded root object. It also checks private package metada
 `node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm`
 checks the sole host import, all solvers in both precisions, evaluation counts,
 expansion, errors, repeated callback exceptions, nested calls, and crate version.
+
+The step `WebAssembly: example of docs/wasm.md, output as in the document`
+runs `wasm/js/example.mjs` against the default module and compares stdout exactly
+with the expected block above. It fails if the block is empty or the output
+differs. It has the same Node and target prerequisites as the other WebAssembly
+steps and prints `SKIPPED` when either is missing.
 
 ## Proof of equal bits
 
