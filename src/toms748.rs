@@ -232,7 +232,7 @@ mod tests {
                 let mut options = Options::<$float>::default();
                 options.xtol = 1.0;
                 options.rtol = 0.0;
-                options.max_iter = 0;
+                options.max_iter = 1;
                 let result = toms748(|x| x - 0.25, 0.0, 1.0, &options).unwrap();
                 bit_eq(result.root, 0.0);
                 bit_eq(result.value, -0.25);
