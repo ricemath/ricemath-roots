@@ -1,9 +1,8 @@
 //! Chandrupatla's method: a hybrid of inverse quadratic interpolation and bisection without
 //! derivatives.
 //!
-//! Status: planned. Row `ROOTS-CHANDRUPATLA-SOLVER` writes this module,
-//! its test file `tests/chandrupatla.rs` and its spec file(s) in `spec/`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `ROOTS-CHANDRUPATLA-SOLVER`; tests in
+//! `tests/chandrupatla.rs` and specification in `spec/chandrupatla.yaml`.
 //!
 //! Signature to write:
 //!
@@ -20,3 +19,117 @@
 //!
 //! Evaluation bound in the test: at most 3 times the bisection bound per problem; fewer
 //! evaluations than bisection in total over the fixture rows.
+
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Error, Root, Start, Stop, eval, start};
+
+/// Finds a root in a bracket of either order by Chandrupatla's method.
+///
+/// Each iteration evaluates the function once. Inverse quadratic interpolation is used
+/// when the normalized coordinates satisfy the method's admissibility condition;
+/// otherwise the next point is the midpoint. The estimate is the bracket end with the
+/// smaller absolute function value, and termination uses the full bracket width.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid options or nonfinite ends,
+/// [`Error::NoSignChange`] when the ends do not bracket a root,
+/// [`Error::NonFiniteValue`] for a nonfinite function value, or
+/// [`Error::IterationLimit`] when the iteration budget is exhausted.
+pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Root<T>, Error<T>> {
+    let mut evaluations = 0;
+    let (mut a, mut b, mut fa, mut fb) = match start(&mut f, a, b, options, &mut evaluations)? {
+        Start::Done(root) => return Ok(root),
+        Start::Bracket { lo, hi, f_lo, f_hi } => (hi, lo, f_hi, f_lo),
+    };
+    // a is the newest point, b the opposite-sign end, c the discarded end.
+    let (mut c, mut fc) = (b, fb);
+    let mut iterations = 0;
+    loop {
+        let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+        let (x, fx) = if fa.abs() <= fb.abs() {
+            (a, fa)
+        } else {
+            (b, fb)
+        };
+        let root = |stop| Root {
+            root: x,
+            value: fx,
+            bracket: (lo, hi),
+            iterations,
+            evaluations,
+            stop,
+        };
+        if options.converged(lo, hi, x) {
+            return Ok(root(Stop::Tolerance));
+        }
+        if lo.next_up() == hi {
+            return Ok(root(Stop::NoProgress));
+        }
+        if iterations == options.max_iter {
+            return Err(Error::IterationLimit {
+                best: x,
+                bracket: (lo, hi),
+                iterations,
+                evaluations,
+            });
+        }
+
+        let mut t = T::HALF;
+        // Scaling the ordinates avoids overflow in their differences and products.
+        let scale = fa.abs().max(fb.abs()).max(fc.abs());
+        let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
+        let xi = (a - b) / (c - b);
+        let phi = (ya - yb) / (yc - yb);
+        if xi > T::ZERO && xi < T::ONE && phi > T::ONE - (T::ONE - xi).sqrt() && phi < xi.sqrt() {
+            let candidate = ya / (ya - yb) * (yc / (yc - yb))
+                + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc));
+            if candidate.is_finite() && candidate > T::ZERO && candidate < T::ONE {
+                t = candidate;
+            }
+        }
+        // Keep a tolerance-sized distance from either end so interpolation cannot stall.
+        let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
+        t = t.max(margin).min(T::ONE - margin);
+        let mut next = if t == T::HALF {
+            T::midpoint(a, b)
+        } else {
+            a * (T::ONE - t) + b * t
+        };
+        // Rounding can put the interpolant on an end even with zero tolerances.
+        if next <= lo {
+            next = lo.next_up();
+        } else if next >= hi {
+            next = hi.next_down();
+        }
+        iterations += 1;
+        let value = eval(&mut f, next, &mut evaluations)?;
+        if value == T::ZERO {
+            return Ok(Root {
+                root: next,
+                value,
+                bracket: (lo, hi),
+                iterations,
+                evaluations,
+                stop: Stop::ExactZero,
+            });
+        }
+        if T::opposite_signs(fa, value) {
+            c = b;
+            fc = fb;
+            b = a;
+            fb = fa;
+        } else {
+            c = a;
+            fc = fa;
+        }
+        a = next;
+        fa = value;
+    }
+}
