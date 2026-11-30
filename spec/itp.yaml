@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: itp
 module: itp
-status: planned
+status: implemented
 row: ROOTS-ITP-SOLVER
 signature: "pub fn itp<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "The ITP method with kappa1 = 0.2 / (b - a), kappa2 = 2, n0 = 1."

@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: brent
 module: brent
-status: planned
+status: implemented
 row: ROOTS-BRENT-SOLVER
 signature: "pub fn brent<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "Brent's method (the form of scipy brentq): inverse quadratic interpolation, secant and bisection steps."
