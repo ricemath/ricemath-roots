@@ -1,7 +1,6 @@
 //! C types and allocation-free C boundary wrappers for root finding.
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
-
 /// C solver tolerances and iteration limit.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -49,7 +48,7 @@ pub struct RmRootsBracket<T> {
 }
 /// Nullable C callback; ctx is forwarded unchanged. It must not unwind.
 pub type RmRootsFn<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
-
+type Callback<T> = unsafe extern "C" fn(T, *mut c_void) -> T;
 macro_rules! codes {
     ($($name:ident = $value:literal, $doc:literal;)+) => {$(
         #[doc = $doc]
@@ -83,10 +82,7 @@ unsafe fn run<T: Float>(
     f: RmRootsFn<T>,
     options: *const RmRootsOptions<T>,
     out: *mut RmRootsResult<T>,
-    solve: impl FnOnce(
-        unsafe extern "C" fn(T, *mut c_void) -> T,
-        Options<T>,
-    ) -> Result<Root<T>, Error<T>>,
+    solve: impl FnOnce(Callback<T>, Options<T>) -> Result<Root<T>, Error<T>>,
 ) -> i32 {
     let Some(f) = f else {
         return RM_ROOTS_NULL_POINTER;
@@ -192,7 +188,6 @@ macro_rules! exports {
 }
 exports!(f64, rm_roots_options_default, rm_roots_bisect);
 exports!(f32, rm_roots_options_default_f32, rm_roots_bisect_f32);
-
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
@@ -215,13 +210,16 @@ const CORE_VERSION: &CStr = c"0.1.0";
 pub extern "C" fn rm_roots_version() -> *const c_char {
     CORE_VERSION.as_ptr()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use core::mem::{offset_of, size_of};
     use core::ptr::{null, null_mut};
-
+    macro_rules! bits {
+        ($($actual:expr => $expected:expr),+) => {
+            $(assert_eq!($actual.to_bits(), $expected.to_bits());)+
+        };
+    }
     macro_rules! precision_tests {
         ($name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
             #[test]
@@ -256,15 +254,10 @@ mod tests {
                             assert_eq!($bisect($f, ctx, 2.0, 3.0, $o, $out), $status);
                         };
                     }
-                    check!(RM_ROOTS_OK, Some(cubic), &options, &mut out));
+                    check!(RM_ROOTS_OK, Some(cubic), &options, &mut out);
                     let expected =
                         ricemath_roots::bisect(|x: $t| x * x * x - 2.0 * x - 5.0, 2.0, 3.0, &core)
                             .unwrap();
-                    macro_rules! bits {
-                        ($($actual:expr => $expected:expr),+) => {
-                            $(assert_eq!($actual.to_bits(), $expected.to_bits());)+
-                        };
-                    }
                     bits!(out.root => expected.root, out.value => expected.value,
                         out.lo => expected.bracket.0, out.hi => expected.bracket.1);
                     assert_eq!(out.iterations, expected.iterations);
@@ -273,9 +266,9 @@ mod tests {
                     assert_eq!(count, out.evaluations);
                     count = 0;
                     let sentinel = out;
-                    check!(RM_ROOTS_NULL_POINTER, None, &options, &mut out));
-                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), null(), &mut out));
-                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), &options, null_mut()));
+                    check!(RM_ROOTS_NULL_POINTER, None, &options, &mut out);
+                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), null(), &mut out);
+                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), &options, null_mut());
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
                     assert_eq!(
@@ -289,27 +282,17 @@ mod tests {
                     );
                     assert_eq!(out, sentinel);
                     options.max_iter = 0;
-                    check!(RM_ROOTS_INVALID_INPUT, Some(cubic), &options, &mut out));
+                    check!(RM_ROOTS_INVALID_INPUT, Some(cubic), &options, &mut out);
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
                     options.max_iter = 1;
-                    check!(RM_ROOTS_ITERATION_LIMIT, Some(cubic), &options, &mut out));
+                    check!(RM_ROOTS_ITERATION_LIMIT, Some(cubic), &options, &mut out);
                     let mut limited = core;
                     limited.max_iter = 1;
-                    let Err(Error::IterationLimit {
-                        best,
-                        bracket,
-                        iterations,
-                        evaluations,
-                    }) = ricemath_roots::bisect(
-                        |x: $t| x * x * x - 2.0 * x - 5.0,
-                        2.0,
-                        3.0,
-                        &limited,
-                    )
-                    else {
-                        panic!("expected iteration limit")
-                    };
+                    let error = ricemath_roots::bisect(
+                        |x: $t| x*x*x-2.0*x-5.0, 2.0, 3.0, &limited).unwrap_err();
+                    let Error::IterationLimit { best, bracket, iterations, evaluations } = error
+                    else { panic!("expected iteration limit") };
                     assert_eq!(
                         [out.root.to_bits(), out.lo.to_bits(), out.hi.to_bits()],
                         [best.to_bits(), bracket.0.to_bits(), bracket.1.to_bits()]
@@ -337,7 +320,6 @@ mod tests {
         rm_roots_bisect_f32,
         rm_roots_options_default_f32
     );
-
     #[test]
     fn names_and_version() {
         let names = "ok,no_sign_change,non_finite_value,invalid_input,iteration_limit,null_pointer,panic,unknown_error";
@@ -361,7 +343,6 @@ mod tests {
         assert_eq!(stop_code(Stop::ExactZero), RM_ROOTS_STOP_EXACT_ZERO);
         assert_eq!(stop_code(Stop::NoProgress), RM_ROOTS_STOP_NO_PROGRESS);
     }
-
     #[test]
     fn layouts() {
         macro_rules! layout {
