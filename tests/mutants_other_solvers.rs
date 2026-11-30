@@ -336,3 +336,29 @@ fn chandrupatla_rejects_normalized_roots_at_either_endpoint() {
         assert_eq!(trace, [0.0, 8.0, 4.0, 2.0]);
     }
 }
+#[test]
+fn chandrupatla_admissibility_bounds_are_strict() {
+    let q = libm::sqrt(0.5);
+    for middle in [1.25 * (1.0 - q) - 0.25, 1.25 * q - 0.25] {
+        let mut trace = Vec::new();
+        let _ = chandrupatla(
+            |x| {
+                sampled(
+                    &mut trace,
+                    x,
+                    if x == 0.0 {
+                        -0.25
+                    } else if x == 8.0 {
+                        1.0
+                    } else {
+                        middle
+                    },
+                )
+            },
+            0.0,
+            8.0,
+            &options(0.0, 2),
+        );
+        assert_eq!(trace, [0.0, 8.0, 4.0, 2.0]);
+    }
+}
