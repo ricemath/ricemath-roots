@@ -5,8 +5,20 @@
 /** @typedef {(x: number) => number} Fn */
 /** @typedef {(x: number) => [number, number]} FnD1 */
 /** @typedef {(x: number) => [number, number, number]} FnD2 */
-/** @typedef {import('./roots.d.ts').Solvers} Solvers */
-/** @typedef {import('./roots.d.ts').Roots} Roots */
+/** @typedef {(f: Fn, a: number, b: number, options?: Options) => Root} Solver */
+/** @typedef {Object} Solvers
+ * @property {() => {xtol: number, rtol: number, maxIter: number}} defaults
+ * @property {Solver} bisect
+ * @property {Solver} brent
+ * @property {Solver} toms748
+ * @property {Solver} chandrupatla
+ * @property {Solver} itp
+ * @property {Solver} ridders
+ * @property {(f: FnD1, a: number, b: number, x0: number, options?: Options) => Root} newton
+ * @property {(f: FnD2, a: number, b: number, x0: number, options?: Options) => Root} halley
+ * @property {(f: Fn, a: number, b: number, factor: number, maxSteps: number) => Bracket} expandBracket
+ */
+/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers}} Roots */
 
 /** Numeric ABI statuses. @type {Readonly<Record<string, number>>} */
 export const STATUS = Object.freeze({
