@@ -251,50 +251,31 @@ mod tests {
                         (options.xtol, options.rtol, options.max_iter),
                         (core.xtol, core.rtol, core.max_iter)
                     );
-                    assert_eq!(
-                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
-                        RM_ROOTS_OK
-                    );
+                    macro_rules! check {
+                        ($status:expr, $f:expr, $o:expr, $out:expr) => {
+                            assert_eq!($bisect($f, ctx, 2.0, 3.0, $o, $out), $status);
+                        };
+                    }
+                    check!(RM_ROOTS_OK, Some(cubic), &options, &mut out));
                     let expected =
                         ricemath_roots::bisect(|x: $t| x * x * x - 2.0 * x - 5.0, 2.0, 3.0, &core)
                             .unwrap();
-                    assert_eq!(
-                        [
-                            out.root.to_bits(),
-                            out.value.to_bits(),
-                            out.lo.to_bits(),
-                            out.hi.to_bits()
-                        ],
-                        [
-                            expected.root.to_bits(),
-                            expected.value.to_bits(),
-                            expected.bracket.0.to_bits(),
-                            expected.bracket.1.to_bits()
-                        ]
-                    );
-                    assert_eq!(
-                        (out.iterations, out.evaluations, out.stop),
-                        (
-                            expected.iterations,
-                            expected.evaluations,
-                            RM_ROOTS_STOP_TOLERANCE
-                        )
-                    );
+                    macro_rules! bits {
+                        ($($actual:expr => $expected:expr),+) => {
+                            $(assert_eq!($actual.to_bits(), $expected.to_bits());)+
+                        };
+                    }
+                    bits!(out.root => expected.root, out.value => expected.value,
+                        out.lo => expected.bracket.0, out.hi => expected.bracket.1);
+                    assert_eq!(out.iterations, expected.iterations);
+                    assert_eq!(out.evaluations, expected.evaluations);
+                    assert_eq!(out.stop, RM_ROOTS_STOP_TOLERANCE);
                     assert_eq!(count, out.evaluations);
                     count = 0;
                     let sentinel = out;
-                    assert_eq!(
-                        $bisect(None, ctx, 2.0, 3.0, &options, &mut out),
-                        RM_ROOTS_NULL_POINTER
-                    );
-                    assert_eq!(
-                        $bisect(Some(cubic), ctx, 2.0, 3.0, null(), &mut out),
-                        RM_ROOTS_NULL_POINTER
-                    );
-                    assert_eq!(
-                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, null_mut()),
-                        RM_ROOTS_NULL_POINTER
-                    );
+                    check!(RM_ROOTS_NULL_POINTER, None, &options, &mut out));
+                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), null(), &mut out));
+                    check!(RM_ROOTS_NULL_POINTER, Some(cubic), &options, null_mut()));
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
                     assert_eq!(
@@ -308,17 +289,11 @@ mod tests {
                     );
                     assert_eq!(out, sentinel);
                     options.max_iter = 0;
-                    assert_eq!(
-                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
-                        RM_ROOTS_INVALID_INPUT
-                    );
+                    check!(RM_ROOTS_INVALID_INPUT, Some(cubic), &options, &mut out));
                     assert_eq!(count, 0);
                     assert_eq!(out, sentinel);
                     options.max_iter = 1;
-                    assert_eq!(
-                        $bisect(Some(cubic), ctx, 2.0, 3.0, &options, &mut out),
-                        RM_ROOTS_ITERATION_LIMIT
-                    );
+                    check!(RM_ROOTS_ITERATION_LIMIT, Some(cubic), &options, &mut out));
                     let mut limited = core;
                     limited.max_iter = 1;
                     let Err(Error::IterationLimit {
@@ -365,25 +340,14 @@ mod tests {
 
     #[test]
     fn names_and_version() {
-        for (code, name) in [
-            "ok",
-            "no_sign_change",
-            "non_finite_value",
-            "invalid_input",
-            "iteration_limit",
-            "null_pointer",
-            "panic",
-            "unknown_error",
-        ]
-        .iter()
-        .enumerate()
-        {
+        let names = "ok,no_sign_change,non_finite_value,invalid_input,iteration_limit,null_pointer,panic,unknown_error";
+        for (code, name) in names.split(',').enumerate() {
             // SAFETY: status_name returns a static nul-terminated string.
             assert_eq!(
                 unsafe { CStr::from_ptr(rm_roots_status_name(code as i32)) }
                     .to_str()
                     .unwrap(),
-                *name
+                name
             );
         }
         // SAFETY: both functions return static nul-terminated strings.
