@@ -91,8 +91,15 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
         let midpoint = T::midpoint(b, c);
         let half = midpoint - b;
         let min_step = options.tolerance(b) * T::HALF;
+        // Reserve enough of the remaining budget to finish by bisection when
+        // a positive absolute tolerance gives a finite halving bound.
+        let width = hi - lo;
+        let halvings = (width / options.xtol).log2().ceil();
+        let reserve = options.xtol > T::ZERO
+            && T::from_u32(options.max_iter - iterations) <= halvings + T::TWO;
         let mut proposal = T::NAN;
         if previous_step.abs() > min_step
+            && !reserve
             && fa.abs() > fb.abs()
             && (hi - lo) <= interpolation_width * T::HALF
         {
