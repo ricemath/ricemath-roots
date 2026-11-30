@@ -130,3 +130,23 @@ fn zero_tolerances_stop_at_adjacent_floats() {
     assert_eq!(r.bracket.1, Float::next_up(r.bracket.0));
     assert_eq!(r.evaluations, r.iterations + 2);
 }
+
+#[test]
+fn handles_extreme_brackets_and_subnormal_spacing() {
+    // Given extreme finite ends, when interpolation overflows, then bisection stays finite.
+    let o = Options::<f64>::default();
+    let r = brent(|x| x / f64::MAX - 0.25, -f64::MAX, f64::MAX, &o).unwrap();
+    assert!(r.root.is_finite());
+    assert!((r.root / f64::MAX - 0.25).abs() <= f64::EPSILON);
+    assert_eq!(r.value, r.root / f64::MAX - 0.25);
+
+    // Given subnormal spacing and zero tolerances, when bisected, then adjacency is detected.
+    let mut o = o;
+    o.xtol = 0.0;
+    o.rtol = 0.0;
+    let tiny = f64::from_bits(1);
+    let r = brent(|x| if x == 0.0 { -1.0 } else { 1.0 }, 0.0, 2.0 * tiny, &o).unwrap();
+    assert_eq!(r.stop, Stop::NoProgress);
+    assert_eq!(r.bracket, (0.0, tiny));
+    assert_eq!((r.iterations, r.evaluations), (1, 3));
+}
