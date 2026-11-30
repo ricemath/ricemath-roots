@@ -17,11 +17,11 @@ Timeout audit (all eight supplied mutations; these are not equivalence claims):
 |---|---|---|
 | itp.rs:56:16 | `*` to `+` | Setup has no iteration counter; the erroneous half-width may become infinite, while budget saturates at MAX forever. |
 | itp.rs:56:16 | `*` to `/` | Setup has no iteration counter; the erroneous half-width may become infinite, while budget saturates at MAX forever. |
-| itp.rs:56:31 | `*` to `+` | Setup has no iteration counter; finite half-widths still allow budget to reach the threshold, but incorrect infinities or NaNs alter this argument. |
+| itp.rs:56:31 | `*` to `+` | Setup has no iteration counter; the erroneous half-width can overflow to infinity, while budget saturates at MAX forever. |
 | itp.rs:56:31 | `*` to `/` | Setup has no iteration counter; the erroneous half-width may become infinite, while budget saturates at MAX forever. |
 | itp.rs:68:18 | `<` to `<=` | Setup has no iteration counter; initial_half=MAX and budget=MAX make the saturated loop repeat forever. |
 | itp.rs:69:26 | `*` to `+` | Setup has no iteration counter; adding two can round back to budget below initial_half and repeat forever. |
 | itp.rs:69:26 | `*` to `/` | Setup has no iteration counter; dividing budget by two cannot reach a larger positive initial_half. |
-| newton.rs:145:20 | `+=` to `*=` | The solve loop checks max_iter, but the mutated counter stays zero, so only tolerance, exact zero, or adjacent floats can stop it. |
+| newton.rs:145:20 | `+=` to `*=` | The counter stays zero and disables the endpoint safeguard too, so f=x-1 with supplied derivative 1/2 can cycle between 0 and 2 forever. |
 
 The genuine ITP setup doubles a positive budget toward a finite half-width; the genuine Newton counter increments toward max_iter. No production fix is included.
