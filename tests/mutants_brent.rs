@@ -89,10 +89,27 @@ fn binary_rescaling_preserves_the_entire_evaluation_path() {
 }
 
 #[test]
-fn inspect_paths() {
-    for power in [2, 3, 5] {
-        let mut path = Vec::new();
-        let result = brent(|x: f64| { path.push(x); libm::pow(x, f64::from(power)) - 2.0 }, 0.0, 2.0, &Options::default());
-        eprintln!("{power}: {path:?} {result:?}");
+fn cubic_inverse_interpolation_uses_three_distinct_ordinates() {
+    // Given x^3-2, then the inverse quadratic through (1/2, -15/8),
+    // (5/4, -3/64), and (2, 6) has its zero at 4954/3913.
+    let expected = [0.0, 2.0, 0.5, 1.25, 4954.0 / 3913.0];
+    let mut path = Vec::new();
+    let result = brent(
+        |x: f64| {
+            path.push(x);
+            if path.len() == expected.len() {
+                f64::NAN
+            } else {
+                x * x * x - 2.0
+            }
+        },
+        0.0,
+        2.0,
+        &Options::default(),
+    );
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+    assert_eq!(path.len(), expected.len());
+    for (x, wanted) in path.into_iter().zip(expected) {
+        assert!((x - wanted).abs() <= 2.0 * f64::EPSILON, "{x} != {wanted}");
     }
 }
