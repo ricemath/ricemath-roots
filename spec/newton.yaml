@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: newton
 module: newton
-status: planned
+status: implemented
 row: ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD
 signature: "pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(f: F, a: T, b: T, x0: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "Newton's method with a bracket safeguard (refused steps become bisection steps)."
