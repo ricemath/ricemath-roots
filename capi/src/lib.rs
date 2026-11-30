@@ -332,6 +332,85 @@ mod tests {
             $(assert_eq!($actual.to_bits(), $expected.to_bits());)+
         };
     }
+    macro_rules! detail_tests {
+        ($name:ident, $t:ty, $brent:ident, $bd:ident, $bisect:ident, $newton:ident, $expand:ident,
+         $size:expr, [$($offset:expr),+]) => {
+            #[test]
+            fn $name() {
+                fn cubic(x: $t) -> $t { x*x*x - 2.0*x - 5.0 }
+                unsafe extern "C" fn f(x: $t, _: *mut c_void) -> $t { cubic(x) }
+                unsafe extern "C" fn positive(x: $t, _: *mut c_void) -> $t { x*x + 1.0 }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn d1(_: $t, _: *mut c_void, _: *mut $t, _: *mut $t) {}
+                let mut core = Options::<$t>::default();
+                let mut options = RmRootsOptions { xtol: core.xtol, rtol: core.rtol, max_iter: core.max_iter };
+                let mut out = RmRootsResult::<$t>::default();
+                let mut old = out;
+                let mut detail = RmRootsError { status: -1, x: 0.0, value: 0.0, lo: 0.0,
+                    hi: 0.0, f_lo: 0.0, f_hi: 0.0, reason: [1; 64] };
+                // SAFETY: pointers refer to live, distinct locals; callbacks obey their contracts.
+                unsafe {
+                    assert_eq!($brent(Some(f), null_mut(), 2.0, 3.0, &options, &mut old), 0);
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 0);
+                    bits!(out.root => old.root, out.value => old.value, out.lo => old.lo, out.hi => old.hi);
+                    assert_eq!((out.iterations, out.evaluations, out.stop), (old.iterations, old.evaluations, old.stop));
+                    assert_eq!(detail.status, 0);
+                    assert!([detail.x, detail.value, detail.lo, detail.hi, detail.f_lo, detail.f_hi].iter().all(|v| v.is_nan()));
+                    assert_eq!(detail.reason, [0; 64]);
+                    assert_eq!($bisect(Some(positive), null_mut(), -1.0, 1.0, &options, &mut out, &mut detail), 1);
+                    let Error::NoSignChange { lo, hi, f_lo, f_hi } = ricemath_roots::bisect(
+                        |x: $t| x*x+1.0, -1.0, 1.0, &core).unwrap_err() else { panic!("expected no sign change") };
+                    assert_eq!(detail.status, 1);
+                    bits!(detail.lo => lo, detail.hi => hi, detail.f_lo => f_lo, detail.f_hi => f_hi);
+                    assert_eq!($bisect(Some(nan), null_mut(), -1.0, 1.0, &options, &mut out, &mut detail), 2);
+                    let Error::NonFiniteValue { x, .. } = ricemath_roots::bisect(
+                        |_: $t| <$t>::NAN, -1.0, 1.0, &core).unwrap_err() else { panic!("expected nonfinite value") };
+                    assert_eq!(detail.status, 2);
+                    bits!(detail.x => x);
+                    assert!(detail.value.is_nan());
+                    options.max_iter = 0;
+                    assert_eq!($bisect(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 3);
+                    assert_eq!(detail.status, 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "max_iter must be at least 1");
+                    options.max_iter = core.max_iter;
+                    assert_eq!($newton(Some(d1), null_mut(), 2.0, 3.0, 9.0, &options, &mut out, &mut detail), 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "x0 must be finite and inside the bracket");
+                    let mut bracket = RmRootsBracket::<$t>::default();
+                    assert_eq!($expand(Some(f), null_mut(), 2.0, 3.0, 1.0, 10, &mut bracket, &mut detail), 3);
+                    assert_eq!(CStr::from_ptr(detail.reason.as_ptr()).to_str().unwrap(), "factor must be finite and greater than one");
+                    options.max_iter = 1;
+                    core.max_iter = 1;
+                    assert_eq!($bisect(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, &mut detail), 4);
+                    let Error::IterationLimit { best, bracket, .. } = ricemath_roots::bisect(
+                        cubic, 2.0, 3.0, &core).unwrap_err() else { panic!("expected iteration limit") };
+                    assert_eq!(detail.status, 4);
+                    bits!(detail.x => best, detail.lo => bracket.0, detail.hi => bracket.1);
+                    assert!(detail.f_lo.is_nan());
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, null_mut(), &mut detail), 5);
+                    assert_eq!(detail.status, 5);
+                    options.max_iter = 100;
+                    assert_eq!($bd(Some(f), null_mut(), 2.0, 3.0, &options, &mut out, null_mut()),
+                        $brent(Some(f), null_mut(), 2.0, 3.0, &options, &mut old));
+                    assert_eq!(out, old);
+                }
+                assert_eq!(size_of::<RmRootsError<$t>>(), $size);
+                assert_eq!([offset_of!(RmRootsError<$t>, status), offset_of!(RmRootsError<$t>, x),
+                    offset_of!(RmRootsError<$t>, value), offset_of!(RmRootsError<$t>, lo),
+                    offset_of!(RmRootsError<$t>, hi), offset_of!(RmRootsError<$t>, f_lo),
+                    offset_of!(RmRootsError<$t>, f_hi), offset_of!(RmRootsError<$t>, reason)], [$($offset),+]);
+            }
+        };
+    }
+    detail_tests!(detail_f64, f64, rm_roots_brent, rm_roots_brent_detail, rm_roots_bisect_detail,
+        rm_roots_newton_detail, rm_roots_expand_bracket_detail, 120, [0, 8, 16, 24, 32, 40, 48, 56]);
+    detail_tests!(detail_f32, f32, rm_roots_brent_f32, rm_roots_brent_detail_f32, rm_roots_bisect_detail_f32,
+        rm_roots_newton_detail_f32, rm_roots_expand_bracket_detail_f32, 92, [0, 4, 8, 12, 16, 20, 24, 28]);
+    #[test]
+    fn reason_is_truncated_and_terminated() {
+        let bytes = reason_bytes(&"a".repeat(100));
+        assert_eq!(&bytes[..63], &[b'a' as c_char; 63]);
+        assert_eq!(bytes[63], 0);
+    }
     macro_rules! precision_tests {
         ($name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
             #[test]
