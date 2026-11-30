@@ -28,3 +28,4 @@ The 70-mutant sweep finished with 63 caught and seven survivors: six proven equi
 The isolated overflow division mutant is caught. Combined targeted evidence now accounts for all 70 supplied mutants: 64 caught and six proven equivalents; the final full sweep and gate are still running.
 The final gate passed with GATE GREEN on the current tests, including no_std, C, and WebAssembly checks. Waiting for the full mutation sweep to complete before the final report.
 - 2026-11-30T06:46:16Z launcher: no commit for 60 s; 1271 s elapsed. Files changed so far: docs/mutants/other-solvers.md, docs/worker-notes/demand-fac82eecc251493ba2517f8d9bf9904f.md, tests/mutants_other_solvers.rs.
+The earlier full sweep finished; the current full sweep now advances without competing work. Its remaining survivors will be cross-checked against the targeted results and equivalence table.
