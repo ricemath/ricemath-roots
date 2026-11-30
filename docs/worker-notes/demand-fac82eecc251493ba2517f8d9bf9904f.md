@@ -18,3 +18,4 @@ Added an independent inverse-quadratic check using sqrt(x)-2 at exact-square abs
 All 16 focused tests pass. Simplified a shared test helper to reserve space for the final survivor table within the repository line budget.
 Started a targeted recheck of the exact 70 supplied mutants against the current regression test binary; this isolates their coverage from unrelated generated mutations and incorporates the latest boundary tests.
 Replaced derivative unit invariance with exact quadratic and cubic Newton traces, directly checking whether the two-step half-width safeguard accepts or bisects each step.
+- 2026-11-30T06:38:42Z launcher: no commit for 60 s; 817 s elapsed. Files changed so far: docs/mutants/other-solvers.md, docs/worker-notes/demand-fac82eecc251493ba2517f8d9bf9904f.md, tests/mutants_other_solvers.rs.
