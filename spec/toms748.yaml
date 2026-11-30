@@ -1,7 +1,7 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: toms748
 module: toms748
-status: planned
+status: implemented
 row: ROOTS-TOMS-748-SOLVER
 signature: "pub fn toms748<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
 summary: "Algorithm 748 of Alefeld, Potra and Shi: inverse cubic interpolation and double-length secant steps."
