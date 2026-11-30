@@ -301,18 +301,13 @@ mod tests {
         assert_eq!(size_of::<RmRootsResult<f32>>(), 28);
         assert_eq!(size_of::<RmRootsBracket<f64>>(), 40);
         assert_eq!(size_of::<RmRootsBracket<f32>>(), 20);
+        let solve = || rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100);
         NATIVE_HOST.set(Some(nested));
-        assert_eq!(
-            rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100),
-            0
-        );
+        assert_eq!(solve(), 0);
         // SAFETY: this test alone accesses the static; the outer result must win.
         let outer = unsafe { (*BUFFERS.0.get()).0 };
         NATIVE_HOST.set(Some(cubic));
-        assert_eq!(
-            rm_roots_wasm_solve(0, 42, 2.0, 3.0, 2.5, 2e-12, 1e-15, 100),
-            0
-        );
+        assert_eq!(solve(), 0);
         // SAFETY: this test alone accesses the static buffers.
         unsafe {
             assert_eq!(outer, (*BUFFERS.0.get()).0);
