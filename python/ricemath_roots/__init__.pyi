@@ -1,5 +1,4 @@
-# Copyright Kevin J. Rice
-"""Public signatures for the ctypes package."""
+# Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Callable
 
@@ -24,7 +23,6 @@ from ._solvers import Root as Root
 from ._solvers import Stop as Stop
 
 __version__: str
-__all__: list[str]
 
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...

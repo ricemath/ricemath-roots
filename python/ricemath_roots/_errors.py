@@ -1,4 +1,4 @@
-# Copyright Kevin J. Rice
+# Copyright (c) 2026 Kevin J. Rice
 """Python exceptions carrying C status and error details."""
 
 from ._native import LIB
