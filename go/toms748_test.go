@@ -5,16 +5,13 @@ import (
 	"testing"
 )
 
-func TestTOMS748ReplayF64(t *testing.T) { bracketingReplay(t, TOMS748[float64], false, 204, 9492) }
-
+func TestTOMS748ReplayF64(t *testing.T)                 { bracketingReplay(t, TOMS748[float64], false, 204, 9492) }
 func TestTOMS748ReplayF32(t *testing.T)                 { bracketingReplay(t, TOMS748[float32], false, 193, 6156) }
 func TestTOMS748ErrorsAndEvaluationCounts(t *testing.T) { bracketingErrors(t, TOMS748[float64]) }
 func TestTOMS748EndpointsReversalAndAdjacentFloats(t *testing.T) {
 	for _, c := range [][3]float64{{1, 3, 1}, {-1, 1, 2}} {
 		r, err := TOMS748(func(x float64) float64 { return x - 1 }, c[0], c[1], DefaultOptions[float64]())
-		if err != nil || r.Root != 1 || r.Stop != StopExactZero || r.Evaluations != uint32(c[2]) {
-			t.Fatal(r, err)
-		}
+		wantExact(t, r, err, 1, uint32(c[2]))
 	}
 	r, err := TOMS748(func(x float32) float32 { return float32(x*x) - 2 }, 2, 0, DefaultOptions[float32]())
 	if err != nil || fabs(r.Root-float32(math.Sqrt2)) > 4*epsilon[float32]() {
@@ -75,7 +72,6 @@ func tomsHelpers[T Float](t *testing.T) {
 }
 func TestTOMS748HelpersF64(t *testing.T) { tomsHelpers[float64](t) }
 func TestTOMS748HelpersF32(t *testing.T) { tomsHelpers[float32](t) }
-
 func tomsCloseOrdinates[T Float](t *testing.T, cubic [4]point[T], eq func(T, T)) {
 	t.Helper()
 	for i := range 4 {
@@ -90,11 +86,10 @@ func tomsCloseOrdinates[T Float](t *testing.T, cubic [4]point[T], eq func(T, T))
 	for _, magnitude := range []T{1, 0.5} {
 		for _, gap := range []T{31, 32, 33} {
 			value := inverseCubic([4]point[T]{{3, magnitude * (1 - T(gap*epsilon[T]()))}, {3, magnitude}, {3, -1}, {3, -0.25}})
-			if gap <= 32 {
-				if !math.IsNaN(float64(value)) {
-					t.Fatal("close ordinates", gap, value)
-				}
-			} else {
+			if math.IsNaN(float64(value)) != (gap <= 32) {
+				t.Fatal("close ordinates", gap, value)
+			}
+			if gap > 32 {
 				eq(value, 3)
 			}
 		}

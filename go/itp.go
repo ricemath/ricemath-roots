@@ -35,15 +35,14 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			r.Stop = StopTolerance
 			return r, nil
 		}
-		mid := midpoint(lo, hi)
-		if mid <= lo || mid >= hi {
+		if nextUp(lo) >= hi {
 			r.Stop = StopNoProgress
 			return r, nil
 		}
 		if iterations == opts.MaxIter {
 			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 		}
-		candidate := itpCandidate(lo, hi, flo, fhi, initialHalf, budget, mid)
+		candidate := itpCandidate(lo, hi, flo, fhi, initialHalf, budget)
 		iterations++
 		value, e := eval(f, candidate, &evaluations)
 		if e != nil {
@@ -69,7 +68,8 @@ func itpHalf[T Float](lo, hi T) T {
 	return T(hi*0.5) - T(lo*0.5)
 }
 
-func itpCandidate[T Float](lo, hi, flo, fhi, initialHalf, budget, mid T) T {
+func itpCandidate[T Float](lo, hi, flo, fhi, initialHalf, budget T) T {
+	mid := midpoint(lo, hi)
 	half := itpHalf(lo, hi)
 	scale := fmax(fabs(flo), fabs(fhi))
 	left, right := fabs(flo)/scale, fabs(fhi)/scale
