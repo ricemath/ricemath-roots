@@ -6,10 +6,7 @@
 
 static unsigned checks;
 static unsigned failures;
-<<<<<<< HEAD
-=======
 
->>>>>>> origin/dev-003
 static void check(const char *name, int condition, const char *expression) {
     ++checks;
     if (!condition) {
@@ -17,15 +14,11 @@ static void check(const char *name, int condition, const char *expression) {
         ++failures;
     }
 }
-<<<<<<< HEAD
 #define CHECK(name, condition) check((name), !!(condition), #condition)
-=======
-#define CHECK(name, condition) check((name), (condition), #condition)
 
 static int same_bytes(const void *a, const void *b, size_t size) {
     return memcmp(a, b, size) == 0;
 }
->>>>>>> origin/dev-003
 
 /* Exercise identical contracts with each public precision. */
 #define PRECISION(T, S, ABS, TOL) \
@@ -72,15 +65,6 @@ static void check_solvers##S(test_state##S *state) { \
         rm_roots_itp##S, rm_roots_ridders##S}; \
     const char *names[] = {"bisect" #S, "brent" #S, "toms748" #S, \
                           "chandrupatla" #S, "itp" #S, "ridders" #S}; \
-<<<<<<< HEAD
-    rm_roots_options##S o; \
-    rm_roots_result##S r = {0}; \
-    unsigned char marker[sizeof r]; \
-    rm_roots_bracket##S b; \
-    rm_roots_error##S detail; \
-    unsigned count = 0; \
-=======
->>>>>>> origin/dev-003
     size_t i; \
     CHECK("defaults" #S, rm_roots_options_default##S(&state->o) == RM_ROOTS_OK); \
     CHECK("null defaults" #S, rm_roots_options_default##S(NULL) == RM_ROOTS_NULL_POINTER); \
@@ -90,49 +74,6 @@ static void check_solvers##S(test_state##S *state) { \
         status = solvers[i](cubic##S, &state->count, 2, 3, &state->o, &state->r); \
         result##S(names[i], status, state->r, state->count); \
     } \
-<<<<<<< HEAD
-    count = 0; \
-    { int32_t status = rm_roots_newton##S(d1##S, &count, 2, 3, (T)2.5, &o, &r); \
-      result##S("newton" #S, status, r, count); } \
-    count = 0; \
-    { int32_t status = rm_roots_halley##S(d2##S, &count, 2, 3, (T)2.5, &o, &r); \
-      result##S("halley" #S, status, r, count); } \
-    count = 0; \
-    CHECK("expand" #S, rm_roots_expand_bracket##S(linear##S, &count, 0, 1, 2, 10, &b) == RM_ROOTS_OK); \
-    CHECK("expanded bracket" #S, b.lo <= 10 && 10 <= b.hi); \
-    CHECK("expansion count" #S, b.evaluations == count); \
-    CHECK("detail no sign change" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, &detail) == RM_ROOTS_NO_SIGN_CHANGE); \
-    CHECK("detail endpoints" #S, detail.status == 1 && detail.f_lo == 2 && detail.f_hi == 2); \
-    o.max_iter = 0; \
-    CHECK("detail invalid limit" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, &detail) == RM_ROOTS_INVALID_INPUT); \
-    CHECK("detail reason" #S, detail.status == 3 && strcmp(detail.reason, "max_iter must be at least 1") == 0); \
-    CHECK("detail restore defaults" #S, rm_roots_options_default##S(&o) == RM_ROOTS_OK); \
-    CHECK("detail success" #S, rm_roots_brent_detail##S(cubic##S, &count, 2, 3, &o, &r, &detail) == RM_ROOTS_OK); \
-    CHECK("detail success fields" #S, detail.status == 0 && isnan(detail.x)); \
-    { int32_t status = rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r); \
-      CHECK("null detail" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, NULL) == status); } \
-    memset(&r, 0x5a, sizeof r); \
-    memcpy(marker, &r, sizeof r); \
-    CHECK("no sign change" #S, rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r) == RM_ROOTS_NO_SIGN_CHANGE); \
-    CHECK("unchanged output" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
-    o.max_iter = 0; \
-    CHECK("invalid limit" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, &r) == RM_ROOTS_INVALID_INPUT); \
-    CHECK("invalid unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
-    o.max_iter = 1; count = 0; \
-    CHECK("iteration limit" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, &r) == RM_ROOTS_ITERATION_LIMIT); \
-    CHECK("partial iterations" #S, r.iterations == 1); \
-    CHECK("partial evaluations" #S, r.evaluations == 3 && count == 3); \
-    CHECK("partial stop" #S, r.stop == RM_ROOTS_STOP_NONE); \
-    CHECK("partial value" #S, isnan(r.value)); \
-    CHECK("restore defaults" #S, rm_roots_options_default##S(&o) == RM_ROOTS_OK); \
-    memcpy(&r, marker, sizeof r); \
-    CHECK("nonfinite callback" #S, rm_roots_bisect##S(nan_value##S, &count, 2, 3, &o, &r) == RM_ROOTS_NON_FINITE_VALUE); \
-    CHECK("nonfinite unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
-    CHECK("null output" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, NULL) == RM_ROOTS_NULL_POINTER); \
-    CHECK("null callback" #S, rm_roots_bisect##S(NULL, NULL, 2, 3, &o, &r) == RM_ROOTS_NULL_POINTER); \
-    CHECK("null options" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, NULL, &r) == RM_ROOTS_NULL_POINTER); \
-    CHECK("null unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
-=======
     state->count = 0; \
     { int32_t status = rm_roots_newton##S(d1##S, &state->count, 2, 3, (T)2.5, &state->o, &state->r); \
       result##S("newton" #S, status, state->r, state->count); } \
@@ -184,7 +125,6 @@ static void run##S(void) { \
     check_solvers##S(&state); \
     details##S(&state); \
     errors##S(&state); \
->>>>>>> origin/dev-003
 }
 PRECISION(double, , fabs, 1e-11)
 PRECISION(float, _f32, fabsf, 1e-5f)
@@ -192,14 +132,7 @@ PRECISION(float, _f32, fabsf, 1e-5f)
 #define LAYOUT(type, size) CHECK("sizeof " #type, sizeof(type) == (size))
 #define OFFSET(type, field, offset) \
     CHECK("offsetof " #type "." #field, offsetof(type, field) == (offset))
-<<<<<<< HEAD
-int main(void) {
-    const char *names[] = {"ok", "no_sign_change", "non_finite_value", "invalid_input",
-        "iteration_limit", "null_pointer", "panic", "unknown_error"};
-    int32_t i;
-=======
 static void result_layout(void) {
->>>>>>> origin/dev-003
     LAYOUT(rm_roots_result, 48);
     OFFSET(rm_roots_result, root, 0); OFFSET(rm_roots_result, value, 8);
     OFFSET(rm_roots_result, lo, 16); OFFSET(rm_roots_result, hi, 24);

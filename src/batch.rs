@@ -39,8 +39,7 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-<<<<<<< HEAD
-/// The name of the kernel that the batch functions use: `"scalar"`.
+/// The selected batch kernel: `"scalar"` or `"x86-64-v3 avx2"`.
 ///
 /// # Usage
 ///
@@ -52,16 +51,13 @@ impl core::error::Error for BatchError {}
 ///
 /// ```
 /// use ricemath_roots::batch::batch_kernel;
-/// assert_eq!(batch_kernel(), "scalar");
+/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2"));
 /// ```
 ///
 /// # See also
 ///
 /// [`bisect_batch()`] solves lanes by halving;
 /// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
-=======
-/// The selected batch kernel: `"scalar"` or `"x86-64-v3 avx2"`.
->>>>>>> origin/dev-003
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     crate::simd::kernel_name()
