@@ -93,7 +93,7 @@ func bisectionBound[T Float](c caseT[T]) uint32 {
 func check[T Float](c caseT[T], o Options[T], r Root[T]) string {
 	x, lo, hi := r.Root, r.Bracket[0], r.Bracket[1]
 	p := probe[T]{problem: c.row.problem}
-	if !(isFinite(x) && isFinite(lo) && isFinite(hi) && lo <= x && x <= hi) {
+	if !isFinite(x) || !isFinite(lo) || !isFinite(hi) || lo > x || x > hi {
 		return "P: root not inside finite bracket"
 	}
 	fx := p.value(x)
@@ -102,21 +102,8 @@ func check[T Float](c caseT[T], o Options[T], r Root[T]) string {
 	}
 	flo, fhi := p.value(lo), p.value(hi)
 	sign := flo == 0 || fhi == 0 || oppositeSigns(flo, fhi)
-	switch r.Stop {
-	case StopExactZero:
-		if fx != 0 {
-			return "P: ExactZero without zero"
-		}
-	case StopTolerance:
-		if !sign || !o.Converged(lo, hi, x) {
-			return "P: Tolerance rule"
-		}
-	case StopNoProgress:
-		if !sign || !(hi == lo || hi == nextUp(lo)) {
-			return "P: NoProgress rule"
-		}
-	default:
-		return "P: unknown stop"
+	if msg := checkStop(r, o, fx, sign); msg != "" {
+		return msg
 	}
 	w := float64(hi) - float64(lo)
 	if r.Stop == StopExactZero {
@@ -133,6 +120,16 @@ func check[T Float](c caseT[T], o Options[T], r Root[T]) string {
 		}
 	}
 	return ""
+}
+
+func checkStop[T Float](r Root[T], o Options[T], fx T, sign bool) string {
+	lo, hi := r.Bracket[0], r.Bracket[1]
+	switch {
+	case r.Stop == StopExactZero && fx == 0, r.Stop == StopTolerance && sign && o.Converged(lo, hi, r.Root), r.Stop == StopNoProgress && sign && (hi == lo || hi == nextUp(lo)):
+		return ""
+	default:
+		return "P: stop rule"
+	}
 }
 
 func replay[T Float](t *testing.T, solver func(caseT[T], *probe[T], Options[T]) (Root[T], bool, error), bound func(caseT[T]) uint32) report {
@@ -215,13 +212,14 @@ func TestCatalogDerivatives(t *testing.T) {
 		for _, fraction := range []float64{0.3, 0.5, 0.7} {
 			x := r.a + float64(fraction*(r.b-r.a))
 			h := 1e-6 * math.Max(math.Abs(x), 1)
-			d1, ok := r.problem.D1(x)
-			d2, ok2 := r.problem.D2(x)
-			if ok != ok2 {
-				t.Errorf("%s: derivative availability differs", r.id)
-			}
+			_, ok := r.problem.D1(x)
 			if !ok {
 				continue
+			}
+			p := probe[float64]{problem: r.problem}
+			_, d1, d2 := p.d2(x)
+			if p.calls != 1 {
+				t.Fatal("derivative probe count")
 			}
 			plus, _ := r.problem.D1(x + h)
 			minus, _ := r.problem.D1(x - h)
