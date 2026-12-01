@@ -51,15 +51,12 @@ func TestLog2ULP(t *testing.T) {
 		bits := uint64(1) + (i%132)*(uint64(0x7feffffffffffffe)/132) + (i/132)*0x123456789
 		x := math.Float64frombits(bits)
 		got, want := log2(x), math.Log2(x)
-		a, b := math.Float64bits(got), math.Float64bits(want)
-		if a != b {
+		if math.Float64bits(got) != math.Float64bits(want) {
 			different++
 		}
-		if a > b {
-			a, b = b, a
-		}
-		if b-a > 1 {
-			t.Fatalf("%x: %g versus %g (%d ulp)", bits, got, want, b-a)
+		d := int64(math.Float64bits(got)) - int64(math.Float64bits(want))
+		if d < -1 || d > 1 {
+			t.Fatalf("%x: %g versus %g (%d ulp)", bits, got, want, d)
 		}
 	}
 	t.Logf("%d of 100003 inputs differ from math.Log2", different)
