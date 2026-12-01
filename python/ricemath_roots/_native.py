@@ -28,14 +28,13 @@ def structure(name: str, scalar: type[ct.c_double] | type[ct.c_float]) -> type[c
     return type(name, (ct.Structure,), {"_fields_": fields[name]})
 
 
-Options64, Result64, Error64 = (
-    structure(name, ct.c_double) for name in ("Options", "Result", "Error")
-)
-Options32, Result32, Error32 = (
-    structure(name, ct.c_float) for name in ("Options", "Result", "Error")
-)
-Fn64 = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
-Fn32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
+ABI = {
+    suffix: (
+        *(structure(name, scalar) for name in ("Options", "Result", "Error")),
+        ct.CFUNCTYPE(scalar, scalar, ct.c_void_p),
+    )
+    for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float))
+}
 
 
 def load() -> ct.CDLL:
@@ -51,10 +50,8 @@ def load() -> ct.CDLL:
     except OSError as error:
         message = f"Cannot load RICEMATH_ROOTS_LIB={configured!r}; repository library: {fallback}"
         raise LibraryNotFoundError(message) from error
-    for suffix, scalar, options, result, detail, callback in (
-        ("", ct.c_double, Options64, Result64, Error64, Fn64),
-        ("_f32", ct.c_float, Options32, Result32, Error32, Fn32),
-    ):
+    for suffix, (options, result, detail, callback) in ABI.items():
+        scalar = ct.c_float if suffix else ct.c_double
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
         solver = getattr(library, f"rm_roots_bisect_detail{suffix}")
