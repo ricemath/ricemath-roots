@@ -44,20 +44,7 @@ func Brent[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		mid := midpoint(b, c)
 		half := mid - b
 		minStep := opts.Tolerance(b) * 0.5
-		halvings := ceil(log2T((hi - lo) / opts.Xtol))
-		reserve := opts.Xtol > 0 && T(opts.MaxIter-iterations) <= halvings+2
-		proposal := T(math.NaN())
-		if fabs(previousStep) > minStep && !reserve && fabs(fa) > fabs(fb) && hi-lo <= T(interpolationWidth*0.5) {
-			proposal = brentProposal(a, b, c, fa, fb, fc)
-		}
-		limit := fmin(T(1.5*fabs(half))-T(minStep*0.5), T(fabs(previousStep)*0.5))
-		if isFinite(proposal) && fabs(proposal) < limit && proposal*half > 0 {
-			interpolationWidth = hi - lo
-			previousStep, step = step, proposal
-		} else {
-			interpolationWidth = T(math.Inf(1))
-			step, previousStep = half, half
-		}
+		step, previousStep, interpolationWidth = brentStep(a, b, c, fa, fb, fc, step, previousStep, interpolationWidth, half, minStep, opts, iterations)
 		x := brentNext(b, c, step, minStep, half, lo, hi, mid)
 		iterations++
 		fx, err := eval(f, x, &evaluations)
@@ -91,8 +78,27 @@ func brentNext[T Float](b, c, step, minStep, half, lo, hi, mid T) T {
 			x = nextUp(b)
 		}
 	}
-	if !(lo < x && x < hi) {
+	if lo >= x || x >= hi {
 		x = mid
 	}
 	return x
+}
+
+func brentStep[T Float](a, b, c, fa, fb, fc, step, previousStep, interpolationWidth, half, minStep T, opts Options[T], iterations uint32) (T, T, T) {
+	width := fabs(c - b)
+	halvings := ceil(log2T(width / opts.Xtol))
+	reserve := opts.Xtol > 0 && T(opts.MaxIter-iterations) <= halvings+2
+	proposal := T(math.NaN())
+	if fabs(previousStep) > minStep && !reserve && fabs(fa) > fabs(fb) && width <= T(interpolationWidth*0.5) {
+		proposal = brentProposal(a, b, c, fa, fb, fc)
+	}
+	limit := fmin(T(1.5*fabs(half))-T(minStep*0.5), T(fabs(previousStep)*0.5))
+	if isFinite(proposal) && fabs(proposal) < limit && proposal*half > 0 {
+		interpolationWidth = width
+		previousStep, step = step, proposal
+	} else {
+		interpolationWidth = T(math.Inf(1))
+		step, previousStep = half, half
+	}
+	return step, previousStep, interpolationWidth
 }
