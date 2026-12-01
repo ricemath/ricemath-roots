@@ -8,14 +8,8 @@ from enum import IntEnum
 from numbers import Real
 from types import TracebackType
 
+from . import _errors as errors
 from . import _native as native
-from ._errors import (
-    InvalidInputError,
-    IterationLimitError,
-    NonFiniteValueError,
-    NoSignChangeError,
-    RootsError,
-)
 
 
 class Stop(IntEnum):
@@ -92,11 +86,11 @@ def _solve(
     b: float,
     options: Options,
     *,
-    single: bool,
+    suffix: str,
 ) -> Root:
     callback_type, option_type, result_type, error_type, suffix = (
         (native.Fn32, native.Options32, native.Result32, native.Error32, "_f32")
-        if single
+        if suffix
         else (native.Fn64, native.Options64, native.Result64, native.Error64, "")
     )
     failures = _Capture()
@@ -108,7 +102,7 @@ def _solve(
 
     result, detail = result_type(), error_type()
     if options.max_iter != ct.c_uint32(options.max_iter).value:
-        raise InvalidInputError(3, reason="max_iter must fit uint32_t")
+        raise errors.InvalidInputError(3, reason="max_iter must fit uint32_t")
     settings = option_type(options.xtol, options.rtol, options.max_iter)
     status = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")(
         callback_type(callback),
@@ -121,38 +115,28 @@ def _solve(
     )
     if failures.error is not None:
         raise failures.error
-    error_fields = {
-        1: (NoSignChangeError, {key: getattr(detail, key) for key in ("lo", "hi", "f_lo", "f_hi")}),
-        2: (NonFiniteValueError, {"x": detail.x, "value": detail.value}),
-        3: (InvalidInputError, {"reason": detail.reason.decode()}),
-        4: (
-            IterationLimitError,
-            {
-                "best": detail.x,
-                "lo": detail.lo,
-                "hi": detail.hi,
-                "iterations": result.iterations,
-                "evaluations": result.evaluations,
-            },
-        ),
-    }
     if status:
-        error_class, fields = error_fields.get(status, (RootsError, {}))
-        raise error_class(status, **fields)
-    return Root(
-        result.root,
-        result.value,
-        result.lo,
-        result.hi,
-        result.iterations,
-        result.evaluations,
-        Stop(result.stop),
-    )
+        kind = {
+            1: errors.NoSignChangeError,
+            2: errors.NonFiniteValueError,
+            3: errors.InvalidInputError,
+            4: errors.IterationLimitError,
+        }.get(status, errors.RootsError)
+        fields = {key: getattr(detail, key) for key in kind.__annotations__ if hasattr(detail, key)}
+        if status == 3:
+            fields["reason"] = detail.reason.decode()
+        if status == 4:
+            fields.update(
+                best=detail.x, iterations=result.iterations, evaluations=result.evaluations
+            )
+        raise kind(status, **fields)
+    values = {key: getattr(result, key) for key in Root.__annotations__}
+    return Root(**dict(values, stop=Stop(result.stop)))
 
 
 def bisect(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Root:
     """Find a root in a bracket using f64 bisection."""
-    return _solve(f, a, b, default_options() if options is None else options, single=False)
+    return _solve(f, a, b, default_options() if options is None else options, suffix="")
 
 
 def bisect_f32(
@@ -162,4 +146,4 @@ def bisect_f32(
     options: Options | None = None,
 ) -> Root:
     """Find a root with f32 inputs and outputs, evaluating f with Python floats."""
-    return _solve(f, a, b, default_options_f32() if options is None else options, single=True)
+    return _solve(f, a, b, default_options_f32() if options is None else options, suffix="_f32")
