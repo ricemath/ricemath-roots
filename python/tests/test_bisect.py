@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given native bisection, verify bit patterns, detailed errors and Python callbacks."""
 
