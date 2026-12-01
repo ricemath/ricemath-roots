@@ -24,12 +24,16 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         + [("evaluations", ct.c_uint32)],
     }
     ABI[suffix] = (
-        *(type(name, (ct.Structure,), {"_fields_": fields[name]})
-          for name in ("Options", "Result", "Error")),
+        *(
+            type(name, (ct.Structure,), {"_fields_": fields[name]})
+            for name in ("Options", "Result", "Error")
+        ),
         ct.CFUNCTYPE(scalar, scalar, ct.c_void_p),
         type("Bracket", (ct.Structure,), {"_fields_": fields["Bracket"]}),
-        *(ct.CFUNCTYPE(None, scalar, ct.c_void_p, *([ct.POINTER(scalar)] * count))
-          for count in (2, 3)),
+        *(
+            ct.CFUNCTYPE(None, scalar, ct.c_void_p, *([ct.POINTER(scalar)] * count))
+            for count in (2, 3)
+        ),
     )
 
 
@@ -48,7 +52,9 @@ def load() -> ct.CDLL:
         scalar = ct.c_float if suffix else ct.c_double
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
-        methods = dict.fromkeys(("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"), callback)
+        methods = dict.fromkeys(
+            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"), callback
+        )
         methods.update(newton=d1, halley=d2, expand_bracket=callback)
         for name, cb in methods.items():
             solver = getattr(library, f"rm_roots_{name}_detail{suffix}")
