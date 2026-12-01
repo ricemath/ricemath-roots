@@ -8,3 +8,4 @@ Focused race tests pass: ITP totals 5469/4128, TOMS748 totals 6016/4311; all rep
 Lint exposed function statement limits and close-ordinate test complexity; split helpers and guarded interpolation indexes.
 Focused race tests pass after helper splits. Resolving final lint formatting and statement checks; starting full gate.
 Four Go files now meet 400-line cap; full gate has passed Rust tests, no_std and documentation checks.
+First gate passed Rust/C/WebAssembly, then caught invalid error fields introduced during line cleanup. Fixed error literals; rerunning Go lint and focused tests.
