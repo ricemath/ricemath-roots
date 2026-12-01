@@ -48,7 +48,8 @@ fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T)
     let mut chn = vec![blank; a.len()];
     bisect_batch(batch, a, b, options, &mut bis).unwrap();
     chandrupatla_batch(batch, a, b, options, &mut chn).unwrap();
-    for (k, ((got_bis, got_chn), (&lo, &hi))) in bis.iter().zip(&chn).zip(a.iter().zip(b)).enumerate()
+    for (k, ((got_bis, got_chn), (&lo, &hi))) in
+        bis.iter().zip(&chn).zip(a.iter().zip(b)).enumerate()
     {
         let f = |x: T| fk(k, x);
         let want = same(&bisect(f, lo, hi, options));
@@ -102,7 +103,7 @@ fn edge_lanes() {
     let a: Vec<f64> = ends.iter().map(|e| e.0).collect();
     let b: Vec<f64> = ends.iter().map(|e| e.1).collect();
     let f = |k: usize, x: f64| match k {
-        0 => x - 0.5,
+        0 => x - 0.25,
         1 => x,
         2 => x - 1.5,
         3 => x * x + 1.0,
