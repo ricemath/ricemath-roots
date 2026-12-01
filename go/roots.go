@@ -18,8 +18,10 @@ type Float interface{ ~float32 | ~float64 }
 type Options[T Float] struct {
 	// Xtol is the absolute tolerance on the width of the bracket. Finite and at least 0.
 	Xtol T
+
 	// Rtol is the relative tolerance on the width of the bracket. Finite and at least 0.
 	Rtol T
+
 	// MaxIter is the largest number of iterations. At least 1.
 	MaxIter uint32
 }
@@ -102,15 +104,20 @@ func (s Stop) String() string {
 type Root[T Float] struct {
 	// Root is the root estimate. It is inside Bracket (ends included).
 	Root T
+
 	// Value is the function value at Root, as the solver computed it.
 	Value T
+
 	// Bracket is the final bracket {lo, hi}, lo <= hi. The function has a sign change (or a
 	// zero) between its ends, except that for StopExactZero the bracket may be wider.
 	Bracket [2]T
+
 	// Iterations is the number of iterations.
 	Iterations uint32
+
 	// Evaluations is the number of function evaluations.
 	Evaluations uint32
+
 	// Stop says why the run ended.
 	Stop Stop
 }
@@ -119,8 +126,10 @@ type Root[T Float] struct {
 type Bracket[T Float] struct {
 	// Lo and Hi are the lower and the upper end.
 	Lo, Hi T
+
 	// FLo and FHi are the function values at Lo and Hi.
 	FLo, FHi T
+
 	// Evaluations is the number of function evaluations.
 	Evaluations uint32
 }
