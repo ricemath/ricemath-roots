@@ -3,7 +3,6 @@
 """Given a package import, verify stubs, version and missing-library diagnostics."""
 
 import ast
-import importlib
 import inspect as ins
 import os
 import subprocess
@@ -28,26 +27,14 @@ def test_package() -> None:
     assert not any(isinstance(node, ast.ImportFrom) and node.level for node in stub.body), (
         "The public stub must declare its API without importing implementation modules"
     )
-    signatures = {}
-    for node in stub.body:
-        if isinstance(node, ast.FunctionDef):
-            signatures[node.name] = [arg.arg for arg in node.args.args]
-        elif isinstance(node, ast.ImportFrom) and node.level:
-            module = importlib.import_module(f"ricemath_roots.{node.module}")
-            signatures.update(
-                {
-                    alias.asname: list(ins.signature(cls.__init__).parameters)
-                    for alias in node.names
-                    for cls in (getattr(module, alias.name),)
-                },
-            )
-    if any(
+    namespace: dict[str, object] = {}
+    eval(compile(stub, "__init__.pyi", "exec"), namespace)
+    assert all(
         list(ins.signature(value.__init__ if ins.isclass(value) else value).parameters)
-        != signatures[name]
+        == list(ins.signature(other.__init__ if ins.isclass(other) else other).parameters)
         for name in roots.__all__
-        for value in (getattr(roots, name),)
-    ):
-        pytest.fail("Stub signature mismatch")
+        for value, other in ((getattr(roots, name), namespace[name]),)
+    )
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
     if roots.__version__ != version:
