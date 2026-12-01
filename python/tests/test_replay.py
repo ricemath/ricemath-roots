@@ -131,23 +131,24 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
         actual += [_bits(getattr(result, key), precision) for key in keys]
         actual += (
             [str(result.evaluations)]
-            if expansion
+            if isinstance(result, r.Bracket)
             else [
-                str(getattr(result, "iterations")),
+                str(result.iterations),
                 str(result.evaluations),
-                str(int(getattr(result, "stop"))),
+                str(int(result.stop)),
             ]
         )
     except r.RootsError as error:
         actual = [str(error.status)]
         if error.status == LIMIT_STATUS and not expansion:
+            detail = vars(error)
             actual += [
-                _bits(getattr(error, "best"), precision),
+                _bits(detail["best"], precision),
                 "nan",
-                _bits(getattr(error, "lo"), precision),
-                _bits(getattr(error, "hi"), precision),
-                str(getattr(error, "iterations")),
-                str(getattr(error, "evaluations")),
+                _bits(detail["lo"], precision),
+                _bits(detail["hi"], precision),
+                str(detail["iterations"]),
+                str(detail["evaluations"]),
                 "0",
             ]
         else:
