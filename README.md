@@ -89,7 +89,7 @@ The tolerance rule is `|hi - lo| <= xtol + rtol * |root|`.
 The sealed `Float` trait supports `f32` and `f64`. Use `Options::<f32>::default()`
 and a closure accepting and returning `f32` to select that precision; the quick start uses `f64`.
 Disable the default `std` feature with `default-features = false` in the dependency
-entry for `no_std`. The library allocates nothing and forbids unsafe code.
+entry for `no_std`. The library allocates nothing.
 Transcendental operations go through `libm` via `Float`.
 
 ## Check accuracy and validation coverage
@@ -106,7 +106,7 @@ The gate regenerates and compares the report, and tests default and host `no_std
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
-- [Python bindings](python/ricemath_roots/): `python/` uses `ctypes` to call the C library.
+- [Python bindings](python/ricemath_roots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
 
 ## Trace methods and citations
 
