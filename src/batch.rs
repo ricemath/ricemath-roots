@@ -97,30 +97,13 @@ enum Method {
     Chandrupatla,
 }
 
-/// A chunk, one array per field: three points, then their values. Bisection holds `lo`, `hi`
-/// and an unused point; Chandrupatla holds `a`, `b`, `c`.
-type Columns<T> = [[T; BATCH_CHUNK]; 6];
-
-fn gather<T: Float>(columns: &Columns<T>, i: usize) -> [T; 6] {
-    columns
-        .each_ref()
-        .map(|c| c.get(i).copied().unwrap_or(T::ZERO))
-}
-
-fn scatter<T: Float>(columns: &mut Columns<T>, i: usize, lane: [T; 6]) {
-    for (column, value) in columns.iter_mut().zip(lane) {
-        if let Some(slot) = column.get_mut(i) {
-            *slot = value;
-        }
-    }
-}
-
 fn ordered<T: Float>(a: T, b: T) -> (T, T) {
     if a < b { (a, b) } else { (b, a) }
 }
 
 /// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
-/// All live lanes have made the same number of iterations, so one counter serves each of them.
+/// A live lane holds three points, then their values: bisection `lo`, `hi` and an unused
+/// point; Chandrupatla `a`, `b`, `c`. All live lanes have made the same number of iterations.
 fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     f: &mut F,
@@ -129,10 +112,9 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     options: &Options<T>,
     out: &mut [Result<Root<T>, Error<T>>],
 ) {
-    let mut columns = [[T::ZERO; BATCH_CHUNK]; 6];
-    let mut live = [false; BATCH_CHUNK];
-    let lanes = out.iter_mut().zip(&mut live).zip(a.iter().zip(b));
-    for (i, ((out, live), (&a, &b))) in lanes.enumerate() {
+    let mut lanes: [Option<[T; 6]>; BATCH_CHUNK] = [None; BATCH_CHUNK];
+    let starts = out.iter_mut().zip(&mut lanes).zip(a.iter().zip(b));
+    for (i, ((out, lane), (&a, &b))) in starts.enumerate() {
         let mut one = |x: T| {
             let mut value = [T::ZERO];
             f(first + i, &[x], &mut value);
@@ -143,12 +125,10 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
             Err(error) => *out = Err(error),
             Ok(Start::Done(root)) => *out = Ok(root),
             Ok(Start::Bracket { lo, hi, f_lo, f_hi }) => {
-                *live = true;
-                let lane = match method {
+                *lane = Some(match method {
                     Method::Bisect => [lo, hi, T::ZERO, f_lo, f_hi, T::ZERO],
                     Method::Chandrupatla => [hi, lo, lo, f_hi, f_lo, f_lo],
-                };
-                scatter(&mut columns, i, lane);
+                });
             }
         }
     }
@@ -158,19 +138,21 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     let next = next.get_mut(..n).unwrap_or_default();
     let values = values.get_mut(..n).unwrap_or_default();
     for iterations in 0..=options.max_iter {
+        let columns: [[T; BATCH_CHUNK]; 6] = core::array::from_fn(|field| {
+            lanes.map(|l| l.and_then(|l| l.get(field).copied()).unwrap_or(T::ZERO))
+        });
         let all = columns.each_ref().map(|c| c.get(..n).unwrap_or_default());
         let [x0, x1, _, v0, v1, _] = all;
         match method {
             Method::Bisect => kernel::bisect_propose([x0, x1, v0, v1], options, next, &mut code),
             Method::Chandrupatla => kernel::chandrupatla_propose(all, options, next, &mut code),
         }
-        let lanes = out.iter_mut().zip(&mut live);
-        for (i, ((out, live), (next, &code))) in lanes.zip(next.iter_mut().zip(&code)).enumerate() {
-            if !*live {
+        let checks = out.iter_mut().zip(&mut lanes);
+        for ((out, lane), (next, &code)) in checks.zip(next.iter_mut().zip(&code)) {
+            let Some([x0, x1, _, v0, v1, _]) = *lane else {
                 *next = T::ZERO;
                 continue;
-            }
-            let [x0, x1, _, v0, v1, _] = gather(&columns, i);
+            };
             let (root, value) = if v0.abs() <= v1.abs() {
                 (x0, v0)
             } else {
@@ -196,41 +178,39 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
                 }),
                 _ => continue,
             };
-            (*live, *next) = (false, T::ZERO);
+            (*lane, *next) = (None, T::ZERO);
         }
-        if !live.contains(&true) {
+        if lanes.iter().all(Option::is_none) {
             return;
         }
         f(first, next, values);
-        let lanes = out.iter_mut().zip(&mut live);
-        for (i, ((out, live), (&x, &value))) in lanes.zip(next.iter().zip(&*values)).enumerate() {
-            if !*live {
+        let updates = out.iter_mut().zip(&mut lanes);
+        for ((out, lane), (&x, &value)) in updates.zip(next.iter().zip(&*values)) {
+            let Some([x0, x1, x2, v0, v1, v2]) = *lane else {
                 continue;
-            }
-            let [x0, x1, x2, v0, v1, v2] = gather(&columns, i);
-            *out = if !value.is_finite() {
-                Err(Error::NonFiniteValue { x, value })
+            };
+            if !value.is_finite() {
+                *out = Err(Error::NonFiniteValue { x, value });
+                *lane = None;
             } else if value == T::ZERO {
-                Ok(Root {
+                *out = Ok(Root {
                     root: x,
                     value,
                     bracket: ordered(x0, x1),
                     iterations: iterations + 1,
                     evaluations: iterations + 3,
                     stop: Stop::ExactZero,
-                })
+                });
+                *lane = None;
             } else {
                 let flips = T::opposite_signs(v0, value);
-                let lane = match method {
+                *lane = Some(match method {
                     Method::Bisect if flips => [x0, x, x2, v0, value, v2],
                     Method::Bisect => [x, x1, x2, value, v1, v2],
                     Method::Chandrupatla if flips => [x, x0, x1, value, v0, v1],
                     Method::Chandrupatla => [x, x1, x0, value, v1, v0],
-                };
-                scatter(&mut columns, i, lane);
-                continue;
-            };
-            *live = false;
+                });
+            }
         }
     }
 }
