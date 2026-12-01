@@ -1,166 +1,134 @@
 # ricemath-roots
 
-One-dimensional root finding in Rust for `f32` and `f64`: bisection, Brent, TOMS 748,
-Chandrupatla, ITP, Ridders, Newton and Halley with a bracket safeguard, and interval
-expansion. Solvers return the root, its function value, final bracket, iteration and
-closure evaluation counts, and stopping reason, or a typed error.
+One-dimensional root finding (zeros of real functions) in Rust for engineers and scientists, using bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, and safeguarded Newton and Halley methods.
 
-Version 0.1.0 is prepared for the owner's first release; nothing is published.
-`publish = false` remains set. The Rust library allocates nothing and forbids unsafe code.
-The C library in `capi/` uses `unsafe` only at the C boundary.
-Disable the default `std` feature for `no_std`. Transcendental operations use `libm`
-through the sealed `Float` trait for reproducible floating-point results.
+## What you can compute
 
-## Usage
+These guide pages are planned for the next documentation rows; their links become available then.
 
-Each example finds the positive root of `x² - 2`. Bracket ends may be in either order.
-`Options::default()` uses `xtol = 2e-12`, `rtol = 4 * EPSILON` of the type, and
-`max_iter = 100`. Change the public option fields to set other tolerances or limits.
+- [Find a root without derivatives](docs/guide/find-root-without-derivatives.md): bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders.
+- [Find a root with derivatives](docs/guide/find-root-with-derivatives.md): Newton with a first derivative; Halley with first and second derivatives.
+- [Expand an interval to bracket a root](docs/guide/expand-interval-to-bracket-root.md): find a sign change before solving.
 
-Bisection:
+## Install and find a root with Brent's method
 
-```rust
-use ricemath_roots::{bisect, Options};
-let root = bisect(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
+The package is `ricemath-roots`, version 0.1.0. It is not published yet.
+From a project beside this checkout, add this dependency to your `Cargo.toml`:
+
+```toml
+[dependencies]
+ricemath-roots = { path = "../ricemath-roots" }
 ```
 
-Brent:
+This example finds the positive zero of `x² - 2`. Both `x` and `f(x)` are dimensionless here.
+The code is a function body that returns `Result`; `?` propagates solver errors.
 
 ```rust
-use ricemath_roots::{brent, Options};
-let root = brent(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
+use ricemath_roots::{Options, brent};
 
-TOMS 748:
-
-```rust
-use ricemath_roots::{toms748, Options};
-let root = toms748(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
-
-Chandrupatla:
-
-```rust
-use ricemath_roots::{chandrupatla, Options};
-let root = chandrupatla(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
-
-ITP:
-
-```rust
-use ricemath_roots::{itp, Options};
-let root = itp(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
-
-Ridders (using `f32`):
-
-```rust
-use ricemath_roots::{ridders, Options};
-let root = ridders(|x: f32| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-5);
-```
-
-Newton takes a closure returning `(value, first_derivative)` and an initial point
-inside the bracket:
-
-```rust
-use ricemath_roots::{newton, Options};
-let root = newton(|x: f64| (x * x - 2.0, 2.0 * x),
-                  0.0, 2.0, 1.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
-
-Halley also requires the second derivative:
-
-```rust
-use ricemath_roots::{halley, Options};
-let root = halley(|x: f64| (x * x - 2.0, 2.0 * x, 2.0),
-                  0.0, 2.0, 1.0, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
-```
-
-Interval expansion grows about the initial centre by a factor greater than one.
-It returns a bracket; pass that bracket to a solver to find a root:
-
-```rust
-use ricemath_roots::{expand_bracket, bisect, Options};
 let f = |x: f64| x * x - 2.0;
-let bracket = expand_bracket(f, 1.0, 1.1, 2.0, 10).unwrap();
-let root = bisect(f, bracket.lo, bracket.hi, &Options::default()).unwrap();
-assert!((root.root * root.root - 2.0).abs() < 1e-10);
+let options = Options::<f64>::default();
+let root = brent(f, 0.0, 2.0, &options)?;
+
+assert!(root.bracket.0 <= root.root && root.root <= root.bracket.1);
+assert!(root.value.abs() < 1e-10);
+
+Ok::<(), ricemath_roots::Error<f64>>(())
 ```
 
-## Validation and measured evaluations
+The example runs as `readme_quick_start_block_1` in [tests/doc_examples.rs](tests/doc_examples.rs).
+`Root<T>` contains `root`, `value = f(root)`, the final `bracket`, `iterations`,
+`evaluations` and `stop`. One closure call counts as one evaluation, including a call that returns derivatives.
 
-The committed [validation report](docs/validation-report.json) is regenerated and
-compared byte for byte by `tools/gate.sh`. It checks route O (60-digit mpmath
-bisection), route X (SciPy 1.16.3 `brentq` and `toms748`), and route P (returned
-bracket, function value, stopping rule, and evaluation bounds). All checked errors
-are within their replay tolerances; the report pairs each largest absolute error
-with its row and tolerance. These are numerical checks, not a proof for all inputs.
+## Choose a root-finding function
 
-Totals below are closure evaluations over the committed fixture rows, including
-initial endpoint evaluations. They are not timing benchmarks. A derivative closure
-call counts once even though it returns multiple values.
+Every free function re-exported by [src/lib.rs](src/lib.rs) appears below.
+All solvers return `Result<Root<T>, Error<T>>`; expansion returns `Result<Bracket<T>, Error<T>>`.
+Let U be the unit of `x` and V the unit of `f(x)`. The crate assigns no physical units.
+Root estimates and bracket ends have unit U; function values have unit V.
+For every solver, `Options.xtol` has unit U, `rtol` is dimensionless, and `max_iter` is a count.
 
-| Solver | f64 rows | f64 evaluations | f32 rows | f32 evaluations |
-|---|---:|---:|---:|---:|
-| `bisect` | 204 | 9492 | 193 | 6156 |
-| `brent` | 204 | 6233 | 193 | 4445 |
-| `toms748` | 204 | 6017 | 193 | 4311 |
-| `chandrupatla` | 204 | 4186 | 193 | 3340 |
-| `itp` | 204 | 5467 | 193 | 4128 |
-| `ridders` | 204 | 5701 | 193 | 4251 |
-| `newton` | 157 | 5515 | 147 | 3542 |
-| `halley` | 157 | 2616 | 147 | 2711 |
-| `expand_bracket+bisect` | 204 | 7436 | 193 | 5339 |
+| Function | Returns (units) | Main inputs (units) | Method and note |
+|---|---|---|---|
+| `bisect` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Bisection; halves a bracket with a sign change. |
+| `brent` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Brent (1973), the `brentq` form; interpolation with bisection. |
+| `toms748` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | TOMS Algorithm 748, Alefeld–Potra–Shi (1995); bracketed interpolation. |
+| `chandrupatla` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Chandrupatla (1997); hybrid quadratic interpolation and bisection. |
+| `itp` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Interpolate–truncate–project, Oliveira–Takahashi (2020). |
+| `ridders` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Ridders (1979); exponential interpolation with a bracket safeguard. |
+| `newton` | Root and bracket (U), value (V) | Closure `(f, f′)` (V, V/U); `a, b, x0` (U), options | Newton; refused derivative steps use bisection. |
+| `halley` | Root and bracket (U), value (V) | Closure `(f, f′, f″)` (V, V/U, V/U²); `a, b, x0` (U), options | Halley; refused derivative steps use bisection. |
+| `expand_bracket` | `lo, hi` (U), `f_lo, f_hi` (V), evaluation count | `f: U → V`, `a, b` (U), `factor` (dimensionless), `max_steps` (count) | Expand about the fixed centre; pass the returned ends to a solver. |
 
-Bisection's baseline is 9492 evaluations for f64 and 6156 for f32. The catalog has
-204 fixed problems; f32 fixtures omit 11 problems whose brackets round to poles or
-whose values overflow. f32 functions are evaluated in f64 and rounded to f32.
-Newton and Halley use only the 157 f64 / 147 f32 rows with catalog derivatives;
-their totals therefore cover fewer rows than the full bisection baseline.
-`expand_bracket+bisect` measures the combined helper and bisection calls using the
-report's interior seeds; it uses different starting brackets from baseline bisection.
+## Check inputs, handle errors and choose precision
 
-## Limitations
+Supply finite bracket ends in either order. Solvers require opposite endpoint signs
+or an endpoint zero. The function must be continuous on the bracket; the crate does
+not detect a pole or flat zone. It finds one root, rather than enumerating all roots.
+Newton and Halley also need a finite `x0` inside the closed bracket. Their closures
+return `(f(x), f′(x))` and `(f(x), f′(x), f″(x))`, respectively.
+Zero or non-finite derivatives cause bisection. Non-finite function values are errors.
 
-Release 0.1 handles one dimension only: no polynomial root enumeration, systems of
-equations, or complex roots. A solver finds one root in a bracket with a sign
-change (or accepts an endpoint zero); it does not enumerate all roots. Continuity
-is the caller's responsibility. A flat zone or a pole inside a bracket is not
-detected. Non-finite function values are errors. Newton and Halley retain a bracket
-and replace unsuitable derivative steps with bisection.
+All functions use the root-level `Error<T>` type:
 
-The gate checks default and host `no_std` modes, formatting, linting, documentation,
-fixtures, specifications, and the report. The declared MSRV is Rust 1.85; a build
-with that exact toolchain and a cross-platform matrix remain owner release checks.
-The embedded target check is skipped when `thumbv7em-none-eabihf` is unavailable.
-See the [release checklist](docs/release-checklist-0.1.md) for dry-run results.
+| Error variant | When it is returned |
+|---|---|
+| `InvalidInput { reason }` | Invalid options, non-finite bracket ends, or invalid derivative start. Expansion also rejects a non-finite `factor`, `factor <= 1`, or overflow of expanded ends. |
+| `NoSignChange { lo, hi, f_lo, f_hi }` | A solver's endpoints have equal nonzero signs, or expansion exhausts `max_steps` without a zero or sign change. |
+| `NonFiniteValue { x, value }` | A function evaluation returns NaN or infinity. |
+| `IterationLimit { best, bracket, iterations, evaluations }` | A solver exhausts `Options.max_iter` before it can stop successfully. |
 
-## C library
+`Options::default()` uses `xtol = 2e-12`, `rtol = 4 * EPSILON` of the chosen type,
+and `max_iter = 100`. Both tolerances must be finite and nonnegative; `max_iter`
+must be at least 1. Change fields after constructing the default options.
+The tolerance rule is `|hi - lo| <= xtol + rtol * |root|`.
+`Stop::ExactZero` means a computed function value is exactly zero;
+`Stop::Tolerance` means the bracket meets that rule;
+`Stop::NoProgress` means the bracket ends are neighbouring floats.
 
-The `capi/` crate provides static and shared C libraries and a C99 header for all
-solvers in both precisions. See [docs/c-api.md](docs/c-api.md) for build and link
-commands, API rules, and an example checked by the gate.
+The sealed `Float` trait supports `f32` and `f64`. Use `Options::<f32>::default()`
+and a closure accepting and returning `f32` to select that precision; the quick start uses `f64`.
+Disable the default `std` feature with `default-features = false` in the dependency
+entry for `no_std`. The library allocates nothing and forbids unsafe code.
+Transcendental operations go through `libm` via `Float`.
 
-A pure Go port of every solver is in `go/` (package `roots`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+## Check accuracy and validation coverage
 
-## JavaScript and WebAssembly
+[The validation report](docs/validation-report.json) checks 204 f64 / 193 f32 rows per derivative-free solver and expansion plus bisection; Newton and Halley each use 157 / 147 rows with derivatives.
+Route O compares against 60-digit mpmath bisection; route X compares against SciPy 1.16.3 `brentq` and `toms748` on SciPy's own functions.
+Route P checks the returned bracket, function value, stopping rule and evaluation bounds; [the replay helper](tests/common/replay.rs) defines the tolerances.
+Every reported error is within its replay tolerance; this is fixture coverage, not an accuracy guarantee for arbitrary inputs. f32 fixtures evaluate functions in f64 and round to f32; 11 catalog problems are omitted for rounded poles or overflow.
+Bisection totals are 9492 f64 / 6156 f32 closure evaluations; the report lists each solver's counts and worst errors. These counts are not timing benchmarks.
+The gate regenerates and compares the report, and tests default and host `no_std` modes; see [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
 
-The `wasm/` module and `wasm/js/` JavaScript wrapper expose all solvers in both
-precisions. See [docs/wasm.md](docs/wasm.md) for build commands, API rules, and a
-Node example checked by the gate. The JavaScript wrapper is not published.
+## Use C, Go or JavaScript bindings
 
-## Licence
+- [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
+- [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
+- [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
 
-MIT OR Apache-2.0. See [NOTICE](NOTICE) and [PROVENANCE.md](PROVENANCE.md) for
-third-party material used to design and validate the crate.
-Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
+## Trace methods and citations
 
-Development cycle 3 (dev-003) starts from the dev-002 close-out (5dffefdcacb4).
+These are the read states recorded by the crate's authors in [spec/](spec/) and
+[PROVENANCE.md](PROVENANCE.md), not claims that the papers were read for this README.
+`direct` means the recorded author read the cited material; `via` names the intermediate source;
+`none` means a classical method with no source text. Unrecorded locators remain `missing`.
+
+| Source | Locator recorded by the crate | Read state |
+|---|---|---|
+| Classical bisection, Newton and Halley methods | `missing` | `none` ([bisection](spec/bisect.yaml), [Newton](spec/newton.yaml), [Halley](spec/halley.yaml)) |
+| Brent (1973), *Algorithms for Minimization Without Derivatives* | ch. 3–4 | `via` SciPy 1.16.3 `brentq` references; book not read ([spec](spec/brent.yaml)) |
+| Alefeld, Potra and Shi (1995), *Algorithm 748: Enclosing Zeros of Continuous Functions* | `missing` | `via` SciPy 1.16.3 `_tstutils.py` source list; paper not read ([spec](spec/toms748.yaml)) |
+| Chandrupatla (1997), *A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives* | `missing` | `via` SciPy 1.16.3 `_chandrupatla.py` references; paper not read ([spec](spec/chandrupatla.yaml)) |
+| Oliveira and Takahashi (2020), the ITP method | `missing` | `via` the plan; paper not read ([spec](spec/itp.yaml)) |
+| Ridders (1979), *A New Algorithm for Computing a Single Root of a Real Continuous Function* | `missing` | `via` SciPy 1.16.3 `ridder` references; paper not read ([spec](spec/ridders.yaml)) |
+| SciPy 1.16.3 `brentq` behaviour | `_zeros_py.py`, `brentq` docstring | `direct` ([spec](spec/brent.yaml)) |
+| SciPy 1.16.3 Newton and Halley behaviour | `_zeros_py.py`, `newton` and its Halley step | `direct` ([Newton spec](spec/newton.yaml), [Halley spec](spec/halley.yaml)) |
+| SciPy 1.16.3 interval expansion behaviour | `_bracket.py`, signature and parameter text | `direct` ([spec](spec/expand_bracket.yaml)) |
+
+SciPy 1.16.3 supplies the test problem definitions and cross-checks; mpmath 1.3.0
+supplies the independent oracle. Both are BSD-3-Clause; [PROVENANCE.md](PROVENANCE.md)
+records their uses and the directly read `libm` sources used by the Go port.
+
+Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
+See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
