@@ -14,6 +14,21 @@ from ._solvers import Root as Root
 from ._solvers import Stop as Stop
 
 Function: TypeAlias = Callable[[float], float]
+__all__ = [
+    "InvalidInputError",
+    "IterationLimitError",
+    "LibraryNotFoundError",
+    "NoSignChangeError",
+    "NonFiniteValueError",
+    "Options",
+    "Root",
+    "RootsError",
+    "Stop",
+    "bisect",
+    "bisect_f32",
+    "default_options",
+    "default_options_f32",
+]
 __version__: str
 
 def default_options() -> Options: ...

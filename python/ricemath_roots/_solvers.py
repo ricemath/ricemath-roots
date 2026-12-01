@@ -3,8 +3,10 @@
 
 import ctypes as ct
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import partial
 from numbers import Real
 
 from . import _errors as errors
@@ -44,28 +46,22 @@ class Root:
     stop: Stop
 
 
-def default_options() -> Options:
-    """Return the C library's f64 defaults."""
-    options = native.ABI[""][0]()
-    native.LIB.rm_roots_options_default(ct.byref(options))
-    return Options(options.xtol, options.rtol, options.max_iter)
+def _defaults(suffix: str) -> Options:
+    """Read either precision's options from the C library."""
+    options = native.ABI[suffix][0]()
+    getattr(native.LIB, f"rm_roots_options_default{suffix}")(ct.byref(options))
+    return Options(*(getattr(options, key) for key in Options.__annotations__))
 
 
-def default_options_f32() -> Options:
-    """Return the C library's f32 defaults as exact Python floats."""
-    options = native.ABI["_f32"][0]()
-    native.LIB.rm_roots_options_default_f32(ct.byref(options))
-    return Options(options.xtol, options.rtol, options.max_iter)
+default_options: Callable[[], Options] = partial(_defaults, "")
+default_options_f32: Callable[[], Options] = partial(_defaults, "_f32")
 
 
-class _Capture:
+class _Capture(AbstractContextManager["_Capture"]):
     error: BaseException | None = None
 
-    def __enter__(self) -> None:
-        pass
-
     def __exit__(self, _kind: object, error: BaseException | None, _tb: object) -> bool:
-        self.error = error
+        self.error = self.error or error
         return True
 
 
@@ -77,7 +73,7 @@ def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) ->
         with failures:
             value = f(x)
             if isinstance(value, Real):
-                return float(value)
+                return value
             message = "callback must return a real number"
             raise TypeError(message)
         return float("nan")
@@ -104,7 +100,7 @@ def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) ->
             fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
         raise kind(status, **fields)
     values = {key: getattr(out, key) for key in Root.__annotations__}
-    return Root(**dict(values, stop=Stop(out.stop)))
+    return Root(**(values | {"stop": Stop(out.stop)}))
 
 
 def bisect(f: Function, a: float, b: float, options: Options | None = None) -> Root:
