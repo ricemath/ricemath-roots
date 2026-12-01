@@ -12,3 +12,4 @@ Full gate stopped at Go after 70.39s because the default Go build cache is read-
 The gate rerun has again passed Rust/no_std, C, and WASM checks and reached Go with a writable cache. No further implementation changes needed; waiting for the remaining gate steps and Python step timing.
 Full gate exit 1, elapsed 51.64s; Python package gate step Nones; replay counts 3484 native and 418 Python.
 Go build succeeded with GOCACHE override, then staticcheck hit the same sandbox restriction in its own default cache. Rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE also directed to temporary writable caches; no source changes.
+All cache overrides worked: Go staticcheck and golangci-lint passed; full gate reached Go race tests and benchmarks. Waiting for final Python catalog step and final GATE GREEN.
