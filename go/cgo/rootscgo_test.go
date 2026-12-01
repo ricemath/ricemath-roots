@@ -97,19 +97,15 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 	}
 }
 
-func TestAgreementF64(t *testing.T) {
+func TestAgreement(t *testing.T) {
 	agreement(t, "problems.tsv", solvers([]func(func(float64) float64, float64, float64, roots.Options[float64]) (roots.Root[float64], error){Bisect, Brent, TOMS748, Chandrupatla, ITP, Ridders}, Newton, Halley, ExpandBracket))
-}
-
-func TestAgreementF32(t *testing.T) {
 	agreement(t, "problems_f32.tsv", solvers([]func(func(float32) float32, float32, float32, roots.Options[float32]) (roots.Root[float32], error){BisectF32, BrentF32, TOMS748F32, ChandrupatlaF32, ITPF32, RiddersF32}, NewtonF32, HalleyF32, ExpandBracketF32))
 }
 
 func benchmark(b *testing.B, s func(func(float64) float64, float64, float64, roots.Options[float64]) (roots.Root[float64], error)) {
 	for b.Loop() {
-		if _, e := s(func(x float64) float64 { return float64(x*x*x) - 2*x - 5 }, 2, 3, roots.DefaultOptions[float64]()); e != nil {
-			b.Fatal(e)
-		}
+		_, e := s(func(x float64) float64 { return float64(x*x*x) - 2*x - 5 }, 2, 3, roots.DefaultOptions[float64]())
+		require(b, e == nil, e)
 	}
 }
 func BenchmarkBrentGo(b *testing.B)   { benchmark(b, roots.Brent[float64]) }
@@ -132,7 +128,7 @@ func closeRoots[T roots.Float](r, s roots.Root[T], root, h float64) bool {
 	return math.Abs(float64(r.Root)-float64(s.Root)) <= width+2*h+2*slack && r.Stop == s.Stop
 }
 
-func require(t *testing.T, ok bool, detail ...any) {
+func require(t testing.TB, ok bool, detail ...any) {
 	t.Helper()
 	if !ok {
 		t.Fatal(detail...)
