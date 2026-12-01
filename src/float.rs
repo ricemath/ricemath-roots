@@ -16,16 +16,36 @@ use core::ops::{Add, Div, Mul, Neg, Sub};
 mod private {
     use crate::Options;
     pub trait Sealed: Sized {
-        fn bisect_propose(input: [&[Self]; 4], options: &Options<Self>, next: &mut [Self], code: &mut [u8]);
-        fn chandrupatla_propose(input: [&[Self]; 6], options: &Options<Self>, next: &mut [Self], code: &mut [u8]);
+        fn bisect_propose(
+            input: [&[Self]; 4],
+            options: &Options<Self>,
+            next: &mut [Self],
+            code: &mut [u8],
+        );
+        fn chandrupatla_propose(
+            input: [&[Self]; 6],
+            options: &Options<Self>,
+            next: &mut [Self],
+            code: &mut [u8],
+        );
     }
     macro_rules! sealed {
         ($t:ty, $bisect:ident, $chand:ident) => {
             impl Sealed for $t {
-                fn bisect_propose(input: [&[Self]; 4], options: &Options<Self>, next: &mut [Self], code: &mut [u8]) {
+                fn bisect_propose(
+                    input: [&[Self]; 4],
+                    options: &Options<Self>,
+                    next: &mut [Self],
+                    code: &mut [u8],
+                ) {
                     crate::simd::$bisect(input, options, next, code);
                 }
-                fn chandrupatla_propose(input: [&[Self]; 6], options: &Options<Self>, next: &mut [Self], code: &mut [u8]) {
+                fn chandrupatla_propose(
+                    input: [&[Self]; 6],
+                    options: &Options<Self>,
+                    next: &mut [Self],
+                    code: &mut [u8],
+                ) {
                     crate::simd::$chand(input, options, next, code);
                 }
             }
