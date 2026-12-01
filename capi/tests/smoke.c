@@ -6,7 +6,8 @@
 
 static unsigned checks;
 static unsigned failures;
-
+/* Branch lives in a function, not in the macro, so each CHECK adds no cognitive
+   complexity to the test functions that expand it (clang-tidy threshold 20). */
 static void check(const char *name, int condition, const char *expression) {
     ++checks;
     if (!condition) {

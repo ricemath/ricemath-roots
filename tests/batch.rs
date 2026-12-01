@@ -1,7 +1,132 @@
-//! Batch length validation and scalar kernel selection.
+//! Batch length validation, scalar kernel selection and lane equality with the scalar solvers.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
+mod common;
 
 use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Options};
+use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
+
+type Outcome<T> = Result<Root<T>, Error<T>>;
+
+/// The bits of the floats of an outcome, and the rest as text (the stop reason, the counts, the
+/// kind of error).
+fn same<T: Float>(r: &Outcome<T>) -> (Vec<u64>, String) {
+    let bits = |v: &[T]| v.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<u64>>();
+    match r {
+        Ok(r) => (
+            bits(&[r.root, r.value, r.bracket.0, r.bracket.1]),
+            format!("ok {:?} {} {}", r.stop, r.iterations, r.evaluations),
+        ),
+        Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => {
+            (bits(&[*lo, *hi, *f_lo, *f_hi]), "no sign change".into())
+        }
+        Err(Error::NonFiniteValue { x, value }) => (bits(&[*x, *value]), "non-finite value".into()),
+        Err(Error::InvalidInput { reason }) => (vec![], format!("invalid input: {reason}")),
+        Err(Error::IterationLimit {
+            best,
+            bracket,
+            iterations,
+            evaluations,
+        }) => (
+            bits(&[*best, bracket.0, bracket.1]),
+            format!("iteration limit {iterations} {evaluations}"),
+        ),
+        Err(other) => (vec![], format!("{other:?}")),
+    }
+}
+
+/// Runs both batch solvers on the lanes `[a[k], b[k]]`, with `fk(k, x)` the function of lane `k`,
+/// and asserts that every lane equals the scalar solver on the same bracket, bit for bit.
+fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T) -> T) {
+    let batch = |first: usize, xs: &[T], vs: &mut [T]| {
+        assert!(xs.len() <= 64);
+        for (i, (v, &x)) in vs.iter_mut().zip(xs).enumerate() {
+            *v = fk(first + i, x);
+        }
+    };
+    let blank = Err(Error::InvalidInput { reason: "unset" });
+    let mut bis = vec![blank; a.len()];
+    let mut chn = vec![blank; a.len()];
+    bisect_batch(batch, a, b, options, &mut bis).unwrap();
+    chandrupatla_batch(batch, a, b, options, &mut chn).unwrap();
+    for (k, ((got_bis, got_chn), (&lo, &hi))) in
+        bis.iter().zip(&chn).zip(a.iter().zip(b)).enumerate()
+    {
+        let f = |x: T| fk(k, x);
+        let want = same(&bisect(f, lo, hi, options));
+        assert_eq!(same(got_bis), want, "bisect lane {k}");
+        let want = same(&chandrupatla(f, lo, hi, options));
+        assert_eq!(same(got_chn), want, "chandrupatla lane {k}");
+    }
+}
+
+/// `lanes` lanes of the catalog: lane `k` is problem `k % len`, on its bracket.
+fn catalog_lanes<T: Float>(lanes: usize) {
+    let problems = common::catalog();
+    let n = problems.len();
+    let a: Vec<T> = (0..lanes).map(|k| T::from_f64(problems[k % n].a)).collect();
+    let b: Vec<T> = (0..lanes).map(|k| T::from_f64(problems[k % n].b)).collect();
+    let fk = |k: usize, x: T| T::from_f64(problems[k % n].f(x.to_f64()));
+    check(&a, &b, &Options::<T>::default(), fk);
+}
+
+#[test]
+fn catalog_lanes_equal_scalar_f64() {
+    catalog_lanes::<f64>(common::catalog().len());
+}
+
+#[test]
+fn catalog_lanes_equal_scalar_f32() {
+    catalog_lanes::<f32>(common::catalog().len());
+}
+
+#[test]
+fn chunk_edges() {
+    for lanes in [0, 1, 63, 64, 65, 200] {
+        catalog_lanes::<f64>(lanes);
+    }
+}
+
+#[test]
+fn edge_lanes() {
+    // Lane 0: a NaN end; 1: infinite ends; 2: a > b; 3: no sign change; 4: f = 0 at the a end;
+    // 5: NaN at every point (the only NaN lane); 6: an ordinary lane; 7: a subnormal bracket.
+    let ends = [
+        (f64::NAN, 1.0),
+        (f64::NEG_INFINITY, f64::INFINITY),
+        (2.0, 1.0),
+        (-1.0, 1.0),
+        (1.0, 3.0),
+        (0.0, 1.0),
+        (0.0, 1.0),
+        (5e-324, 1e-300),
+    ];
+    let a: Vec<f64> = ends.iter().map(|e| e.0).collect();
+    let b: Vec<f64> = ends.iter().map(|e| e.1).collect();
+    let f = |k: usize, x: f64| match k {
+        0 => x - 0.25,
+        1 => x,
+        2 => x - 1.5,
+        3 => x * x + 1.0,
+        4 => x - 1.0,
+        5 => f64::NAN,
+        6 => x - 0.5,
+        _ => x - 1e-310,
+    };
+    let mut options = Options::<f64>::default();
+    check(&a, &b, &options, f);
+    options.max_iter = 1;
+    check(&a, &b, &options, f);
+}
+
+#[test]
+fn invalid_options() {
+    let mut options = Options::<f64>::default();
+    options.xtol = -1.0;
+    let scalar = bisect(|x: f64| x - 0.5, 0.0, 1.0, &options);
+    assert!(matches!(scalar, Err(Error::InvalidInput { .. })));
+    let (a, b) = (vec![0.0; 65], vec![1.0; 65]);
+    check(&a, &b, &options, |_, x: f64| x - 0.5);
+}
 
 #[test]
 fn length_mismatch() {
