@@ -7,6 +7,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import IntEnum
 from numbers import Real
+from typing import Protocol, cast
 
 from . import _native as native
 
@@ -97,7 +98,21 @@ class _Capture(AbstractContextManager["_Capture"]):
         return True
 
 
-def _raise_status(status: int, err: object, out: object) -> None:
+class _Output(Protocol):
+    def __setitem__(self, index: int, value: float) -> None: ...
+
+
+class _ErrorDetail(Protocol):
+    reason: bytes
+    x: float
+
+
+class _IterationCounts(Protocol):
+    iterations: int
+    evaluations: int
+
+
+def _raise_status(status: int, err: _ErrorDetail, out: _IterationCounts) -> None:
     if status:
         kinds = (NoSignChangeError, NonFiniteValueError, InvalidInputError, IterationLimitError)
         kind = kinds[status - 1] if 0 < status <= len(kinds) else RootsError
@@ -118,17 +133,16 @@ def _values(value: object, output_count: int) -> tuple[float, ...]:
     if not all(isinstance(item, Real) for item in values):
         message = "callback must return a real number for each value"
         raise TypeError(message)
-    return tuple(item.__float__() for item in values)
+    return tuple(cast("Real", item).__float__() for item in values)
 
 
 def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root | Bracket:
-    opts_type, out_type, err_type, cb_type, bracket_type, d1, d2 = native.ABI[suffix]
+    _opts, _out, _err, cb_type, _bracket, d1, d2 = native.ABI[suffix]
     failures = _Capture()
     derivative = name in ("newton", "halley")
-    expansion = name == "expand_bracket"
     cb_type = {"newton": d1, "halley": d2}.get(name, cb_type)
 
-    def callback(x: float, _ctx: int | None, *outputs: object) -> float | None:
+    def callback(x: float, _ctx: int | None, *outputs: _Output) -> float | None:
         if failures.error is None:
             with failures:
                 converted = _values(f(x), len(outputs))
@@ -138,6 +152,24 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
                     pointer[0] = item
         return None if derivative else float("nan")
 
+    try:
+        return _run_native(name, suffix, (cb_type(callback), None), ends, args)
+    finally:
+        if failures.error is not None:
+            raise failures.error
+
+
+def _run_native(
+    name: str,
+    suffix: str,
+    callback: tuple,
+    ends: tuple,
+    args: tuple,
+) -> Root | Bracket:
+    """Run an internal native callback through the package's result and error handling."""
+    opts_type, out_type, err_type, _cb, bracket_type, _d1, _d2 = native.ABI[suffix]
+    callback, ctx = callback
+    expansion = name == "expand_bracket"
     out, err = (bracket_type if expansion else out_type)(), err_type()
     if expansion:
         factor, max_steps = args
@@ -152,9 +184,7 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
         opts = opts_type(options.xtol, options.rtol, options.max_iter)
         tail = (*start, ct.byref(opts))
     solve = getattr(native.LIB, f"rm_roots_{name}_detail{suffix}")
-    status = solve(cb_type(callback), None, *ends, *tail, ct.byref(out), ct.byref(err))
-    if failures.error is not None:
-        raise failures.error
+    status = solve(callback, ctx, *ends, *tail, ct.byref(out), ct.byref(err))
     _raise_status(status, err, out)
     if expansion:
         return Bracket(*(getattr(out, key) for key in Bracket.__annotations__))
@@ -165,7 +195,7 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
 def _bracketing(name: str, counts: str) -> tuple[Callable, Callable]:
     def precision(suffix: str) -> Callable:
         def solve(f: Function, a: float, b: float, options: Options | None = None) -> Root:
-            return _run(name, suffix, f, (a, b), (options,))
+            return cast("Root", _run(name, suffix, f, (a, b), (options,)))
 
         solve.__name__ = name + suffix
         solve.__doc__ = f"Solve with {name} in {'f32' if suffix else 'f64'}; {counts}."
@@ -182,7 +212,7 @@ def _derivative(name: str, suffix: str) -> Callable:
         x0: float,
         options: Options | None = None,
     ) -> Root:
-        return _run(name, suffix, f, (a, b), (options, x0))
+        return cast("Root", _run(name, suffix, f, (a, b), (options, x0)))
 
     solve.__name__ = name + suffix
     solve.__doc__ = (
@@ -199,7 +229,7 @@ def _expansion(suffix: str) -> Callable:
         factor: float = 2.0,
         max_steps: int = 60,
     ) -> Bracket:
-        return _run("expand_bracket", suffix, f, (a, b), (factor, max_steps))
+        return cast("Bracket", _run("expand_bracket", suffix, f, (a, b), (factor, max_steps)))
 
     expand_bracket.__name__ += suffix
     expand_bracket.__doc__ = "Expand about the centre; at most 2 + 2*max_steps evaluations."

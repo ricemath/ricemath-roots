@@ -8,6 +8,8 @@ publish = false
 description = "C ABI for ricemath-roots root finding."
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
+[features]
+catalog = []
 [dependencies]
 libm = "0.2"
 ricemath-roots = { path = ".." }
