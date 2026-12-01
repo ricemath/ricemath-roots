@@ -10,10 +10,6 @@ from pathlib import Path
 class LibraryNotFoundError(OSError):
     """The configured or repository C library could not be loaded."""
 
-    def __init__(self, message: str) -> None:
-        """Describe the configured and fallback lookup locations."""
-        super().__init__(message)
-
 
 def structure(name: str, scalar: type[ct.c_double] | type[ct.c_float]) -> type[ct.Structure]:
     """Mirror one header structure with the requested floating-point width."""
