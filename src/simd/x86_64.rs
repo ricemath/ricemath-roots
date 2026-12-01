@@ -19,8 +19,8 @@ macro_rules! vector {
             macro_rules! eq { ($a:expr, $b:expr) => { $cmp::<_CMP_EQ_OQ>($a, $b) }; }
             macro_rules! pick { ($mask:expr, $yes:expr, $no:expr) => { $blend($no, $yes, $mask) }; }
             macro_rules! finite { ($x:expr) => { le!(abs!($x), v!(<$t>::MAX)) }; }
-            macro_rules! max { ($a:expr, $b:expr) => { pick!($cmp::<_CMP_NGE_UQ>($a, $b), $b, $a) }; }
-            macro_rules! min { ($a:expr, $b:expr) => { pick!($cmp::<_CMP_NLE_UQ>($a, $b), $b, $a) }; }
+            macro_rules! max { ($a:expr, $b:expr) => { pick!($cmp::<_CMP_UNORD_Q>($a, $a), $b, pick!(lt!($a,$b),$b,$a)) }; }
+            macro_rules! min { ($a:expr, $b:expr) => { pick!($cmp::<_CMP_UNORD_Q>($a, $a), $b, pick!(lt!($b,$a),$b,$a)) }; }
             macro_rules! mid { ($a:expr, $b:expr) => {{
                 let m = $mul($add($a, $b), v!(0.5));
                 pick!(finite!(m), m, $add($mul($a, v!(0.5)), $mul($b, v!(0.5))))
@@ -48,7 +48,7 @@ macro_rules! vector {
                 let middle = mid!(a,b);
                 let stuck = if INTERP { eq!(up!(lo),hi) } else {
                     // Both ordered comparisons must hold, including for NaN inputs.
-                    $cmp::<_CMP_EQ_OQ>($andnot(lt!(lo,middle),lt!(middle,hi)), v!(0.0))
+                    pick!(lt!(lo,middle), $cmp::<_CMP_NLT_UQ>(middle,hi), eq!(v!(0.0),v!(0.0)))
                 };
                 let mut point = middle;
                 if INTERP {
@@ -68,8 +68,6 @@ macro_rules! vector {
                     let margin = $mul($div(tol,$sub(hi,lo)),v!(0.5));
                     t = min!(max!(t,margin),$sub(v!(1.0),margin));
                     point = pick!(eq!(t,v!(0.5)),middle,$add($mul(a,$sub(v!(1.0),t)),$mul(b,t)));
-                    let down = $andnot(v!(-0.0), v!(0.0));
-                    let _ = down;
                     let neg_hi = _mm256_xor_si256($casti(hi),$casti(v!(-0.0)));
                     let down = $castf(_mm256_xor_si256($casti(up!($castf(neg_hi))),$casti(v!(-0.0))));
                     point = pick!(le!(point,lo),up!(lo),pick!(le!(hi,point),down,point));
