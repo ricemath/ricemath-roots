@@ -1,6 +1,6 @@
 //! Scalar lane kernels (the reference for the vector kernels): one solver iteration up to the
 //! evaluation, in the operation order of `src/bisect.rs` and `src/chandrupatla.rs`.
-//! `next` is written only where `code` is [`CONTINUE`].
+//! `next` is written only where `code` is [`CONTINUE`]; `options.max_iter` is not read.
 
 use crate::float::Float;
 use crate::options::Options;
@@ -9,24 +9,12 @@ pub(crate) const CONTINUE: u8 = 0;
 pub(crate) const TOLERANCE: u8 = 1;
 pub(crate) const NO_PROGRESS: u8 = 2;
 
-/// The options of the tolerance rule; the kernels do not read the iteration limit.
-fn rule<T: Float>(xtol: T, rtol: T) -> Options<T> {
-    let max_iter = 0;
-    Options {
-        xtol,
-        rtol,
-        max_iter,
-    }
-}
-
 pub(crate) fn bisect_propose<T: Float>(
     [lo, hi, f_lo, f_hi]: [&[T]; 4],
-    xtol: T,
-    rtol: T,
+    options: &Options<T>,
     next: &mut [T],
     code: &mut [u8],
 ) {
-    let options = rule(xtol, rtol);
     let inputs = lo.iter().zip(hi).zip(f_lo).zip(f_hi);
     for ((((&lo, &hi), &f_lo), &f_hi), (next, code)) in inputs.zip(next.iter_mut().zip(code)) {
         let x = if f_lo.abs() <= f_hi.abs() { lo } else { hi };
@@ -42,16 +30,12 @@ pub(crate) fn bisect_propose<T: Float>(
     }
 }
 
-/// `points` are the slices `a`, `b`, `c` and `values` are `fa`, `fb`, `fc`.
 pub(crate) fn chandrupatla_propose<T: Float>(
-    [a, b, c]: [&[T]; 3],
-    [fa, fb, fc]: [&[T]; 3],
-    xtol: T,
-    rtol: T,
+    [a, b, c, fa, fb, fc]: [&[T]; 6],
+    options: &Options<T>,
     next: &mut [T],
     code: &mut [u8],
 ) {
-    let options = rule(xtol, rtol);
     let inputs = a.iter().zip(b).zip(c).zip(fa).zip(fb).zip(fc);
     for ((((((&a, &b), &c), &fa), &fb), &fc), (next, code)) in inputs.zip(next.iter_mut().zip(code))
     {

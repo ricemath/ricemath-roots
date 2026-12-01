@@ -87,9 +87,8 @@ fn edge_lanes() {
     type Lane = (fn(f64) -> f64, f64, f64);
     let line: fn(f64) -> f64 = |x| x - 0.3;
     // NaN around the first midpoint, in this lane only.
-    let hole: fn(f64) -> f64 = |x| x - 0.3 + 0.0 * (0.01 - (x - 0.5).abs()).sqrt().min(0.0);
     let nan: fn(f64) -> f64 = |x| if (0.4..0.6).contains(&x) { f64::NAN } else { x - 0.3 };
-    let lanes: [Lane; 13] = [
+    let lanes: [Lane; 12] = [
         (line, f64::NAN, 1.0),
         (line, 0.0, f64::INFINITY),
         (line, f64::NEG_INFINITY, 1.0),
@@ -100,7 +99,6 @@ fn edge_lanes() {
         (|x| x - 1.0, 0.0, 1.0),
         (|x| x - 2.0, 0.0, 4.0),
         (nan, 0.0, 1.0),
-        (hole, 0.0, 1.0),
         (|x| 1.0 / (x - 1.0), 0.0, 3.0),
         (|x| x - f64::from_bits(4), f64::from_bits(1), f64::from_bits(9)),
     ];
