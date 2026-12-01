@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import ricemath_roots as r
 from ricemath_roots import _native as native
-from ricemath_roots._solvers import _run_native
+from ricemath_roots._solvers import Bracket, _run_native
 from test_bisect import _check
 
 
@@ -131,7 +131,7 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
         actual += [_bits(getattr(result, key), precision) for key in keys]
         actual += (
             [str(result.evaluations)]
-            if isinstance(result, r.Bracket)
+            if isinstance(result, Bracket)
             else [
                 str(result.iterations),
                 str(result.evaluations),
