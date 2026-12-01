@@ -5,7 +5,6 @@ package catalog
 
 import "math"
 
-// v is the binary64 type used by the formula tables.
 type v = float64
 
 var exp, pow = math.Exp, math.Pow
@@ -98,6 +97,13 @@ func (p Problem) derivatives(x float64) (v, v, bool) {
 		return 1 + pow(1-n, 4) + v(4*n*pow(1-v(n*x), 3)), -12 * n * n * (1 - v(n*x)) * (1 - v(n*x)), true
 	case "aps10":
 		return v(exp(-n*x)*(1-v(n*(x-1)))) + v(n*pow(x, n-1)), v(exp(-n*x)*(v(n*n*(x-1))-v(2*n))) + v(n*(n-1)*pow(x, n-2)), true
+	default:
+		return p.tailDerivatives(x, n)
+	}
+}
+
+func (p Problem) tailDerivatives(x, n v) (v, v, bool) {
+	switch p.Family {
 	case "aps11":
 		return 1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x), true
 	case "aps12":
@@ -130,7 +136,6 @@ func aps02Sum(x float64, k int) float64 {
 	return s
 }
 
-// choose selects a piece of a test function; unselected IEEE infinities are discarded.
 func choose(ok bool, a, b v) v {
 	if ok {
 		return a
