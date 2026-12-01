@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given a package import, verify stubs, version and missing-library diagnostics."""
 
@@ -26,10 +25,8 @@ def test_package() -> None:
         if isinstance(node, ast.FunctionDef):
             signatures[node.name] = [arg.arg for arg in node.args.args]
         elif isinstance(node, ast.ClassDef):
-            constructor = next(
-                (item for item in node.body if isinstance(item, ast.FunctionDef)),
-                None,
-            )
+            methods = [item for item in node.body if isinstance(item, ast.FunctionDef)]
+            constructor = next(iter(methods), None)
             fields = [item.target.id for item in node.body if isinstance(item, ast.AnnAssign)]
             if node.decorator_list:
                 signatures[node.name] = ["self", *fields]
