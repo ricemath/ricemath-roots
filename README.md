@@ -149,6 +149,8 @@ The `capi/` crate provides static and shared C libraries and a C99 header for al
 solvers in both precisions. See [docs/c-api.md](docs/c-api.md) for build and link
 commands, API rules, and an example checked by the gate.
 
+A pure Go port of every solver is in `go/` (package `roots`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## JavaScript and WebAssembly
 
 The `wasm/` module and `wasm/js/` JavaScript wrapper expose all solvers in both
