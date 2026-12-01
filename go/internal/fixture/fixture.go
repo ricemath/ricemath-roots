@@ -15,8 +15,8 @@ type Table struct {
 	Rows    [][]string
 }
 
-// Read reads a fixture file. It skips the lines that start with '#', takes the first other
-// line as the column names, and refuses a row with another field count.
+// Read skips the lines that start with '#', takes the first other line as the column names,
+// and refuses a row with another field count.
 func Read(path string) (*Table, error) {
 	text, err := os.ReadFile(path) //nolint:gosec // the path comes from the tests of this module
 	if err != nil {
@@ -26,11 +26,10 @@ func Read(path string) (*Table, error) {
 	number := 0
 	for line := range strings.Lines(string(text)) {
 		number++
-		line = strings.TrimRight(line, "\r\n")
 		if strings.HasPrefix(line, "#") {
 			continue
 		}
-		fields := strings.Split(line, "\t")
+		fields := strings.Split(strings.TrimRight(line, "\r\n"), "\t")
 		switch {
 		case table.Columns == nil:
 			table.Columns = fields
@@ -44,9 +43,7 @@ func Read(path string) (*Table, error) {
 }
 
 // Col is the index of the column name, or -1 if there is no such column.
-func (t *Table) Col(name string) int {
-	return slices.Index(t.Columns, name)
-}
+func (t *Table) Col(name string) int { return slices.Index(t.Columns, name) }
 
 // Float reads a number field. The field "-" means no value: ok is false.
 func Float(field string) (v float64, ok bool, err error) {
@@ -54,10 +51,7 @@ func Float(field string) (v float64, ok bool, err error) {
 		return 0, false, nil
 	}
 	v, err = strconv.ParseFloat(field, 64)
-	if err != nil {
-		return 0, false, err
-	}
-	return v, true, nil
+	return v, err == nil, err
 }
 
 // Floats reads a comma-separated list of numbers. The field "-" gives no values.
@@ -66,13 +60,13 @@ func Floats(field string) ([]float64, error) {
 		return nil, nil
 	}
 	parts := strings.Split(field, ",")
-	values := make([]float64, 0, len(parts))
-	for _, part := range parts {
+	values := make([]float64, len(parts))
+	for i, part := range parts {
 		v, err := strconv.ParseFloat(part, 64)
 		if err != nil {
 			return nil, err
 		}
-		values = append(values, v)
+		values[i] = v
 	}
 	return values, nil
 }
