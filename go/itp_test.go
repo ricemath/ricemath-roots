@@ -58,9 +58,7 @@ func TestITPReversedBracketAndExactZeros(t *testing.T) {
 	}
 	for _, c := range [][3]float64{{1, 5, 1}, {0, 1, 2}, {0, 2, 3}} {
 		root, e := ITP(func(x float64) float64 { return x - 1 }, c[0], c[1], DefaultOptions[float64]())
-		if e != nil || root.Root != 1 || root.Value != 0 || root.Stop != StopExactZero || root.Evaluations != uint32(c[2]) {
-			t.Fatal(root, e)
-		}
+		wantExact(t, root, e, 1, uint32(c[2]))
 	}
 }
 
