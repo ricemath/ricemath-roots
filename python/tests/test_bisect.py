@@ -30,7 +30,8 @@ def test_bisect() -> None:
         ("_f32", "<I", (1074138400, 3063151154, 1074138400, 1074138404, 20, 22, 2)),
     ):
         function = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")
-        _check(condition=len(function.argtypes) == 7 and function.restype is native.ct.c_int32)
+        _check(condition=function.argtypes[-1] is native.ct.POINTER(native.ABI[suffix][2]))
+        _check(condition=function.restype is native.ct.c_int32)
         solve = getattr(r, f"bisect{suffix}")
         opts = getattr(r, f"default_options{suffix}")()
         result = solve(polynomial, 2, 3)
@@ -39,10 +40,8 @@ def test_bisect() -> None:
             for value in (result.root, result.value, result.lo, result.hi)
         )
         _check(condition=(*bits, result.iterations, result.evaluations, result.stop) == expected)
-        _check(
-            condition=list(r.Stop)
-            == [r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS],
-        )
+        stops = (r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS)
+        _check(condition=stops == tuple(range(4)))
         no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
         invalid_end = {"reason": "the bracket ends must be finite"}
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}

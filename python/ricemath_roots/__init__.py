@@ -11,21 +11,10 @@ from numbers import Real
 from . import _native as native
 from ._native import LibraryNotFoundError
 
-__all__ = [
-    "InvalidInputError",
-    "IterationLimitError",
-    "LibraryNotFoundError",
-    "NoSignChangeError",
-    "NonFiniteValueError",
-    "Options",
-    "Root",
-    "RootsError",
-    "Stop",
-    "bisect",
-    "bisect_f32",
-    "default_options",
-    "default_options_f32",
-]
+__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError"]
+__all__ += ["NoSignChangeError", "NonFiniteValueError", "RootsError"]
+__all__ += ["Options", "Root", "Stop"]
+__all__ += ["bisect", "bisect_f32", "default_options", "default_options_f32"]
 __version__ = native.LIB.rm_roots_version().decode()
 
 

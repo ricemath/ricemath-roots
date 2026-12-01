@@ -1,27 +1,13 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from collections.abc import Callable
+from collections.abc import Callable as _F
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import TypeAlias
 
-Function: TypeAlias = Callable[[float], float]
-
-__all__ = [
-    "InvalidInputError",
-    "IterationLimitError",
-    "LibraryNotFoundError",
-    "NoSignChangeError",
-    "NonFiniteValueError",
-    "Options",
-    "Root",
-    "RootsError",
-    "Stop",
-    "bisect",
-    "bisect_f32",
-    "default_options",
-    "default_options_f32",
-]
+__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError"]
+__all__ += ["NoSignChangeError", "NonFiniteValueError", "RootsError"]
+__all__ += ["Options", "Root", "Stop"]
+__all__ += ["bisect", "bisect_f32", "default_options", "default_options_f32"]
 
 class LibraryNotFoundError(OSError): ...
 
@@ -76,5 +62,7 @@ __version__: str
 
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...
-def bisect(f: Function, a: float, b: float, options: Options | None = None) -> Root: ...
-def bisect_f32(f: Function, a: float, b: float, options: Options | None = None) -> Root: ...
+def bisect(f: _F[[float], float], a: float, b: float, options: Options | None = None) -> Root: ...
+def bisect_f32(
+    f: _F[[float], float], a: float, b: float, options: Options | None = None
+) -> Root: ...
