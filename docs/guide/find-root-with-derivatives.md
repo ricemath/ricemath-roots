@@ -34,7 +34,7 @@ Ok::<(), ricemath_roots::Error<f64>>(())
 | Input | Unit | Valid range | Outside the range |
 |---|---|---|---|
 | Closure value | V | Continuous function, finite sampled values | NaN or infinity: `NonFiniteValue`; continuity is not checked |
-| First, second derivative | V/U, V/U² | Derivatives at the same `x` as the value | Zero or non-finite derivatives trigger bisection |
+| First, second derivative | V/U, V/U² | Derivatives at the same `x` as the value | Unusable derivative steps use bisection |
 | `a, b` | U | Finite, either order; sign change or endpoint zero | Non-finite: `InvalidInput`; no sign change: `NoSignChange` |
 | `x0` | U | Finite, inside the closed bracket | `InvalidInput` |
 | `xtol, rtol` | U, dimensionless | Finite, at least 0 | `InvalidInput` |
@@ -50,7 +50,7 @@ The [validation report](../validation-report.json) covers 157 f64 and 147 f32 de
 
 ## Keep the bracket safeguard effective
 
-Steps outside the bracket, zero or non-finite derivatives, and insufficient bracket shrinkage cause bisection. A wrong finite derivative is not diagnosed. A sign change across a pole is not a root guarantee. Keep `xtol` in U and derivative units consistent. f32 may stop at adjacent floats; its fixtures compute functions in f64 then round.
+Steps outside the bracket, a zero or non-finite first derivative, and insufficient bracket shrinkage cause bisection. A wrong finite derivative is not diagnosed. A sign change across a pole is not a root guarantee. Keep `xtol` in U and derivative units consistent. f32 may stop at adjacent floats; its fixtures compute functions in f64 then round.
 
 ## Related
 
