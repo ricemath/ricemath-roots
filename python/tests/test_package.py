@@ -7,6 +7,7 @@ import inspect as ins
 import os
 import subprocess
 import sys
+from enum import IntEnum
 from pathlib import Path
 
 import pytest
@@ -24,17 +25,40 @@ def test_package() -> None:
     if any(actual != expected for actual, expected in checks):
         pytest.fail("Public fields or native defaults differ")
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
-    assert not any(isinstance(node, ast.ImportFrom) and node.level for node in stub.body), (
-        "The public stub must declare its API without importing implementation modules"
-    )
-    namespace: dict[str, object] = {}
-    eval(compile(stub, "__init__.pyi", "exec"), namespace)
-    assert all(
+    signatures = {
+        name: list(ins.signature(kind.__init__).parameters)
+        for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
+    }
+    for node in stub.body:
+        if isinstance(node, ast.ImportFrom) and node.level:
+            pytest.fail("The stub must declare its API without implementation imports")
+        if isinstance(node, ast.FunctionDef):
+            signatures[node.name] = [arg.arg for arg in node.args.args]
+        elif isinstance(node, ast.ClassDef):
+            constructor = next(
+                (item for item in node.body if isinstance(item, ast.FunctionDef)),
+                None,
+            )
+            fields = [item.target.id for item in node.body if isinstance(item, ast.AnnAssign)]
+            if node.decorator_list:
+                signatures[node.name] = ["self", *fields]
+            elif constructor is not None:
+                signatures[node.name] = [arg.arg for arg in constructor.args.args] + [
+                    constructor.args.kwarg.arg,
+                ]
+            else:
+                signatures[node.name] = signatures[node.bases[0].id]
+    if any(
         list(ins.signature(value.__init__ if ins.isclass(value) else value).parameters)
-        == list(ins.signature(other.__init__ if ins.isclass(other) else other).parameters)
+        != signatures[name]
         for name in roots.__all__
-        for value, other in ((getattr(roots, name), namespace[name]),)
-    )
+        for value in (getattr(roots, name),)
+    ):
+        pytest.fail("Stub signature mismatch")
+
+
+def test_version_and_loader() -> None:
+    """Given package metadata, when importing, then match the core and report missing libraries."""
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
     if roots.__version__ != version:
