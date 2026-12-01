@@ -11,19 +11,13 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RUST = """rust_2018_idioms
-missing_docs missing_debug_implementations unreachable_pub trivial_casts
-trivial_numeric_casts unused_qualifications unsafe_op_in_unsafe_fn""".split()
-CLIPPY = """all pedantic many_single_char_names allow_attributes
-allow_attributes_without_reason cognitive_complexity dbg_macro expect_used float_cmp_const
-indexing_slicing lossy_float_literal multiple_unsafe_ops_per_block panic print_stderr
-print_stdout std_instead_of_core todo undocumented_unsafe_blocks unimplemented unreachable
-unwrap_used""".split()
+RUST = ["rust_2018_idioms", "missing_docs", "missing_debug_implementations", "unreachable_pub", "trivial_casts", "trivial_numeric_casts", "unused_qualifications", "unsafe_op_in_unsafe_fn"]
+CLIPPY = ["all", "pedantic", "many_single_char_names", "allow_attributes", "allow_attributes_without_reason", "cognitive_complexity", "dbg_macro", "expect_used", "float_cmp_const", "indexing_slicing", "lossy_float_literal", "multiple_unsafe_ops_per_block", "panic", "print_stderr", "print_stdout", "std_instead_of_core", "todo", "undocumented_unsafe_blocks", "unimplemented", "unreachable", "unwrap_used"]
 TEXTS = {
-    ".cargo/config.toml": '''[env]
+    ".cargo/config.toml": """[env]
 CLIPPY_CONF_DIR = { value = "tools/lint", relative = true }
-''',
-    "tools/lint/clippy.toml": '''cognitive-complexity-threshold = 20
+""",
+    "tools/lint/clippy.toml": """cognitive-complexity-threshold = 20
 too-many-lines-threshold = 80
 too-many-arguments-threshold = 8
 allow-unwrap-in-tests = true
@@ -31,23 +25,22 @@ allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-indexing-slicing-in-tests = true
 allow-print-in-tests = true
-''',
-    "tools/lint/ruff.toml": '''line-length = 100
+""",
+    "tools/lint/ruff.toml": """line-length = 100
 [lint]
 select = ["ALL"]
 ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]
-''',
-    "tools/lint/clang-tidy.yaml": '''Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
+""",
+    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
 WarningsAsErrors: '*'
 HeaderFilterRegex: 'capi/'
 CheckOptions:
   readability-function-cognitive-complexity.Threshold: 20
   readability-function-size.LineThreshold: 80
-''',
+""",
 }
 OPTIONS = dict.fromkeys(
-    "strict allowJs checkJs noEmit noUnusedLocals noUnusedParameters noImplicitReturns "
-    "noFallthroughCasesInSwitch exactOptionalPropertyTypes noImplicitOverride".split(), True,
+    ["strict", "allowJs", "checkJs", "noEmit", "noUnusedLocals", "noUnusedParameters", "noImplicitReturns", "noFallthroughCasesInSwitch", "exactOptionalPropertyTypes", "noImplicitOverride"], True,
 )
 OPTIONS.update(target="es2022", lib=["es2022", "dom"], module="nodenext",
                moduleResolution="nodenext", types=[])
