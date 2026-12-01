@@ -14,10 +14,7 @@ func secant[T Float](a, b point[T]) T {
 
 // Neville interpolation of x(f) at zero; close ordinates disable the cubic.
 func inverseCubic[T Float](points [4]point[T]) T {
-	var scale T
-	for _, p := range points {
-		scale = fmax(scale, fabs(p.y))
-	}
+	scale := fmax(fmax(fabs(points[0].y), fabs(points[1].y)), fmax(fabs(points[2].y), fabs(points[3].y)))
 	var x, y [4]T
 	for i, p := range points {
 		x[i], y[i] = p.x, p.y/scale
@@ -89,7 +86,7 @@ func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		}
 		if phase <= 1 {
 			if iterations == opts.MaxIter {
-				return Root[T]{}, &IterationLimitError[T]{Best: best.x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
+				return Root[T]{}, &IterationLimitError[T]{Best: best.x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 			}
 			iterations++
 			oldHalf = T(hi.x*0.5) - T(lo.x*0.5)

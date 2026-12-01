@@ -39,7 +39,7 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			return r, nil
 		}
 		if iterations == opts.MaxIter {
-			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
+			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 		}
 		candidate := itpCandidate(lo, hi, flo, fhi, initialHalf, budget)
 		iterations++
