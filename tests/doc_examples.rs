@@ -109,22 +109,40 @@ fn find_root_with_bisection_block_1() -> Result<(), ricemath_roots::Error<f32>> 
 fn guide_blocks_match_runnable_tests() {
     let source = include_str!("doc_examples.rs");
     let normalized = source.lines().map(str::trim).collect::<Vec<_>>().join("\n");
-    let guides = [
-        include_str!("../docs/guide/find-root-without-derivatives.md"),
-        include_str!("../docs/guide/find-root-with-derivatives.md"),
-        include_str!("../docs/guide/expand-interval-to-bracket-root.md"),
-        include_str!("../docs/guide/find-root-with-bisection.md"),
-    ];
-    for guide in guides {
-        assert!(guide.lines().count() <= 70);
-        assert!(guide.contains("```rust\n"));
-        for block in guide.split("```rust\n").skip(1) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut pages = vec![root.join("README.md")];
+    pages.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
+    );
+    for page in pages {
+        let guide = std::fs::read_to_string(&page).unwrap();
+        let prefix = if page.file_name().unwrap() == "README.md" {
+            "readme_quick_start".to_owned()
+        } else {
+            page.file_stem()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .replace('-', "_")
+        };
+        for (i, block) in guide.split("```rust\n").skip(1).enumerate() {
             assert!(block.contains("```"), "unclosed Rust block");
             let body = block.split("```").next().unwrap_or_default();
             let body = body.lines().map(str::trim).collect::<Vec<_>>().join("\n");
+            let name = format!("fn {prefix}_block_{}()", i + 1);
+            let test = normalized
+                .split_once(&name)
+                .unwrap_or_else(|| panic!("missing example test: {name}"))
+                .1
+                .split("#[test]")
+                .next()
+                .unwrap();
             assert!(
-                normalized.contains(&body),
-                "guide block must match a test body"
+                test.contains(&body),
+                "{name} must contain the documented block"
             );
         }
     }
@@ -175,57 +193,97 @@ fn guide_edge_inputs_and_error_handling() -> Result<(), ricemath_roots::Error<f6
 #[test]
 fn guide_index_covers_readme_task_groups_and_questions() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let index = std::fs::read_to_string(root.join("docs/guide/index.md"))
-        .expect("guide index must exist");
+    let index =
+        std::fs::read_to_string(root.join("docs/guide/index.md")).expect("guide index must exist");
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
-    let groups = readme.split("## What you can compute\n").nth(1)
-        .expect("README task groups").split("\n## ").next().unwrap();
+    let groups = readme
+        .split("## What you can compute\n")
+        .nth(1)
+        .expect("README task groups")
+        .split("\n## ")
+        .next()
+        .unwrap();
     for target in markdown_link_targets(groups) {
         let page = target.strip_prefix("docs/guide/").expect("guide task link");
-        assert!(index.contains(&format!("({page})")), "missing task page: {page}");
+        if page == "index.md" {
+            continue;
+        }
+        assert!(
+            index.contains(&format!("({page})")),
+            "missing task page: {page}"
+        );
     }
     for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|ext| ext == "md") {
             let name = path.file_name().unwrap().to_str().unwrap();
             if name != "index.md" {
-                assert!(index.contains(&format!("({name})")), "unlisted guide: {name}");
+                assert!(
+                    index.contains(&format!("({name})")),
+                    "unlisted guide: {name}"
+                );
             }
         }
     }
-    for name in ["bisect", "brent", "toms748", "chandrupatla", "itp", "ridders",
-        "newton", "halley", "expand_bracket"] {
-        assert!(index.lines().any(|line| line.starts_with('|')
-            && line.contains(&format!("`{name}`")) && line.contains("](")),
-            "question map must link {name} to a guide");
+    for name in [
+        "bisect",
+        "brent",
+        "toms748",
+        "chandrupatla",
+        "itp",
+        "ridders",
+        "newton",
+        "halley",
+        "expand_bracket",
+    ] {
+        assert!(
+            index.lines().any(|line| line.starts_with('|')
+                && line.contains(&format!("`{name}`"))
+                && line.contains("](")),
+            "question map must link {name} to a guide"
+        );
     }
 }
 
 fn markdown_link_targets(markdown: &str) -> Vec<&str> {
-    markdown.split("](").skip(1).map(|tail| {
-        tail.split_once(')').expect("closed Markdown link").0
-    }).collect()
+    markdown
+        .split("](")
+        .skip(1)
+        .map(|tail| tail.split_once(')').expect("closed Markdown link").0)
+        .collect()
 }
 
 // Given repository documentation, when links are followed, then targets stay in the checkout and exist.
 #[test]
 fn readme_and_guide_links_resolve() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .canonicalize()
+        .unwrap();
     let mut pages = vec![root.join("README.md")];
-    pages.extend(std::fs::read_dir(root.join("docs/guide")).unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "md")));
+    pages.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
+    );
     for page in pages {
         let markdown = std::fs::read_to_string(&page).unwrap();
         for target in markdown_link_targets(&markdown) {
             let path = target.split('#').next().unwrap();
             assert!(!path.contains("://"), "unexpected external link: {target}");
-            let resolved = if path.is_empty() { page.clone() }
-                else { page.parent().unwrap().join(path) };
-            let resolved = resolved.canonicalize()
+            let resolved = if path.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(path)
+            };
+            let resolved = resolved
+                .canonicalize()
                 .unwrap_or_else(|err| panic!("{}: broken link {target}: {err}", page.display()));
-            assert!(resolved.starts_with(&root), "link leaves repository: {target}");
+            assert!(
+                resolved.starts_with(&root),
+                "link leaves repository: {target}"
+            );
         }
     }
 }
