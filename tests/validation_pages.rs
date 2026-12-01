@@ -129,7 +129,7 @@ fn object(text: &str) -> BTreeMap<&str, &str> {
         .expect("report object");
     let (mut depth, mut quoted, mut escaped, mut start) = (0, false, false, 0);
     let mut fields = BTreeMap::new();
-    for (index, byte) in body.bytes().chain(std::iter::once(b',')).enumerate() {
+    for (index, byte) in body.bytes().chain(core::iter::once(b',')).enumerate() {
         if escaped {
             escaped = false;
             continue;
