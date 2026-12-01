@@ -18,22 +18,12 @@ func Ridders[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 	}
 	lo, hi, flo, fhi := s.Lo, s.Hi, s.FLo, s.FHi
 	for {
-		best, value := lo, flo
-		if fabs(flo) > fabs(fhi) {
-			best, value = hi, fhi
-		}
-		r := Root[T]{Root: best, Value: value, Bracket: [2]T{lo, hi}, Iterations: iterations, Evaluations: evaluations}
-		if opts.Converged(lo, hi, best) {
-			r.Stop = StopTolerance
-			return r, nil
-		}
-		mid := midpoint(lo, hi)
-		if lo >= mid || mid >= hi {
-			r.Stop = StopNoProgress
+		r, mid, done := riddersReady(lo, hi, flo, fhi, iterations, evaluations, opts)
+		if done {
 			return r, nil
 		}
 		if iterations == opts.MaxIter {
-			return Root[T]{}, &IterationLimitError[T]{Best: best, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
+			return Root[T]{}, &IterationLimitError[T]{Best: r.Root, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 		}
 		iterations++
 		fm, err := eval(f, mid, &evaluations)
@@ -50,7 +40,7 @@ func Ridders[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		} else {
 			lo, flo = mid, fm
 		}
-		if denominator == 0 || !(lo < candidate && candidate < hi) {
+		if denominator == 0 || lo >= candidate || candidate >= hi {
 			continue
 		}
 		fc, err := eval(f, candidate, &evaluations)
@@ -66,6 +56,26 @@ func Ridders[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		}
 		lo, flo = candidate, fc
 	}
+}
+
+// riddersReady returns the better end and the midpoint.
+// done is set when the bracket already meets the tolerance or cannot shrink.
+func riddersReady[T Float](lo, hi, flo, fhi T, iterations, evaluations uint32, opts Options[T]) (Root[T], T, bool) {
+	best, value := lo, flo
+	if fabs(flo) > fabs(fhi) {
+		best, value = hi, fhi
+	}
+	r := Root[T]{Root: best, Value: value, Bracket: [2]T{lo, hi}, Iterations: iterations, Evaluations: evaluations}
+	if opts.Converged(lo, hi, best) {
+		r.Stop = StopTolerance
+		return r, 0, true
+	}
+	mid := midpoint(lo, hi)
+	if lo >= mid || mid >= hi {
+		r.Stop = StopNoProgress
+		return r, mid, true
+	}
+	return r, mid, false
 }
 
 // riddersFit is the scaled exponential correction. A zero denominator bisects.
