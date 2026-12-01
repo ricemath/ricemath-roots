@@ -36,11 +36,13 @@ use crate::{Bracket, Error, Float, Options};
 /// `max_steps` counts expansions and may be 0 to check only the initial interval.
 /// Equal ends cannot widen; an initial zero succeeds immediately.
 /// Expansion may overflow, and a sign change across a pole does not establish a root.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for non-finite ends (including expansion
 /// overflow), or a non-finite factor or a factor at most one;
 /// [`Error::NonFiniteValue`] for a non-finite function value; and
 /// [`Error::NoSignChange`] if no zero or sign change is found within `max_steps`.
+///
 /// # Examples
 ///
 /// ```

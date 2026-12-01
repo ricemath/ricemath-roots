@@ -55,6 +55,7 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
 /// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
 /// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
 /// # Examples
 ///
 /// ```
@@ -109,6 +110,7 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
 /// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
 /// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
 /// # Examples
 ///
 /// ```
