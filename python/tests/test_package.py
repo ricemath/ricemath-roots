@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given a package import, verify stubs, version and missing-library diagnostics."""
 
