@@ -19,17 +19,7 @@ def test_bisect() -> None:
     def fail(_x: float) -> float:
         raise error
 
-    bits64 = tuple(
-        map(
-            int,
-            [
-                "4611898929435910144",
-                "4440846100726808576",
-                "4611898929435906048",
-                "4611898929435910144",
-            ],
-        ),
-    )
+    bits64 = (0x4000C1A435082000, 0x3DA10E0000000000, 0x4000C1A435081000, 0x4000C1A435082000)
     for suffix, fmt, expected in (
         ("", "<Q", (*bits64, 39, 41, 2)),
         ("_f32", "<I", (1074138400, 3063151154, 1074138400, 1074138404, 20, 22, 2)),
@@ -38,8 +28,8 @@ def test_bisect() -> None:
         def polynomial(x: float) -> float:
             return x * x * x - 2 * x - 5
 
-        solve = getattr(roots, f"bisect{suffix}")
-        opts = getattr(roots, f"default_options{suffix}")()
+        solve = getattr(r, f"bisect{suffix}")
+        opts = getattr(r, f"default_options{suffix}")()
         result = solve(polynomial, 2, 3)
         bits = tuple(
             struct.unpack(fmt, struct.pack("<f" if suffix else "<d", value))[0]
@@ -79,11 +69,13 @@ def test_bisect() -> None:
                 r.InvalidInputError,
                 {"reason": "the bracket ends must be finite"},
             ),
-            (lambda _x: math.inf, 3, 100, r.NonFiniteValueError, {"x": 2, "value": math.inf}),
+            (lambda _x: math.nan, 3, 100, r.NonFiniteValueError, {"x": 2}),
             (polynomial, 3, 1, r.IterationLimitError, partial),
         ):
             with pytest.raises(kind) as caught:
                 solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
+            if kind is r.NonFiniteValueError and not math.isnan(caught.value.value):
+                pytest.fail("Expected a NaN callback value")
             if any(getattr(caught.value, key) != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
         with pytest.raises(ValueError, match="callback failed") as caught:
