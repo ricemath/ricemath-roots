@@ -101,18 +101,85 @@ fn ordered<T: Float>(a: T, b: T) -> (T, T) {
     if a < b { (a, b) } else { (b, a) }
 }
 
-/// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
 /// A live lane holds three points, then their values: bisection `lo`, `hi` and an unused
 /// point; Chandrupatla `a`, `b`, `c`. All live lanes have made the same number of iterations.
+type State<T> = [T; 6];
+
+type Outcome<T> = Result<Root<T>, Error<T>>;
+
+/// The checks before an evaluation: the result of a lane that ends here.
+fn finish<T: Float>(
+    [x0, x1, _, v0, v1, _]: State<T>,
+    code: u8,
+    iterations: u32,
+    max_iter: u32,
+) -> Option<Outcome<T>> {
+    let (root, value) = if v0.abs() <= v1.abs() {
+        (x0, v0)
+    } else {
+        (x1, v1)
+    };
+    let (bracket, evaluations) = (ordered(x0, x1), iterations + 2);
+    let done = |stop| Root {
+        root,
+        value,
+        bracket,
+        iterations,
+        evaluations,
+        stop,
+    };
+    match code {
+        kernel::TOLERANCE => Some(Ok(done(Stop::Tolerance))),
+        kernel::NO_PROGRESS => Some(Ok(done(Stop::NoProgress))),
+        _ if iterations == max_iter => Some(Err(Error::IterationLimit {
+            best: root,
+            bracket,
+            iterations,
+            evaluations,
+        })),
+        _ => None,
+    }
+}
+
+/// Takes the value at `x`: the new state, or the result of a lane that ends here.
+fn update<T: Float>(
+    method: Method,
+    [x0, x1, x2, v0, v1, v2]: State<T>,
+    (x, value): (T, T),
+    iterations: u32,
+) -> Result<State<T>, Outcome<T>> {
+    if !value.is_finite() {
+        return Err(Err(Error::NonFiniteValue { x, value }));
+    }
+    if value == T::ZERO {
+        return Err(Ok(Root {
+            root: x,
+            value,
+            bracket: ordered(x0, x1),
+            iterations: iterations + 1,
+            evaluations: iterations + 3,
+            stop: Stop::ExactZero,
+        }));
+    }
+    let flips = T::opposite_signs(v0, value);
+    Ok(match method {
+        Method::Bisect if flips => [x0, x, x2, v0, value, v2],
+        Method::Bisect => [x, x1, x2, value, v1, v2],
+        Method::Chandrupatla if flips => [x, x0, x1, value, v0, v1],
+        Method::Chandrupatla => [x, x1, x0, value, v1, v0],
+    })
+}
+
+/// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
 fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     f: &mut F,
     first: usize,
     (a, b): (&[T], &[T]),
     options: &Options<T>,
-    out: &mut [Result<Root<T>, Error<T>>],
+    out: &mut [Outcome<T>],
 ) {
-    let mut lanes: [Option<[T; 6]>; BATCH_CHUNK] = [None; BATCH_CHUNK];
+    let mut lanes: [Option<State<T>>; BATCH_CHUNK] = [None; BATCH_CHUNK];
     let starts = out.iter_mut().zip(&mut lanes).zip(a.iter().zip(b));
     for (i, ((out, lane), (&a, &b))) in starts.enumerate() {
         let mut one = |x: T| {
@@ -149,36 +216,12 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         }
         let checks = out.iter_mut().zip(&mut lanes);
         for ((out, lane), (next, &code)) in checks.zip(next.iter_mut().zip(&code)) {
-            let Some([x0, x1, _, v0, v1, _]) = *lane else {
+            if let Some(end) = lane.and_then(|l| finish(l, code, iterations, options.max_iter)) {
+                (*out, *lane) = (end, None);
+            }
+            if lane.is_none() {
                 *next = T::ZERO;
-                continue;
-            };
-            let (root, value) = if v0.abs() <= v1.abs() {
-                (x0, v0)
-            } else {
-                (x1, v1)
-            };
-            let (bracket, evaluations) = (ordered(x0, x1), iterations + 2);
-            let done = |stop| Root {
-                root,
-                value,
-                bracket,
-                iterations,
-                evaluations,
-                stop,
-            };
-            *out = match code {
-                kernel::TOLERANCE => Ok(done(Stop::Tolerance)),
-                kernel::NO_PROGRESS => Ok(done(Stop::NoProgress)),
-                _ if iterations == options.max_iter => Err(Error::IterationLimit {
-                    best: root,
-                    bracket,
-                    iterations,
-                    evaluations,
-                }),
-                _ => continue,
-            };
-            (*lane, *next) = (None, T::ZERO);
+            }
         }
         if lanes.iter().all(Option::is_none) {
             return;
@@ -186,30 +229,10 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         f(first, next, values);
         let updates = out.iter_mut().zip(&mut lanes);
         for ((out, lane), (&x, &value)) in updates.zip(next.iter().zip(&*values)) {
-            let Some([x0, x1, x2, v0, v1, v2]) = *lane else {
-                continue;
-            };
-            if !value.is_finite() {
-                *out = Err(Error::NonFiniteValue { x, value });
-                *lane = None;
-            } else if value == T::ZERO {
-                *out = Ok(Root {
-                    root: x,
-                    value,
-                    bracket: ordered(x0, x1),
-                    iterations: iterations + 1,
-                    evaluations: iterations + 3,
-                    stop: Stop::ExactZero,
-                });
-                *lane = None;
-            } else {
-                let flips = T::opposite_signs(v0, value);
-                *lane = Some(match method {
-                    Method::Bisect if flips => [x0, x, x2, v0, value, v2],
-                    Method::Bisect => [x, x1, x2, value, v1, v2],
-                    Method::Chandrupatla if flips => [x, x0, x1, value, v0, v1],
-                    Method::Chandrupatla => [x, x1, x0, value, v1, v0],
-                });
+            match lane.map(|l| update(method, l, (x, value), iterations)) {
+                Some(Ok(state)) => *lane = Some(state),
+                Some(Err(end)) => (*out, *lane) = (end, None),
+                None => {}
             }
         }
     }
