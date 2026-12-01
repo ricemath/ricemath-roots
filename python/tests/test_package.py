@@ -4,7 +4,7 @@
 
 import ast
 import importlib
-import inspect
+import inspect as ins
 import os
 import subprocess
 import sys
@@ -44,13 +44,13 @@ def test_package() -> None:
             signatures.update(
                 {
                     alias.asname: list(
-                        inspect.signature(getattr(module, alias.name).__init__).parameters
+                        ins.signature(getattr(module, alias.name).__init__).parameters
                     )
                     for alias in node.names
                 },
             )
     if any(
-        list(inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters)
+        list(ins.signature(value.__init__ if ins.isclass(value) else value).parameters)
         != signatures[name]
         for name in roots.__all__
         for value in (getattr(roots, name),)
