@@ -42,6 +42,8 @@ step "JavaScript lint v1"
 # Some repositories have no js/ directory; absent optional search roots are harmless.
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do have node && node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "every public function documents Usage, Examples, See also (and Errors) (standard-library check)"
+python3 -I tools/lint/check_fn_docs.py
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
