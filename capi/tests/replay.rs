@@ -1,11 +1,26 @@
 //! Catalog comparisons between the C exports and the core for both float types.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::panic,
+    clippy::too_many_lines,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[path = "../../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::expect_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod common;
 
 use common::Problem;
+use core::ffi::c_void;
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 use ricemath_roots_capi::*;
-use std::ffi::c_void;
 
 fn status<T>(r: &Result<T, Error<impl Float>>) -> i32 {
     match r {
@@ -104,7 +119,7 @@ macro_rules! replay {
                 let mut counts = [0; 9];
                 let mut detail_count = 0;
                 for p in &problems {
-                    let ctx = std::ptr::from_ref(p).cast_mut().cast::<c_void>();
+                    let ctx = core::ptr::from_ref(p).cast_mut().cast::<c_void>();
                     let a = <$t>::from_f64(p.a);
                     let b = <$t>::from_f64(p.b);
                     let f = |x: $t| p.f(f64::from(x)) as $t;

@@ -14,7 +14,7 @@
 //! - Oliveira, I. F. D. and Takahashi, R. H. C. (2020), ACM Trans. Math. Softw. (title, volume
 //!   and doi: missing; read: via the ricemath plan, the paper was not read).
 //! - Parameters fixed in this crate: kappa1 = 0.2 / (b - a) of the start bracket, kappa2 = 2,
-//!   n0 = 1; epsilon = xtol / 2 (so n_half = ceil(log2((b - a) / xtol))), or EPSILON * max(|a|,
+//!   n0 = 1; epsilon = xtol / 2 (so `n_half` = ceil(log2((b - a) / xtol))), or EPSILON * max(|a|,
 //!   |b|) / 2 when xtol is 0. The run stops with the rule of `Options`.
 //!
 //! Evaluation bound in the test: at most the bisection bound plus 1 per problem (the minmax
@@ -38,6 +38,10 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when `max_iter` is exhausted.
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
+#[expect(
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 pub fn itp<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

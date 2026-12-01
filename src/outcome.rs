@@ -1,5 +1,12 @@
 //! The result and the error types of every solver, and the shared start of a bracketing run.
 
+#![cfg_attr(
+    test,
+    expect(
+        clippy::float_cmp,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use core::fmt;
 
 use crate::float::Float;
@@ -226,7 +233,7 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn errors_display() {
-        extern crate std;
+        use std;
         use std::string::ToString;
         let e: Error<f64> = Error::InvalidInput { reason: "x" };
         assert_eq!(e.to_string(), "invalid input: x");
