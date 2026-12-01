@@ -174,9 +174,10 @@ macro_rules! vector {
                         // SAFETY: every chunk contains exactly one full vector.
                         unsafe { $load(s.as_ptr()) }
                     });
-                    // SAFETY: the caller guarantees AVX2 for this entire kernel.
-                    let (mut point, done, stuck) =
-                        unsafe { calculate::<INTERP>([a, b, c, fa, fb, fc], options) };
+                    let (mut point, done, stuck) = unsafe {
+                        // SAFETY: the caller guarantees AVX2 for this entire kernel.
+                        calculate::<INTERP>([a, b, c, fa, fb, fc], options)
+                    };
                     let mut done_lanes = [0.0; $lanes];
                     let mut stuck_lanes = [0.0; $lanes];
                     // SAFETY: the local array has one full vector of writable elements.
