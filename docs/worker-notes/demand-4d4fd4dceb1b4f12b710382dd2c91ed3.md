@@ -3,3 +3,4 @@ The tests will compare existing specs, reports, exports, and fixture row counts 
 Only the requested documentation and test paths will change, plus this required progress record.
 I will confirm the missing-page failure, exercise drift detection, and run the project gate.
 Verified the checkout path; CodeGraph has zero indexed files, so named sources are read directly. The report uses expand_bracket+bisect, which must map to the expand_bracket page and be explained there.
+- 2026-12-01T05:15:18Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-4d4fd4dceb1b4f12b710382dd2c91ed3.md.
