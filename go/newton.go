@@ -2,14 +2,12 @@ package roots
 
 import "math"
 
-// Newton uses safeguarded Newton steps; invalid derivatives cause bisection.
-// Each call counts once. x0 must be finite and inside [a,b]. Errors match Bisect.
+// Newton uses safeguarded Newton steps, counting each call once; x0 must be inside [a,b].
 func Newton[T Float](f func(T) (T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
 	return derivativeSolve(func(x T) (T, T, T) { v, d := f(x); return v, d, 0 }, a, b, x0, opts)
 }
 
-// Halley uses safeguarded Halley steps; invalid derivatives cause bisection.
-// Each call counts once. x0 must be finite and inside [a,b]. Errors match Bisect.
+// Halley uses safeguarded Halley steps, counting each call once; x0 must be inside [a,b].
 func Halley[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
 	return derivativeSolve(f, a, b, x0, opts)
 }
@@ -43,7 +41,7 @@ func derivativeSolve[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) 
 			return r, nil
 		}
 		m := midpoint(lo, hi)
-		if !(lo < m && m < hi) {
+		if !derivativeInside(m, lo, hi) {
 			r.Stop = StopNoProgress
 			return r, nil
 		}
@@ -51,7 +49,7 @@ func derivativeSolve[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) 
 			return Root[T]{}, &IterationLimitError[T]{Best: best, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 		}
 		width := halfwidth(lo, hi)
-		if !isFinite(candidate) || (iterations > 0 && !(lo < candidate && candidate < hi)) || (iterations >= 2 && width > twoAgo*0.5) {
+		if !isFinite(candidate) || (iterations > 0 && !derivativeInside(candidate, lo, hi)) || (iterations >= 2 && width > twoAgo*0.5) {
 			candidate = m
 		}
 		var d1, d2 T
@@ -68,13 +66,17 @@ func derivativeSolve[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) 
 		} else {
 			lo, flo = candidate, fx
 		}
-		step := fx / d1
-		correction := 1 - T(T(step*0.5)*(d2/d1))
-		if d1 == 0 || !isFinite(d1) || !isFinite(d2) {
-			candidate = T(math.NaN())
-		} else {
-			candidate -= step / correction
-		}
+		candidate = derivativeNext(candidate, fx, d1, d2)
 		twoAgo, previous = previous, width
 	}
+}
+
+func derivativeInside[T Float](x, lo, hi T) bool { return lo < x && x < hi }
+func derivativeNext[T Float](x, fx, d1, d2 T) T {
+	if d1 == 0 || !isFinite(d1) || !isFinite(d2) {
+		return T(math.NaN())
+	}
+	step := fx / d1
+	correction := 1 - T(T(step*0.5)*(d2/d1))
+	return x - step/correction
 }

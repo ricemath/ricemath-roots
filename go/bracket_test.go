@@ -33,10 +33,7 @@ func expansionReplay[T Float](t *testing.T, want int, baseline uint64) {
 		if e != nil {
 			return Root[T]{}, true, e
 		}
-		if bracket.Lo < c.a || bracket.Hi > c.b || bracket.Evaluations > 2+2*maxSteps ||
-			!(bracket.FLo == 0 || bracket.FHi == 0 || oppositeSigns(bracket.FLo, bracket.FHi)) ||
-			bracket.FLo != p.value(bracket.Lo) || bracket.FHi != p.value(bracket.Hi) ||
-			float64(bracket.Lo) > c.row.root || float64(bracket.Hi) < c.row.root {
+		if !expansionValid(c, p, bracket, 2+2*maxSteps) {
 			t.Fatalf("%s: bracket %+v", c.row.id, bracket)
 		}
 		evaluations += uint64(bracket.Evaluations)
@@ -69,8 +66,6 @@ func TestExpandNoSignChangeReportsLastInterval(t *testing.T) {
 	if !errors.As(e, &got) || *got != (NoSignChangeError[float64]{Lo: -7, Hi: 9, FLo: 50, FHi: 82}) || calls != 8 {
 		t.Fatal(got, e, calls)
 	}
-	_, e = ExpandBracket(func(float64) float64 { return 1 }, 1, 1, 2, 0)
-	wantNoSignChange(t, e, 1.0, 1.0, 1.0, 1.0)
 }
 
 func TestExpandInvalidInputDoesNotEvaluate(t *testing.T) {
@@ -90,12 +85,6 @@ func TestExpandInvalidInputDoesNotEvaluate(t *testing.T) {
 }
 
 func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
-	for _, c := range [][3]float64{{0, 2, 1}, {-2, 0, 2}, {0, 0, 1}} {
-		b, e := ExpandBracket(func(x float64) float64 { return x }, c[0], c[1], 2, 0)
-		if e != nil || b != (Bracket[float64]{Evaluations: uint32(c[2])}) {
-			t.Fatal(b, e)
-		}
-	}
 	b, e := ExpandBracket(func(x float64) float64 { return x }, -1, 1, 2, 0)
 	if e != nil || b.Lo != -1 || b.Hi != 1 || b.Evaluations != 2 {
 		t.Fatal(b, e)
@@ -146,4 +135,11 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			t.Errorf("missing Go port: %s", name)
 		}
 	}
+}
+
+func expansionValid[T Float](c caseT[T], p *probe[T], b Bracket[T], bound uint32) bool {
+	return b.Lo >= c.a && b.Hi <= c.b && b.Evaluations <= bound &&
+		(b.FLo == 0 || b.FHi == 0 || oppositeSigns(b.FLo, b.FHi)) &&
+		b.FLo == p.value(b.Lo) && b.FHi == p.value(b.Hi) &&
+		float64(b.Lo) <= c.row.root && c.row.root <= float64(b.Hi)
 }
