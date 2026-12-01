@@ -20,7 +20,7 @@ type callbackState[T roots.Float] struct {
 }
 
 func invoke[T roots.Float](x T, ctx unsafe.Pointer) (v, d, dd T) {
-	//nolint:gosec // C passes back the pointer to the live integer handle supplied by run.
+	// C passes back the pointer to the live integer handle supplied by run.
 	state := (*cgo.Handle)(ctx).Value().(*callbackState[T])
 	v, d, dd = T(math.NaN()), T(math.NaN()), T(math.NaN())
 	if state.panicked {
