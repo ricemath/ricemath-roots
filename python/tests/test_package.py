@@ -17,17 +17,11 @@ from ricemath_roots import _native
 
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
-    with pytest.raises(roots.NoSignChangeError) as sign:
-        roots.bisect(lambda x: x * x + 1, 2, 3)
-    with pytest.raises(roots.IterationLimitError) as limit:
-        roots.bisect(lambda x: x * x * x - 2 * x - 5, 2, 3, roots.Options(0, 0, 1))
     checks = [
         (
             (roots.Stop.NONE, roots.Stop.EXACT_ZERO, roots.Stop.TOLERANCE, roots.Stop.NO_PROGRESS),
             (0, 1, 2, 3),
         ),
-        ((sign.value.f_lo, sign.value.f_hi), (5, 10)),
-        (limit.value.best, 2),
     ]
     for suffix in _native.ABI:
         defaults = getattr(_native.LIB, f"rm_roots_options_default{suffix}")

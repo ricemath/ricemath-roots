@@ -59,7 +59,12 @@ def test_bisect(polynomial: Callable[[float], float]) -> None:
                 caught.value.value,
             ):
                 pytest.fail("Expected a NaN callback value")
-            if any(getattr(caught.value, key) != value for key, value in fields.items()):
+            actual = vars(caught.value)
+            if isinstance(caught.value, r.NoSignChangeError):
+                actual.update(f_lo=caught.value.f_lo, f_hi=caught.value.f_hi)
+            if isinstance(caught.value, r.IterationLimitError):
+                actual["best"] = caught.value.best
+            if any(actual[key] != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
         with pytest.raises(ValueError, match="callback failed") as caught:
             solve(fail, 2, 3)
