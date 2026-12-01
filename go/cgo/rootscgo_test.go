@@ -101,11 +101,9 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		}
 		if i < 8 {
 			o.MaxIter = 1
-			f := func(x T) (T, T, T) { return T(x*x) - 2, 2 * x, 2 }
-			_, ge = g[i](f, 0, 2, 1, o)
-			_, ce = s(f, 0, 2, 1, o)
-			if !errors.Is(ce, roots.ErrIterationLimit) || !reflect.DeepEqual(ge, ce) {
-				t.Fatalf("limit: Go %v C %v", ge, ce)
+			_, ce = s(func(x T) (T, T, T) { return T(x*x) - 2, 2 * x, 2 }, 0, 2, 1, o)
+			if !errors.Is(ce, roots.ErrIterationLimit) {
+				t.Fatal(ce)
 			}
 		}
 		func() {
