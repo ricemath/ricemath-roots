@@ -4,7 +4,7 @@
 //! [`BATCH_CHUNK`] elements (it can be 1). A lane that has finished or never started is passed
 //! `0`; its value is ignored and not counted in `evaluations`.
 
-mod kernel;
+pub(crate) mod kernel;
 
 use core::fmt;
 
@@ -39,10 +39,10 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// The name of the kernel that the batch functions use: `"scalar"`.
+/// The selected batch kernel: `"scalar"` or `"x86-64-v3 avx2"`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    crate::simd::kernel_name()
 }
 
 /// [`crate::bisect()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
@@ -211,8 +211,8 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         let all = columns.each_ref().map(|c| c.get(..n).unwrap_or_default());
         let [x0, x1, _, v0, v1, _] = all;
         match method {
-            Method::Bisect => kernel::bisect_propose([x0, x1, v0, v1], options, next, &mut code),
-            Method::Chandrupatla => kernel::chandrupatla_propose(all, options, next, &mut code),
+            Method::Bisect => (T::BISECT)([x0, x1, v0, v1], options, next, &mut code),
+            Method::Chandrupatla => (T::CHANDRUPATLA)(all, options, next, &mut code),
         }
         let checks = out.iter_mut().zip(&mut lanes);
         for ((out, lane), (next, &code)) in checks.zip(next.iter_mut().zip(&code)) {
