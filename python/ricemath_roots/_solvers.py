@@ -9,13 +9,7 @@ from enum import IntEnum
 from numbers import Real
 
 from . import _native as native
-from ._native import LibraryNotFoundError
 
-__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError"]
-__all__ += ["NoSignChangeError", "NonFiniteValueError", "RootsError"]
-__all__ += ["Options", "Root", "Stop"]
-__all__ += ['bisect', 'bisect_f32', 'brent', 'brent_f32', 'toms748', 'toms748_f32', 'chandrupatla', 'chandrupatla_f32', 'itp', 'itp_f32', 'ridders', 'ridders_f32', 'newton', 'newton_f32', 'halley', 'halley_f32', 'expand_bracket', 'expand_bracket_f32']
-__all__ += ["Bracket", "default_options", "default_options_f32"]
 __version__ = native.LIB.rm_roots_version().decode()
 
 
@@ -103,6 +97,30 @@ class _Capture(AbstractContextManager["_Capture"]):
         return True
 
 
+def _raise_status(status: int, err: object, out: object) -> None:
+    if status:
+        kinds = (NoSignChangeError, NonFiniteValueError, InvalidInputError, IterationLimitError)
+        kind = kinds[status - 1] if 0 < status <= len(kinds) else RootsError
+        keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
+        fields = {key: getattr(err, key) for key in keys.get(status, ())}
+        if kind is InvalidInputError:
+            fields["reason"] = err.reason.decode()
+        if kind is IterationLimitError:
+            fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
+        raise kind(status, **fields)
+
+
+def _values(value: object, output_count: int) -> tuple[float, ...]:
+    values = value if output_count else (value,)
+    if not isinstance(values, tuple) or len(values) != (output_count or 1):
+        message = "callback must return a tuple with the required length"
+        raise TypeError(message)
+    if not all(isinstance(item, Real) for item in values):
+        message = "callback must return a real number for each value"
+        raise TypeError(message)
+    return tuple(item.__float__() for item in values)
+
+
 def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root | Bracket:
     opts_type, out_type, err_type, cb_type, bracket_type, d1, d2 = native.ABI[suffix]
     failures = _Capture()
@@ -113,15 +131,7 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
     def callback(x: float, _ctx: int | None, *outputs: object) -> float | None:
         if failures.error is None:
             with failures:
-                value = f(x)
-                values = value if derivative else (value,)
-                if not isinstance(values, tuple) or len(values) != len(outputs) + 1 * (not derivative):
-                    message = "callback must return a tuple with the required length"
-                    raise TypeError(message)
-                if not all(isinstance(item, Real) for item in values):
-                    message = "callback must return a real number for each value"
-                    raise TypeError(message)
-                converted = tuple(item.__float__() for item in values)
+                converted = _values(f(x), len(outputs))
                 if not derivative:
                     return converted[0]
                 for pointer, item in zip(outputs, converted, strict=True):
@@ -145,16 +155,7 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
     status = solve(cb_type(callback), None, *ends, *tail, ct.byref(out), ct.byref(err))
     if failures.error is not None:
         raise failures.error
-    if status:
-        kinds = (NoSignChangeError, NonFiniteValueError, InvalidInputError, IterationLimitError)
-        kind = kinds[status - 1] if 0 < status <= len(kinds) else RootsError
-        keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
-        fields = {key: getattr(err, key) for key in keys.get(status, ())}
-        if kind is InvalidInputError:
-            fields["reason"] = err.reason.decode()
-        if kind is IterationLimitError:
-            fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
-        raise kind(status, **fields)
+    _raise_status(status, err, out)
     if expansion:
         return Bracket(*(getattr(out, key) for key in Bracket.__annotations__))
     values = {key: getattr(out, key) for key in Root.__annotations__}
@@ -171,11 +172,15 @@ def _bracketing(name: str, suffix: str, counts: str) -> Callable:
 
 
 def _derivative(name: str, suffix: str) -> Callable:
-    def solve(f: FnD1 | FnD2, a: float, b: float, x0: float, options: Options | None = None) -> Root:
+    def solve(
+        f: FnD1 | FnD2, a: float, b: float, x0: float, options: Options | None = None
+    ) -> Root:
         return _run(name, suffix, f, (a, b), (options, x0))
 
     solve.__name__ = name + suffix
-    solve.__doc__ = "Safeguarded solver: one callback per iteration, plus endpoints; derivatives count once."
+    solve.__doc__ = (
+        "Safeguarded solver: one callback per iteration, plus endpoints; derivatives count once."
+    )
     return solve
 
 
@@ -189,21 +194,30 @@ def _expansion(suffix: str) -> Callable:
     expand_bracket.__doc__ = "Expand about the centre; at most 2 + 2*max_steps evaluations."
     return expand_bracket
 
-bisect = _bracketing('bisect', '', 'two endpoints plus one evaluation per iteration')
-bisect_f32 = _bracketing('bisect', '_f32', 'two endpoints plus one evaluation per iteration')
-brent = _bracketing('brent', '', 'endpoint evaluations plus one per iteration')
-brent_f32 = _bracketing('brent', '_f32', 'endpoint evaluations plus one per iteration')
-toms748 = _bracketing('toms748', '', 'endpoints plus one evaluation in the first iteration, at most four later')
-toms748_f32 = _bracketing('toms748', '_f32', 'endpoints plus one evaluation in the first iteration, at most four later')
-chandrupatla = _bracketing('chandrupatla', '', 'one evaluation per iteration, plus endpoints')
-chandrupatla_f32 = _bracketing('chandrupatla', '_f32', 'one evaluation per iteration, plus endpoints')
-itp = _bracketing('itp', '', 'up to two initial evaluations plus one per iteration')
-itp_f32 = _bracketing('itp', '_f32', 'up to two initial evaluations plus one per iteration')
-ridders = _bracketing('ridders', '', 'two initial evaluations plus at most two per iteration')
-ridders_f32 = _bracketing('ridders', '_f32', 'two initial evaluations plus at most two per iteration')
-newton = _derivative('newton', '')
-newton_f32 = _derivative('newton', '_f32')
-halley = _derivative('halley', '')
-halley_f32 = _derivative('halley', '_f32')
-expand_bracket = _expansion('')
-expand_bracket_f32 = _expansion('_f32')
+
+bisect = _bracketing("bisect", "", "two endpoints plus one evaluation per iteration")
+bisect_f32 = _bracketing("bisect", "_f32", "two endpoints plus one evaluation per iteration")
+brent = _bracketing("brent", "", "endpoint evaluations plus one per iteration")
+brent_f32 = _bracketing("brent", "_f32", "endpoint evaluations plus one per iteration")
+toms748 = _bracketing(
+    "toms748", "", "endpoints plus one evaluation in the first iteration, at most four later"
+)
+toms748_f32 = _bracketing(
+    "toms748", "_f32", "endpoints plus one evaluation in the first iteration, at most four later"
+)
+chandrupatla = _bracketing("chandrupatla", "", "one evaluation per iteration, plus endpoints")
+chandrupatla_f32 = _bracketing(
+    "chandrupatla", "_f32", "one evaluation per iteration, plus endpoints"
+)
+itp = _bracketing("itp", "", "up to two initial evaluations plus one per iteration")
+itp_f32 = _bracketing("itp", "_f32", "up to two initial evaluations plus one per iteration")
+ridders = _bracketing("ridders", "", "two initial evaluations plus at most two per iteration")
+ridders_f32 = _bracketing(
+    "ridders", "_f32", "two initial evaluations plus at most two per iteration"
+)
+newton = _derivative("newton", "")
+newton_f32 = _derivative("newton", "_f32")
+halley = _derivative("halley", "")
+halley_f32 = _derivative("halley", "_f32")
+expand_bracket = _expansion("")
+expand_bracket_f32 = _expansion("_f32")

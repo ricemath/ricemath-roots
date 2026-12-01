@@ -12,7 +12,26 @@ FnD2: TypeAlias = Callable[[float], tuple[float, float, float]]
 __all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError"]
 __all__ += ["NoSignChangeError", "NonFiniteValueError", "RootsError"]
 __all__ += ["Options", "Root", "Stop"]
-__all__ += ['bisect', 'bisect_f32', 'brent', 'brent_f32', 'toms748', 'toms748_f32', 'chandrupatla', 'chandrupatla_f32', 'itp', 'itp_f32', 'ridders', 'ridders_f32', 'newton', 'newton_f32', 'halley', 'halley_f32', 'expand_bracket', 'expand_bracket_f32']
+__all__ += [
+    "bisect",
+    "bisect_f32",
+    "brent",
+    "brent_f32",
+    "chandrupatla",
+    "chandrupatla_f32",
+    "expand_bracket",
+    "expand_bracket_f32",
+    "halley",
+    "halley_f32",
+    "itp",
+    "itp_f32",
+    "newton",
+    "newton_f32",
+    "ridders",
+    "ridders_f32",
+    "toms748",
+    "toms748_f32",
+]
 __all__ += ["Bracket", "default_options", "default_options_f32"]
 
 class LibraryNotFoundError(OSError): ...
@@ -93,5 +112,9 @@ def newton(f: FnD1, a: float, b: float, x0: float, options: Options | None = Non
 def newton_f32(f: FnD1, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def halley(f: FnD2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def halley_f32(f: FnD2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
-def expand_bracket(f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60) -> Bracket: ...
-def expand_bracket_f32(f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60) -> Bracket: ...
+def expand_bracket(
+    f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+) -> Bracket: ...
+def expand_bracket_f32(
+    f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+) -> Bracket: ...
