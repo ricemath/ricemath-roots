@@ -1,14 +1,15 @@
 package roots
 
 import (
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
 )
 
-func readText(t *testing.T, path string) string {
+func readText(t *testing.T, dir, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
+	b, err := fs.ReadFile(os.DirFS(dir), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +24,7 @@ func marked(src string) []string {
 	for _, line := range strings.Split(src, "\n") {
 		switch trimmed := strings.TrimSpace(line); {
 		case trimmed == "// docs:start":
-			in, cur = true, nil
+			in, cur = true, make([]string, 0, 16)
 		case trimmed == "// docs:end":
 			in = false
 			parts = append(parts, strings.Join(cur, "\n"))
@@ -39,7 +40,7 @@ func outputOf(src, name string) []string {
 	_, rest, _ := strings.Cut(src, "func "+name+"() {")
 	rest, _, _ = strings.Cut(rest, "\n}\n")
 	_, block, _ := strings.Cut(rest, "// Output:\n")
-	var lines []string
+	lines := make([]string, 0, 4)
 	for _, line := range strings.Split(strings.TrimSpace(block), "\n") {
 		lines = append(lines, strings.TrimPrefix(strings.TrimSpace(line), "// "))
 	}
@@ -47,8 +48,8 @@ func outputOf(src, name string) []string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	src := readText(t, "example_test.go")
+	doc := readText(t, "../docs", "go.md")
+	src := readText(t, ".", "example_test.go")
 	parts := marked(src)
 	if len(parts) != 2 {
 		t.Fatalf("want 2 marked parts, got %d", len(parts))
@@ -76,7 +77,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "../docs", "go.md")
 	names := []string{
 		"Bisect", "Brent", "TOMS748", "Chandrupatla", "ITP", "Ridders",
 		"Newton", "Halley", "ExpandBracket", "DefaultOptions",
