@@ -39,7 +39,7 @@ def load() -> ct.CDLL:
     try:
         library = ct.CDLL(configured if configured is not None else str(fallback))
     except OSError as error:
-        message = f"Cannot load RICEMATH_ROOTS_LIB={configured!r}; repository library: {fallback}"
+        message = f"RICEMATH_ROOTS_LIB={configured!r}; {fallback}"
         raise LibraryNotFoundError(message) from error
     for suffix, (options, result, detail, callback) in ABI.items():
         scalar = ct.c_float if suffix else ct.c_double
