@@ -276,6 +276,16 @@ def main():
         fixtures = os.path.realpath(os.path.join(root, "tests", "fixtures"))
         if os.path.commonpath((out, fixtures)) in (out, fixtures):
             ap.error("dense output must be separate from tests/fixtures")
+        for name in ("problems.tsv", "problems_f32.tsv", "MANIFEST"):
+            destination = os.path.join(out, name)
+            resolved = os.path.realpath(destination)
+            if os.path.commonpath((resolved, fixtures)) == fixtures:
+                ap.error("dense output files must not link into tests/fixtures")
+            if os.path.exists(destination) and any(
+                os.path.samefile(destination, os.path.join(fixtures, original))
+                for original in ("problems.tsv", "problems_f32.tsv", "MANIFEST")
+            ):
+                ap.error("dense output files must not alias tests/fixtures")
     args.out = args.out if args.out is not None else "tests/fixtures"
     os.makedirs(args.out, exist_ok=True)
     problems.setup(DPS)
