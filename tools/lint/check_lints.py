@@ -191,7 +191,7 @@ def self_test():
         if faults:
             return faults
         mutations = [
-            ("src/lib.rs", lambda text: text + '\n//nolint:lint_probe // baseline probe\n'),
+            ("go/internal/fixture/fixture.go", lambda text: text + "\n//nolint:lint_probe // baseline probe\n"),
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             ("Cargo.toml", lambda text: text.replace(
                 'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"')),
