@@ -3,8 +3,8 @@ package roots
 import (
 	"errors"
 	"fmt"
-	"math"
 	"strconv"
+	"strings"
 )
 
 // The sentinels of the error types, which are named after the variants of the Rust Error.
@@ -63,12 +63,7 @@ func (e *IterationLimitError[T]) Is(target error) bool { return target == ErrIte
 
 // num writes a number as the Rust Display does: no exponent, the shortest digits.
 func num[T Float](v T) string {
-	f := float64(v)
-	if math.IsInf(f, 0) { // Go writes "+Inf" and "-Inf"; NaN is the same in both
-		if f > 0 {
-			return "inf"
-		}
-		return "-inf"
-	}
-	return strconv.FormatFloat(f, 'f', -1, bitSize[T]())
+	s := strconv.FormatFloat(float64(v), 'f', -1, bitSize[T]())
+	// Go writes "+Inf" and "-Inf" where Rust writes "inf" and "-inf"; NaN is the same.
+	return strings.TrimPrefix(strings.Replace(s, "Inf", "inf", 1), "+")
 }

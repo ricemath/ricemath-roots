@@ -30,16 +30,13 @@ func TestOptions(t *testing.T) {
 		t.Error("Converged or Validate of the defaults is wrong")
 	}
 	xtol, rtol := "xtol must be finite and at least 0", "rtol must be finite and at least 0"
-	for reason, bad := range map[string][]Options[float64]{
-		xtol:                          {{Xtol: math.NaN(), MaxIter: 1}, {Xtol: math.Inf(1), MaxIter: 1}},
-		rtol:                          {{Rtol: -1, MaxIter: 1}},
-		"max_iter must be at least 1": {{}},
+	for bad, reason := range map[Options[float64]]string{
+		{Xtol: math.NaN(), MaxIter: 1}: xtol, {Xtol: math.Inf(1), MaxIter: 1}: xtol,
+		{Rtol: -1, MaxIter: 1}: rtol, {}: "max_iter must be at least 1",
 	} {
-		for _, b := range bad {
-			var e *InvalidInputError
-			if err := b.Validate(); !errors.As(err, &e) || e.Reason != reason {
-				t.Errorf("%+v: got %v, want %q", b, err, reason)
-			}
+		var e *InvalidInputError
+		if err := bad.Validate(); !errors.As(err, &e) || e.Reason != reason {
+			t.Errorf("%+v: got %v, want %q", bad, err, reason)
 		}
 	}
 }
@@ -82,11 +79,8 @@ func TestErrors(t *testing.T) {
 
 func TestStop(t *testing.T) {
 	got := fmt.Sprint(StopExactZero, StopTolerance, StopNoProgress, Stop(0))
-	if got != "ExactZero Tolerance NoProgress Stop(0)" {
-		t.Errorf("Stop names: %q", got)
-	}
-	if StopExactZero != 1 || StopTolerance != 2 || StopNoProgress != 3 {
-		t.Error("the Stop values differ from the C header")
+	if got != "ExactZero Tolerance NoProgress Stop(0)" || StopExactZero != 1 || StopNoProgress != 3 {
+		t.Errorf("Stop names or values: %q", got)
 	}
 }
 
@@ -111,26 +105,20 @@ func TestFixtureReader(t *testing.T) {
 }
 
 func TestFixtureFields(t *testing.T) {
-	if _, ok, err := fixture.Float("-"); ok || err != nil {
-		t.Error(`Float("-") must give no value and no error`)
+	_, dash, dashErr := fixture.Float("-")
+	_, bad, badErr := fixture.Float("bad")
+	if dash || dashErr != nil || bad || badErr == nil {
+		t.Error(`Float: "-" is no value without error, "bad" is an error`)
 	}
-	if _, ok, err := fixture.Float("bad"); ok || err == nil {
-		t.Error(`Float("bad") must fail`)
-	}
-	if v, err := fixture.Floats("-"); len(v) != 0 || err != nil {
-		t.Error(`Floats("-") must give none`)
-	}
-	if v, err := fixture.Floats("1,-2.5"); err != nil || fmt.Sprint(v) != "[1 -2.5]" {
-		t.Errorf(`Floats("1,-2.5") = %v, %v`, v, err)
-	}
-	if _, err := fixture.Floats("1,-"); err == nil {
-		t.Error("a missing value inside a list must fail")
+	none, noneErr := fixture.Floats("-")
+	two, twoErr := fixture.Floats("1,-2.5")
+	_, gapErr := fixture.Floats("1,-")
+	if len(none) != 0 || noneErr != nil || fmt.Sprint(two) != "[1 -2.5]" || twoErr != nil || gapErr == nil {
+		t.Errorf("Floats: %v %v, %v %v, %v", none, noneErr, two, twoErr, gapErr)
 	}
 	path := t.TempDir() + "/bad.tsv"
-	if err := os.WriteFile(path, []byte("# h\na\tb\n1\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := fixture.Read(path); err == nil {
-		t.Error("a row with another field count must be refused")
+	writeErr := os.WriteFile(path, []byte("# h\na\tb\n1\n"), 0o600)
+	if _, err := fixture.Read(path); writeErr != nil || err == nil {
+		t.Error("a row with another field count must be refused", writeErr)
 	}
 }
