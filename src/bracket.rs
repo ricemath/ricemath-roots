@@ -28,11 +28,32 @@ use crate::{Bracket, Error, Float, Options};
 /// expansion; otherwise each step evaluates both newly expanded ends.
 /// At most `2 + 2 * max_steps` function evaluations are made.
 ///
+/// # Usage
+///
+/// Use this to find a bracket before calling [`crate::brent()`] or [`crate::bisect()`].
+/// Use a continuous function with finite values and finite ends in either order,
+/// measured in the units of `x`. `factor` is dimensionless, finite, and greater than 1;
+/// `max_steps` counts expansions and may be 0 to check only the initial interval.
+/// Equal ends cannot widen; an initial zero succeeds immediately.
+/// Expansion may overflow, and a sign change across a pole does not establish a root.
 /// # Errors
 /// Returns [`Error::InvalidInput`] for non-finite ends (including expansion
 /// overflow), or a non-finite factor or a factor at most one;
 /// [`Error::NonFiniteValue`] for a non-finite function value; and
 /// [`Error::NoSignChange`] if no zero or sign change is found within `max_steps`.
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, bisect, expand_bracket};
+/// let bracket = expand_bracket(|x: f64| x - 2.0, 0.0, 1.0, 2.0, 4).unwrap();
+/// let root = bisect(|x| x - 2.0, bracket.lo, bracket.hi, &Options::default()).unwrap();
+/// assert_eq!(root.root, 2.0);
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] refines a known bracket by halving;
+/// [`crate::brent()`] refines it with safeguarded interpolation.
 pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

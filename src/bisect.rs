@@ -54,7 +54,7 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// # See also
 ///
-/// [`crate::brent()`] uses safeguarded interpolation; [`crate::bisect_batch()`](crate::batch::bisect_batch)
+/// [`crate::brent()`] uses safeguarded interpolation; [`crate::batch::bisect_batch()`]
 /// solves multiple brackets with a slice callback.
 pub fn bisect<T: Float, F: FnMut(T) -> T>(
     mut f: F,
