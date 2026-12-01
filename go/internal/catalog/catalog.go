@@ -12,24 +12,30 @@ type Problem struct {
 }
 
 // Known reports whether the family belongs to the 29-family catalog.
-func Known(family string) bool {
-	switch family {
-	case "f1", "f2", "f3", "f4", "f5", "aps01", "aps02", "aps03", "aps04", "aps05", "aps06", "aps07", "aps08", "aps09", "aps10", "aps11", "aps12", "aps13", "aps14", "aps15", "fun1", "fun2", "fun3", "fun4", "fun5", "fun6", "fun7", "fun8", "fun9":
-		return true
-	}
-	return false
-}
+func Known(family string) bool { return functions[family] != nil }
 
 // F evaluates the function in float64.
-func (p Problem) F(x float64) float64 {
-	switch p.Family {
-	case "f1":
-		return x * (x - 1)
-	case "f2":
-		return float64(x*x) - 1
-	case "f3":
-		return x * (x - 1) * (x - 2) * (x - 3)
-	case "f4":
+func (p Problem) F(x float64) float64 { return functions[p.Family](x, p.Params) }
+
+// D1 evaluates the first derivative, when available.
+func (p Problem) D1(x float64) (float64, bool) { return p.derivative(x, first) }
+
+// D2 evaluates the second derivative, when available.
+func (p Problem) D2(x float64) (float64, bool) { return p.derivative(x, second) }
+
+func (p Problem) derivative(x float64, table map[string]func(float64, []float64) float64) (float64, bool) {
+	f := table[p.Family]
+	if f == nil {
+		return 0, false
+	}
+	return f(x, p.Params), true
+}
+
+var functions = map[string]func(float64, []float64) float64{
+	"f1": func(x float64, p []float64) float64 { return x * (x - 1) },
+	"f2": func(x float64, p []float64) float64 { return float64(x*x) - 1 },
+	"f3": func(x float64, p []float64) float64 { return x * (x - 1) * (x - 2) * (x - 3) },
+	"f4": func(x float64, p []float64) float64 {
 		if x > 1 {
 			return 1 + float64(0.1*x)
 		}
@@ -37,202 +43,171 @@ func (p Problem) F(x float64) float64 {
 			return -1 + float64(0.1*x)
 		}
 		return 0
-	case "f5":
+	},
+	"f5": func(x float64, p []float64) float64 {
 		if x != 1 {
 			return 1 / (1 - x)
 		}
 		return 0
-	case "aps01":
-		return math.Sin(x) - x/2
-	case "aps02":
-		return -2 * aps02Sum(x, 3)
-	case "aps03":
-		return p.Params[0] * x * math.Exp(p.Params[1]*x)
-	case "aps04":
-		return math.Pow(x, p.Params[0]) - p.Params[1]
-	case "aps05":
-		return math.Sin(x) - 0.5
-	case "aps06":
-		return float64(float64(2*x*math.Exp(-p.Params[0]))-float64(2*math.Exp(-p.Params[0]*x))) + 1
-	case "aps07":
-		n := p.Params[0]
-		return float64((1+float64((1-n)*(1-n)))*x) - float64((1-float64(n*x))*(1-float64(n*x)))
-	case "aps08":
-		return float64(x*x) - math.Pow(1-x, p.Params[0])
-	case "aps09":
-		n := p.Params[0]
-		return float64((1+math.Pow(1-n, 4))*x) - math.Pow(1-float64(n*x), 4)
-	case "aps10":
-		return float64(math.Exp(-p.Params[0]*x)*(x-1)) + math.Pow(x, p.Params[0])
-	case "aps11":
-		return (float64(p.Params[0]*x) - 1) / ((p.Params[0] - 1) * x)
-	case "aps12":
-		return math.Pow(x, 1/p.Params[0]) - math.Pow(p.Params[0], 1/p.Params[0])
-	case "aps13":
-		return x / math.Exp(aps13Y(x))
-	case "aps14":
-		k := p.Params[0] / 20
+	},
+	"aps01": func(x float64, p []float64) float64 { return math.Sin(x) - x/2 },
+	"aps02": func(x float64, p []float64) float64 { return -2 * aps02Sum(x, 3) },
+	"aps03": func(x float64, p []float64) float64 { return p[0] * x * math.Exp(p[1]*x) },
+	"aps04": func(x float64, p []float64) float64 { return math.Pow(x, p[0]) - p[1] },
+	"aps05": func(x float64, p []float64) float64 { return math.Sin(x) - 0.5 },
+	"aps06": func(x float64, p []float64) float64 {
+		return float64(float64(2*x*math.Exp(-p[0]))-float64(2*math.Exp(-p[0]*x))) + 1
+	},
+	"aps07": func(x float64, p []float64) float64 {
+		return float64((1+float64((1-p[0])*(1-p[0])))*x) - float64((1-float64(p[0]*x))*(1-float64(p[0]*x)))
+	},
+	"aps08": func(x float64, p []float64) float64 { return float64(x*x) - math.Pow(1-x, p[0]) },
+	"aps09": func(x float64, p []float64) float64 {
+		return float64((1+math.Pow(1-p[0], 4))*x) - math.Pow(1-float64(p[0]*x), 4)
+	},
+	"aps10": func(x float64, p []float64) float64 { return float64(math.Exp(-p[0]*x)*(x-1)) + math.Pow(x, p[0]) },
+	"aps11": func(x float64, p []float64) float64 { return (float64(p[0]*x) - 1) / ((p[0] - 1) * x) },
+	"aps12": func(x float64, p []float64) float64 { return math.Pow(x, 1/p[0]) - math.Pow(p[0], 1/p[0]) },
+	"aps13": func(x float64, p []float64) float64 { return x / math.Exp(aps13Y(x)) },
+	"aps14": func(x float64, p []float64) float64 {
+		k := p[0] / 20
 		if x <= 0 {
 			return -k
 		}
 		return k * (x/1.5 + math.Sin(x) - 1)
-	case "aps15":
+	},
+	"aps15": func(x float64, p []float64) float64 {
 		if x < 0 {
 			return -0.859
 		}
-		if x > aps15Cut(p.Params[0]) {
+		if x > aps15Cut(p[0]) {
 			return math.E - 1.859
 		}
-		return math.Exp((p.Params[0]+1)*x/2*1000) - 1.859
-	default:
-		return p.fun(x)
-	}
-}
-
-func (p Problem) fun(x float64) float64 {
-	switch p.Family {
-	case "fun1":
-		return float64(float64(x*x*x)-float64(2*x)) - 5
-	case "fun2":
-		return 1 - 1/(x*x)
-	case "fun3":
+		return math.Exp((p[0]+1)*x/2*1000) - 1.859
+	},
+	"fun1": func(x float64, p []float64) float64 { return float64(float64(x*x*x)-float64(2*x)) - 5 },
+	"fun2": func(x float64, p []float64) float64 { return 1 - 1/(x*x) },
+	"fun3": func(x float64, p []float64) float64 {
 		d := x - 3
 		return d * d * d
-	case "fun4":
-		return 6 * math.Pow(x-2, 5)
-	case "fun5":
-		return math.Pow(x, 9)
-	case "fun6":
-		return math.Pow(x, 19)
-	case "fun7":
+	},
+	"fun4": func(x float64, p []float64) float64 { return 6 * math.Pow(x-2, 5) },
+	"fun5": func(x float64, p []float64) float64 { return math.Pow(x, 9) },
+	"fun6": func(x float64, p []float64) float64 { return math.Pow(x, 19) },
+	"fun7": func(x float64, p []float64) float64 {
 		if math.Abs(x) < 3.8e-4 {
 			return 0
 		}
 		return x * math.Exp(-1/(x*x))
-	case "fun8":
+	},
+	"fun8": func(x float64, p []float64) float64 {
 		e := math.Exp(-x)
 		return -3062*(1-0.61489)*e/(0.61489+float64((1-0.61489)*e)) - 1013 + 1628/x
-	case "fun9":
-		return math.Exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x)
-	default:
-		panic("unknown catalog family: " + p.Family)
-	}
+	},
+	"fun9": func(x float64, p []float64) float64 { return math.Exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x) },
 }
 
-// D1 evaluates the first derivative, when available.
-func (p Problem) D1(x float64) (float64, bool) {
-	n := 0.0
-	if len(p.Params) > 0 {
-		n = p.Params[0]
-	}
-	switch p.Family {
-	case "f1":
-		return float64(2*x) - 1, true
-	case "f2":
-		return 2 * x, true
-	case "f3":
-		return float64((float64((float64(4*x)-18)*x)+22)*x) - 6, true
-	case "aps01":
-		return math.Cos(x) - 0.5, true
-	case "aps02":
-		return 6 * aps02Sum(x, 4), true
-	case "aps03":
-		return n * (1 + float64(p.Params[1]*x)) * math.Exp(p.Params[1]*x), true
-	case "aps04":
-		return n * math.Pow(x, n-1), true
-	case "aps05":
-		return math.Cos(x), true
-	case "aps06":
-		return float64(2*math.Exp(-n)) + float64(2*n*math.Exp(-n*x)), true
-	case "aps07":
-		return 1 + float64((1-n)*(1-n)) + float64(2*n*(1-float64(n*x))), true
-	case "aps08":
-		return float64(2*x) + float64(n*math.Pow(1-x, n-1)), true
-	case "aps09":
-		return 1 + math.Pow(1-n, 4) + float64(4*n*math.Pow(1-float64(n*x), 3)), true
-	case "aps10":
-		return float64(math.Exp(-n*x)*(1-float64(n*(x-1)))) + float64(n*math.Pow(x, n-1)), true
-	case "aps11":
-		return 1 / ((n - 1) * x * x), true
-	case "aps12":
-		c := 1 / n
-		return c * math.Pow(x, c-1), true
-	case "aps13":
+var first = map[string]func(float64, []float64) float64{
+	"f1":    func(x float64, p []float64) float64 { return float64(2*x) - 1 },
+	"f2":    func(x float64, p []float64) float64 { return 2 * x },
+	"f3":    func(x float64, p []float64) float64 { return float64((float64((float64(4*x)-18)*x)+22)*x) - 6 },
+	"aps01": func(x float64, p []float64) float64 { return math.Cos(x) - 0.5 },
+	"aps02": func(x float64, p []float64) float64 { return 6 * aps02Sum(x, 4) },
+	"aps03": func(x float64, p []float64) float64 {
+		p[0] := p[0]
+		return p[0] * (1 + float64(p[1]*x)) * math.Exp(p[1]*x)
+	},
+	"aps04": func(x float64, p []float64) float64 { p[0] := p[0]; return p[0] * math.Pow(x, p[0]-1) },
+	"aps05": func(x float64, p []float64) float64 { return math.Cos(x) },
+	"aps06": func(x float64, p []float64) float64 {
+		return float64(2*math.Exp(-p[0])) + float64(2*p[0]*math.Exp(-p[0]*x))
+	},
+	"aps07": func(x float64, p []float64) float64 {
+		return 1 + float64((1-p[0])*(1-p[0])) + float64(2*p[0]*(1-float64(p[0]*x)))
+	},
+	"aps08": func(x float64, p []float64) float64 {
+		p[0] := p[0]
+		return float64(2*x) + float64(p[0]*math.Pow(1-x, p[0]-1))
+	},
+	"aps09": func(x float64, p []float64) float64 {
+		return 1 + math.Pow(1-p[0], 4) + float64(4*p[0]*math.Pow(1-float64(p[0]*x), 3))
+	},
+	"aps10": func(x float64, p []float64) float64 {
+		return float64(math.Exp(-p[0]*x)*(1-float64(p[0]*(x-1)))) + float64(p[0]*math.Pow(x, p[0]-1))
+	},
+	"aps11": func(x float64, p []float64) float64 { p[0] := p[0]; return 1 / ((p[0] - 1) * x * x) },
+	"aps12": func(x float64, p []float64) float64 {
+		c := 1 / p[0]
+		return c * math.Pow(x, c-1)
+	},
+	"aps13": func(x float64, p []float64) float64 {
 		y := aps13Y(x)
 		if math.IsInf(y, 1) {
-			return 0, true
+			return 0
 		}
-		return (1 + float64(2*y)) / math.Exp(y), true
-	case "aps14":
+		return (1 + float64(2*y)) / math.Exp(y)
+	},
+	"aps14": func(x float64, p []float64) float64 {
 		if x <= 0 {
-			return 0, true
+			return 0
 		}
-		return n / 20 * (1/1.5 + math.Cos(x)), true
-	case "aps15":
-		if x < 0 || x > aps15Cut(n) {
-			return 0, true
+		return p[0] / 20 * (1/1.5 + math.Cos(x))
+	},
+	"aps15": func(x float64, p []float64) float64 {
+		if x < 0 || x > aps15Cut(p[0]) {
+			return 0
 		}
-		k := (n + 1) / 2 * 1000
-		return k * math.Exp(k*x), true
-	default:
-		return 0, false
-	}
+		k := (p[0] + 1) / 2 * 1000
+		return k * math.Exp(k*x)
+	},
 }
 
-// D2 evaluates the second derivative, when available.
-func (p Problem) D2(x float64) (float64, bool) {
-	n := 0.0
-	if len(p.Params) > 0 {
-		n = p.Params[0]
-	}
-	switch p.Family {
-	case "f1", "f2":
-		return 2, true
-	case "f3":
-		return float64((float64(12*x)-36)*x) + 22, true
-	case "aps01", "aps05":
-		return -math.Sin(x), true
-	case "aps02":
-		return -24 * aps02Sum(x, 5), true
-	case "aps03":
-		return n * p.Params[1] * (2 + float64(p.Params[1]*x)) * math.Exp(p.Params[1]*x), true
-	case "aps04":
-		return n * (n - 1) * math.Pow(x, n-2), true
-	case "aps06":
-		return -2 * n * n * math.Exp(-n*x), true
-	case "aps07":
-		return -2 * n * n, true
-	case "aps08":
-		return 2 - float64(n*(n-1)*math.Pow(1-x, n-2)), true
-	case "aps09":
-		return -12 * n * n * (1 - float64(n*x)) * (1 - float64(n*x)), true
-	case "aps10":
-		return float64(math.Exp(-n*x)*(float64(n*n*(x-1))-float64(2*n))) + float64(n*(n-1)*math.Pow(x, n-2)), true
-	case "aps11":
-		return -2 / ((n - 1) * x * x * x), true
-	case "aps12":
-		c := 1 / n
-		return c * (c - 1) * math.Pow(x, c-2), true
-	case "aps13":
+var second = map[string]func(float64, []float64) float64{
+	"f1":    func(x float64, p []float64) float64 { return 2 },
+	"f2":    func(x float64, p []float64) float64 { return 2 },
+	"f3":    func(x float64, p []float64) float64 { return float64((float64(12*x)-36)*x) + 22 },
+	"aps01": func(x float64, p []float64) float64 { return -math.Sin(x) },
+	"aps05": func(x float64, p []float64) float64 { return -math.Sin(x) },
+	"aps02": func(x float64, p []float64) float64 { return -24 * aps02Sum(x, 5) },
+	"aps03": func(x float64, p []float64) float64 { return p[0] * p[1] * (2 + float64(p[1]*x)) * math.Exp(p[1]*x) },
+	"aps04": func(x float64, p []float64) float64 { p[0] := p[0]; return p[0] * (p[0] - 1) * math.Pow(x, p[0]-2) },
+	"aps06": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 * p[0] * p[0] * math.Exp(-p[0]*x) },
+	"aps07": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 * p[0] * p[0] },
+	"aps08": func(x float64, p []float64) float64 {
+		p[0] := p[0]
+		return 2 - float64(p[0]*(p[0]-1)*math.Pow(1-x, p[0]-2))
+	},
+	"aps09": func(x float64, p []float64) float64 {
+		return -12 * p[0] * p[0] * (1 - float64(p[0]*x)) * (1 - float64(p[0]*x))
+	},
+	"aps10": func(x float64, p []float64) float64 {
+		return float64(math.Exp(-p[0]*x)*(float64(p[0]*p[0]*(x-1))-float64(2*p[0]))) + float64(p[0]*(p[0]-1)*math.Pow(x, p[0]-2))
+	},
+	"aps11": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 / ((p[0] - 1) * x * x * x) },
+	"aps12": func(x float64, p []float64) float64 {
+		c := 1 / p[0]
+		return c * (c - 1) * math.Pow(x, c-2)
+	},
+	"aps13": func(x float64, p []float64) float64 {
 		y := aps13Y(x)
 		if math.IsInf(y, 1) {
-			return 0, true
+			return 0
 		}
-		return 2 * (2 - float64(x*x)) / math.Pow(x, 5) / math.Exp(y), true
-	case "aps14":
+		return 2 * (2 - float64(x*x)) / math.Pow(x, 5) / math.Exp(y)
+	},
+	"aps14": func(x float64, p []float64) float64 {
 		if x <= 0 {
-			return 0, true
+			return 0
 		}
-		return -n / 20 * math.Sin(x), true
-	case "aps15":
-		if x < 0 || x > aps15Cut(n) {
-			return 0, true
+		return -p[0] / 20 * math.Sin(x)
+	},
+	"aps15": func(x float64, p []float64) float64 {
+		if x < 0 || x > aps15Cut(p[0]) {
+			return 0
 		}
-		k := (n + 1) / 2 * 1000
-		return k * k * math.Exp(k*x), true
-	default:
-		return 0, false
-	}
+		k := (p[0] + 1) / 2 * 1000
+		return k * k * math.Exp(k*x)
+	},
 }
 
 func aps02Sum(x float64, k int) float64 {
