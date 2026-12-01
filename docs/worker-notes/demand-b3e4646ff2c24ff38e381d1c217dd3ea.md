@@ -7,3 +7,5 @@ Catalog and replay implemented; cache redirect resolves sandbox setup. Next: for
 Focused race tests pass: f64 204 rows/9492 evaluations, f32 193 rows/6156 evaluations. Compacting formula tables to meet 400-line limit.
 Replay and derivative checks still pass after refactor. Checking lint and reducing formatting overhead; next mutation checks and gate.
 Lint passes with no exceptions; probes exercise derivative call counts. Preparing mutation rejection checks and full project gate.
+Mutation checks: lo estimate, out-of-bracket root, wrong f(root), and unknown family all fail with row IDs; all mutations restored. Commit message evidence: lo-estimate mutation rejected by route P.
+First gate reached Go lint; staticcheck cache was read-only. Rerunning with all tool caches redirected under /tmp.
