@@ -1,8 +1,8 @@
 package roots
 
-// ExpandBracket widens [a,b] about its fixed centre to find a zero or sign change.
-// It uses at most 2+2*maxSteps calls. Invalid inputs and nonfinite values return
-// errors; exhaustion returns *NoSignChangeError[T] with the last interval.
+import "errors"
+
+// ExpandBracket widens [a,b] about its fixed centre, using at most 2+2*maxSteps calls.
 func ExpandBracket[T Float](f func(T) T, a, b, factor T, maxSteps uint32) (Bracket[T], error) {
 	if !isFinite(factor) || factor <= 1 {
 		return Bracket[T]{}, &InvalidInputError{Reason: "factor must be finite and greater than one"}
@@ -17,8 +17,8 @@ func ExpandBracket[T Float](f func(T) T, a, b, factor T, maxSteps uint32) (Brack
 		}
 		return s.Bracket, nil
 	}
-	noSign, ok := err.(*NoSignChangeError[T])
-	if !ok {
+	var noSign *NoSignChangeError[T]
+	if !errors.As(err, &noSign) {
 		return bracket, err
 	}
 	lo, hi, flo, fhi := noSign.Lo, noSign.Hi, noSign.FLo, noSign.FHi
