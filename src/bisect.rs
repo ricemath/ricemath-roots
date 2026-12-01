@@ -23,6 +23,7 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// - [`Error::NoSignChange`]: `f(a)` and `f(b)` have the same sign and neither is 0.
 /// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
 /// - [`Error::IterationLimit`]: `options.max_iter` iterations did not meet the tolerance.
+///
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
 ///
