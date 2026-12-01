@@ -1,7 +1,6 @@
 package roots
 
-// ITP finds a root by interpolation, truncation and projection, with kappa2 = 2,
-// n0 = 1 and kappa1 = 0.2 / the initial width; one evaluation per iteration.
+// ITP uses interpolation, truncation and projection: kappa1 = 0.2 / initial width, kappa2 = 2, n0 = 1.
 // It returns the shared input, sign, nonfinite-value and iteration-limit errors.
 // With default options, f(x) = x - 1 on [-Max, Max] reaches the iteration limit.
 func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
@@ -19,8 +18,7 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 	if opts.Xtol == 0 {
 		eps = epsilon[T]() * fmax(fabs(lo), fabs(hi)) * T(0.5)
 	}
-	eps = fmax(eps, nextUp(T(0)))
-	budget := eps
+	budget := fmax(eps, nextUp(T(0)))
 	for budget < initialHalf {
 		budget = fmin(budget*2, maxValue[T]())
 	}
@@ -81,6 +79,5 @@ func itpCandidate[T Float](lo, hi, flo, fhi, initialHalf, budget T) T {
 	radius := fmax(budget-half, 0)
 	offset = truncated - mid
 	candidate := mid + copysign(fmin(fabs(offset), radius), offset)
-	candidate = fmin(fmax(candidate, nextUp(lo)), nextDown(hi))
-	return candidate
+	return fmin(fmax(candidate, nextUp(lo)), nextDown(hi))
 }
