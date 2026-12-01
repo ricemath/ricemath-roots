@@ -4,28 +4,26 @@
 
 import math
 import struct
+from collections.abc import Callable
+from unittest.mock import Mock
 
 import pytest
 import ricemath_roots as r
 
 
-def test_bisect() -> None:
+@pytest.mark.parametrize("polynomial", [lambda x: x * x * x - 2 * x - 5])
+def test_bisect(polynomial: Callable[[float], float]) -> None:
     """Given both precisions, when solving, then match the Rust core."""
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
 
-    def fail(_x: float) -> float:
-        raise error
+    fail = Mock(side_effect=error)
 
     bits64 = (0x4000C1A435082000, 0x3DA10E0000000000, 0x4000C1A435081000, 0x4000C1A435082000)
     for suffix, fmt, expected in (
         ("", "<Q", (*bits64, 39, 41, 2)),
         ("_f32", "<I", (1074138400, 3063151154, 1074138400, 1074138404, 20, 22, 2)),
     ):
-
-        def polynomial(x: float) -> float:
-            return x * x * x - 2 * x - 5
-
         solve = getattr(r, f"bisect{suffix}")
         opts = getattr(r, f"default_options{suffix}")()
         result = solve(polynomial, 2, 3)
