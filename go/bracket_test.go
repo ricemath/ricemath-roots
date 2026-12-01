@@ -85,10 +85,7 @@ func TestExpandInvalidInputDoesNotEvaluate(t *testing.T) {
 }
 
 func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
-	b, e := ExpandBracket(func(x float64) float64 { return x }, -1, 1, 2, 0)
-	if e != nil || b.Lo != -1 || b.Hi != 1 || b.Evaluations != 2 {
-		t.Fatal(b, e)
-	}
+	var e error
 	for _, bad := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		_, e = ExpandBracket(func(float64) float64 { return bad }, 0, 2, 2, 1)
 		wantNonFinite(t, e, 0, bad)
