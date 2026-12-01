@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Typed scalar bisection wrappers and immutable result records."""
+"""Typed scalar bisection wrappers and immutable out records."""
 
 import ctypes as ct
 from collections.abc import Callable
@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from enum import IntEnum
 from numbers import Real
 from types import TracebackType
+
+Function = Callable[[float], float]
 
 from . import _errors as errors
 from . import _native as native
@@ -45,14 +47,14 @@ class Root:
 
 def default_options() -> Options:
     """Return the C library's f64 defaults."""
-    options = native.Options64()
+    options = native.ABI[""][0]()
     native.LIB.rm_roots_options_default(ct.byref(options))
     return Options(options.xtol, options.rtol, options.max_iter)
 
 
 def default_options_f32() -> Options:
     """Return the C library's f32 defaults as exact Python floats."""
-    options = native.Options32()
+    options = native.ABI["_f32"][0]()
     native.LIB.rm_roots_options_default_f32(ct.byref(options))
     return Options(options.xtol, options.rtol, options.max_iter)
 
@@ -81,18 +83,14 @@ def _real(value: float) -> float:
 
 
 def _solve(
-    f: Callable[[float], float],
+    f: Function,
     a: float,
     b: float,
     options: Options,
     *,
     suffix: str,
 ) -> Root:
-    callback_type, option_type, result_type, error_type, suffix = (
-        (native.Fn32, native.Options32, native.Result32, native.Error32, "_f32")
-        if suffix
-        else (native.Fn64, native.Options64, native.Result64, native.Error64, "")
-    )
+    opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
 
     def callback(x: float, _ctx: int | None) -> float:
@@ -100,18 +98,19 @@ def _solve(
             return _real(f(x))
         return float("nan")
 
-    result, detail = result_type(), error_type()
+    out, err = out_type(), err_type()
     if options.max_iter != ct.c_uint32(options.max_iter).value:
         raise errors.InvalidInputError(3, reason="max_iter must fit uint32_t")
-    settings = option_type(options.xtol, options.rtol, options.max_iter)
-    status = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")(
-        callback_type(callback),
+    opts = opts_type(options.xtol, options.rtol, options.max_iter)
+    solve = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")
+    status = solve(
+        cb_type(callback),
         None,
         a,
         b,
-        ct.byref(settings),
-        ct.byref(result),
-        ct.byref(detail),
+        ct.byref(opts),
+        ct.byref(out),
+        ct.byref(err),
     )
     if failures.error is not None:
         raise failures.error
@@ -122,25 +121,27 @@ def _solve(
             3: errors.InvalidInputError,
             4: errors.IterationLimitError,
         }.get(status, errors.RootsError)
-        fields = {key: getattr(detail, key) for key in kind.__annotations__ if hasattr(detail, key)}
-        if status == 3:
-            fields["reason"] = detail.reason.decode()
-        if status == 4:
+        fields = {key: getattr(err, key) for key in kind.__annotations__ if hasattr(err, key)}
+        if kind is errors.InvalidInputError:
+            fields["reason"] = err.reason.decode()
+        if kind is errors.IterationLimitError:
             fields.update(
-                best=detail.x, iterations=result.iterations, evaluations=result.evaluations
+                best=err.x,
+                iterations=out.iterations,
+                evaluations=out.evaluations,
             )
         raise kind(status, **fields)
-    values = {key: getattr(result, key) for key in Root.__annotations__}
-    return Root(**dict(values, stop=Stop(result.stop)))
+    values = {key: getattr(out, key) for key in Root.__annotations__}
+    return Root(**dict(values, stop=Stop(out.stop)))
 
 
-def bisect(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Root:
+def bisect(f: Function, a: float, b: float, options: Options | None = None) -> Root:
     """Find a root in a bracket using f64 bisection."""
     return _solve(f, a, b, default_options() if options is None else options, suffix="")
 
 
 def bisect_f32(
-    f: Callable[[float], float],
+    f: Function,
     a: float,
     b: float,
     options: Options | None = None,
