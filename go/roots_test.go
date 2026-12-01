@@ -93,6 +93,9 @@ func TestFixtureReader(t *testing.T) {
 			t.Errorf("%s: first row %q", name, first)
 		}
 	}
+}
+
+func TestFixtureFields(t *testing.T) {
 	_, dash, dashErr := fixture.Float("-")
 	_, bad, badErr := fixture.Float("bad")
 	if dash || dashErr != nil || bad || badErr == nil {
