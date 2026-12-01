@@ -19,6 +19,7 @@ tests/catalog.rs 1
 tests/chandrupatla.rs 1
 tests/common/mod.rs 4
 tests/common/replay.rs 4
+tests/edge_inputs.rs 1
 tests/itp.rs 1
 tests/mutants_brent.rs 2
 tests/mutants_other_solvers.rs 2

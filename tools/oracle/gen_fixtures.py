@@ -22,14 +22,6 @@ from typing import Any, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-<<<<<<< HEAD
-import mpmath
-import numpy
-import problems
-import scipy
-from mpmath import mpf
-from scipy.optimize import _tstutils, brentq, toms748
-=======
 import problems
 
 # Oracle dependencies are loaded at runtime; the offline gate does not need them.
@@ -40,7 +32,6 @@ mpf = mpmath.mpf
 _tstutils = import_module("scipy.optimize._tstutils")
 brentq = scipy.optimize.brentq
 toms748 = scipy.optimize.toms748
->>>>>>> 54e69e2668d3988c5712c87c987132b7d049ea40
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -137,7 +128,7 @@ def route_x(case: dict[str, Any], a, b):
     res = []
     for solver in (brentq, toms748):
         try:
-            x, info = cast(tuple[float, Any], solver(
+            x, info = cast("tuple[float, Any]", solver(
                 case["f"], a, b, args=tuple(case.get("args", ())), xtol=5e-324,
                 rtol=4 * eps, maxiter=2000, full_output=True))
             res.append(fmt(x) if info.converged else "-")
@@ -225,11 +216,7 @@ def make_rows(kind, cases, density=1):
         if kind == "f32":
             a, b = to_f32(a), to_f32(b)
             x0 = None if x0 is None else to_f32(x0)
-<<<<<<< HEAD
-        f = lambda x: fam.f(x, p)
-=======
         f = partial(fam.f, p=p)
->>>>>>> 54e69e2668d3988c5712c87c987132b7d049ea40
         try:
             fa, fb = f(mpf(a)), f(mpf(b))
         except ZeroDivisionError:
