@@ -11,6 +11,7 @@ from enum import IntEnum
 from pathlib import Path
 
 import ricemath_roots as roots
+from ricemath_roots import _native as native
 from test_bisect import _check
 
 
@@ -27,19 +28,44 @@ def test_package() -> None:
         elif isinstance(node, ast.ClassDef):
             methods = [item for item in node.body if isinstance(item, ast.FunctionDef)]
             constructor = next(iter(methods), None)
-            fields = [item.target.id for item in node.body if isinstance(item, ast.AnnAssign)]
+            fields = [
+                item.target.id
+                for item in node.body
+                if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+            ]
             if node.decorator_list:
                 signatures[node.name] = ["self", *fields]
-            elif constructor is not None:
+            elif constructor is not None and constructor.args.kwarg is not None:
                 signatures[node.name] = [arg.arg for arg in constructor.args.args] + [
                     constructor.args.kwarg.arg,
                 ]
-            else:
+            elif isinstance(node.bases[0], ast.Name):
                 signatures[node.name] = signatures[node.bases[0].id]
     for name in roots.__all__:
         value = getattr(roots, name)
         function = value.__init__ if ins.isclass(value) else value
         _check(condition=list(ins.signature(function).parameters) == signatures[name])
+
+    for suffix, (options, result, detail, callback) in native.ABI.items():
+        scalar = native.ct.c_float if suffix else native.ct.c_double
+        for name, args, returns in (
+            (f"options_default{suffix}", [native.ct.POINTER(options)], native.ct.c_int32),
+            (
+                f"bisect_detail{suffix}",
+                [
+                    callback,
+                    native.ct.c_void_p,
+                    scalar,
+                    scalar,
+                    *(native.ct.POINTER(kind) for kind in (options, result, detail)),
+                ],
+                native.ct.c_int32,
+            ),
+            ("status_name", [native.ct.c_int32], native.ct.c_char_p),
+            ("version", [], native.ct.c_char_p),
+        ):
+            function = getattr(native.LIB, f"rm_roots_{name}")
+            _check(condition=(function.argtypes, function.restype) == (args, returns))
 
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
