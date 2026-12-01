@@ -1,0 +1,3 @@
+- Task ROOTS-SIMD-1: add `batch` module (bisect_batch, chandrupatla_batch, scalar kernels) bit-identical to scalar solvers.
+- Plan: read AGENTS.md/PLAN.md, solver files; write tests/batch.rs, src/batch/kernel.rs, src/batch.rs, lib.rs `pub mod batch;` only (no pub use).
+- Why: parts 2-4 (AVX2/NEON/bench) build on these kernels.
