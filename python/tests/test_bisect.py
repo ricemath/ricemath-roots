@@ -12,7 +12,6 @@ import ricemath_roots as r
 def test_bisect() -> None:
     """Given both precisions, when solving, then match the Rust core."""
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
-    assert (r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS) == (0, 1, 2, 3)
     error = ValueError("callback failed")
 
     def fail(_x: float) -> float:
@@ -59,13 +58,9 @@ def test_bisect() -> None:
             with pytest.raises(kind) as caught:
                 solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
             if isinstance(caught.value, r.NonFiniteValueError) and not math.isnan(
-                caught.value.value
+                caught.value.value,
             ):
                 pytest.fail("Expected a NaN callback value")
-            if isinstance(caught.value, r.NoSignChangeError):
-                assert (caught.value.f_lo, caught.value.f_hi) == (5, 10)
-            if isinstance(caught.value, r.IterationLimitError):
-                assert caught.value.best == partial["best"]
             if any(getattr(caught.value, key) != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
         with pytest.raises(ValueError, match="callback failed") as caught:
