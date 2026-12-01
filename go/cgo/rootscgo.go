@@ -29,8 +29,7 @@ static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, ui
     } \
     if (method == 8 && status == 0) { r.lo = br.lo; r.hi = br.hi; r.root = br.f_lo; r.value = br.f_hi; r.evaluations = br.evaluations; } \
     bridge out = {{r.root, r.value, r.lo, r.hi, r.iterations, r.evaluations, r.stop}, {e.status, e.x, e.value, e.lo, e.hi, e.f_lo, e.f_hi, {0}}, status}; \
-    memcpy(out.error.reason, e.reason, sizeof(e.reason)); \
-    return out; \
+    memcpy(out.error.reason, e.reason, sizeof(e.reason)); return out; \
 }
 DISPATCH(double, , 64, callback64, callbackD164, callbackD264)
 DISPATCH(float, _f32, 32, callback32, callbackD132, callbackD232)

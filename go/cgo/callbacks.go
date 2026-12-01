@@ -23,9 +23,6 @@ func invoke[T roots.Float](x T, ctx unsafe.Pointer) (v, d, dd T) {
 	// C passes back the pointer to the live integer handle supplied by run.
 	state := (*cgo.Handle)(ctx).Value().(*callbackState[T])
 	v, d, dd = T(math.NaN()), T(math.NaN()), T(math.NaN())
-	if state.panicked {
-		return
-	}
 	state.panicked = true
 	defer func() {
 		if state.panicked {
