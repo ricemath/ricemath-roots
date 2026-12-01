@@ -7,3 +7,4 @@ Six Python files remain. Ruff and refurb pass; three focused tests pass in 0.23 
 Full gate is running. Public stubs now define all types and signatures directly; callback capture preserves the first failure and skips further Python calls.
 Gate passed Rust, C, and WebAssembly checks; Go failed because its default cache is read-only. Retrying with a writable GOCACHE under /tmp.
 Focused checks still pass. Reducing duplicated runtime error field declarations while keeping full public stub types and six Python files.
+Go build now passes; staticcheck also needs a writable cache. Retrying with XDG_CACHE_HOME and Go lint cache paths under /tmp.
