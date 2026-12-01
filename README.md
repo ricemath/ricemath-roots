@@ -160,3 +160,5 @@ Node example checked by the gate. The JavaScript wrapper is not published.
 MIT OR Apache-2.0. See [NOTICE](NOTICE) and [PROVENANCE.md](PROVENANCE.md) for
 third-party material used to design and validate the crate.
 Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
+
+Development cycle 3 (dev-003) starts from the dev-002 close-out (5dffefdcacb4).
