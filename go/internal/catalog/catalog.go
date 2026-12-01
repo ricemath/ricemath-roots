@@ -29,24 +29,11 @@ func (p Problem) D1(x float64) (float64, bool) { a, _, ok := p.derivatives(x); r
 func (p Problem) D2(x float64) (float64, bool) { _, b, ok := p.derivatives(x); return b, ok }
 
 var functions = map[string]func(float64, []float64) float64{
-	"f1": func(x v, _ []v) v { return x * (x - 1) },
-	"f2": func(x v, _ []v) v { return v(x*x) - 1 },
-	"f3": func(x v, _ []v) v { return x * (x - 1) * (x - 2) * (x - 3) },
-	"f4": func(x v, _ []v) v {
-		if x > 1 {
-			return 1 + v(0.1*x)
-		}
-		if x < 1 {
-			return -1 + v(0.1*x)
-		}
-		return 0
-	},
-	"f5": func(x v, _ []v) v {
-		if x != 1 {
-			return 1 / (1 - x)
-		}
-		return 0
-	},
+	"f1":    func(x v, _ []v) v { return x * (x - 1) },
+	"f2":    func(x v, _ []v) v { return v(x*x) - 1 },
+	"f3":    func(x v, _ []v) v { return x * (x - 1) * (x - 2) * (x - 3) },
+	"f4":    func(x v, _ []v) v { return choose(x == 1, 0, v(0.1*x)+math.Copysign(1, x-1)) },
+	"f5":    func(x v, _ []v) v { return choose(x == 1, 0, 1/(1-x)) },
 	"aps01": func(x v, _ []v) v { return math.Sin(x) - x/2 },
 	"aps02": func(x v, _ []v) v { return -2 * aps02Sum(x, 3) },
 	"aps03": func(x v, p []v) v { return p[0] * x * exp(p[1]*x) },
@@ -60,21 +47,9 @@ var functions = map[string]func(float64, []float64) float64{
 	"aps11": func(x v, p []v) v { return (v(p[0]*x) - 1) / ((p[0] - 1) * x) },
 	"aps12": func(x v, p []v) v { return pow(x, 1/p[0]) - pow(p[0], 1/p[0]) },
 	"aps13": func(x v, _ []v) v { return x / exp(aps13Y(x)) },
-	"aps14": func(x v, p []v) v {
-		k := p[0] / 20
-		if x <= 0 {
-			return -k
-		}
-		return k * (x/1.5 + math.Sin(x) - 1)
-	},
+	"aps14": func(x v, p []v) v { k := p[0] / 20; return choose(x <= 0, -k, k*(x/1.5+math.Sin(x)-1)) },
 	"aps15": func(x v, p []v) v {
-		if x < 0 {
-			return -0.859
-		}
-		if x > aps15Cut(p[0]) {
-			return math.E - 1.859
-		}
-		return exp((p[0]+1)*x/2*1000) - 1.859
+		return choose(x < 0, -0.859, choose(x > aps15Cut(p[0]), math.E-1.859, exp((p[0]+1)*x/2*1000)-1.859))
 	},
 	"fun1": func(x v, _ []v) v { return v(v(x*x*x)-v(2*x)) - 5 },
 	"fun2": func(x v, _ []v) v { return 1 - 1/(x*x) },
@@ -85,12 +60,7 @@ var functions = map[string]func(float64, []float64) float64{
 	"fun4": func(x v, _ []v) v { return 6 * pow(x-2, 5) },
 	"fun5": func(x v, _ []v) v { return pow(x, 9) },
 	"fun6": func(x v, _ []v) v { return pow(x, 19) },
-	"fun7": func(x v, _ []v) v {
-		if math.Abs(x) < 3.8e-4 {
-			return 0
-		}
-		return x * exp(-1/(x*x))
-	},
+	"fun7": func(x v, _ []v) v { return choose(math.Abs(x) < 3.8e-4, 0, x*exp(-1/(x*x))) },
 	"fun8": func(x v, _ []v) v {
 		e := exp(-x)
 		return -3062*(1-0.61489)*e/(0.61489+v((1-0.61489)*e)) - 1013 + 1628/x
@@ -138,15 +108,9 @@ func (p Problem) derivatives(x float64) (v, v, bool) {
 		return c * pow(x, c-1), c * (c - 1) * pow(x, c-2), true
 	case "aps13":
 		y := aps13Y(x)
-		if math.IsInf(y, 1) {
-			return 0, 0, true
-		}
-		return (1 + v(2*y)) / exp(y), 2 * (2 - v(x*x)) / pow(x, 5) / exp(y), true
+		return choose(math.IsInf(y, 1), 0, (1+v(2*y))/exp(y)), choose(math.IsInf(y, 1), 0, 2*(2-v(x*x))/pow(x, 5)/exp(y)), true
 	case "aps14":
-		if x <= 0 {
-			return 0, 0, true
-		}
-		return n / 20 * (1/1.5 + math.Cos(x)), -n / 20 * math.Sin(x), true
+		return choose(x <= 0, 0, n/20*(1/1.5+math.Cos(x))), choose(x <= 0, 0, -n/20*math.Sin(x)), true
 	case "aps15":
 		if x < 0 || x > aps15Cut(n) {
 			return 0, 0, true
@@ -171,12 +135,17 @@ func aps02Sum(x float64, k int) float64 {
 	return s
 }
 
-func aps13Y(x float64) float64 {
-	if x == 0 {
-		return math.Inf(1)
+// choose selects a piece of a test function; unselected IEEE infinities are discarded.
+func choose(ok bool, a, b v) v {
+	if ok {
+		return a
 	}
+	return b
+}
+
+func aps13Y(x float64) float64 {
 	y := 1 / (x * x)
-	if y > math.Log(math.MaxFloat64) {
+	if x == 0 || y > math.Log(math.MaxFloat64) {
 		return math.Inf(1)
 	}
 	return y
