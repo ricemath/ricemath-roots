@@ -1,7 +1,8 @@
 //! Special floating-point inputs must return documented results without panicking.
 
+use core::panic::AssertUnwindSafe;
 use ricemath_roots::{Bracket, Error, Options, Root, Stop};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::catch_unwind;
 
 macro_rules! edge_inputs {
     ($module:ident, $t:ty) => {
@@ -125,6 +126,7 @@ macro_rules! edge_inputs {
 
             // Given a nonfinite endpoint value, when evaluated, then its end is reported.
             #[test]
+            #[expect(clippy::float_cmp, reason = "lint standard v1 baseline: exact endpoint and nonfinite values are intentional")]
             fn nonfinite_values() {
                 for name in SOLVERS {
                     for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {

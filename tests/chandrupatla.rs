@@ -1,4 +1,5 @@
 //! Replay the three validation routes and exercise the solver contract.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::chandrupatla::chandrupatla;

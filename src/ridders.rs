@@ -13,7 +13,7 @@
 //!
 //! - Ridders, C. F. J. (1979), A New Algorithm for Computing a Single Root of a Real Continuous
 //!   Function, IEEE Trans. Circuits Systems 26, 979-980 (read: via scipy, the references of
-//!   `scipy.optimize.ridder` in scipy/optimize/_zeros_py.py, scipy 1.16.3; the paper was not
+//!   `scipy.optimize.ridder` in `scipy/optimize/_zeros_py.py`, scipy 1.16.3; the paper was not
 //!   read).
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
@@ -39,6 +39,10 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
 /// With default options, `f(x) = x - 1` on `[-MAX, MAX]` returns
 /// [`Error::IterationLimit`].
+#[expect(
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 pub fn ridders<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
