@@ -14,8 +14,7 @@ extern void callbackD132(float, void*, float*, float*), callbackD232(float, void
 typedef struct { rm_roots_result result; rm_roots_error error; int32_t status; } bridge;
 #define DISPATCH(T, S, BITS, FN, D1, D2) \
 static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, uint32_t limit) { \
-    rm_roots_options##S o = {xtol, rtol, limit}; rm_roots_result##S r = {0}; \
-    rm_roots_error##S e = {0}; rm_roots_bracket##S br = {0}; int32_t status; \
+    rm_roots_options##S o = {xtol, rtol, limit}; rm_roots_result##S r = {0}; rm_roots_error##S e = {0}; rm_roots_bracket##S br = {0}; int32_t status; \
     switch (method) { \
     case 0: status = rm_roots_bisect_detail##S(FN, ctx, a, b, &o, &r, &e); break; \
     case 1: status = rm_roots_brent_detail##S(FN, ctx, a, b, &o, &r, &e); break; \

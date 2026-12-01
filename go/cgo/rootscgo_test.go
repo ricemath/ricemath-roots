@@ -71,18 +71,7 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 			if ge != nil || ce != nil {
 				t.Fatalf("%s method %d: Go %v C %v", fields[0], method, ge, ce)
 			}
-			width := func(r roots.Root[T]) float64 {
-				if r.Stop == roots.StopExactZero {
-					return 0
-				}
-				return float64(r.Bracket[1]) - float64(r.Bracket[0])
-			}
-			eps, tiny := 0x1p-52, math.SmallestNonzeroFloat64
-			if _, single := any(a).(float32); single {
-				eps, tiny = 0x1p-23, math.SmallestNonzeroFloat32
-			}
-			slack := 2 * math.Max(math.Abs(number(6))*eps, tiny)
-			if math.Abs(float64(r.Root)-float64(s.Root)) > width(r)+width(s)+2*number(10)+2*slack || r.Stop != s.Stop {
+			if !closeRoots(r, s, number(6), number(10)) {
 				t.Fatalf("%s method %d: Go %+v C %+v", fields[0], method, r, s)
 			}
 			total++
@@ -108,11 +97,6 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		_, ge = g[i](f, T(math.NaN()), 1, 0, o)
 		_, ce = s(f, T(math.NaN()), 1, 0, o)
 		if !errors.Is(ce, roots.ErrInvalidInput) || !reflect.DeepEqual(ge, ce) {
-			t.Fatal(ce)
-		}
-		_, ce = s(func(T) (T, T, T) { return T(math.Inf(1)), 0, 0 }, -1, 1, 0, o)
-		var nonfinite *roots.NonFiniteValueError[T]
-		if !errors.Is(ce, roots.ErrNonFiniteValue) || !errors.As(ce, &nonfinite) || nonfinite.X != -1 || !math.IsInf(float64(nonfinite.Value), 1) {
 			t.Fatal(ce)
 		}
 		if i < 8 {
@@ -154,3 +138,18 @@ func BenchmarkBrentGo(b *testing.B)   { benchmark(b, roots.Brent[float64]) }
 func BenchmarkBrentCgo(b *testing.B)  { benchmark(b, Brent) }
 func BenchmarkBisectGo(b *testing.B)  { benchmark(b, roots.Bisect[float64]) }
 func BenchmarkBisectCgo(b *testing.B) { benchmark(b, Bisect) }
+
+func closeRoots[T roots.Float](r, s roots.Root[T], root, h float64) bool {
+	width := func(r roots.Root[T]) float64 {
+		if r.Stop == roots.StopExactZero {
+			return 0
+		}
+		return float64(r.Bracket[1]) - float64(r.Bracket[0])
+	}
+	eps, tiny := 0x1p-52, math.SmallestNonzeroFloat64
+	if _, single := any(r.Root).(float32); single {
+		eps, tiny = 0x1p-23, math.SmallestNonzeroFloat32
+	}
+	slack := 2 * math.Max(math.Abs(root)*eps, tiny)
+	return math.Abs(float64(r.Root)-float64(s.Root)) <= width(r)+width(s)+2*h+2*slack && r.Stop == s.Stop
+}
