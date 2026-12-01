@@ -8,7 +8,6 @@ import inspect
 import os
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -18,11 +17,6 @@ from ricemath_roots import _native
 
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
-
-    def parameters(v: Callable[..., object]) -> list[str]:
-        target = v.__init__ if inspect.isclass(v) else v
-        return list(inspect.signature(target).parameters)
-
     with pytest.raises(roots.NoSignChangeError) as sign:
         roots.bisect(lambda x: x * x + 1, 2, 3)
     with pytest.raises(roots.IterationLimitError) as limit:
@@ -48,9 +42,15 @@ def test_package() -> None:
         elif isinstance(node, ast.ImportFrom) and node.level:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
             signatures.update(
-                {alias.asname: parameters(getattr(module, alias.name)) for alias in node.names},
+                {
+                    alias.asname: list(inspect.signature(getattr(module, alias.name)).parameters)
+                    for alias in node.names
+                },
             )
-    if any(parameters(getattr(roots, name)) != signatures[name] for name in roots.__all__):
+    if any(
+        list(inspect.signature(getattr(roots, name)).parameters) != signatures[name]
+        for name in roots.__all__
+    ):
         pytest.fail("Stub signature mismatch")
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
