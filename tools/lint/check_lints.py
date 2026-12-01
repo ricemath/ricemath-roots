@@ -107,15 +107,15 @@ def check(root):
             if tomllib.loads(read(path)).get("lints") != {"workspace": True}:
                 fault(path, "must inherit workspace lints without local tables")
         lib = read("src/lib.rs")
-        exceptions = [(path, match) for path in (root / "src").rglob("*.rs")
-                      for match in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())]
+        exceptions = [path for path in (root / "src").rglob("*.rs")
+                      for _ in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())]
         simd_exception = re.search(
             r'#\[cfg_attr\(\s*target_arch = "x86_64",\s*expect\(\s*unsafe_code,\s*'
             r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;', lib,
         )
         if "#![forbid(unsafe_code)]" not in lib and not (
             "#![deny(unsafe_code)]" in lib and len(exceptions) == 1
-            and exceptions[0][0] == root / "src/lib.rs" and simd_exception
+            and exceptions[0] == root / "src/lib.rs" and simd_exception
         ):
             fault("src/lib.rs", "requires forbid or deny with one SIMD exception")
         for path, expected_text in TEXTS.items():
