@@ -125,9 +125,8 @@ fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have() { command -v "$1" >/dev/null 2>&1; }
-have_go() { have go || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
-have_tool() { have "$1" || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+have_tool() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed${2:+; $2}"; return 1; }; }
+have_go() { have_tool go "$1"; }
 
 step "Go: build, vet, standard library only (go/)"
 if have_go "Go build and vet"; then
@@ -139,10 +138,9 @@ fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "Go format checks"; then
   for tool in gofumpt goimports; do
-    if have_tool "$tool"; then
-      out=$("$tool" -l go)
-      [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
-    fi
+    have_tool "$tool" || continue
+    out=$("$tool" -l go)
+    [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
   done
 fi
 

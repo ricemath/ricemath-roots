@@ -53,8 +53,7 @@ func abs[T Float](v T) T { return T(math.Abs(float64(v))) }
 
 // bitSize is 32 or 64: 1 + 2^-30 rounds to 1 only in the 32-bit format.
 func bitSize[T Float]() int {
-	one, tiny := T(1), T(0x1p-30)
-	if T(one+tiny) == one {
+	if tiny := T(0x1p-30); T(1+tiny) == 1 {
 		return 32
 	}
 	return 64

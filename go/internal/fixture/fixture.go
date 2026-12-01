@@ -23,18 +23,16 @@ func Read(path string) (*Table, error) {
 		return nil, err
 	}
 	table := &Table{}
-	number := 0
-	for line := range strings.Lines(string(text)) {
-		number++
+	for i, line := range strings.Split(strings.TrimRight(string(text), "\r\n"), "\n") {
 		if strings.HasPrefix(line, "#") {
 			continue
 		}
-		fields := strings.Split(strings.TrimRight(line, "\r\n"), "\t")
+		fields := strings.Split(strings.TrimSuffix(line, "\r"), "\t")
 		switch {
 		case table.Columns == nil:
 			table.Columns = fields
 		case len(fields) != len(table.Columns):
-			return nil, fmt.Errorf("%s:%d: %d fields, want %d", path, number, len(fields), len(table.Columns))
+			return nil, fmt.Errorf("%s:%d: %d fields, want %d", path, i+1, len(fields), len(table.Columns))
 		default:
 			table.Rows = append(table.Rows, fields)
 		}
@@ -62,11 +60,10 @@ func Floats(field string) ([]float64, error) {
 	parts := strings.Split(field, ",")
 	values := make([]float64, len(parts))
 	for i, part := range parts {
-		v, err := strconv.ParseFloat(part, 64)
-		if err != nil {
+		var err error
+		if values[i], err = strconv.ParseFloat(part, 64); err != nil {
 			return nil, err
 		}
-		values[i] = v
 	}
 	return values, nil
 }
