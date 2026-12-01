@@ -18,6 +18,7 @@
  * is preserved.
  * ====================================================
  */
+
 package roots
 
 import "math"
@@ -30,7 +31,8 @@ func log2(x float64) float64 {
 	)
 	ui := math.Float64bits(x)
 	hx, k := uint32(ui>>32), 0
-	if hx < 0x00100000 || hx>>31 > 0 {
+	switch {
+	case hx < 0x00100000 || hx>>31 > 0:
 		if ui<<1 == 0 {
 			return -1 / (x * x)
 		}
@@ -41,9 +43,9 @@ func log2(x float64) float64 {
 		x *= 0x1p54
 		ui = math.Float64bits(x)
 		hx = uint32(ui >> 32)
-	} else if hx >= 0x7ff00000 {
+	case hx >= 0x7ff00000:
 		return x
-	} else if hx == 0x3ff00000 && ui<<32 == 0 {
+	case hx == 0x3ff00000 && ui<<32 == 0:
 		return 0
 	}
 	hx += 0x3ff00000 - 0x3fe6a09e
@@ -76,7 +78,8 @@ func log2f(x float32) float32 {
 		lg1, lg2, lg3, lg4 float32 = 0.66666662693, 0.40000972152, 0.28498786688, 0.24279078841
 	)
 	ix, k := math.Float32bits(x), 0
-	if ix < 0x00800000 || ix>>31 > 0 {
+	switch {
+	case ix < 0x00800000 || ix>>31 > 0:
 		if ix<<1 == 0 {
 			return -1 / (x * x)
 		}
@@ -86,9 +89,9 @@ func log2f(x float32) float32 {
 		k -= 25
 		x *= 0x1p25
 		ix = math.Float32bits(x)
-	} else if ix >= 0x7f800000 {
+	case ix >= 0x7f800000:
 		return x
-	} else if ix == 0x3f800000 {
+	case ix == 0x3f800000:
 		return 0
 	}
 	ix += 0x3f800000 - 0x3f3504f3

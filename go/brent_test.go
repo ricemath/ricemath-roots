@@ -1,6 +1,7 @@
 package roots
 
 import (
+	"errors"
 	"math"
 	"testing"
 )
@@ -23,13 +24,13 @@ func TestBrentRejectsInvalidInputsBeforeEvaluation(t *testing.T) {
 	f := func(float64) float64 { t.Fatal("invalid input evaluated"); return 0 }
 	for _, x := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		_, e := Brent(f, x, 1, o)
-		if _, ok := e.(*InvalidInputError); !ok {
+		if !errors.Is(e, ErrInvalidInput) {
 			t.Fatalf("%v", e)
 		}
 	}
 	for _, bad := range []Options[float64]{{Xtol: -1, MaxIter: 100}, {Rtol: math.NaN(), MaxIter: 100}, {Xtol: o.Xtol, Rtol: o.Rtol}} {
 		_, e := Brent(f, 0, 1, bad)
-		if _, ok := e.(*InvalidInputError); !ok {
+		if !errors.Is(e, ErrInvalidInput) {
 			t.Fatalf("%v", e)
 		}
 	}
@@ -38,7 +39,8 @@ func TestBrentRejectsInvalidInputsBeforeEvaluation(t *testing.T) {
 func TestBrentReportsSignAndNonfiniteErrors(t *testing.T) {
 	o := DefaultOptions[float64]()
 	_, e := Brent(func(x float64) float64 { return float64(x*x) + 1 }, 1, -1, o)
-	if v, ok := e.(*NoSignChangeError[float64]); !ok || v.Lo != -1 || v.Hi != 1 {
+	var v *NoSignChangeError[float64]
+	if !errors.As(e, &v) || v.Lo != -1 || v.Hi != 1 {
 		t.Fatalf("%v", e)
 	}
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
@@ -50,7 +52,8 @@ func TestBrentReportsSignAndNonfiniteErrors(t *testing.T) {
 				return v
 			}, -1, 1, o)
 			want := float64(-1 + i)
-			if r, ok := e.(*NonFiniteValueError[float64]); !ok || r.X != want || !(math.IsNaN(v) && math.IsNaN(r.Value) || r.Value == v) {
+			var r *NonFiniteValueError[float64]
+			if !errors.As(e, &r) || r.X != want || !(math.IsNaN(v) && math.IsNaN(r.Value) || r.Value == v) {
 				t.Fatalf("%v", e)
 			}
 		}
@@ -61,8 +64,8 @@ func TestBrentReportsIterationLimitWithCountsAndBracket(t *testing.T) {
 	o := DefaultOptions[float64]()
 	o.MaxIter = 1
 	_, e := Brent(func(x float64) float64 { return float64(x*x) - 2 }, 0, 2, o)
-	r, ok := e.(*IterationLimitError[float64])
-	if !ok {
+	var r *IterationLimitError[float64]
+	if !errors.As(e, &r) {
 		t.Fatalf("%v", e)
 	}
 	lo, hi := r.Bracket[0], r.Bracket[1]
