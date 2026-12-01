@@ -2,7 +2,7 @@
 //!
 //! The scalar solver is the definition: each lane gets the same bits as [`crate::bisect()`] or
 //! [`crate::chandrupatla()`] on that lane. Lanes run in chunks of at most [`BATCH_CHUNK`] on
-//! the stack; nothing is allocated.
+//! the stack; the heap is not used.
 //!
 //! # The callback
 //!
