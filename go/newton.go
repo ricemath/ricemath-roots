@@ -13,12 +13,8 @@ func Halley[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T],
 }
 
 func derivativeSolve[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
-	if !isFinite(x0) || x0 < min(a, b) || x0 > max(a, b) {
-		return Root[T]{}, &InvalidInputError{Reason: "x0 must be finite and inside the bracket"}
-	}
-	value := func(x T) T { v, _, _ := f(x); return v }
 	var evaluations, iterations uint32
-	s, err := start(value, a, b, opts, &evaluations)
+	s, err := derivativeStart(f, a, b, x0, opts, &evaluations)
 	if err != nil {
 		return Root[T]{}, err
 	}
@@ -79,4 +75,11 @@ func derivativeNext[T Float](x, fx, d1, d2 T) T {
 	step := fx / d1
 	correction := 1 - T(T(step*0.5)*(d2/d1))
 	return x - step/correction
+}
+
+func derivativeStart[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T], evaluations *uint32) (startState[T], error) {
+	if !isFinite(x0) || x0 < min(a, b) || x0 > max(a, b) {
+		return startState[T]{}, &InvalidInputError{Reason: "x0 must be finite and inside the bracket"}
+	}
+	return start(func(x T) T { v, _, _ := f(x); return v }, a, b, opts, evaluations)
 }
