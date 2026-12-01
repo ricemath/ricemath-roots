@@ -47,8 +47,7 @@ def _defaults(suffix: str) -> Options:
     return Options(*(getattr(options, key) for key in Options.__annotations__))
 
 
-default_options: Callable[[], Options] = partial(_defaults, "")
-default_options_f32: Callable[[], Options] = partial(_defaults, "_f32")
+default_options, default_options_f32 = (partial(_defaults, suffix) for suffix in ("", "_f32"))
 
 
 class _Capture(AbstractContextManager["_Capture"]):
