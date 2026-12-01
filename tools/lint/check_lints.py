@@ -1,11 +1,13 @@
 """Check lint standard v1 configuration and counted exception baselines."""
 
 import argparse
+import io
 import json
 import re
 import shutil
 import subprocess
 import tempfile
+import tokenize
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -95,7 +97,10 @@ def check(root):
     try:
         cargo = tomllib.loads(read("Cargo.toml"))
         expected = {"rust": rust_table(RUST), "clippy": clippy_table()}
-        if cargo["workspace"].get("lints") != expected:
+        tables = cargo["workspace"].get("lints", {})
+        if tables != expected or any(
+            list(tables.get(group, {})) != list(table) for group, table in expected.items()
+        ):
             fault("Cargo.toml", "workspace lint tables differ from standard v1")
         for name in [".", *cargo["workspace"]["members"]]:
             path = (Path(name) / "Cargo.toml").as_posix()
@@ -132,8 +137,12 @@ def check(root):
                     fault(rel, "inline noqa is forbidden")
                 if rel.startswith(("tools/", "tests/")):
                     python_paths.append(rel)
-            # Markers occur in comments, never in checker string/regex literals.
-            if path.suffix != ".py":
+            if path.suffix == ".py":
+                comments = (token.string for token in
+                            tokenize.generate_tokens(io.StringIO(text).readline)
+                            if token.type == tokenize.COMMENT)
+                counts[rel] += sum(len(MARKER.findall(comment)) for comment in comments)
+            else:
                 counts[rel] += len(MARKER.findall(text))
         baseline = {}
         for line in read("tools/lint/baseline.txt").splitlines():

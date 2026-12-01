@@ -10,20 +10,6 @@
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::multiple_unsafe_ops_per_block,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
@@ -249,6 +235,11 @@ pub extern "C" fn rm_roots_wasm_version() -> u32 {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::cognitive_complexity,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use ricemath_roots::{Options, Stop};
