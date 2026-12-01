@@ -4,21 +4,26 @@
 #include <string.h>
 #include <stddef.h>
 
-static unsigned checks, failures;
-#define CHECK(name, condition) do { \
-    ++checks; \
-    if (!(condition)) { printf("FAIL: %s: %s\n", name, #condition); ++failures; } \
-} while (0)
+static unsigned checks;
+static unsigned failures;
+static void check(const char *name, int condition, const char *expression) {
+    ++checks;
+    if (!condition) {
+        printf("FAIL: %s: %s\n", name, expression);
+        ++failures;
+    }
+}
+#define CHECK(name, condition) check((name), !!(condition), #condition)
 
 /* Exercise identical contracts with each public precision. */
 #define PRECISION(T, S, ABS, TOL) \
 static T cubic##S(T x, void *ctx) { \
     ++*(unsigned *)ctx; return x*x*x - 2*x - 5; \
 } \
-static void d1##S(T x, void *ctx, T *value, T *first) { \
+static void d1##S(T x, void *ctx, T *(value), T *(first)) { \
     *value = cubic##S(x, ctx); *first = 3*x*x - 2; \
 } \
-static void d2##S(T x, void *ctx, T *value, T *first, T *second) { \
+static void d2##S(T x, void *ctx, T *(value), T *(first), T *(second)) { \
     d1##S(x, ctx, value, first); *second = 6*x; \
 } \
 static T linear##S(T x, void *ctx) { \
@@ -35,7 +40,7 @@ static void result##S(const char *name, int32_t status, \
     CHECK(name, status == RM_ROOTS_OK); \
     CHECK(name, r.stop != RM_ROOTS_STOP_NONE); \
     CHECK(name, r.lo <= r.root && r.root <= r.hi); \
-    CHECK(name, ABS(r.root - (T)2.0945514815423265) <= TOL); \
+    CHECK(name, ABS(r.root - (T)2.0945514815423265) <= (TOL)); \
     CHECK(name, count == r.evaluations); \
 } \
 static void run##S(void) { \
@@ -47,7 +52,8 @@ static void run##S(void) { \
     const char *names[] = {"bisect" #S, "brent" #S, "toms748" #S, \
                           "chandrupatla" #S, "itp" #S, "ridders" #S}; \
     rm_roots_options##S o; \
-    rm_roots_result##S r = {0}, marker; \
+    rm_roots_result##S r = {0}; \
+    unsigned char marker[sizeof r]; \
     rm_roots_bracket##S b; \
     rm_roots_error##S detail; \
     unsigned count = 0; \
@@ -81,12 +87,12 @@ static void run##S(void) { \
     { int32_t status = rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r); \
       CHECK("null detail" #S, rm_roots_bisect_detail##S(positive##S, &count, -1, 1, &o, &r, NULL) == status); } \
     memset(&r, 0x5a, sizeof r); \
-    memcpy(&marker, &r, sizeof r); \
+    memcpy(marker, &r, sizeof r); \
     CHECK("no sign change" #S, rm_roots_bisect##S(positive##S, &count, -1, 1, &o, &r) == RM_ROOTS_NO_SIGN_CHANGE); \
-    CHECK("unchanged output" #S, memcmp(&r, &marker, sizeof r) == 0); \
+    CHECK("unchanged output" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
     o.max_iter = 0; \
     CHECK("invalid limit" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, &r) == RM_ROOTS_INVALID_INPUT); \
-    CHECK("invalid unchanged" #S, memcmp(&r, &marker, sizeof r) == 0); \
+    CHECK("invalid unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
     o.max_iter = 1; count = 0; \
     CHECK("iteration limit" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, &r) == RM_ROOTS_ITERATION_LIMIT); \
     CHECK("partial iterations" #S, r.iterations == 1); \
@@ -94,13 +100,13 @@ static void run##S(void) { \
     CHECK("partial stop" #S, r.stop == RM_ROOTS_STOP_NONE); \
     CHECK("partial value" #S, isnan(r.value)); \
     CHECK("restore defaults" #S, rm_roots_options_default##S(&o) == RM_ROOTS_OK); \
-    memcpy(&r, &marker, sizeof r); \
+    memcpy(&r, marker, sizeof r); \
     CHECK("nonfinite callback" #S, rm_roots_bisect##S(nan_value##S, &count, 2, 3, &o, &r) == RM_ROOTS_NON_FINITE_VALUE); \
-    CHECK("nonfinite unchanged" #S, memcmp(&r, &marker, sizeof r) == 0); \
+    CHECK("nonfinite unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
     CHECK("null output" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, &o, NULL) == RM_ROOTS_NULL_POINTER); \
     CHECK("null callback" #S, rm_roots_bisect##S(NULL, NULL, 2, 3, &o, &r) == RM_ROOTS_NULL_POINTER); \
     CHECK("null options" #S, rm_roots_bisect##S(cubic##S, &count, 2, 3, NULL, &r) == RM_ROOTS_NULL_POINTER); \
-    CHECK("null unchanged" #S, memcmp(&r, &marker, sizeof r) == 0); \
+    CHECK("null unchanged" #S, memcmp((const unsigned char *)&r, marker, sizeof r) == 0); \
 }
 PRECISION(double, , fabs, 1e-11)
 PRECISION(float, _f32, fabsf, 1e-5f)
@@ -156,8 +162,9 @@ int main(void) {
     OFFSET(rm_roots_error_f32, reason, 28);
     /* Stop before ABI calls if the header layout disagrees. */
     if (!failures) { run(); run_f32(); }
-    for (i = 0; i < 8; ++i)
+    for (i = 0; i < 8; ++i) {
         CHECK(names[i], strcmp(rm_roots_status_name(i), names[i]) == 0);
+    }
     CHECK("unknown status", strcmp(rm_roots_status_name(99), "unknown") == 0);
     CHECK("version", rm_roots_version()[0] != '\0');
     printf("C smoke: %u checks\n", checks);
