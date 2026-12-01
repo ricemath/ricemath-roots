@@ -30,9 +30,8 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		if fabs(flo) > fabs(fhi) {
 			x, fx = hi, fhi
 		}
-		r := Root[T]{Root: x, Value: fx, Bracket: [2]T{lo, hi}, Iterations: iterations, Evaluations: evaluations}
+		r := Root[T]{Root: x, Value: fx, Bracket: [2]T{lo, hi}, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
 		if opts.Converged(lo, hi, x) {
-			r.Stop = StopTolerance
 			return r, nil
 		}
 		if nextUp(lo) >= hi {
@@ -40,7 +39,7 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			return r, nil
 		}
 		if iterations == opts.MaxIter {
-			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
+			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
 		}
 		candidate := itpCandidate(lo, hi, flo, fhi, initialHalf, budget)
 		iterations++
