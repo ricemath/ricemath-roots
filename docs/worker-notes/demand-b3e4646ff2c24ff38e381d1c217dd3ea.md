@@ -9,3 +9,5 @@ Replay and derivative checks still pass after refactor. Checking lint and reduci
 Lint passes with no exceptions; probes exercise derivative call counts. Preparing mutation rejection checks and full project gate.
 Mutation checks: lo estimate, out-of-bracket root, wrong f(root), and unknown family all fail with row IDs; all mutations restored. Commit message evidence: lo-estimate mutation rejected by route P.
 First gate reached Go lint; staticcheck cache was read-only. Rerunning with all tool caches redirected under /tmp.
+Mutation checks all rejected: lo estimate (original.05.00 P/value), outside bracket, wrong value, unknown family (original.01.00). All mutations restored; commit-message evidence: replay rejects lo instead of estimate.
+Go implementation is 395 lines. Full gate rerun uses writable Go/lint/staticcheck caches; no project configuration changed.
