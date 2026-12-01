@@ -22,14 +22,14 @@ macro_rules! dispatch {
             #[cfg(target_arch = "x86_64")]
             if enabled() {
                 // SAFETY: runtime detection or target configuration guarantees AVX2.
-                unsafe { x86_64::$vector::<$interp>($map(input), options, next, code) };
+                unsafe { x86_64::$vector::<$interp>(($map)(input), options, next, code) };
                 return;
             }
             kernel::$scalar(input, options, next, code);
         }
     };
 }
-dispatch!(bisect_propose_f64, f64, 4, bisect_propose, propose_f64, false, |[a,b,fa,fb]| [a,b,a,fa,fb,fa]);
-dispatch!(bisect_propose_f32, f32, 4, bisect_propose, propose_f32, false, |[a,b,fa,fb]| [a,b,a,fa,fb,fa]);
+dispatch!(bisect_propose_f64, f64, 4, bisect_propose, propose_f64, false, |[a,b,fa,fb]: [&[f64];4]| [a,b,a,fa,fb,fa]);
+dispatch!(bisect_propose_f32, f32, 4, bisect_propose, propose_f32, false, |[a,b,fa,fb]: [&[f32];4]| [a,b,a,fa,fb,fa]);
 dispatch!(chandrupatla_propose_f64, f64, 6, chandrupatla_propose, propose_f64, true, |x| x);
 dispatch!(chandrupatla_propose_f32, f32, 6, chandrupatla_propose, propose_f32, true, |x| x);

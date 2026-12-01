@@ -106,8 +106,18 @@ def check(root):
             path = (Path(name) / "Cargo.toml").as_posix()
             if tomllib.loads(read(path)).get("lints") != {"workspace": True}:
                 fault(path, "must inherit workspace lints without local tables")
-        if "#![forbid(unsafe_code)]" not in read("src/lib.rs"):
-            fault("src/lib.rs", "missing forbid(unsafe_code)")
+        lib = read("src/lib.rs")
+        exceptions = [(path, match) for path in (root / "src").rglob("*.rs")
+                      for match in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())]
+        simd_exception = re.search(
+            r'#\[cfg_attr\(target_arch = "x86_64",\s*expect\(unsafe_code,\s*'
+            r'reason = "[^"]*"\)\)\]\s*mod simd;', lib,
+        )
+        if "#![forbid(unsafe_code)]" not in lib and not (
+            "#![deny(unsafe_code)]" in lib and len(exceptions) == 1
+            and exceptions[0][0] == root / "src/lib.rs" and simd_exception
+        ):
+            fault("src/lib.rs", "requires forbid or deny with one SIMD exception")
         for path, expected_text in TEXTS.items():
             if normalized(read(path)) != normalized(expected_text):
                 fault(path, "configuration differs from standard v1")
@@ -191,6 +201,8 @@ def self_test():
         if faults:
             return faults
         mutations = [
+            ("src/batch.rs", lambda text: text + '\n#[expect(unsafe_code, '
+             'reason = "probe")]\nfn lint_probe() {}\n'),
             ("go/internal/fixture/fixture.go", lambda text: text + "\n//nolint:lint_probe // baseline probe\n"),
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             ("Cargo.toml", lambda text: text.replace(

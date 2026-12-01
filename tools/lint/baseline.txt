@@ -9,6 +9,7 @@ src/brent.rs 1
 src/chandrupatla.rs 1
 src/float.rs 3
 src/itp.rs 1
+src/lib.rs 1
 src/newton.rs 1
 src/outcome.rs 1
 src/ridders.rs 1
