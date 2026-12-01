@@ -9,3 +9,4 @@ Gate passed Rust, C, and WebAssembly checks; Go failed because its default cache
 Focused checks still pass. Reducing duplicated runtime error field declarations while keeping full public stub types and six Python files.
 Go build now passes; staticcheck also needs a writable cache. Retrying with XDG_CACHE_HOME and Go lint cache paths under /tmp.
 Go lint and race tests pass with writable cache environment. Rust and WebAssembly checks passed again; cross builds are finishing.
+Full gate exited 0 with GATE GREEN using writable /tmp cache paths. Final focused tests, ruff checks, formatter, and refurb pass; module split is deferred to a later row because of the six-file budget.
