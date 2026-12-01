@@ -1,22 +1,23 @@
 //! AVX2 arithmetic follows the scalar expression tree, without contraction.
 use crate::{Options, batch::kernel};
-use core::arch::x86_64::*;
+use core::arch::x86_64::{
+    _CMP_EQ_OQ, _CMP_LE_OQ, _CMP_LT_OQ, _CMP_NLT_UQ, _CMP_UNORD_Q, _mm256_add_epi32,
+    _mm256_add_epi64, _mm256_add_pd, _mm256_add_ps, _mm256_andnot_pd, _mm256_andnot_ps,
+    _mm256_blendv_pd, _mm256_blendv_ps, _mm256_castpd_si256, _mm256_castps_si256,
+    _mm256_castsi256_pd, _mm256_castsi256_ps, _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd,
+    _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps,
+    _mm256_set1_epi32, _mm256_set1_epi64x, _mm256_set1_pd, _mm256_set1_ps, _mm256_sqrt_pd,
+    _mm256_sqrt_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_epi32, _mm256_sub_epi64,
+    _mm256_sub_pd, _mm256_sub_ps, _mm256_xor_si256,
+};
 
 macro_rules! vector {
-    ($name:ident, $t:ty, $lanes:literal, $set:ident, $load:ident, $store:ident,
+    ($name:ident, $module:ident, $vec:ty, $t:ty, $lanes:literal, $set:ident, $load:ident, $store:ident,
      $add:ident, $sub:ident, $mul:ident, $div:ident, $sqrt:ident, $cmp:ident,
      $blend:ident, $andnot:ident, $casti:ident, $castf:ident, $iadd:ident, $isub:ident, $ione:ident) => {
-        /// Propose full vectors, then use the reference kernel for the tail.
-        ///
-        /// # Safety
-        /// The caller must ensure the processor supports AVX2.
-        #[target_feature(enable = "avx2")]
-        pub(super) unsafe fn $name<const INTERP: bool>(
-            input: [&[$t]; 6],
-            options: &Options<$t>,
-            next: &mut [$t],
-            code: &mut [u8],
-        ) {
+        pub(super) use $module::propose as $name;
+        mod $module {
+            use super::*;
             macro_rules! v {
                 ($x:expr) => {
                     $set($x)
@@ -80,23 +81,15 @@ macro_rules! vector {
                     pick!($cmp::<_CMP_NLT_UQ>($x, v!(<$t>::INFINITY)), $x, step)
                 }};
             }
-            let len = input
-                .iter()
-                .map(|s| s.len())
-                .chain([next.len(), code.len()])
-                .min()
-                .unwrap_or(0);
-            let full = len / $lanes * $lanes;
-            let [a, b, c, fa, fb, fc] = input.map(|s| s.split_at(full).0.chunks_exact($lanes));
-            let inputs = a.zip(b).zip(c).zip(fa).zip(fb).zip(fc);
-            for ((((((a, b), c), fa), fb), fc), (out, codes)) in inputs.zip(
-                next.chunks_exact_mut($lanes)
-                    .zip(code.chunks_exact_mut($lanes)),
-            ) {
-                let [a, b, c, fa, fb, fc] = [a, b, c, fa, fb, fc].map(|s| {
-                    // SAFETY: every chunk contains exactly one full vector.
-                    unsafe { $load(s.as_ptr()) }
-                });
+            /// Evaluate the scalar expression tree in vector lanes.
+            ///
+            /// # Safety
+            /// The caller must ensure AVX2 support.
+            #[target_feature(enable = "avx2")]
+            unsafe fn calculate<const INTERP: bool>(
+                [a, b, c, fa, fb, fc]: [$vec; 6],
+                options: &Options<$t>,
+            ) -> ($vec, $vec, $vec) {
                 let lo = if INTERP { pick!(lt!(a, b), a, b) } else { a };
                 let hi = if INTERP { pick!(lt!(a, b), b, a) } else { b };
                 let x = pick!(le!(abs!(fa), abs!(fb)), a, b);
@@ -151,41 +144,77 @@ macro_rules! vector {
                     ));
                     point = pick!(le!(point, lo), up!(lo), pick!(le!(hi, point), down, point));
                 }
-                let mut done_lanes = [0.0; $lanes];
-                let mut stuck_lanes = [0.0; $lanes];
-                // SAFETY: the local array has one full vector of writable elements.
-                unsafe { $store(done_lanes.as_mut_ptr(), done) };
-                // SAFETY: the local array has one full vector of writable elements.
-                unsafe { $store(stuck_lanes.as_mut_ptr(), stuck) };
-                // SAFETY: the output chunk contains one full vector.
-                let old = unsafe { $load(out.as_ptr()) };
-                point = pick!(done, old, pick!(stuck, old, point));
-                // SAFETY: the output chunk contains one full vector of writable elements.
-                unsafe { $store(out.as_mut_ptr(), point) };
-                for ((code, done), stuck) in codes.iter_mut().zip(done_lanes).zip(stuck_lanes) {
-                    *code = if done.to_bits() != 0 {
-                        kernel::TOLERANCE
-                    } else if stuck.to_bits() != 0 {
-                        kernel::NO_PROGRESS
-                    } else {
-                        kernel::CONTINUE
-                    };
-                }
+                (point, done, stuck)
             }
-            let tail = input.map(|s| s.split_at(full).1);
-            let next = next.split_at_mut(full).1;
-            let code = code.split_at_mut(full).1;
-            if INTERP {
-                kernel::chandrupatla_propose(tail, options, next, code);
-            } else {
-                let [a, b, _, fa, fb, _] = tail;
-                kernel::bisect_propose([a, b, fa, fb], options, next, code);
+            /// Propose full vectors, then use the reference kernel for the tail.
+            ///
+            /// # Safety
+            /// The caller must ensure the processor supports AVX2.
+            #[target_feature(enable = "avx2")]
+            pub(crate) unsafe fn propose<const INTERP: bool>(
+                input: [&[$t]; 6],
+                options: &Options<$t>,
+                next: &mut [$t],
+                code: &mut [u8],
+            ) {
+                let len = input
+                    .iter()
+                    .map(|s| s.len())
+                    .chain([next.len(), code.len()])
+                    .min()
+                    .unwrap_or(0);
+                let full = len / $lanes * $lanes;
+                let [a, b, c, fa, fb, fc] = input.map(|s| s.split_at(full).0.chunks_exact($lanes));
+                let inputs = a.zip(b).zip(c).zip(fa).zip(fb).zip(fc);
+                for ((((((a, b), c), fa), fb), fc), (out, codes)) in inputs.zip(
+                    next.chunks_exact_mut($lanes)
+                        .zip(code.chunks_exact_mut($lanes)),
+                ) {
+                    let [a, b, c, fa, fb, fc] = [a, b, c, fa, fb, fc].map(|s| {
+                        // SAFETY: every chunk contains exactly one full vector.
+                        unsafe { $load(s.as_ptr()) }
+                    });
+                    // SAFETY: the caller guarantees AVX2 for this entire kernel.
+                    let (mut point, done, stuck) =
+                        unsafe { calculate::<INTERP>([a, b, c, fa, fb, fc], options) };
+                    let mut done_lanes = [0.0; $lanes];
+                    let mut stuck_lanes = [0.0; $lanes];
+                    // SAFETY: the local array has one full vector of writable elements.
+                    unsafe { $store(done_lanes.as_mut_ptr(), done) };
+                    // SAFETY: the local array has one full vector of writable elements.
+                    unsafe { $store(stuck_lanes.as_mut_ptr(), stuck) };
+                    // SAFETY: the output chunk contains one full vector.
+                    let old = unsafe { $load(out.as_ptr()) };
+                    point = pick!(done, old, pick!(stuck, old, point));
+                    // SAFETY: the output chunk contains one full vector of writable elements.
+                    unsafe { $store(out.as_mut_ptr(), point) };
+                    for ((code, done), stuck) in codes.iter_mut().zip(done_lanes).zip(stuck_lanes) {
+                        *code = if done.to_bits() != 0 {
+                            kernel::TOLERANCE
+                        } else if stuck.to_bits() != 0 {
+                            kernel::NO_PROGRESS
+                        } else {
+                            kernel::CONTINUE
+                        };
+                    }
+                }
+                let tail = input.map(|s| s.split_at(full).1);
+                let next = next.split_at_mut(full).1;
+                let code = code.split_at_mut(full).1;
+                if INTERP {
+                    kernel::chandrupatla_propose(tail, options, next, code);
+                } else {
+                    let [a, b, _, fa, fb, _] = tail;
+                    kernel::bisect_propose([a, b, fa, fb], options, next, code);
+                }
             }
         }
     };
 }
 vector!(
     propose_f64,
+    double,
+    core::arch::x86_64::__m256d,
     f64,
     4,
     _mm256_set1_pd,
@@ -207,6 +236,8 @@ vector!(
 );
 vector!(
     propose_f32,
+    single,
+    core::arch::x86_64::__m256,
     f32,
     8,
     _mm256_set1_ps,
