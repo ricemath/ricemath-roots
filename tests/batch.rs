@@ -85,7 +85,7 @@ fn edge_lanes() {
     type Lane = (fn(f64) -> f64, f64, f64);
     let line: fn(f64) -> f64 = |x| x - 0.3;
     // NaN around the first midpoint, in one lane only.
-    let nan: fn(f64) -> f64 = |x| (x - 0.3) / f64::from(u8::from((x - 0.5).abs() > 0.1));
+    let nan: fn(f64) -> f64 = |x| (x - 0.3) * ((x - 0.5).abs() - 0.1).signum().sqrt();
     let tiny = f64::from_bits;
     let lanes: [Lane; 12] = [
         (line, f64::NAN, 1.0),
