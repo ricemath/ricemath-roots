@@ -159,14 +159,17 @@ func replay[T Float](t *testing.T, solver func(caseT[T], *probe[T], Options[T]) 
 			continue
 		}
 		msg := check(c, o, root)
-		if root.Iterations > o.MaxIter {
-			msg += " iterations exceed MaxIter"
-		}
-		if root.Evaluations != p.calls {
-			msg += " evaluations differ from counted calls"
-		}
-		if root.Evaluations > bound(c) {
-			msg += " evaluations exceed bound"
+		for _, rule := range []struct {
+			bad     bool
+			message string
+		}{
+			{root.Iterations > o.MaxIter, " iterations exceed MaxIter"},
+			{root.Evaluations != p.calls, " evaluations differ from counted calls"},
+			{root.Evaluations > bound(c), " evaluations exceed bound"},
+		} {
+			if rule.bad {
+				msg += rule.message
+			}
 		}
 		if msg != "" {
 			failures = append(failures, r.id+": "+msg)

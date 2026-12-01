@@ -23,18 +23,10 @@ func Known(family string) bool { return functions[family] != nil }
 func (p Problem) F(x float64) float64 { return functions[p.Family](x, p.Params) }
 
 // D1 evaluates the first derivative, when available.
-func (p Problem) D1(x float64) (float64, bool) { return p.derivative(x, first) }
+func (p Problem) D1(x float64) (float64, bool) { a, _, ok := p.derivatives(x); return a, ok }
 
 // D2 evaluates the second derivative, when available.
-func (p Problem) D2(x float64) (float64, bool) { return p.derivative(x, second) }
-
-func (p Problem) derivative(x float64, table map[string]func(float64, []float64) float64) (float64, bool) {
-	f := table[p.Family]
-	if f == nil {
-		return 0, false
-	}
-	return f(x, p.Params), true
-}
+func (p Problem) D2(x float64) (float64, bool) { _, b, ok := p.derivatives(x); return b, ok }
 
 var functions = map[string]func(float64, []float64) float64{
 	"f1": func(x v, _ []v) v { return x * (x - 1) },
@@ -106,88 +98,64 @@ var functions = map[string]func(float64, []float64) float64{
 	"fun9": func(x v, _ []v) v { return exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x) },
 }
 
-var first = map[string]func(float64, []float64) float64{
-	"f1":    func(x v, _ []v) v { return v(2*x) - 1 },
-	"f2":    func(x v, _ []v) v { return 2 * x },
-	"f3":    func(x v, _ []v) v { return v((v((v(4*x)-18)*x)+22)*x) - 6 },
-	"aps01": func(x v, _ []v) v { return math.Cos(x) - 0.5 },
-	"aps02": func(x v, _ []v) v { return 6 * aps02Sum(x, 4) },
-	"aps03": func(x v, p []v) v { return p[0] * (1 + v(p[1]*x)) * exp(p[1]*x) },
-	"aps04": func(x v, p []v) v { return p[0] * pow(x, p[0]-1) },
-	"aps05": func(x v, _ []v) v { return math.Cos(x) },
-	"aps06": func(x v, p []v) v { return v(2*exp(-p[0])) + v(2*p[0]*exp(-p[0]*x)) },
-	"aps07": func(x v, p []v) v { return 1 + v((1-p[0])*(1-p[0])) + v(2*p[0]*(1-v(p[0]*x))) },
-	"aps08": func(x v, p []v) v { return v(2*x) + v(p[0]*pow(1-x, p[0]-1)) },
-	"aps09": func(x v, p []v) v { return 1 + pow(1-p[0], 4) + v(4*p[0]*pow(1-v(p[0]*x), 3)) },
-	"aps10": func(x v, p []v) v { return v(exp(-p[0]*x)*(1-v(p[0]*(x-1)))) + v(p[0]*pow(x, p[0]-1)) },
-	"aps11": func(x v, p []v) v { return 1 / ((p[0] - 1) * x * x) },
-	"aps12": func(x v, p []v) v {
-		c := 1 / p[0]
-		return c * pow(x, c-1)
-	},
-	"aps13": func(x v, _ []v) v {
+func (p Problem) derivatives(x float64) (v, v, bool) {
+	n := 0.0
+	if len(p.Params) > 0 {
+		n = p.Params[0]
+	}
+	switch p.Family {
+	case "f1":
+		return v(2*x) - 1, 2, true
+	case "f2":
+		return 2 * x, 2, true
+	case "f3":
+		return v((v((v(4*x)-18)*x)+22)*x) - 6, v((v(12*x)-36)*x) + 22, true
+	case "aps01":
+		return math.Cos(x) - 0.5, -math.Sin(x), true
+	case "aps05":
+		return math.Cos(x), -math.Sin(x), true
+	case "aps02":
+		return 6 * aps02Sum(x, 4), -24 * aps02Sum(x, 5), true
+	case "aps03":
+		m := p.Params[1]
+		return n * (1 + v(m*x)) * exp(m*x), n * m * (2 + v(m*x)) * exp(m*x), true
+	case "aps04":
+		return n * pow(x, n-1), n * (n - 1) * pow(x, n-2), true
+	case "aps06":
+		return v(2*exp(-n)) + v(2*n*exp(-n*x)), -2 * n * n * exp(-n*x), true
+	case "aps07":
+		return 1 + v((1-n)*(1-n)) + v(2*n*(1-v(n*x))), -2 * n * n, true
+	case "aps08":
+		return v(2*x) + v(n*pow(1-x, n-1)), 2 - v(n*(n-1)*pow(1-x, n-2)), true
+	case "aps09":
+		return 1 + pow(1-n, 4) + v(4*n*pow(1-v(n*x), 3)), -12 * n * n * (1 - v(n*x)) * (1 - v(n*x)), true
+	case "aps10":
+		return v(exp(-n*x)*(1-v(n*(x-1)))) + v(n*pow(x, n-1)), v(exp(-n*x)*(v(n*n*(x-1))-v(2*n))) + v(n*(n-1)*pow(x, n-2)), true
+	case "aps11":
+		return 1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x), true
+	case "aps12":
+		c := 1 / n
+		return c * pow(x, c-1), c * (c - 1) * pow(x, c-2), true
+	case "aps13":
 		y := aps13Y(x)
 		if math.IsInf(y, 1) {
-			return 0
+			return 0, 0, true
 		}
-		return (1 + v(2*y)) / exp(y)
-	},
-	"aps14": func(x v, p []v) v {
+		return (1 + v(2*y)) / exp(y), 2 * (2 - v(x*x)) / pow(x, 5) / exp(y), true
+	case "aps14":
 		if x <= 0 {
-			return 0
+			return 0, 0, true
 		}
-		return p[0] / 20 * (1/1.5 + math.Cos(x))
-	},
-	"aps15": func(x v, p []v) v {
-		if x < 0 || x > aps15Cut(p[0]) {
-			return 0
+		return n / 20 * (1/1.5 + math.Cos(x)), -n / 20 * math.Sin(x), true
+	case "aps15":
+		if x < 0 || x > aps15Cut(n) {
+			return 0, 0, true
 		}
-		k := (p[0] + 1) / 2 * 1000
-		return k * exp(k*x)
-	},
-}
-
-var second = map[string]func(float64, []float64) float64{
-	"f1":    func(_ v, _ []v) v { return 2 },
-	"f2":    func(_ v, _ []v) v { return 2 },
-	"f3":    func(x v, _ []v) v { return v((v(12*x)-36)*x) + 22 },
-	"aps01": func(x v, _ []v) v { return -math.Sin(x) },
-	"aps05": func(x v, _ []v) v { return -math.Sin(x) },
-	"aps02": func(x v, _ []v) v { return -24 * aps02Sum(x, 5) },
-	"aps03": func(x v, p []v) v { return p[0] * p[1] * (2 + v(p[1]*x)) * exp(p[1]*x) },
-	"aps04": func(x v, p []v) v { return p[0] * (p[0] - 1) * pow(x, p[0]-2) },
-	"aps06": func(x v, p []v) v { return -2 * p[0] * p[0] * exp(-p[0]*x) },
-	"aps07": func(_ v, p []v) v { return -2 * p[0] * p[0] },
-	"aps08": func(x v, p []v) v { return 2 - v(p[0]*(p[0]-1)*pow(1-x, p[0]-2)) },
-	"aps09": func(x v, p []v) v { return -12 * p[0] * p[0] * (1 - v(p[0]*x)) * (1 - v(p[0]*x)) },
-	"aps10": func(x v, p []v) v {
-		return v(exp(-p[0]*x)*(v(p[0]*p[0]*(x-1))-v(2*p[0]))) + v(p[0]*(p[0]-1)*pow(x, p[0]-2))
-	},
-	"aps11": func(x v, p []v) v { return -2 / ((p[0] - 1) * x * x * x) },
-	"aps12": func(x v, p []v) v {
-		c := 1 / p[0]
-		return c * (c - 1) * pow(x, c-2)
-	},
-	"aps13": func(x v, _ []v) v {
-		y := aps13Y(x)
-		if math.IsInf(y, 1) {
-			return 0
-		}
-		return 2 * (2 - v(x*x)) / pow(x, 5) / exp(y)
-	},
-	"aps14": func(x v, p []v) v {
-		if x <= 0 {
-			return 0
-		}
-		return -p[0] / 20 * math.Sin(x)
-	},
-	"aps15": func(x v, p []v) v {
-		if x < 0 || x > aps15Cut(p[0]) {
-			return 0
-		}
-		k := (p[0] + 1) / 2 * 1000
-		return k * k * exp(k*x)
-	},
+		k := (n + 1) / 2 * 1000
+		return k * exp(k*x), k * k * exp(k*x), true
+	default:
+		return 0, 0, false
+	}
 }
 
 func aps02Sum(x float64, k int) float64 {
