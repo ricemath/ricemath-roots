@@ -5,48 +5,6 @@
     clippy::multiple_unsafe_ops_per_block,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::too_many_lines,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cast_possible_truncation,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::borrow_as_ptr,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        clippy::undocumented_unsafe_blocks,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    test,
-    expect(
-        trivial_casts,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 /// C solver tolerances and iteration limit.
@@ -533,6 +491,15 @@ pub extern "C" fn rm_roots_version() -> *const c_char {
     CORE_VERSION.as_ptr()
 }
 #[cfg(test)]
+#[expect(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cognitive_complexity,
+    clippy::borrow_as_ptr,
+    clippy::undocumented_unsafe_blocks,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use core::mem::{offset_of, size_of};
