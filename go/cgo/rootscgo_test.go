@@ -92,6 +92,11 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 		}
 	}
 	t.Logf("%s: equal root bits %d/%d", name, equal, total)
+	errorsAndPanics(t, g, c)
+}
+
+func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
+	t.Helper()
 	for i, s := range c {
 		f := func(x T) (T, T, T) { return T(x*x) + 1, 2 * x, 2 }
 		o := roots.DefaultOptions[T]()
@@ -104,6 +109,20 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 		var invalid *roots.InvalidInputError
 		if !errors.Is(ce, roots.ErrInvalidInput) || !errors.As(ce, &invalid) || invalid.Reason != reason(i) {
 			t.Fatal(ce)
+		}
+		_, ce = s(func(T) (T, T, T) { return T(math.Inf(1)), 0, 0 }, -1, 1, 0, o)
+		var nonfinite *roots.NonFiniteValueError[T]
+		if !errors.Is(ce, roots.ErrNonFiniteValue) || !errors.As(ce, &nonfinite) || nonfinite.X != -1 || !math.IsInf(float64(nonfinite.Value), 1) {
+			t.Fatal(ce)
+		}
+		if i < 8 {
+			o.MaxIter = 1
+			f := func(x T) (T, T, T) { return T(x*x) - 2, 2 * x, 2 }
+			_, ge = g[i](f, 0, 2, 1, o)
+			_, ce = s(f, 0, 2, 1, o)
+			if !errors.Is(ce, roots.ErrIterationLimit) || !reflect.DeepEqual(ge, ce) {
+				t.Fatalf("limit: Go %v C %v", ge, ce)
+			}
 		}
 		func() {
 			defer func() {

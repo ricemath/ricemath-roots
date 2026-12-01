@@ -7,21 +7,15 @@ package rootscgo
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_roots_capi.a -ldl -lpthread -lm
 #include "ricemath_roots.h"
 #include <string.h>
-extern double callback64(double, void*);
-extern void callbackD164(double, void*, double*, double*);
+extern double callback64(double, void*); extern void callbackD164(double, void*, double*, double*);
 extern void callbackD264(double, void*, double*, double*, double*);
-extern float callback32(float, void*);
-extern void callbackD132(float, void*, float*, float*);
+extern float callback32(float, void*); extern void callbackD132(float, void*, float*, float*);
 extern void callbackD232(float, void*, float*, float*, float*);
 typedef struct { rm_roots_result result; rm_roots_error error; int32_t status; } bridge;
 #define DISPATCH(T, S, BITS, FN, D1, D2) \
-static bridge run##BITS(int method, void *ctx, T a, T b, T x, \
-    T xtol, T rtol, uint32_t limit) { \
-    rm_roots_options##S o = {xtol, rtol, limit}; \
-    rm_roots_result##S r = {0}; \
-    rm_roots_error##S e = {0}; \
-    rm_roots_bracket##S br = {0}; \
-    int32_t status; \
+static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, uint32_t limit) { \
+    rm_roots_options##S o = {xtol, rtol, limit}; rm_roots_result##S r = {0}; \
+    rm_roots_error##S e = {0}; rm_roots_bracket##S br = {0}; int32_t status; \
     switch (method) { \
     case 0: status = rm_roots_bisect_detail##S(FN, ctx, a, b, &o, &r, &e); break; \
     case 1: status = rm_roots_brent_detail##S(FN, ctx, a, b, &o, &r, &e); break; \
@@ -57,7 +51,7 @@ func run[T roots.Float](method int, f func(T) (T, T, T), a, b, x T, o roots.Opti
 	state := &callbackState[T]{f: f}
 	h := cgo.NewHandle(state)
 	defer h.Delete()
-	//nolint:gosec // ctx points to an integer handle, with no Go pointers, until C returns.
+	// ctx points to an integer handle, with no Go pointers, until C returns.
 	ctx := unsafe.Pointer(&h)
 	var out C.bridge
 	if _, single := any(a).(float32); single {
