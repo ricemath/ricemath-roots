@@ -6,7 +6,8 @@ expansion. Solvers return the root, its function value, final bracket, iteration
 closure evaluation counts, and stopping reason, or a typed error.
 
 Version 0.1.0 is prepared for the owner's first release; nothing is published.
-`publish = false` remains set. The library allocates nothing and forbids unsafe code.
+`publish = false` remains set. The Rust library allocates nothing and forbids unsafe code.
+The C library in `capi/` uses `unsafe` only at the C boundary.
 Disable the default `std` feature for `no_std`. Transcendental operations use `libm`
 through the sealed `Float` trait for reproducible floating-point results.
 
@@ -142,7 +143,20 @@ with that exact toolchain and a cross-platform matrix remain owner release check
 The embedded target check is skipped when `thumbv7em-none-eabihf` is unavailable.
 See the [release checklist](docs/release-checklist-0.1.md) for dry-run results.
 
+## C library
+
+The `capi/` crate provides static and shared C libraries and a C99 header for all
+solvers in both precisions. See [docs/c-api.md](docs/c-api.md) for build and link
+commands, API rules, and an example checked by the gate.
+
+## JavaScript and WebAssembly
+
+The `wasm/` module and `wasm/js/` JavaScript wrapper expose all solvers in both
+precisions. See [docs/wasm.md](docs/wasm.md) for build commands, API rules, and a
+Node example checked by the gate. The JavaScript wrapper is not published.
+
 ## Licence
 
 MIT OR Apache-2.0. See [NOTICE](NOTICE) and [PROVENANCE.md](PROVENANCE.md) for
 third-party material used to design and validate the crate.
+Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
