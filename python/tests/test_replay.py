@@ -81,7 +81,7 @@ def _catalog() -> tuple[dict, list]:
             _check(condition=len(fields) == (12 if fields[0] == "R" else 11))
             _check(condition=fields[0] == "E" or fields[3] in METHODS)
             records.append(fields)
-    _check(condition=len(problems) == PROBLEM_COUNT and end == len(records) and records)
+    _check(condition=len(problems) == PROBLEM_COUNT and end == len(records) and bool(records))
     return problems, records
 
 
@@ -133,21 +133,21 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
             [str(result.evaluations)]
             if expansion
             else [
-                str(result.iterations),
+                str(getattr(result, "iterations")),
                 str(result.evaluations),
-                str(int(result.stop)),
+                str(int(getattr(result, "stop"))),
             ]
         )
     except r.RootsError as error:
         actual = [str(error.status)]
         if error.status == LIMIT_STATUS and not expansion:
             actual += [
-                _bits(error.best, precision),
+                _bits(getattr(error, "best"), precision),
                 "nan",
-                _bits(error.lo, precision),
-                _bits(error.hi, precision),
-                str(error.iterations),
-                str(error.evaluations),
+                _bits(getattr(error, "lo"), precision),
+                _bits(getattr(error, "hi"), precision),
+                str(getattr(error, "iterations")),
+                str(getattr(error, "evaluations")),
                 "0",
             ]
         else:
@@ -181,8 +181,7 @@ def _replay(*, python: bool) -> None:
 
 def test_catalog_native_callbacks() -> None:
     """Given core records, when native callbacks run, then every result has equal bits."""
-    length = native.LIB.rm_roots_catalog_len
-    length.argtypes, length.restype = [], ct.c_uint32
+    length = ct.CFUNCTYPE(ct.c_uint32)(("rm_roots_catalog_len", native.LIB))
     _check(condition=length() == PROBLEM_COUNT)
     _replay(python=False)
 
