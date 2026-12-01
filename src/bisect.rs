@@ -4,6 +4,13 @@
 //! Termination: the rule of [`Options`] (`|b - a| <= xtol + rtol * |x|`), as in scipy.
 //! Written in the seed of the crate.
 
+#![cfg_attr(
+    test,
+    expect(
+        clippy::float_cmp,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};

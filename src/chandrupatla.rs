@@ -39,6 +39,10 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
+#[expect(
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

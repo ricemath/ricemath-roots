@@ -1,9 +1,20 @@
 //! Replay the committed fixtures and write deterministic JSON to the first argument.
 //! O and X report absolute root errors and the matching replay bounds. P reports bracket
-//! width against the stopping bound (zero/value for ExactZero, one float gap for
-//! NoProgress). The replay helper also asserts every other P invariant and evaluation bound.
+//! width against the stopping bound (zero/value for `ExactZero`, one float gap for
+//! `NoProgress`). The replay helper also asserts every other P invariant and evaluation bound.
 
+#![expect(
+    clippy::assigning_clones,
+    clippy::unreachable,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[path = "../tests/common/mod.rs"]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::expect_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod common;
 
 use std::io::{self, Write};
@@ -216,7 +227,7 @@ fn entry<T: Float>(out: &mut impl Write, solver: &str, last: bool) -> io::Result
     writeln!(out, "}}{}", if last { "" } else { "," })
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args_os()
         .nth(1)
         .ok_or("usage: validation_report OUTPUT.json")?;

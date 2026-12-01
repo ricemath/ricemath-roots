@@ -12,7 +12,7 @@
 //! Citations:
 //!
 //! - Brent, R. P. (1973), Algorithms for Minimization Without Derivatives, Prentice-Hall, ch. 3-4
-//!   (read: via scipy, the references of `scipy.optimize.brentq` in scipy/optimize/_zeros_py.py,
+//!   (read: via scipy, the references of `scipy.optimize.brentq` in `scipy/optimize/_zeros_py.py`,
 //!   scipy 1.16.3; the book was not read).
 //! - Behaviour reference: `scipy.optimize.brentq` (BSD-3-Clause): the same termination rule and
 //!   defaults. Not a text to translate.
@@ -39,6 +39,10 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
+#[expect(
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 pub fn brent<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

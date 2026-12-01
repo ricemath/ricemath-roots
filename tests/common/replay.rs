@@ -24,7 +24,14 @@
 //! they are at most the bound the caller gives, and that the iterations are at most
 //! `max_iter`. It panics at the end with the list of every failed row.
 
-use std::cell::Cell;
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::float_cmp,
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+use core::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
 
@@ -34,7 +41,7 @@ use super::{Problem, catalog};
 
 /// One data row of a fixture file.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Row {
+pub(crate) struct Row {
     pub id: String,
     pub family: String,
     pub params: Vec<f64>,
@@ -60,7 +67,7 @@ fn opt(field: &str, id: &str) -> Option<f64> {
 }
 
 /// Reads a fixture file of `tests/fixtures/` (lines starting with `#` are the header).
-pub fn read_fixture(name: &str) -> Vec<Row> {
+pub(crate) fn read_fixture(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
@@ -95,7 +102,7 @@ pub fn read_fixture(name: &str) -> Vec<Row> {
 }
 
 /// The problem of one row, with its bracket and starting point in the float type `T`.
-pub struct Case<'a, T> {
+pub(crate) struct Case<'a, T> {
     pub row: &'a Row,
     pub problem: &'a Problem,
     pub a: T,
@@ -108,7 +115,7 @@ pub struct Case<'a, T> {
 /// For f32 the function is computed in f64 and rounded to f32 (the fixture header of
 /// `problems_f32.tsv` defines its halfwidth for this). Each call of `f`, `d1` or `d2` counts
 /// as one evaluation.
-pub struct Probe<'a, T> {
+pub(crate) struct Probe<'a, T> {
     problem: &'a Problem,
     calls: Cell<u32>,
     _t: core::marker::PhantomData<T>,
@@ -128,14 +135,14 @@ impl<'a, T: Float> Probe<'a, T> {
     }
 
     /// `f(x)`.
-    pub fn f(&self, x: T) -> T {
+    pub(crate) fn f(&self, x: T) -> T {
         self.calls.set(self.calls.get() + 1);
         self.value(x)
     }
 
     /// `(f(x), f'(x))`. Panics for a family without derivatives
     /// (see `Family::has_derivatives`).
-    pub fn d1(&self, x: T) -> (T, T) {
+    pub(crate) fn d1(&self, x: T) -> (T, T) {
         let d = self
             .problem
             .d1(x.to_f64())
@@ -144,7 +151,7 @@ impl<'a, T: Float> Probe<'a, T> {
     }
 
     /// `(f(x), f'(x), f''(x))`. Panics for a family without derivatives.
-    pub fn d2(&self, x: T) -> (T, T, T) {
+    pub(crate) fn d2(&self, x: T) -> (T, T, T) {
         let d2 = self
             .problem
             .d2(x.to_f64())
@@ -154,14 +161,14 @@ impl<'a, T: Float> Probe<'a, T> {
     }
 
     /// The number of calls so far.
-    pub fn calls(&self) -> u32 {
+    pub(crate) fn calls(&self) -> u32 {
         self.calls.get()
     }
 }
 
 /// The result of a replay.
 #[derive(Debug, Default)]
-pub struct Report {
+pub(crate) struct Report {
     /// Rows replayed (not skipped).
     pub rows: usize,
     /// Rows the solver closure skipped (it returned `None`).
@@ -173,7 +180,7 @@ pub struct Report {
 }
 
 /// The evaluation bound of bisection with the default options: `2 + ceil(log2(|b - a| / xtol))`.
-pub fn bisection_bound<T: Float>(case: &Case<'_, T>) -> u32 {
+pub(crate) fn bisection_bound<T: Float>(case: &Case<'_, T>) -> u32 {
     let xtol = Options::<T>::default().xtol.to_f64();
     let w = (case.b.to_f64() - case.a.to_f64()).abs();
     2 + libm::ceil(libm::log2(w / xtol)).max(0.0) as u32
@@ -257,7 +264,7 @@ fn check<T: Float>(case: &Case<'_, T>, options: &Options<T>, r: &Root<T>) -> Res
 /// returns `None` to skip a row (for example a row without derivatives or without `x0`).
 /// `max_evals` gives the evaluation bound of a row. Panics with every failure at the end, and
 /// also when every row was skipped.
-pub fn replay<T, S, B>(mut solver: S, max_evals: B) -> Report
+pub(crate) fn replay<T, S, B>(mut solver: S, max_evals: B) -> Report
 where
     T: Float,
     S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Option<Result<Root<T>, Error<T>>>,

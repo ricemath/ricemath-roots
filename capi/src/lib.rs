@@ -1,4 +1,10 @@
 //! C types and allocation-free C boundary wrappers for root finding.
+#![expect(
+    clippy::cast_possible_wrap,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 /// C solver tolerances and iteration limit.
@@ -48,7 +54,7 @@ pub struct RmRootsBracket<T> {
 }
 /// Optional error data, written once before returning for every status, including 5.
 /// All six floats start as NaN and all 64 reason bytes as zero. Status 1 fills
-/// lo, hi, f_lo, f_hi; 2 fills x, value; 3 copies at most 63 reason bytes followed
+/// lo, hi, `f_lo`, `f_hi`; 2 fills x, value; 3 copies at most 63 reason bytes followed
 /// by zero; 4 fills x = best and lo, hi = bracket. Statuses 0, 5, 6, 7 fill only status.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -169,7 +175,7 @@ unsafe fn run_solver<T: Float, C>(
     o.rtol = input.rtol;
     o.max_iter = input.max_iter;
     let (status, result) =
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| solve(f, o))) {
+        match std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| solve(f, o))) {
             Ok(Ok(r)) => (
                 RM_ROOTS_OK,
                 RmRootsResult {
@@ -430,7 +436,7 @@ macro_rules! expansion_export {
                     if out.is_null() {
                         return RM_ROOTS_NULL_POINTER;
                     }
-                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
                         // SAFETY: the caller guarantees the callback accepts x and ctx.
                         ricemath_roots::expand_bracket(|x| f(x, ctx), a, b, factor, max_steps)
                     }));
@@ -485,6 +491,15 @@ pub extern "C" fn rm_roots_version() -> *const c_char {
     CORE_VERSION.as_ptr()
 }
 #[cfg(test)]
+#[expect(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cognitive_complexity,
+    clippy::borrow_as_ptr,
+    clippy::undocumented_unsafe_blocks,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use core::mem::{offset_of, size_of};
