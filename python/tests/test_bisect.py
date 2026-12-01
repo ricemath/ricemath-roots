@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given native bisection, verify bit patterns, detailed errors and Python callbacks."""
 
@@ -23,9 +22,7 @@ def test_bisect() -> None:
 
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
-
     fail = Mock(side_effect=error)
-
     bits64 = (0x4000C1A435082000, 0x3DA10E0000000000, 0x4000C1A435081000, 0x4000C1A435082000)
     for suffix, fmt, expected in (
         ("", "<Q", (*bits64, 39, 41, 2)),

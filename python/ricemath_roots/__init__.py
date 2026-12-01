@@ -134,12 +134,14 @@ def _solve(suffix: str, f: Function, a: float, b: float, options: Options | None
     if failures.error is not None:
         raise failures.error
     if status:
-        kind = {
-            1: NoSignChangeError,
-            2: NonFiniteValueError,
-            3: InvalidInputError,
-            4: IterationLimitError,
-        }.get(status, RootsError)
+        kinds = (
+            RootsError,
+            NoSignChangeError,
+            NonFiniteValueError,
+            InvalidInputError,
+            IterationLimitError,
+        )
+        kind = kinds[status] if status < len(kinds) else RootsError
         keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
         fields = {key: getattr(err, key) for key in keys.get(status, ())}
         if kind is InvalidInputError:
