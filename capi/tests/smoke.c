@@ -11,10 +11,14 @@ static unsigned report(const char *name, const char *expr, int ok) {
     if (!ok) { printf("FAIL: %s: %s\n", name, expr); return 1; }
     return 0;
 }
+<<<<<<< HEAD
 #define CHECK(name, condition) do { \
     ++checks; \
     failures += report(name, #condition, (condition)); \
 } while (0)
+=======
+#define CHECK(name, condition) check((name), !!(condition), #condition)
+>>>>>>> origin/dev-003
 
 static int same_bytes(const void *a, const void *b, size_t size) {
     return memcmp(a, b, size) == 0;

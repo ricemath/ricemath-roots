@@ -38,11 +38,37 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Each iteration calls `f` once. `x0` must be finite and inside the closed bracket.
 /// Zero or nonfinite derivatives cause bisection, rather than an error.
 ///
+/// # Usage
+///
+/// Use this when derivatives are available; choose [`crate::brent()`] without them.
+/// `f` returns `(value, first derivative)` at the same `x`.
+/// Use a continuous function and finite ends in either order with a sign change or zero.
+/// `x0` must be finite and in the closed bracket. Ends, `x0`, and `xtol` share units;
+/// derivatives have units of value per `x` and, for Halley, value per `x` squared.
+/// `rtol` is dimensionless; tolerances are finite and nonnegative, `max_iter` at least 1.
+/// A zero or nonfinite derivative triggers bisection; do not treat a pole as a root.
+///
 /// # Errors
-/// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
-/// values, or an exhausted iteration limit.
-/// For `f(x) = x - 0.3` on `[0, 1]` with `x0 = 0`, `max_iter = 1`
-/// returns [`Error::IterationLimit`] with otherwise default options.
+///
+/// - [`Error::InvalidInput`]: nonfinite ends, `x0` outside the closed bracket or
+///   nonfinite, negative or nonfinite tolerances, or `max_iter == 0`.
+/// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
+/// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
+/// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, newton};
+/// let options = Options::<f64>::default();
+/// let r = newton(|x| (x * x - 2.0, 2.0 * x), 0.0, 2.0, 1.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::halley()`] uses second derivatives too;
+/// [`crate::brent()`] needs no derivatives.
 pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
     mut f: F,
     a: T,
@@ -67,11 +93,37 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// Each iteration calls `f` once. `x0` must be finite and inside the closed bracket.
 /// Zero or nonfinite derivatives, and nonfinite steps, cause bisection.
 ///
+/// # Usage
+///
+/// Use this when derivatives are available; choose [`crate::brent()`] without them.
+/// `f` returns `(value, first derivative, second derivative)` at the same `x`.
+/// Use a continuous function and finite ends in either order with a sign change or zero.
+/// `x0` must be finite and in the closed bracket. Ends, `x0`, and `xtol` share units;
+/// derivatives have units of value per `x` and, for Halley, value per `x` squared.
+/// `rtol` is dimensionless; tolerances are finite and nonnegative, `max_iter` at least 1.
+/// A zero or nonfinite derivative triggers bisection; do not treat a pole as a root.
+///
 /// # Errors
-/// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
-/// values, or an exhausted iteration limit.
-/// For `f(x) = x - 0.3` on `[0, 1]` with `x0 = 0`, `max_iter = 1`
-/// returns [`Error::IterationLimit`] with otherwise default options.
+///
+/// - [`Error::InvalidInput`]: nonfinite ends, `x0` outside the closed bracket or
+///   nonfinite, negative or nonfinite tolerances, or `max_iter == 0`.
+/// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
+/// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
+/// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, halley};
+/// let options = Options::<f64>::default();
+/// let r = halley(|x| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::newton()`] uses only first derivatives;
+/// [`crate::brent()`] needs no derivatives.
 pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
     f: F,
     a: T,

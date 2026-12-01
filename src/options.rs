@@ -46,12 +46,52 @@ impl<T: Float> Default for Options<T> {
 
 impl<T: Float> Options<T> {
     /// The tolerance on the bracket width at the estimate `x`: `xtol + rtol * |x|`.
+    ///
+    /// # Usage
+    ///
+    /// Use this to compute the allowed bracket width; use [`Self::converged`] to test it.
+    /// `x` is a finite estimate in the same units as `xtol`; `rtol` is dimensionless.
+    /// Call [`Self::validate`] after changing options: this method does not check them.
+    /// The result is a width tolerance, not a function residual tolerance; arithmetic may overflow.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_roots::Options;
+    /// let options = Options::<f64>::default();
+    /// assert_eq!(options.tolerance(0.0), options.xtol);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::converged`] compares a bracket width; [`Self::validate`] checks option fields.
     #[inline]
     pub fn tolerance(&self, x: T) -> T {
         self.xtol + self.rtol * x.abs()
     }
 
     /// True when the bracket `[a, b]` (either order) meets the tolerance at `x`.
+    ///
+    /// # Usage
+    ///
+    /// Use this to test bracket width; use [`Self::tolerance`] to obtain the threshold alone.
+    /// Finite `a`, `b` (either order), and estimate `x` share units with `xtol`;
+    /// `rtol` is dimensionless. Call [`Self::validate`] to check option fields first.
+    /// This checks width only: it does not evaluate the function or establish a sign change.
+    /// Very wide finite brackets can overflow the width subtraction.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_roots::Options;
+    /// let options = Options::<f64>::default();
+    /// assert!(options.converged(1.0, 1.0 + options.xtol, 1.0));
+    /// assert!(!options.converged(0.0, 2.0, 1.0));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::tolerance`] computes the width threshold; [`Self::validate`] checks option fields.
     #[inline]
     pub fn converged(&self, a: T, b: T, x: T) -> bool {
         (b - a).abs() <= self.tolerance(x)
@@ -59,9 +99,32 @@ impl<T: Float> Options<T> {
 
     /// Checks the fields: tolerances finite and at least 0, `max_iter` at least 1.
     ///
+    /// # Usage
+    ///
+    /// Use this after changing options to detect invalid fields before solving.
+    /// `xtol` uses the units of `x`, `rtol` is dimensionless, and both must be finite
+    /// and nonnegative. `max_iter` counts iterations and must be at least 1.
+    /// Zero tolerances are valid but can lead a solver to stop at adjacent floats.
+    /// This does not check a bracket or function; solvers validate those separately.
+    ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] naming the first field that is wrong.
+    /// [`Error::InvalidInput`] for negative, NaN, or infinite `xtol` or `rtol`,
+    /// or `max_iter == 0`; reports the first invalid field in that order.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_roots::{Error, Options};
+    /// let mut options = Options::<f64>::default();
+    /// assert!(options.validate().is_ok());
+    /// options.max_iter = 0;
+    /// assert!(matches!(options.validate(), Err(Error::InvalidInput { .. })));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::tolerance`] computes the width threshold; [`Self::converged`] tests bracket width.
     pub fn validate(&self) -> Result<(), Error<T>> {
         let ok = |v: T| v.is_finite() && v >= T::ZERO;
         if !ok(self.xtol) {
