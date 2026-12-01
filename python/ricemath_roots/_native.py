@@ -53,7 +53,8 @@ def load() -> ct.CDLL:
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
         methods = dict.fromkeys(
-            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"), callback
+            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"),
+            callback,
         )
         methods.update(newton=d1, halley=d2, expand_bracket=callback)
         for name, cb in methods.items():
