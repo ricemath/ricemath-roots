@@ -8,10 +8,10 @@ from enum import IntEnum
 from numbers import Real
 from types import TracebackType
 
-Function = Callable[[float], float]
-
 from . import _errors as errors
 from . import _native as native
+
+Function = Callable[[float], float]
 
 
 class Stop(IntEnum):
@@ -82,14 +82,7 @@ def _real(value: float) -> float:
     return float(value)
 
 
-def _solve(
-    f: Function,
-    a: float,
-    b: float,
-    options: Options,
-    *,
-    suffix: str,
-) -> Root:
+def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) -> Root:
     opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
 
@@ -103,15 +96,7 @@ def _solve(
         raise errors.InvalidInputError(3, reason="max_iter must fit uint32_t")
     opts = opts_type(options.xtol, options.rtol, options.max_iter)
     solve = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")
-    status = solve(
-        cb_type(callback),
-        None,
-        a,
-        b,
-        ct.byref(opts),
-        ct.byref(out),
-        ct.byref(err),
-    )
+    status = solve(cb_type(callback), None, a, b, ct.byref(opts), ct.byref(out), ct.byref(err))
     if failures.error is not None:
         raise failures.error
     if status:
@@ -125,11 +110,7 @@ def _solve(
         if kind is errors.InvalidInputError:
             fields["reason"] = err.reason.decode()
         if kind is errors.IterationLimitError:
-            fields.update(
-                best=err.x,
-                iterations=out.iterations,
-                evaluations=out.evaluations,
-            )
+            fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
         raise kind(status, **fields)
     values = {key: getattr(out, key) for key in Root.__annotations__}
     return Root(**dict(values, stop=Stop(out.stop)))
@@ -140,11 +121,6 @@ def bisect(f: Function, a: float, b: float, options: Options | None = None) -> R
     return _solve(f, a, b, default_options() if options is None else options, suffix="")
 
 
-def bisect_f32(
-    f: Function,
-    a: float,
-    b: float,
-    options: Options | None = None,
-) -> Root:
+def bisect_f32(f: Function, a: float, b: float, options: Options | None = None) -> Root:
     """Find a root with f32 inputs and outputs, evaluating f with Python floats."""
     return _solve(f, a, b, default_options_f32() if options is None else options, suffix="_f32")
