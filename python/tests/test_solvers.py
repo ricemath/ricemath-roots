@@ -182,7 +182,7 @@ def test_expansion(suffix: str) -> None:
         == r.Bracket(
             -32 * scale,
             32 * scale,
-            -32 * scale - 3,
+            native.ct.c_float(-32 * scale - 3).value if suffix else -32 * scale - 3,
             native.ct.c_float(32 * scale - 3).value if suffix else 32 * scale - 3,
             12,
         ),

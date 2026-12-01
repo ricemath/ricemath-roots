@@ -162,13 +162,16 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
     return Root(**(values | {"stop": Stop(out.stop)}))
 
 
-def _bracketing(name: str, suffix: str, counts: str) -> Callable:
-    def solve(f: Function, a: float, b: float, options: Options | None = None) -> Root:
-        return _run(name, suffix, f, (a, b), (options,))
+def _bracketing(name: str, counts: str) -> tuple[Callable, Callable]:
+    def precision(suffix: str) -> Callable:
+        def solve(f: Function, a: float, b: float, options: Options | None = None) -> Root:
+            return _run(name, suffix, f, (a, b), (options,))
 
-    solve.__name__ = name + suffix
-    solve.__doc__ = f"Solve with {name} in {'f32' if suffix else 'f64'}; {counts}."
-    return solve
+        solve.__name__ = name + suffix
+        solve.__doc__ = f"Solve with {name} in {'f32' if suffix else 'f64'}; {counts}."
+        return solve
+
+    return precision(""), precision("_f32")
 
 
 def _derivative(name: str, suffix: str) -> Callable:
@@ -203,32 +206,19 @@ def _expansion(suffix: str) -> Callable:
     return expand_bracket
 
 
-bisect = _bracketing("bisect", "", "two endpoints plus one evaluation per iteration")
-bisect_f32 = _bracketing("bisect", "_f32", "two endpoints plus one evaluation per iteration")
-brent = _bracketing("brent", "", "endpoint evaluations plus one per iteration")
-brent_f32 = _bracketing("brent", "_f32", "endpoint evaluations plus one per iteration")
-toms748 = _bracketing(
+bisect, bisect_f32 = _bracketing("bisect", "two endpoints plus one evaluation per iteration")
+brent, brent_f32 = _bracketing("brent", "endpoint evaluations plus one per iteration")
+toms748, toms748_f32 = _bracketing(
     "toms748",
-    "",
     "endpoints plus one evaluation in the first iteration, at most four later",
 )
-toms748_f32 = _bracketing(
-    "toms748",
-    "_f32",
-    "endpoints plus one evaluation in the first iteration, at most four later",
-)
-chandrupatla = _bracketing("chandrupatla", "", "one evaluation per iteration, plus endpoints")
-chandrupatla_f32 = _bracketing(
+chandrupatla, chandrupatla_f32 = _bracketing(
     "chandrupatla",
-    "_f32",
     "one evaluation per iteration, plus endpoints",
 )
-itp = _bracketing("itp", "", "up to two initial evaluations plus one per iteration")
-itp_f32 = _bracketing("itp", "_f32", "up to two initial evaluations plus one per iteration")
-ridders = _bracketing("ridders", "", "two initial evaluations plus at most two per iteration")
-ridders_f32 = _bracketing(
+itp, itp_f32 = _bracketing("itp", "up to two initial evaluations plus one per iteration")
+ridders, ridders_f32 = _bracketing(
     "ridders",
-    "_f32",
     "two initial evaluations plus at most two per iteration",
 )
 newton = _derivative("newton", "")
