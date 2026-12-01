@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Exercise independent native calls and Python callbacks from eight threads."""
 
@@ -9,6 +10,8 @@ import pytest
 import ricemath_roots as r
 from test_bisect import _check
 from test_replay import ARITHMETIC, _catalog, _compare
+
+MAX_SECONDS = 20.0
 
 # docs/c-api.md: no global state; calls on separate data may run concurrently.
 # ctypes releases the Python lock during a C call and reacquires it for a Python callback.
@@ -40,7 +43,7 @@ def test_concurrent_catalog_bits() -> None:
         for results in pool.map(replay, range(8)):
             for index, actual in results:
                 _check(condition=actual == serial[index])
-    _check(condition=monotonic() - start < 20.0)
+    _check(condition=monotonic() - start < MAX_SECONDS)
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
