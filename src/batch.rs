@@ -40,6 +40,7 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 /// The name of the kernel that the batch functions use: `"scalar"`.
+///
 /// # Usage
 ///
 /// Use this to identify the kernel used by the batch solvers. It takes no inputs.
@@ -73,6 +74,7 @@ pub fn batch_kernel() -> &'static str {
 /// and nonnegative, and `max_iter` at least 1. The same options apply to every lane.
 /// The callback `(first, x, values)` must fill every `values[j]` for lane `first + j`;
 /// inactive lanes may appear with `x[j] == 0`, so do not assume every entry is active.
+///
 /// # Errors
 ///
 /// [`BatchError::LengthMismatch`] if slice lengths differ, before calling `f`.
@@ -87,8 +89,9 @@ pub fn batch_kernel() -> &'static str {
 /// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
 /// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
 /// bisect_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
-/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
+/// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
+///
 /// # See also
 ///
 /// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
@@ -114,6 +117,7 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 /// and nonnegative, and `max_iter` at least 1. The same options apply to every lane.
 /// The callback `(first, x, values)` must fill every `values[j]` for lane `first + j`;
 /// inactive lanes may appear with `x[j] == 0`, so do not assume every entry is active.
+///
 /// # Errors
 ///
 /// [`BatchError::LengthMismatch`] if slice lengths differ, before calling `f`.
@@ -128,8 +132,9 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 /// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
 /// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
 /// chandrupatla_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
-/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
+/// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
+///
 /// # See also
 ///
 /// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
