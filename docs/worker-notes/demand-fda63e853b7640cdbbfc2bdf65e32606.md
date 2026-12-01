@@ -2,3 +2,4 @@ Port ITP and TOMS748 from the repository Rust implementations into four Go files
 Write replay, error, endpoint and interpolation tests before solver code.
 Preserve floating-point rounding and existing API; keep each TOMS748 helper small.
 Run focused race tests, Go lint and the full project gate; launcher handles commits.
+Source and test behavior reviewed; empty CodeGraph index required direct reads. Writing failing Go tests next.
