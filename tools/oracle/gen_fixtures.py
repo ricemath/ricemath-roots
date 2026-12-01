@@ -16,17 +16,22 @@ import math
 import os
 import sys
 from functools import partial
+from importlib import import_module
 from pathlib import Path
 from typing import Any, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mpmath
-import numpy
 import problems
-import scipy
-from mpmath import mpf
-from scipy.optimize import _tstutils, brentq, toms748
+
+# Oracle dependencies are loaded at runtime; the offline gate does not need them.
+mpmath = import_module("mpmath")
+numpy = import_module("numpy")
+scipy = import_module("scipy")
+mpf = mpmath.mpf
+_tstutils = import_module("scipy.optimize._tstutils")
+brentq = scipy.optimize.brentq
+toms748 = scipy.optimize.toms748
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
