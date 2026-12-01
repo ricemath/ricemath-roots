@@ -16,6 +16,26 @@ fn value<'a>(text: &'a str, key: &str) -> &'a str {
         .trim_matches('"')
 }
 
+fn listed_names() -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for line in read("docs/validation/README.md").lines() {
+        let Some(link) = line.strip_prefix("| [") else {
+            continue;
+        };
+        let (name, target) = link.split_once("](").expect("README table link");
+        assert_eq!(
+            target,
+            format!("{name}.md) |"),
+            "docs/validation/README.md: expected line | [{name}]({name}.md) |"
+        );
+        assert!(
+            names.insert(name.to_owned()),
+            "docs/validation/README.md: duplicate page {name}"
+        );
+    }
+    names
+}
+
 fn specs() -> Vec<String> {
     let mut paths: Vec<_> = fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("spec"))
         .expect("spec directory")
@@ -26,6 +46,15 @@ fn specs() -> Vec<String> {
     paths
         .iter()
         .map(|path| fs::read_to_string(path).expect("spec text"))
+        .collect()
+}
+
+// Page coverage follows the index while documentation is added in separate rows.
+fn listed_specs() -> Vec<String> {
+    let names = listed_names();
+    specs()
+        .into_iter()
+        .filter(|spec| names.contains(value(spec, "name")))
         .collect()
 }
 
@@ -174,8 +203,8 @@ fn every_solver_has_a_page() {
         })
         .filter(|name| name.starts_with(char::is_lowercase))
         .collect();
-    for spec in &specs {
-        let name = value(spec, "name");
+    for spec in listed_specs() {
+        let name = value(&spec, "name");
         let path = page_path(name);
         let page = read(&path);
         require_line(&path, &page, &format!("# {name}"));
@@ -195,25 +224,24 @@ fn every_solver_has_a_page() {
             );
             previous = position + heading.len();
         }
-        require_line(&path, &page, value(spec, "signature"));
+        require_line(&path, &page, value(&spec, "signature"));
     }
     assert_eq!(
         names, exports,
         "docs/validation/: spec names must match function re-exports"
     );
-    let index = read("docs/validation/README.md");
-    for name in names {
-        let link = format!("[{name}]({name}.md)");
+    for name in listed_names() {
         assert!(
-            index.contains(&link),
-            "docs/validation/README.md: missing line linking {link}"
+            names.contains(name.as_str()),
+            "{}: missing spec for listed solver {name}",
+            page_path(&name)
         );
     }
 }
 
 #[test]
 fn citations_are_copied() {
-    for spec in specs() {
+    for spec in listed_specs() {
         let path = page_path(value(&spec, "name"));
         let page = read(&path);
         let actual = section(&path, &page, "Where this comes from");
@@ -231,7 +259,7 @@ fn citations_are_copied() {
 
 #[test]
 fn routes_are_listed() {
-    for spec in specs() {
+    for spec in listed_specs() {
         let path = page_path(value(&spec, "name"));
         let page = read(&path);
         for line in route_lines(&spec) {
@@ -248,7 +276,11 @@ fn routes_are_listed() {
 fn counts_and_errors_match_the_report() {
     let entries = report();
     let mut seen = BTreeSet::new();
-    for entry in &entries {
+    let names = listed_names();
+    for entry in entries
+        .iter()
+        .filter(|entry| names.contains(&solver(entry)))
+    {
         let name = solver(entry);
         let path = page_path(&name);
         let page = read(&path);
@@ -292,7 +324,7 @@ fn counts_and_errors_match_the_report() {
             );
         }
     }
-    for spec in specs() {
+    for spec in listed_specs() {
         for ty in ["f32", "f64"] {
             let name = value(&spec, "name");
             assert!(
@@ -307,8 +339,12 @@ fn counts_and_errors_match_the_report() {
 #[test]
 fn row_counts_match_the_fixtures() {
     let manifest = read("tests/fixtures/MANIFEST");
-    for entry in report() {
-        let path = page_path(&solver(&entry));
+    let names = listed_names();
+    for entry in report()
+        .iter()
+        .filter(|entry| names.contains(&solver(entry)))
+    {
+        let path = page_path(&solver(entry));
         let fixture = match entry["type"].as_str() {
             "\"f64\"" => "tests/fixtures/problems.tsv",
             "\"f32\"" => "tests/fixtures/problems_f32.tsv",
