@@ -15,6 +15,8 @@ import hashlib
 import math
 import os
 import sys
+from functools import partial
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -175,28 +177,28 @@ def samples(cases, density):
         if density == 1:
             continue
         following = problems.ROWS[index + 1] if index + 1 < len(problems.ROWS) else None
-        interpolate = (p and following is not None and following[1] == famname
-                       and following[3:5] == (a, b))
+        next_params = (following[2] if p and following is not None
+                       and following[1] == famname and following[3:5] == (a, b) else p)
         used = {p}
         root = None
         for j in range(1, density):
             t = j / density
             params = p
-            if interpolate:
-                params = tuple(v + (w - v) * t for v, w in zip(p, following[2]))
+            if next_params != p:
+                params = tuple(v + (w - v) * t for v, w in zip(p, next_params))
                 if famname in ("aps04", "aps08", "aps10"):
                     params = (int(params[0]),) + params[1:]
             aa, bb, start = a, b, x0
-            if params in used or params == (following[2] if interpolate else p):
+            if params in used or params == next_params:
                 params = p
                 if root is None:
                     fam = problems.FAMILIES[famname]
-                    root = float(bisect_mp(lambda x: fam.f(x, p), mpf(a), mpf(b)))
+                    root = float(bisect_mp(partial(fam.f, p=p), mpf(a), mpf(b)))
                 aa, bb = a + (root - a) * t, b + (root - b) * t
                 start = None if x0 is None else aa + (bb - aa) / 2
             used.add(params)
             dense_id = f"{rid}.dense{j}"
-            case = dict(sc, args=params, bracket=(aa, bb), x0=start)
+            case = sc | {"args": params, "bracket": (aa, bb), "x0": start}
             yield (dense_id, famname, params, aa, bb, start), case
 
 
@@ -208,7 +210,7 @@ def make_rows(kind, cases, density=1):
         if kind == "f32":
             a, b = to_f32(a), to_f32(b)
             x0 = None if x0 is None else to_f32(x0)
-        f = lambda x: fam.f(x, p)  # noqa: E731
+        f = partial(fam.f, p=p)
         try:
             fa, fb = f(mpf(a)), f(mpf(b))
         except ZeroDivisionError:
@@ -281,13 +283,13 @@ def main():
             resolved = os.path.realpath(destination)
             if os.path.commonpath((resolved, fixtures)) == fixtures:
                 ap.error("dense output files must not link into tests/fixtures")
-            if os.path.exists(destination) and any(
+            if Path(destination).exists() and any(
                 os.path.samefile(destination, os.path.join(fixtures, original))
                 for original in ("problems.tsv", "problems_f32.tsv", "MANIFEST")
             ):
                 ap.error("dense output files must not alias tests/fixtures")
     args.out = args.out if args.out is not None else "tests/fixtures"
-    os.makedirs(args.out, exist_ok=True)
+    Path(args.out).mkdir(parents=True, exist_ok=True)
     problems.setup(DPS)
     cases = scipy_cases()
     files = []
