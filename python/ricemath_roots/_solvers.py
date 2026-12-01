@@ -137,15 +137,23 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
                     pointer[0] = item
         return None if derivative else float("nan")
 
-    return _run_native(name, suffix, cb_type(callback), None, ends, args, failures)
+    try:
+        return _run_native(name, suffix, (cb_type(callback), None), ends, args)
+    finally:
+        if failures.error is not None:
+            raise failures.error
 
 
 def _run_native(
-    name: str, suffix: str, callback: object, ctx: object, ends: tuple, args: tuple,
-    failures: _Capture | None = None,
+    name: str,
+    suffix: str,
+    callback: tuple,
+    ends: tuple,
+    args: tuple,
 ) -> Root | Bracket:
     """Run an internal native callback through the package's result and error handling."""
     opts_type, out_type, err_type, _cb, bracket_type, _d1, _d2 = native.ABI[suffix]
+    callback, ctx = callback
     expansion = name == "expand_bracket"
     out, err = (bracket_type if expansion else out_type)(), err_type()
     if expansion:
@@ -162,8 +170,6 @@ def _run_native(
         tail = (*start, ct.byref(opts))
     solve = getattr(native.LIB, f"rm_roots_{name}_detail{suffix}")
     status = solve(callback, ctx, *ends, *tail, ct.byref(out), ct.byref(err))
-    if failures is not None and failures.error is not None:
-        raise failures.error
     _raise_status(status, err, out)
     if expansion:
         return Bracket(*(getattr(out, key) for key in Bracket.__annotations__))
