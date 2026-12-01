@@ -33,23 +33,13 @@ def test_bisect(polynomial: Callable[[float], float]) -> None:
         )
         if (*bits, result.iterations, result.evaluations, result.stop) != expected:
             pytest.fail(f"Rust scalar mismatch: {result}")
+        no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
+        invalid_end = {"reason": "the bracket ends must be finite"}
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
         for function, end, budget, kind, fields in (
-            (
-                lambda x: x * x + 1,
-                3,
-                100,
-                r.NoSignChangeError,
-                {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10},
-            ),
+            (lambda x: x * x + 1, 3, 100, r.NoSignChangeError, no_sign),
             (polynomial, 3, 0, r.InvalidInputError, {"reason": "max_iter must be at least 1"}),
-            (
-                polynomial,
-                math.nan,
-                100,
-                r.InvalidInputError,
-                {"reason": "the bracket ends must be finite"},
-            ),
+            (polynomial, math.nan, 100, r.InvalidInputError, invalid_end),
             (lambda _x: math.nan, 3, 100, r.NonFiniteValueError, {"x": 2}),
             (polynomial, 3, 1, r.IterationLimitError, partial),
         ):

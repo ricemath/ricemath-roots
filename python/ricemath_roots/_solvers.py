@@ -65,13 +65,7 @@ class _Capture(AbstractContextManager["_Capture"]):
         return True
 
 
-def _solve(
-    suffix: str,
-    f: Function,
-    a: float,
-    b: float,
-    options: Options | None = None,
-) -> Root:
+def _solve(suffix: str, f: Function, a: float, b: float, options: Options | None = None) -> Root:
     options = _defaults(suffix) if options is None else options
     opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
