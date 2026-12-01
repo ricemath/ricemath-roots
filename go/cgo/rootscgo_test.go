@@ -114,18 +114,18 @@ func BenchmarkBisectGo(b *testing.B)  { benchmark(b, roots.Bisect[float64]) }
 func BenchmarkBisectCgo(b *testing.B) { benchmark(b, Bisect) }
 
 func closeRoots[T roots.Float](r, s roots.Root[T], root, h float64) bool {
-	width := 0.0
-	for _, result := range []roots.Root[T]{r, s} {
-		if result.Stop != roots.StopExactZero {
-			width += float64(result.Bracket[1]) - float64(result.Bracket[0])
+	width := func(r roots.Root[T]) float64 {
+		if r.Stop == roots.StopExactZero {
+			return 0
 		}
+		return float64(r.Bracket[1]) - float64(r.Bracket[0])
 	}
 	eps, tiny := 0x1p-52, math.SmallestNonzeroFloat64
 	if _, single := any(r.Root).(float32); single {
 		eps, tiny = 0x1p-23, math.SmallestNonzeroFloat32
 	}
 	slack := 2 * math.Max(math.Abs(root)*eps, tiny)
-	return math.Abs(float64(r.Root)-float64(s.Root)) <= width+2*h+2*slack && r.Stop == s.Stop
+	return math.Abs(float64(r.Root)-float64(s.Root)) <= width(r)+width(s)+2*h+2*slack && r.Stop == s.Stop
 }
 
 func require(t testing.TB, ok bool, detail ...any) {
