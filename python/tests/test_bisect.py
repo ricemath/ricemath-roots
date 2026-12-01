@@ -7,7 +7,7 @@ import math
 import struct
 
 import pytest
-import ricemath_roots as roots
+import ricemath_roots as r
 from ricemath_roots import _native as native
 
 
@@ -19,20 +19,19 @@ def test_bisect() -> None:
     def fail(_x: float) -> float:
         raise error
 
-    for suffix, fmt, expected in (
-        (
-            "",
-            "<Q",
-            (
-                4611898929435910144,
-                4440846100726808576,
-                4611898929435906048,
-                4611898929435910144,
-                39,
-                41,
-                2,
-            ),
+    bits64 = tuple(
+        map(
+            int,
+            [
+                "4611898929435910144",
+                "4440846100726808576",
+                "4611898929435906048",
+                "4611898929435910144",
+            ],
         ),
+    )
+    for suffix, fmt, expected in (
+        ("", "<Q", (*bits64, 39, 41, 2)),
         ("_f32", "<I", (1074138400, 3063151154, 1074138400, 1074138404, 20, 22, 2)),
     ):
 
@@ -63,33 +62,28 @@ def test_bisect() -> None:
         )
         if status or any(getattr(result, key) != getattr(out, key) for key in vars(result)):
             pytest.fail("Plain C call mismatch")
+        partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
         for function, end, budget, kind, fields in (
             (
                 lambda x: x * x + 1,
                 3,
                 100,
-                roots.NoSignChangeError,
+                r.NoSignChangeError,
                 {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10},
             ),
-            (polynomial, 3, 0, roots.InvalidInputError, {"reason": "max_iter must be at least 1"}),
+            (polynomial, 3, 0, r.InvalidInputError, {"reason": "max_iter must be at least 1"}),
             (
                 polynomial,
                 math.nan,
                 100,
-                roots.InvalidInputError,
+                r.InvalidInputError,
                 {"reason": "the bracket ends must be finite"},
             ),
-            (lambda _x: math.inf, 3, 100, roots.NonFiniteValueError, {"x": 2, "value": math.inf}),
-            (
-                polynomial,
-                3,
-                1,
-                roots.IterationLimitError,
-                {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3},
-            ),
+            (lambda _x: math.inf, 3, 100, r.NonFiniteValueError, {"x": 2, "value": math.inf}),
+            (polynomial, 3, 1, r.IterationLimitError, partial),
         ):
             with pytest.raises(kind) as caught:
-                solve(function, 2, end, roots.Options(opts.xtol, opts.rtol, budget))
+                solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
             if any(getattr(caught.value, key) != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
         with pytest.raises(ValueError, match="callback failed") as caught:

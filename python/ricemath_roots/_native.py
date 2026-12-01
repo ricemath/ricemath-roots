@@ -51,15 +51,8 @@ def load() -> ct.CDLL:
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
         solver = getattr(library, f"rm_roots_bisect_detail{suffix}")
-        solver.argtypes = [
-            callback,
-            ct.c_void_p,
-            scalar,
-            scalar,
-            ct.POINTER(options),
-            ct.POINTER(result),
-            ct.POINTER(detail),
-        ]
+        pointers = [ct.POINTER(kind) for kind in (options, result, detail)]
+        solver.argtypes = [callback, ct.c_void_p, scalar, scalar, *pointers]
         solver.restype = ct.c_int32
     library.rm_roots_status_name.argtypes = [ct.c_int32]
     library.rm_roots_status_name.restype = ct.c_char_p
