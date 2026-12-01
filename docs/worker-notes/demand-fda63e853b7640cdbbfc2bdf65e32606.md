@@ -9,3 +9,6 @@ Lint exposed function statement limits and close-ordinate test complexity; split
 Focused race tests pass after helper splits. Resolving final lint formatting and statement checks; starting full gate.
 Four Go files now meet 400-line cap; full gate has passed Rust tests, no_std and documentation checks.
 First gate passed Rust/C/WebAssembly, then caught invalid error fields introduced during line cleanup. Fixed error literals; rerunning Go lint and focused tests.
+Restored exact Rust error locations and singularity case, plus bit checks; four Go files total 400 lines. Running final gate.
+Final line count confirmed: 400 Go lines. Lint reports zero issues; final gate in progress.
+Second gate reached Go staticcheck; read-only default cache blocked it. Set XDG_CACHE_HOME under /tmp and rerun unchanged gate.

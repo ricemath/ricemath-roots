@@ -48,8 +48,7 @@ func quadratic[T Float](a, b, d point[T], steps uint32) T {
 	return T((1-t)*a.x) + T(t*b.x)
 }
 
-// TOMS748 encloses a zero with two interpolation steps per cycle, a
-// double-length secant step and bisection when the cycle has not halved the width.
+// TOMS748 uses two interpolations, a double secant step and bisection if a cycle fails to halve the width.
 // It accepts either endpoint order and returns the shared solver errors.
 func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 	var evaluations, iterations uint32

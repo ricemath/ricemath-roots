@@ -20,7 +20,6 @@ func bracketingReplay[T Float](t *testing.T, solver func(func(T) T, T, T, Option
 	if r.rows != want || r.skipped != 0 || r.evaluations >= total {
 		t.Fatalf("report %+v", r)
 	}
-	t.Logf("%+v; bisection total %d", r, total)
 }
 func TestITPReplayF64(t *testing.T) { bracketingReplay(t, ITP[float64], true, 204, 9492) }
 func TestITPReplayF32(t *testing.T) { bracketingReplay(t, ITP[float32], true, 193, 6156) }
