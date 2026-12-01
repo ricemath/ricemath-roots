@@ -102,20 +102,26 @@ class _Output(Protocol):
     def __setitem__(self, index: int, value: float) -> None: ...
 
 
-def _raise_status(status: int, err: object, out: object) -> None:
+class _ErrorDetail(Protocol):
+    reason: bytes
+    x: float
+
+
+class _IterationCounts(Protocol):
+    iterations: int
+    evaluations: int
+
+
+def _raise_status(status: int, err: _ErrorDetail, out: _IterationCounts) -> None:
     if status:
         kinds = (NoSignChangeError, NonFiniteValueError, InvalidInputError, IterationLimitError)
         kind = kinds[status - 1] if 0 < status <= len(kinds) else RootsError
         keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
         fields = {key: getattr(err, key) for key in keys.get(status, ())}
         if kind is InvalidInputError:
-            fields["reason"] = getattr(err, "reason").decode()
+            fields["reason"] = err.reason.decode()
         if kind is IterationLimitError:
-            fields.update(
-                best=getattr(err, "x"),
-                iterations=getattr(out, "iterations"),
-                evaluations=getattr(out, "evaluations"),
-            )
+            fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
         raise kind(status, **fields)
 
 
