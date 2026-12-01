@@ -9,30 +9,14 @@ Fn: TypeAlias = Callable[[float], float]
 FnD1: TypeAlias = Callable[[float], tuple[float, float]]
 FnD2: TypeAlias = Callable[[float], tuple[float, float, float]]
 
-__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError"]
-__all__ += ["NoSignChangeError", "NonFiniteValueError", "RootsError"]
-__all__ += ["Options", "Root", "Stop"]
-__all__ += [
-    "bisect",
-    "bisect_f32",
-    "brent",
-    "brent_f32",
-    "chandrupatla",
-    "chandrupatla_f32",
-    "expand_bracket",
-    "expand_bracket_f32",
-    "halley",
-    "halley_f32",
-    "itp",
-    "itp_f32",
-    "newton",
-    "newton_f32",
-    "ridders",
-    "ridders_f32",
-    "toms748",
-    "toms748_f32",
-]
-__all__ += ["Bracket", "default_options", "default_options_f32"]
+__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError", "NoSignChangeError"]
+__all__ += ["NonFiniteValueError", "Options", "Root", "RootsError"]
+__all__ += ["Stop", "bisect", "bisect_f32", "brent"]
+__all__ += ["brent_f32", "chandrupatla", "chandrupatla_f32", "expand_bracket"]
+__all__ += ["expand_bracket_f32", "halley", "halley_f32", "itp"]
+__all__ += ["itp_f32", "newton", "newton_f32", "ridders"]
+__all__ += ["Bracket", "ridders_f32", "toms748", "toms748_f32"]
+__all__ += ["default_options", "default_options_f32"]
 
 class LibraryNotFoundError(OSError): ...
 
