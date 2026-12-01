@@ -3,3 +3,4 @@ Inspect existing implementation, ABI, and gate before editing.
 Keep Rust and fixtures unchanged; validate focused tests, lint, and full gate.
 Existing bindings use eight Python files; merging errors and solvers into initializer per owner budget. Stub imports currently make signature checks circular.
 Baseline tests pass; added a failing self-contained stub check. Moving implementations and replacing partial public functions with exact annotated signatures.
+Six Python files remain. Ruff and refurb pass; three focused tests pass in 0.23 s. Starting full offline gate.
