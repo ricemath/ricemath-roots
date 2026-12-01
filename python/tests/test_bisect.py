@@ -4,6 +4,7 @@
 
 import math
 import struct
+from unittest import TestCase
 from unittest.mock import Mock
 
 import pytest
@@ -16,6 +17,7 @@ def test_bisect() -> None:
     def polynomial(x: float) -> float:
         return x * x * x - 2 * x - 5
 
+    check = TestCase()
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
 
@@ -33,8 +35,7 @@ def test_bisect() -> None:
             struct.unpack(fmt, struct.pack("<f" if suffix else "<d", value))[0]
             for value in (result.root, result.value, result.lo, result.hi)
         )
-        if (*bits, result.iterations, result.evaluations, result.stop) != expected:
-            pytest.fail(f"Rust scalar mismatch: {result}")
+        check.assertEqual((*bits, result.iterations, result.evaluations, result.stop), expected)
         no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
         invalid_end = {"reason": "the bracket ends must be finite"}
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
@@ -47,16 +48,11 @@ def test_bisect() -> None:
         ):
             with pytest.raises(kind) as caught:
                 solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
-            if isinstance(caught.value, r.NonFiniteValueError) and not math.isnan(
-                caught.value.value,
-            ):
-                pytest.fail("Expected a NaN callback value")
-            actual = vars(caught.value)
-            if any(actual[key] != value for key, value in fields.items()):
-                pytest.fail(f"Wrong error details: {caught.value}")
+            if isinstance(caught.value, r.NonFiniteValueError):
+                check.assertTrue(math.isnan(caught.value.value))
+            check.assertEqual({key: getattr(caught.value, key) for key in fields}, fields)
         with pytest.raises(ValueError, match="callback failed") as caught:
             solve(fail, 2, 3)
-        if caught.value is not error:
-            pytest.fail("Callback exception identity lost")
+        check.assertIs(caught.value, error)
         with pytest.raises(TypeError, match="real number"):
             solve(lambda _x: None, 2, 3)

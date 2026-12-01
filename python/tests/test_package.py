@@ -9,21 +9,21 @@ import subprocess
 import sys
 from enum import IntEnum
 from pathlib import Path
+from unittest import TestCase
 
-import pytest
 import ricemath_roots as roots
 
 
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
+    check = TestCase()
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {
         name: list(ins.signature(kind.__init__).parameters)
         for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
     }
     for node in stub.body:
-        if isinstance(node, ast.ImportFrom) and node.level:
-            pytest.fail("The stub must declare its API without implementation imports")
+        check.assertFalse(isinstance(node, ast.ImportFrom) and node.level)
         if isinstance(node, ast.FunctionDef):
             signatures[node.name] = [arg.arg for arg in node.args.args]
         elif isinstance(node, ast.ClassDef):
@@ -40,21 +40,17 @@ def test_package() -> None:
                 ]
             else:
                 signatures[node.name] = signatures[node.bases[0].id]
-    if any(
-        list(ins.signature(value.__init__ if ins.isclass(value) else value).parameters)
-        != signatures[name]
-        for name in roots.__all__
-        for value in (getattr(roots, name),)
-    ):
-        pytest.fail("Stub signature mismatch")
+    for name in roots.__all__:
+        value = getattr(roots, name)
+        function = value.__init__ if ins.isclass(value) else value
+        check.assertEqual(list(ins.signature(function).parameters), signatures[name])
 
 
 def test_version_and_loader() -> None:
     """Given package metadata, when importing, then match the core and report missing libraries."""
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
-    if roots.__version__ != version:
-        pytest.fail("Core and Python versions differ")
+    TestCase().assertEqual(roots.__version__, version)
     missing = str(manifest.parent / "absent-library.so")
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_roots"],
@@ -65,5 +61,6 @@ def test_version_and_loader() -> None:
         env=os.environ | {"RICEMATH_ROOTS_LIB": missing},
     )
     expected = ("LibraryNotFoundError", missing, "target/release")
-    if not result.returncode or any(text not in result.stderr for text in expected):
-        pytest.fail(result.stderr)
+    TestCase().assertNotEqual(result.returncode, 0)
+    for text in expected:
+        TestCase().assertIn(text, result.stderr)
