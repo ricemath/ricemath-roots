@@ -37,6 +37,8 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # Errors
 /// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
 /// values, or an exhausted iteration limit.
+/// For `f(x) = x - 0.3` on `[0, 1]` with `x0 = 0`, `max_iter = 1`
+/// returns [`Error::IterationLimit`] with otherwise default options.
 pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
     mut f: F,
     a: T,
@@ -64,6 +66,8 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// # Errors
 /// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
 /// values, or an exhausted iteration limit.
+/// For `f(x) = x - 0.3` on `[0, 1]` with `x0 = 0`, `max_iter = 1`
+/// returns [`Error::IterationLimit`] with otherwise default options.
 pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
     f: F,
     a: T,

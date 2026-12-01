@@ -15,5 +15,8 @@ nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
 python3 -I tools/check_fixtures.py
 ```
 
+Use `--density K` (a positive integer, default 1) to retain the original rows and add parameter or bracket samples between them, with unchanged oracle routes and tolerances and density recorded in each dense file header.
+For K greater than 1, `--out DIR` is required and must name a separate folder outside `tests/fixtures/`, for example `nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD --density 10 --out target/dense-fixtures`.
+
 A change of `problems.py` or `gen_fixtures.py` changes their sha256 in `MANIFEST`, so the gate fails until the
 generator is run again. Solver rows do not run it and do not edit this directory.
