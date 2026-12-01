@@ -14,6 +14,11 @@ from ricemath_roots import _native as native
 def test_bisect() -> None:
     """Given both precisions, when solving, then match the Rust core and plain C call."""
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
+    error = ValueError("callback failed")
+
+    def fail(_x: float) -> float:
+        raise error
+
     for suffix, fmt, expected in (
         (
             "",
@@ -87,11 +92,6 @@ def test_bisect() -> None:
                 solve(function, 2, end, roots.Options(opts.xtol, opts.rtol, budget))
             if any(getattr(caught.value, key) != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
-        error = ValueError("callback failed")
-
-        def fail(_x: float) -> float:
-            raise error
-
         with pytest.raises(ValueError, match="callback failed") as caught:
             solve(fail, 2, 3)
         if caught.value is not error:

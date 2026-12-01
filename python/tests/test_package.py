@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the package, verify public typing, version and missing-library diagnostics."""
+"""Given a package import, verify stubs, version and missing-library diagnostics."""
 
 import ast
 import importlib
@@ -14,58 +14,41 @@ import pytest
 import ricemath_roots as roots
 
 
-def test_stub() -> None:
-    """Given public exports, when parsing the stub, then resolve matching parameter names."""
-    tree = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
+def parameters(value: object) -> list[str]:
+    """Read callable parameters, including constructors inherited from builtins."""
+    return list(inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters)
+
+
+def test_package() -> None:
+    """Given exports and a missing library, when importing, then match stubs and fail clearly."""
+    stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {}
-    for node in tree.body:
+    for node in stub.body:
         if isinstance(node, ast.FunctionDef):
             signatures[node.name] = [arg.arg for arg in node.args.args]
         elif isinstance(node, ast.ImportFrom) and node.level:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
-            for alias in node.names:
-                signatures[alias.asname or alias.name] = list(
-                    inspect.signature(
-                        getattr(module, alias.name).__init__
-                        if inspect.isclass(getattr(module, alias.name))
-                        else getattr(module, alias.name),
-                    ).parameters,
-                )
-    for name in roots.__all__:
-        if (
-            list(
-                inspect.signature(
-                    getattr(roots, name).__init__
-                    if inspect.isclass(getattr(roots, name))
-                    else getattr(roots, name),
-                ).parameters,
+            signatures.update(
+                {alias.asname: parameters(getattr(module, alias.name)) for alias in node.names},
             )
-            != signatures[name]
-        ):
-            pytest.fail(f"Stub signature mismatch: {name}")
-
-
-def test_version() -> None:
-    """Given Cargo.toml, when importing, then expose the same version."""
+    if any(parameters(getattr(roots, name)) != signatures[name] for name in roots.__all__):
+        pytest.fail("Stub signature mismatch")
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
-    versions = [line for line in manifest.read_text().splitlines() if line.startswith("version = ")]
-    if roots.__version__ != ast.literal_eval(versions[0].split("=", 1)[1].strip()):
+    version = next(
+        line for line in manifest.read_text().splitlines() if line.startswith("version =")
+    )
+    if roots.__version__ != ast.literal_eval(version.split("=", 1)[1].strip()):
         pytest.fail("Core and Python versions differ")
-
-
-def test_missing_library() -> None:
-    """Given an absent explicit library, when importing, then fail with both lookup locations."""
-    missing = Path(__file__).resolve().parent / "absent-library.so"
-    environment = dict(os.environ, RICEMATH_ROOTS_LIB=str(missing))
+    missing = str(manifest.parent / "absent-library.so")
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_roots"],
-        env=environment,
         capture_output=True,
         text=True,
         check=False,
         timeout=10,
+        env=dict(os.environ, RICEMATH_ROOTS_LIB=missing),
     )
     if not result.returncode or not all(
-        text in result.stderr for text in ("LibraryNotFoundError", str(missing), "target/release")
+        text in result.stderr for text in ("LibraryNotFoundError", missing, "target/release")
     ):
         pytest.fail(result.stderr)
