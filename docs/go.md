@@ -127,25 +127,13 @@ no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
 
 ## cgo package
 
-The optional package `rootscgo` has import path
-`github.com/ricemath/ricemath-roots-rust/go/cgo`. Build the static library first,
-from the repository root:
-
-```sh
-cargo build --release -p ricemath-roots-capi
-```
-
-With cgo enabled and a C compiler available, import the package and use
-`rootscgo.Brent(f, a, b, roots.DefaultOptions[float64]())`. The nine functions
-use the types of package `roots`; their `F32` variants take `float32`.
-Errors preserve the C detail fields and Rust reason text. A callback panic
-reaches the caller after the C call returns. With `CGO_ENABLED=0`, only the
-package documentation is built, so the pure Go package remains available for
-all cross targets.
-
-Every function evaluation crosses from C to Go. One run of
-`cd go && go test -run '^$' -bench . -benchtime 100ms ./cgo/`, on an
-Intel Xeon E5-2650 v4 @ 2.20GHz, measured:
+Import `github.com/ricemath/ricemath-roots-rust/go/cgo` as `rootscgo` after building
+`cargo build --release -p ricemath-roots-capi` from the repository root. It needs cgo
+and a C compiler. The nine functions use `roots` types; `F32` variants use `float32`.
+Every function evaluation crosses from C to Go. Choose pure Go by default to avoid
+native builds and callback overhead; choose cgo to call the Rust implementation.
+One run of `cd go && go test -run '^$' -bench . -benchtime 100ms ./cgo/` on
+Intel Xeon E5-2650 v4 @ 2.20GHz, for `x*x*x - 2*x - 5` on `[2, 3]`, measured:
 
 | Benchmark | ns/op |
 |---|---:|
@@ -153,9 +141,3 @@ Intel Xeon E5-2650 v4 @ 2.20GHz, measured:
 | BrentCgo | 12314 |
 | BisectGo | 2543 |
 | BisectCgo | 26672 |
-
-These are measurements of the cubic `x*x*x - 2*x - 5` on `[2, 3]`, not general
-performance guarantees. Choose pure Go by default: it needs no native build and
-avoids callback crossings. Choose `rootscgo` when you need to call the Rust
-implementation through its C library. The fixture agreement tests use the same
-Go problem closures in both packages and log the count of equal root bits.
