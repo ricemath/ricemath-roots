@@ -4,21 +4,18 @@
 #include <string.h>
 #include <stddef.h>
 
-static unsigned checks, failures;
+static unsigned checks;
+static unsigned failures;
 /* Branch lives in a function, not in the macro, so each CHECK adds no cognitive
    complexity to the test functions that expand it (clang-tidy threshold 20). */
-static unsigned report(const char *name, const char *expr, int ok) {
-    if (!ok) { printf("FAIL: %s: %s\n", name, expr); return 1; }
-    return 0;
+static void check(const char *name, int condition, const char *expression) {
+    ++checks;
+    if (!condition) {
+        printf("FAIL: %s: %s\n", name, expression);
+        ++failures;
+    }
 }
-<<<<<<< HEAD
-#define CHECK(name, condition) do { \
-    ++checks; \
-    failures += report(name, #condition, (condition)); \
-} while (0)
-=======
 #define CHECK(name, condition) check((name), !!(condition), #condition)
->>>>>>> origin/dev-003
 
 static int same_bytes(const void *a, const void *b, size_t size) {
     return memcmp(a, b, size) == 0;
