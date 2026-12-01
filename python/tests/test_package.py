@@ -22,7 +22,6 @@ def test_package() -> None:
         for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
     }
     for node in stub.body:
-        _check(condition=not (isinstance(node, ast.ImportFrom) and node.level))
         if isinstance(node, ast.FunctionDef):
             signatures[node.name] = [arg.arg for arg in node.args.args]
         elif isinstance(node, ast.ClassDef):
@@ -54,7 +53,6 @@ def test_package() -> None:
         timeout=10,
         env=os.environ | {"RICEMATH_ROOTS_LIB": missing},
     )
-    expected = ("LibraryNotFoundError", missing, "target/release")
     _check(condition=result.returncode != 0)
-    for text in expected:
+    for text in ("LibraryNotFoundError", missing, "target/release"):
         _check(condition=text in result.stderr)

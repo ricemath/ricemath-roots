@@ -23,7 +23,6 @@ def test_bisect() -> None:
 
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
-    fail = Mock(side_effect=error)
     bits64 = (0x4000C1A435082000, 0x3DA10E0000000000, 0x4000C1A435081000, 0x4000C1A435082000)
     for suffix, fmt, expected in (
         ("", "<Q", (*bits64, 39, 41, 2)),
@@ -53,7 +52,7 @@ def test_bisect() -> None:
                 _check(condition=math.isnan(caught.value.value))
             _check(condition={key: getattr(caught.value, key) for key in fields} == fields)
         with pytest.raises(ValueError, match="callback failed") as caught:
-            solve(fail, 2, 3)
+            solve(Mock(side_effect=error), 2, 3)
         _check(condition=caught.value is error)
         with pytest.raises(TypeError, match="real number"):
             solve(lambda _x: None, 2, 3)

@@ -57,8 +57,6 @@ class IterationLimitError(RootsError):
 
 
 Function = Callable[[float], float]
-
-
 Stop = IntEnum("Stop", {"NONE": 0, "EXACT_ZERO": 1, "TOLERANCE": 2, "NO_PROGRESS": 3})
 
 
@@ -88,7 +86,7 @@ def _defaults(suffix: str) -> Options:
     """Read either precision's options from the C library."""
     options = native.ABI[suffix][0]()
     getattr(native.LIB, f"rm_roots_options_default{suffix}")(ct.byref(options))
-    return Options(*(getattr(options, key) for key in Options.__annotations__))
+    return Options(options.xtol, options.rtol, options.max_iter)
 
 
 def default_options() -> Options:
