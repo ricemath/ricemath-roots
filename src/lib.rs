@@ -17,9 +17,11 @@
 //! assert_eq!(r.stop, Stop::Tolerance);
 //! assert!((r.root - 2.0945514815423265).abs() < 1e-11);
 //! ```
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
+#[cfg_attr(target_arch = "x86_64", expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]
+mod simd;
 mod float;
 mod options;
 mod outcome;
