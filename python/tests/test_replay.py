@@ -3,6 +3,7 @@
 """Replay core catalog records through native and Python callbacks with equal bits."""
 
 import ctypes as ct
+import math
 import os
 import struct
 import sys
@@ -14,6 +15,14 @@ from ricemath_roots import _native as native
 from ricemath_roots._solvers import _run_native
 from test_bisect import _check
 
+
+def _divide(numerator: float, denominator: float) -> float:
+    # Rust division returns signed infinity at poles; Python raises instead.
+    if denominator == 0.0:
+        return math.copysign(math.inf, numerator) * math.copysign(1.0, denominator)
+    return numerator / denominator
+
+
 # These families use only arithmetic and comparisons, with powers written as products.
 ARITHMETIC = {
     "f1": lambda x, _n: x * (x - 1.0),
@@ -22,9 +31,9 @@ ARITHMETIC = {
     "f4": lambda x, _n: 1.0 + 0.1 * x if x > 1.0 else -1.0 + 0.1 * x if x < 1.0 else 0.0,
     "f5": lambda x, _n: 1.0 / (1.0 - x) if x != 1.0 else 0.0,
     "aps07": lambda x, n: (1.0 + (1.0 - n) * (1.0 - n)) * x - (1.0 - n * x) * (1.0 - n * x),
-    "aps11": lambda x, n: (n * x - 1.0) / ((n - 1.0) * x),
+    "aps11": lambda x, n: _divide(n * x - 1.0, (n - 1.0) * x),
     "fun1": lambda x, _n: x * x * x - 2.0 * x - 5.0,
-    "fun2": lambda x, _n: 1.0 - 1.0 / (x * x),
+    "fun2": lambda x, _n: 1.0 - _divide(1.0, x * x),
     "fun3": lambda x, _n: (x - 3.0) * (x - 3.0) * (x - 3.0),
 }
 D1 = {
@@ -32,14 +41,14 @@ D1 = {
     "f2": lambda x, _n: 2.0 * x,
     "f3": lambda x, _n: ((4.0 * x - 18.0) * x + 22.0) * x - 6.0,
     "aps07": lambda x, n: (1.0 + (1.0 - n) * (1.0 - n)) + 2.0 * n * (1.0 - n * x),
-    "aps11": lambda x, n: 1.0 / ((n - 1.0) * x * x),
+    "aps11": lambda x, n: _divide(1.0, (n - 1.0) * x * x),
 }
 D2 = {
     "f1": lambda _x, _n: 2.0,
     "f2": lambda _x, _n: 2.0,
     "f3": lambda x, _n: (12.0 * x - 36.0) * x + 22.0,
     "aps07": lambda _x, n: -2.0 * n * n,
-    "aps11": lambda x, n: -2.0 / ((n - 1.0) * x * x * x),
+    "aps11": lambda x, n: _divide(-2.0, (n - 1.0) * x * x * x),
 }
 PROBLEM_COUNT, P_FIELDS, END_FIELDS, LIMIT_STATUS = 204, 8, 2, 4
 METHODS = {"bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley"}
@@ -186,5 +195,25 @@ def test_catalog_python_callbacks() -> None:
 def test_catalog_required(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given no catalog path, when replay loads records, then fail naming the variable."""
     monkeypatch.delenv("RICEMATH_ROOTS_CATALOG", raising=False)
-    with pytest.raises(AssertionError, match="RICEMATH_ROOTS_CATALOG"):
+    with pytest.raises(pytest.fail.Exception, match="RICEMATH_ROOTS_CATALOG"):
         _catalog()
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_catalog_invalid_context(suffix: str) -> None:
+    """Given null or invalid indices, when callbacks run, then all outputs are NaN."""
+    scalar = ct.c_float if suffix else ct.c_double
+    abi = native.ABI[suffix]
+    bad_index = ct.c_uint32(2**32 - 1)
+    past_end = ct.c_uint32(PROBLEM_COUNT)
+    for ctx in (None, ct.byref(bad_index), ct.byref(past_end)):
+        value = abi[3](("rm_roots_catalog_f" + suffix, native.LIB))(0.0, ctx)
+        _check(condition=math.isnan(value))
+        for symbol, cb_type, count in (("fd1", abi[5], 2), ("fd2", abi[6], 3)):
+            outputs = [scalar() for _ in range(count)]
+            cb_type(("rm_roots_catalog_" + symbol + suffix, native.LIB))(
+                0.0,
+                ctx,
+                *(ct.byref(out) for out in outputs),
+            )
+            _check(condition=all(math.isnan(out.value) for out in outputs))
