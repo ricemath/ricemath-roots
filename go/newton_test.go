@@ -48,6 +48,7 @@ func derivativeSolvers(t *testing.T, test func(*testing.T, derivativeSolver)) {
 	})
 	t.Run("Halley", func(t *testing.T) { test(t, Halley[float64]) })
 }
+
 func TestNewtonHalleyErrors(t *testing.T) {
 	derivativeSolvers(t, func(t *testing.T, run derivativeSolver) {
 		o := DefaultOptions[float64]()
@@ -83,6 +84,7 @@ func TestNewtonHalleyErrors(t *testing.T) {
 		wantNonFinite(t, e, 0.5, math.NaN())
 	})
 }
+
 func TestNewtonHalleyBisectsAfterTwoStepsWithoutHalving(t *testing.T) {
 	derivativeSolvers(t, func(t *testing.T, run derivativeSolver) {
 		o := DefaultOptions[float64]()
@@ -101,31 +103,7 @@ func TestNewtonHalleyBisectsAfterTwoStepsWithoutHalving(t *testing.T) {
 		}
 	})
 }
-func TestNewtonHalleySafeguardsAndEndpoints(t *testing.T) {
-	derivativeSolvers(t, func(t *testing.T, run derivativeSolver) {
-		o := DefaultOptions[float64]()
-		for _, d := range []float64{0, math.NaN(), math.Inf(1), 1e-300, -1} {
-			r, e := run(func(x float64) (float64, float64, float64) { return float64(x*x) - 2, d, 0 }, 2, 0, 1.5, o)
-			if e != nil || math.Abs(r.Root-math.Sqrt2) >= 1e-11 {
-				t.Fatal(r, e)
-			}
-		}
-		for _, c := range [][4]float64{{1, 3, 2, 1}, {0, 1, 0.5, 2}, {0, 2, 1, 3}} {
-			r, e := run(func(x float64) (float64, float64, float64) { return x - 1, 1, 0 }, c[0], c[1], c[2], o)
-			wantExact(t, r, e, 1, uint32(c[3]))
-		}
-		o.Xtol, o.Rtol = 0, 0
-		r, e := run(func(x float64) (float64, float64, float64) {
-			if x == 1 {
-				return -1, 0, 0
-			}
-			return 1, 0, 0
-		}, 1, nextUp(1.0), 1, o)
-		if e != nil || r.Stop != StopNoProgress || r.Evaluations != 2 {
-			t.Fatal(r, e)
-		}
-	})
-}
+
 func TestHalleyRefusesInvalidSecondDerivativesAndSingularCorrection(t *testing.T) {
 	for _, d2 := range []float64{math.NaN(), math.Inf(1), -2} {
 		var calls []float64

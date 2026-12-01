@@ -16,10 +16,7 @@ func expansionReplay[T Float](t *testing.T, want int, baseline uint64) {
 	r := replay(t, func(c caseT[T], p *probe[T], o Options[T]) (Root[T], bool, error) {
 		root := T(c.row.root)
 		left, right := root-c.a, c.b-root
-		d := left
-		if right < d {
-			d = right
-		}
+		d := min(left, right)
 		if !isFinite(d) || d <= 0 {
 			return Root[T]{}, false, nil
 		}
@@ -65,6 +62,7 @@ func TestExpandFixedCentreStepsAndReversedEnds(t *testing.T) {
 		t.Fatal(b32, e)
 	}
 }
+
 func TestExpandNoSignChangeReportsLastInterval(t *testing.T) {
 	calls := 0
 	_, e := ExpandBracket(func(x float64) float64 { calls++; return float64(x*x) + 1 }, 0, 2, 2, 3)
@@ -75,6 +73,7 @@ func TestExpandNoSignChangeReportsLastInterval(t *testing.T) {
 	_, e = ExpandBracket(func(float64) float64 { return 1 }, 1, 1, 2, 0)
 	wantNoSignChange(t, e, 1.0, 1.0, 1.0, 1.0)
 }
+
 func TestExpandInvalidInputDoesNotEvaluate(t *testing.T) {
 	f := func(float64) float64 { t.Fatal("invalid input evaluated"); return 0 }
 	for _, factor := range []float64{0, 1, -2, math.NaN(), math.Inf(1)} {
@@ -90,6 +89,7 @@ func TestExpandInvalidInputDoesNotEvaluate(t *testing.T) {
 		wantInvalid(t, e)
 	}
 }
+
 func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
 	for _, c := range [][3]float64{{0, 2, 1}, {-2, 0, 2}, {0, 0, 1}} {
 		b, e := ExpandBracket(func(x float64) float64 { return x }, c[0], c[1], 2, 0)
@@ -120,6 +120,7 @@ func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
 		t.Fatal(e, calls)
 	}
 }
+
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	data, e := os.ReadFile("../src/lib.rs")
 	if e != nil {
