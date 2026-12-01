@@ -9,3 +9,5 @@ Focused checks now pass: 86 tests in 0.54s, 3484 native and 418 Python equal-bit
 Full gate passed workspace Clippy, lint baselines, C/JavaScript/Python/shell lint, standard Rust tests and doctests; now running no_std validation. Changes remain within the authorized implementation paths plus required worker notes.
 Full gate exit 1, elapsed 70.39s; Python package gate step Nones; replay counts 3484 native and 418 Python.
 Full gate stopped at Go after 70.39s because the default Go build cache is read-only in this sandbox; all earlier steps passed, including WASM replay. Rerun with GOCACHE in a writable temporary directory, without repository configuration changes.
+The gate rerun has again passed Rust/no_std, C, and WASM checks and reached Go with a writable cache. No further implementation changes needed; waiting for the remaining gate steps and Python step timing.
+Full gate exit 1, elapsed 51.64s; Python package gate step Nones; replay counts 3484 native and 418 Python.
