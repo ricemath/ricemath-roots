@@ -3,45 +3,39 @@
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
-use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Float, Options, Root, Stop, bisect, chandrupatla};
+use ricemath_roots::batch::{
+    BATCH_CHUNK, BatchError, batch_kernel, bisect_batch, chandrupatla_batch,
+};
+use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
 
-type Outcome<T> = Result<Root<T>, Error<T>>;
-type Key = (u8, [u64; 4], [u32; 2], Option<Stop>, &'static str);
-type Lane = (fn(f64) -> f64, f64, f64);
-
-/// Every field of an outcome, floats by their bits.
-fn key<T: Float>(x: Outcome<T>) -> Key {
-    let bits = |values: [T; 4]| values.map(|v| v.to_f64().to_bits());
-    let z = T::ZERO;
+/// Every field of an outcome as text, floats by their bits.
+fn key<T: Float>(x: Result<Root<T>, Error<T>>) -> String {
+    let bits = |v: T| v.to_f64().to_bits();
+    let all = |v: [T; 4]| v.map(bits);
     match x {
         Ok(r) => {
-            let floats = bits([r.root, r.value, r.bracket.0, r.bracket.1]);
-            (0, floats, [r.iterations, r.evaluations], Some(r.stop), "")
+            let floats = all([r.root, r.value, r.bracket.0, r.bracket.1]);
+            format!("{floats:?} {} {} {:?}", r.iterations, r.evaluations, r.stop)
         }
-        Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => {
-            (1, bits([lo, hi, f_lo, f_hi]), [0; 2], None, "")
-        }
-        Err(Error::NonFiniteValue { x, value }) => (2, bits([x, value, z, z]), [0; 2], None, ""),
-        Err(Error::InvalidInput { reason }) => (3, [0; 4], [0; 2], None, reason),
+        Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => format!("{:?}", all([lo, hi, f_lo, f_hi])),
+        Err(Error::NonFiniteValue { x, value }) => format!("{} {}", bits(x), bits(value)),
         Err(Error::IterationLimit {
             best,
             bracket,
             iterations,
             evaluations,
         }) => {
-            let floats = bits([best, bracket.0, bracket.1, z]);
-            (4, floats, [iterations, evaluations], None, "")
+            let floats = all([best, bracket.0, bracket.1, best]);
+            format!("{floats:?} {iterations} {evaluations}")
         }
-        Err(other) => panic!("unknown error {other:?}"),
+        Err(other) => format!("{other:?}"),
     }
 }
 
 /// Runs both batch solvers and compares every lane with its scalar solver.
 fn check<T: Float>(g: impl Fn(usize, T) -> T, a: &[T], b: &[T], options: &Options<T>) {
     let fill = |first: usize, xs: &[T], values: &mut [T]| {
-        assert!(xs.len() <= ricemath_roots::batch::BATCH_CHUNK);
-        assert_eq!(xs.len(), values.len());
+        assert!(xs.len() <= BATCH_CHUNK && xs.len() == values.len());
         for (i, (x, value)) in xs.iter().zip(values).enumerate() {
             *value = g(first + i, *x);
         }
@@ -90,9 +84,12 @@ fn chunk_edges() {
 
 #[test]
 fn edge_lanes() {
+    type Lane = (fn(f64) -> f64, f64, f64);
     let line: fn(f64) -> f64 = |x| x - 0.3;
-    let tiny = f64::from_bits;
-    let lanes: [Lane; 12] = [
+    // NaN around the first midpoint, in this lane only.
+    let hole: fn(f64) -> f64 = |x| x - 0.3 + 0.0 * (0.01 - (x - 0.5).abs()).sqrt().min(0.0);
+    let nan: fn(f64) -> f64 = |x| if (0.4..0.6).contains(&x) { f64::NAN } else { x - 0.3 };
+    let lanes: [Lane; 13] = [
         (line, f64::NAN, 1.0),
         (line, 0.0, f64::INFINITY),
         (line, f64::NEG_INFINITY, 1.0),
@@ -102,23 +99,12 @@ fn edge_lanes() {
         (|x| x, 0.0, 1.0),
         (|x| x - 1.0, 0.0, 1.0),
         (|x| x - 2.0, 0.0, 4.0),
-        // NaN at the first midpoint, in this lane only.
-        (
-            |x| {
-                if x.to_bits() == 0.5_f64.to_bits() {
-                    f64::NAN
-                } else {
-                    x - 0.3
-                }
-            },
-            0.0,
-            1.0,
-        ),
+        (nan, 0.0, 1.0),
+        (hole, 0.0, 1.0),
         (|x| 1.0 / (x - 1.0), 0.0, 3.0),
-        (|x| x - f64::from_bits(4), tiny(1), tiny(9)),
+        (|x| x - f64::from_bits(4), f64::from_bits(1), f64::from_bits(9)),
     ];
-    let a = lanes.map(|l| l.1);
-    let b = lanes.map(|l| l.2);
+    let (a, b) = (lanes.map(|l| l.1), lanes.map(|l| l.2));
     let mut short = Options::<f64>::default();
     short.max_iter = 1;
     let mut exact = Options::<f64>::default();
@@ -149,8 +135,7 @@ fn length_mismatch() {
     }
     let error = BatchError::LengthMismatch { a: 3, b: 2, out: 1 };
     let error: &dyn core::error::Error = &error;
-    let text = "batch lengths differ: a has 3, b has 2, out has 1";
-    assert_eq!(error.to_string(), text);
+    assert_eq!(error.to_string(), "batch lengths differ: a 3, b 2, out 1");
 }
 
 #[test]

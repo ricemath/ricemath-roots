@@ -9,22 +9,24 @@ pub(crate) const CONTINUE: u8 = 0;
 pub(crate) const TOLERANCE: u8 = 1;
 pub(crate) const NO_PROGRESS: u8 = 2;
 
+/// The options of the tolerance rule; the kernels do not read the iteration limit.
+fn rule<T: Float>(xtol: T, rtol: T) -> Options<T> {
+    let max_iter = 0;
+    Options {
+        xtol,
+        rtol,
+        max_iter,
+    }
+}
+
 pub(crate) fn bisect_propose<T: Float>(
-    lo: &[T],
-    hi: &[T],
-    f_lo: &[T],
-    f_hi: &[T],
+    [lo, hi, f_lo, f_hi]: [&[T]; 4],
     xtol: T,
     rtol: T,
     next: &mut [T],
     code: &mut [u8],
 ) {
-    let max_iter = 1;
-    let options = Options {
-        xtol,
-        rtol,
-        max_iter,
-    };
+    let options = rule(xtol, rtol);
     let inputs = lo.iter().zip(hi).zip(f_lo).zip(f_hi);
     for ((((&lo, &hi), &f_lo), &f_hi), (next, code)) in inputs.zip(next.iter_mut().zip(code)) {
         let x = if f_lo.abs() <= f_hi.abs() { lo } else { hi };
@@ -49,12 +51,7 @@ pub(crate) fn chandrupatla_propose<T: Float>(
     next: &mut [T],
     code: &mut [u8],
 ) {
-    let max_iter = 1;
-    let options = Options {
-        xtol,
-        rtol,
-        max_iter,
-    };
+    let options = rule(xtol, rtol);
     let inputs = a.iter().zip(b).zip(c).zip(fa).zip(fb).zip(fc);
     for ((((((&a, &b), &c), &fa), &fb), &fc), (next, code)) in inputs.zip(next.iter_mut().zip(code))
     {
