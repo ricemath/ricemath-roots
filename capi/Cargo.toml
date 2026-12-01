@@ -13,4 +13,3 @@ libm = "0.2"
 ricemath-roots = { path = ".." }
 [lints]
 workspace = true
-
