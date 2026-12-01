@@ -14,9 +14,20 @@ use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
 mod private {
-    pub trait Sealed {}
-    impl Sealed for f32 {}
-    impl Sealed for f64 {}
+    use crate::Options;
+    type Propose<T, const N: usize> = fn([&[T]; N], &Options<T>, &mut [T], &mut [u8]);
+    pub trait Sealed: Sized {
+        const BISECT: Propose<Self, 4>;
+        const CHANDRUPATLA: Propose<Self, 6>;
+    }
+    impl Sealed for f32 {
+        const BISECT: Propose<Self, 4> = crate::simd::bisect_propose_f32;
+        const CHANDRUPATLA: Propose<Self, 6> = crate::simd::chandrupatla_propose_f32;
+    }
+    impl Sealed for f64 {
+        const BISECT: Propose<Self, 4> = crate::simd::bisect_propose_f64;
+        const CHANDRUPATLA: Propose<Self, 6> = crate::simd::chandrupatla_propose_f64;
+    }
 }
 
 /// A binary floating-point type that the solvers accept: `f32` or `f64`.
