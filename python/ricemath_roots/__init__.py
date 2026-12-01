@@ -1,4 +1,4 @@
-# Copyright Kevin J. Rice
+# Copyright (c) 2026 Kevin J. Rice
 """Standard-library Python bindings to the ricemath-roots C library."""
 
 from ._errors import (

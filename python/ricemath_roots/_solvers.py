@@ -1,4 +1,4 @@
-# Copyright Kevin J. Rice
+# Copyright (c) 2026 Kevin J. Rice
 """Typed scalar bisection wrappers and immutable result records."""
 
 import ctypes as ct

@@ -1,4 +1,4 @@
-# Copyright Kevin J. Rice
+# Copyright (c) 2026 Kevin J. Rice
 """Load and declare the C ABI without third-party dependencies."""
 
 import ctypes as ct
