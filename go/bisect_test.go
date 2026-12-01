@@ -65,7 +65,9 @@ func TestStartFindsRootAtEnd(t *testing.T) {
 	for _, ends := range [][2]float64{{1, 3}, {0, 1}, {1, 1}} {
 		r, err := Bisect(func(x float64) float64 { return x - 1 }, ends[0], ends[1], DefaultOptions[float64]())
 		want := uint32(1)
-		if ends[0] == 0 { want = 2 }
+		if ends[0] == 0 {
+			want = 2
+		}
 		if err != nil || r.Root != 1 || r.Value != 0 || r.Stop != StopExactZero ||
 			r.Bracket != [2]float64{1, 1} || r.Iterations != 0 || r.Evaluations != want {
 			t.Fatalf("endpoint = %+v, %v", r, err)
@@ -77,24 +79,35 @@ func TestStartErrors(t *testing.T) {
 	o := DefaultOptions[float64]()
 	_, err := Bisect(func(x float64) float64 { return float64(x*x) + 1 }, -1, 1, o)
 	var same *NoSignChangeError[float64]
-	if !errors.Is(err, ErrNoSignChange) || !errors.As(err, &same) || same.FLo != 2 || same.FHi != 2 { t.Fatal(err) }
+	if !errors.Is(err, ErrNoSignChange) || !errors.As(err, &same) || same.FLo != 2 || same.FHi != 2 {
+		t.Fatal(err)
+	}
 	for _, value := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		n := uint32(0)
 		_, err = eval(func(float64) float64 { return value }, -1.0, &n)
 		var bad *NonFiniteValueError[float64]
-		if !errors.As(err, &bad) || bad.X != -1 || n != 1 { t.Fatal(err, n) }
+		if !errors.As(err, &bad) || bad.X != -1 || n != 1 {
+			t.Fatal(err, n)
+		}
 		calls := 0
 		_, err = Bisect(func(x float64) float64 { calls++; return x }, value, 1, o)
-		if !errors.Is(err, ErrInvalidInput) || calls != 0 { t.Fatal(err, calls) }
+		if !errors.Is(err, ErrInvalidInput) || calls != 0 {
+			t.Fatal(err, calls)
+		}
 	}
 	o.MaxIter = 0
 	_, err = Bisect(func(float64) float64 { t.Fatal("invalid options called f"); return 0 }, math.NaN(), 1, o)
 	var invalid *InvalidInputError
-	if !errors.As(err, &invalid) || invalid.Reason != "max_iter must be at least 1" { t.Fatal(err) }
+	if !errors.As(err, &invalid) || invalid.Reason != "max_iter must be at least 1" {
+		t.Fatal(err)
+	}
 }
 
 func TestBisectRoots(t *testing.T) {
-	for _, c := range []struct { f func(float64) float64; a, b, want float64 }{
+	for _, c := range []struct {
+		f          func(float64) float64
+		a, b, want float64
+	}{
 		{func(x float64) float64 { return float64(x*x*x) - 2*x - 5 }, 2, 3, 2.0945514815423265},
 		{func(x float64) float64 { return x*x - 2 }, 0, 2, math.Sqrt2},
 		{func(x float64) float64 { return x*x - 2 }, 2, 0, math.Sqrt2},
@@ -108,12 +121,17 @@ func TestBisectRoots(t *testing.T) {
 		}
 	}
 	r, err := Bisect(func(x float32) float32 { return x*x - 2 }, 0, 2, DefaultOptions[float32]())
-	if err != nil || math.Abs(float64(r.Root)-math.Sqrt2) > 4*0x1p-23 { t.Fatal(r, err) }
+	if err != nil || math.Abs(float64(r.Root)-math.Sqrt2) > 4*0x1p-23 {
+		t.Fatal(r, err)
+	}
 }
 
 func TestBisectStopsAndErrors(t *testing.T) {
 	o := DefaultOptions[float64]()
-	for _, c := range []struct { a, b, shift float64; limit uint32 }{
+	for _, c := range []struct {
+		a, b, shift float64
+		limit       uint32
+	}{
 		{-math.MaxFloat64, math.MaxFloat64, 1, 100}, {0, 1, 0.3, 1},
 	} {
 		o.MaxIter = c.limit
@@ -121,14 +139,22 @@ func TestBisectStopsAndErrors(t *testing.T) {
 		var limit *IterationLimitError[float64]
 		if !errors.Is(err, ErrIterationLimit) || !errors.As(err, &limit) ||
 			limit.Best < limit.Bracket[0] || limit.Best > limit.Bracket[1] ||
-			limit.Iterations != c.limit || limit.Evaluations != c.limit+2 { t.Fatal(err) }
+			limit.Iterations != c.limit || limit.Evaluations != c.limit+2 {
+			t.Fatal(err)
+		}
 	}
 	o = Options[float64]{MaxIter: 2000}
 	r, err := Bisect(func(x float64) float64 { return x*x - 2 }, 1, 2, o)
-	if err != nil || r.Stop != StopNoProgress || nextUp(r.Bracket[0]) != r.Bracket[1] { t.Fatal(r, err) }
+	if err != nil || r.Stop != StopNoProgress || nextUp(r.Bracket[0]) != r.Bracket[1] {
+		t.Fatal(r, err)
+	}
 	r, err = Bisect(func(x float64) float64 { return x - 2 }, 0, 4, o)
-	if err != nil || r.Stop != StopExactZero || r.Root != 2 || r.Evaluations != 3 || r.Iterations != 1 { t.Fatal(r, err) }
+	if err != nil || r.Stop != StopExactZero || r.Root != 2 || r.Evaluations != 3 || r.Iterations != 1 {
+		t.Fatal(r, err)
+	}
 	_, err = Bisect(func(x float64) float64 { return 1 / (x - 0.5) }, -1, 2, o)
 	var bad *NonFiniteValueError[float64]
-	if !errors.As(err, &bad) || bad.X != 0.5 { t.Fatal(err) }
+	if !errors.As(err, &bad) || bad.X != 0.5 {
+		t.Fatal(err)
+	}
 }
