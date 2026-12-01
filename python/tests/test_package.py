@@ -25,10 +25,23 @@ def test_stub() -> None:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
             for alias in node.names:
                 signatures[alias.asname or alias.name] = list(
-                    inspect.signature(getattr(module, alias.name)).parameters,
+                    inspect.signature(
+                        getattr(module, alias.name).__init__
+                        if inspect.isclass(getattr(module, alias.name))
+                        else getattr(module, alias.name),
+                    ).parameters,
                 )
     for name in roots.__all__:
-        if list(inspect.signature(getattr(roots, name)).parameters) != signatures[name]:
+        if (
+            list(
+                inspect.signature(
+                    getattr(roots, name).__init__
+                    if inspect.isclass(getattr(roots, name))
+                    else getattr(roots, name),
+                ).parameters,
+            )
+            != signatures[name]
+        ):
             pytest.fail(f"Stub signature mismatch: {name}")
 
 

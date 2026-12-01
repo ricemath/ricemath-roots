@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
 from numbers import Real
-from types import TracebackType
 
 from . import _errors as errors
 from . import _native as native
@@ -65,12 +64,7 @@ class _Capture:
     def __enter__(self) -> None:
         pass
 
-    def __exit__(
-        self,
-        _kind: type[BaseException] | None,
-        error: BaseException | None,
-        _traceback: TracebackType | None,
-    ) -> bool:
+    def __exit__(self, _kind: object, error: BaseException | None, _tb: object) -> bool:
         self.error = error
         return True
 
