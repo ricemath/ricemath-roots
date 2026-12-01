@@ -7,6 +7,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import IntEnum
 from numbers import Real
+from typing import Protocol, cast
 
 from . import _native as native
 
@@ -97,6 +98,10 @@ class _Capture(AbstractContextManager["_Capture"]):
         return True
 
 
+class _Output(Protocol):
+    def __setitem__(self, index: int, value: float) -> None: ...
+
+
 def _raise_status(status: int, err: object, out: object) -> None:
     if status:
         kinds = (NoSignChangeError, NonFiniteValueError, InvalidInputError, IterationLimitError)
@@ -104,9 +109,13 @@ def _raise_status(status: int, err: object, out: object) -> None:
         keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
         fields = {key: getattr(err, key) for key in keys.get(status, ())}
         if kind is InvalidInputError:
-            fields["reason"] = err.reason.decode()
+            fields["reason"] = getattr(err, "reason").decode()
         if kind is IterationLimitError:
-            fields.update(best=err.x, iterations=out.iterations, evaluations=out.evaluations)
+            fields.update(
+                best=getattr(err, "x"),
+                iterations=getattr(out, "iterations"),
+                evaluations=getattr(out, "evaluations"),
+            )
         raise kind(status, **fields)
 
 
@@ -118,7 +127,7 @@ def _values(value: object, output_count: int) -> tuple[float, ...]:
     if not all(isinstance(item, Real) for item in values):
         message = "callback must return a real number for each value"
         raise TypeError(message)
-    return tuple(item.__float__() for item in values)
+    return tuple(cast("Real", item).__float__() for item in values)
 
 
 def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root | Bracket:
@@ -127,7 +136,7 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
     derivative = name in ("newton", "halley")
     cb_type = {"newton": d1, "halley": d2}.get(name, cb_type)
 
-    def callback(x: float, _ctx: int | None, *outputs: object) -> float | None:
+    def callback(x: float, _ctx: int | None, *outputs: _Output) -> float | None:
         if failures.error is None:
             with failures:
                 converted = _values(f(x), len(outputs))
@@ -180,7 +189,7 @@ def _run_native(
 def _bracketing(name: str, counts: str) -> tuple[Callable, Callable]:
     def precision(suffix: str) -> Callable:
         def solve(f: Function, a: float, b: float, options: Options | None = None) -> Root:
-            return _run(name, suffix, f, (a, b), (options,))
+            return cast("Root", _run(name, suffix, f, (a, b), (options,)))
 
         solve.__name__ = name + suffix
         solve.__doc__ = f"Solve with {name} in {'f32' if suffix else 'f64'}; {counts}."
@@ -197,7 +206,7 @@ def _derivative(name: str, suffix: str) -> Callable:
         x0: float,
         options: Options | None = None,
     ) -> Root:
-        return _run(name, suffix, f, (a, b), (options, x0))
+        return cast("Root", _run(name, suffix, f, (a, b), (options, x0)))
 
     solve.__name__ = name + suffix
     solve.__doc__ = (
@@ -214,7 +223,7 @@ def _expansion(suffix: str) -> Callable:
         factor: float = 2.0,
         max_steps: int = 60,
     ) -> Bracket:
-        return _run("expand_bracket", suffix, f, (a, b), (factor, max_steps))
+        return cast("Bracket", _run("expand_bracket", suffix, f, (a, b), (factor, max_steps)))
 
     expand_bracket.__name__ += suffix
     expand_bracket.__doc__ = "Expand about the centre; at most 2 + 2*max_steps evaluations."
