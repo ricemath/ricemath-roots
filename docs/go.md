@@ -132,9 +132,7 @@ First run `cargo build --release -p ricemath-roots-capi` from the repository roo
 Every evaluation crosses from C to Go: choose pure Go for portability and speed, or cgo to call Rust.
 One `cd go && go test -run '^$' -bench . -benchtime 100ms ./cgo/` run on Intel Xeon E5-2650 v4 @ 2.20GHz, for `x*x*x - 2*x - 5` on `[2, 3]`, measured:
 
-| Benchmark | ns/op |
-|---|---:|
-| BrentGo | 4460 |
-| BrentCgo | 12314 |
-| BisectGo | 2543 |
-| BisectCgo | 26672 |
+| Solver | Go (ns/op) | cgo (ns/op) |
+|---|---:|---:|
+| Brent | 4460 | 12314 |
+| Bisect | 2543 | 26672 |
