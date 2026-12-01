@@ -1,15 +1,18 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Replay core catalog records through native and Python callbacks with equal bits."""
 
 import ctypes as ct
 import os
 import struct
+import sys
 from pathlib import Path
 
 import pytest
 import ricemath_roots as r
 from ricemath_roots import _native as native
 from ricemath_roots._solvers import _run_native
+from test_bisect import _check
 
 # These families use only arithmetic and comparisons, with powers written as products.
 ARITHMETIC = {
@@ -18,8 +21,7 @@ ARITHMETIC = {
     "f3": lambda x, _n: x * (x - 1.0) * (x - 2.0) * (x - 3.0),
     "f4": lambda x, _n: 1.0 + 0.1 * x if x > 1.0 else -1.0 + 0.1 * x if x < 1.0 else 0.0,
     "f5": lambda x, _n: 1.0 / (1.0 - x) if x != 1.0 else 0.0,
-    "aps07": lambda x, n: (1.0 + (1.0 - n) * (1.0 - n)) * x
-    - (1.0 - n * x) * (1.0 - n * x),
+    "aps07": lambda x, n: (1.0 + (1.0 - n) * (1.0 - n)) * x - (1.0 - n * x) * (1.0 - n * x),
     "aps11": lambda x, n: (n * x - 1.0) / ((n - 1.0) * x),
     "fun1": lambda x, _n: x * x * x - 2.0 * x - 5.0,
     "fun2": lambda x, _n: 1.0 - 1.0 / (x * x),
@@ -39,6 +41,7 @@ D2 = {
     "aps07": lambda _x, n: -2.0 * n * n,
     "aps11": lambda x, n: -2.0 / ((n - 1.0) * x * x * x),
 }
+PROBLEM_COUNT, P_FIELDS, END_FIELDS, LIMIT_STATUS = 204, 8, 2, 4
 METHODS = {"bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley"}
 
 
@@ -52,23 +55,24 @@ def _bits(value: float, precision: str) -> str:
 
 def _catalog() -> tuple[dict, list]:
     path = os.environ.get("RICEMATH_ROOTS_CATALOG")
-    assert path, "RICEMATH_ROOTS_CATALOG must name catalog_results.tsv"
+    if not path:
+        pytest.fail("RICEMATH_ROOTS_CATALOG must name catalog_results.tsv")
     problems, records, end = {}, [], None
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         fields = line.split("\t")
         if fields[0] == "P":
-            assert end is None and len(fields) == 8 and fields[1] not in problems
+            _check(condition=end is None and len(fields) == P_FIELDS and fields[1] not in problems)
             problems[fields[1]] = fields[2:]
         elif fields[0] == "END":
-            assert end is None and len(fields) == 2
+            _check(condition=end is None and len(fields) == END_FIELDS)
             end = int(fields[1])
         else:
-            assert end is None and fields[0] in {"R", "E"}
-            assert fields[1] in {"f64", "f32"} and fields[2] in problems
-            assert len(fields) == (12 if fields[0] == "R" else 11)
-            assert fields[0] == "E" or fields[3] in METHODS
+            _check(condition=end is None and fields[0] in {"R", "E"})
+            _check(condition=fields[1] in {"f64", "f32"} and fields[2] in problems)
+            _check(condition=len(fields) == (12 if fields[0] == "R" else 11))
+            _check(condition=fields[0] == "E" or fields[3] in METHODS)
             records.append(fields)
-    assert len(problems) == 204 and end == len(records) and records
+    _check(condition=len(problems) == PROBLEM_COUNT and end == len(records) and records)
     return problems, records
 
 
@@ -92,8 +96,10 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
     expansion = tag == "E"
     method = "expand_bracket" if expansion else fields[3]
     suffix = "_f32" if precision == "f32" else ""
-    ends = tuple(_number(x, precision) for x in fields[3:5]) if expansion else tuple(
-        _number(x) for x in problem[2:4]
+    ends = (
+        tuple(_number(x, precision) for x in fields[3:5])
+        if expansion
+        else tuple(_number(x) for x in problem[2:4])
     )
     args = (2.0, 60) if expansion else (None,)
     if method in {"newton", "halley"}:
@@ -110,18 +116,31 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
             symbol = {"newton": "fd1", "halley": "fd2"}.get(method, "f")
             callback = cb_type(("rm_roots_catalog_" + symbol + suffix, native.LIB))
             ctx = ct.c_uint32(int(index))
-            result = _run_native(method, suffix, callback, ct.byref(ctx), ends, args)
+            result = _run_native(method, suffix, (callback, ct.byref(ctx)), ends, args)
         actual = ["0"]
         keys = ("lo", "hi", "f_lo", "f_hi") if expansion else ("root", "value", "lo", "hi")
         actual += [_bits(getattr(result, key), precision) for key in keys]
-        actual += [str(result.evaluations)] if expansion else [
-            str(result.iterations), str(result.evaluations), str(int(result.stop)),
-        ]
+        actual += (
+            [str(result.evaluations)]
+            if expansion
+            else [
+                str(result.iterations),
+                str(result.evaluations),
+                str(int(result.stop)),
+            ]
+        )
     except r.RootsError as error:
         actual = [str(error.status)]
-        if error.status == 4 and not expansion:
-            actual += [_bits(error.best, precision), "nan", _bits(error.lo, precision),
-                       _bits(error.hi, precision), str(error.iterations), str(error.evaluations), "0"]
+        if error.status == LIMIT_STATUS and not expansion:
+            actual += [
+                _bits(error.best, precision),
+                "nan",
+                _bits(error.lo, precision),
+                _bits(error.hi, precision),
+                str(error.iterations),
+                str(error.evaluations),
+                "0",
+            ]
         else:
             actual += ["-"] * len(expected)
     wanted = [str(status), *expected]
@@ -140,17 +159,22 @@ def _replay(*, python: bool) -> None:
         calls.add((fields[1], "expand_bracket" if fields[0] == "E" else fields[3]))
         families.add(problem[1])
         count += 1
-    assert calls == {(p, m) for p in ("f64", "f32") for m in METHODS | {"expand_bracket"}}
-    assert not python or families == ARITHMETIC.keys()
-    assert not differences, "\n".join(differences[:10])
-    print(f"{count} {'Python' if python else 'native'} catalog lines replayed with equal bits")
+    _check(
+        condition=calls == {(p, m) for p in ("f64", "f32") for m in METHODS | {"expand_bracket"}},
+    )
+    _check(condition=not python or families == ARITHMETIC.keys())
+    if differences:
+        pytest.fail("\n".join(differences[:10]))
+    sys.stdout.write(
+        f"{count} {'Python' if python else 'native'} catalog lines replayed with equal bits\n",
+    )
 
 
 def test_catalog_native_callbacks() -> None:
     """Given core records, when native callbacks run, then every result has equal bits."""
     length = native.LIB.rm_roots_catalog_len
     length.argtypes, length.restype = [], ct.c_uint32
-    assert length() == 204
+    _check(condition=length() == PROBLEM_COUNT)
     _replay(python=False)
 
 
