@@ -279,29 +279,5 @@ macro_rules! edge_inputs {
                 for name in &SOLVERS[..8] {
                     let result = run_with(name, |x| x - 0.3, 0.0, 1.0, &options, 0.0);
                     match (*name, result) {
-                        ("toms748" | "ridders", Ok(Answer::Root(r))) => {
-                            assert_eq!(r.root, 0.3, "{name}");
-                            assert_eq!(r.stop, Stop::ExactZero, "{name}");
-                            assert_eq!(r.iterations, 1, "{name}");
-                        }
-                        (
-                            "bisect" | "brent" | "chandrupatla" | "itp" | "newton" | "halley",
-                            Err(Error::IterationLimit {
-                                bracket,
-                                iterations,
-                                ..
-                            }),
-                        ) => {
-                            assert!(bracket.0 <= 0.3 && 0.3 <= bracket.1, "{name}");
-                            assert_eq!(iterations, 1, "{name}");
-                        }
-                        (_, other) => panic!("{name}: unexpected one-iteration outcome {other:?}"),
-                    }
-                }
-            }
-        }
-    };
-}
-
-edge_inputs!(double, f64);
-edge_inputs!(single, f32);
+                        ("toms748" | "ridders", Ok(Answer::Root(r))) => 
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 997 bytes)

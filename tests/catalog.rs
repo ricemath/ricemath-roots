@@ -20,7 +20,7 @@ fn catalog_ids_match_the_f64_fixture() {
 fn f32_fixture_is_a_subset_of_the_catalog() {
     let ids: Vec<String> = catalog().into_iter().map(|p| p.id).collect();
     let rows = read_fixture("problems_f32.tsv");
-    assert_ne!(rows, [] as [common::replay::Row; 0]);
+    assert!(!rows.is_empty());
     for r in rows {
         assert!(ids.contains(&r.id), "{} is not in the catalog", r.id);
     }

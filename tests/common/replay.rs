@@ -24,6 +24,7 @@
 //! they are at most the bound the caller gives, and that the iterations are at most
 //! `max_iter`. It panics at the end with the list of every failed row.
 
+#![expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::expect_used, clippy::float_cmp, clippy::indexing_slicing, clippy::panic, clippy::too_many_lines, reason = "lint standard v1 baseline: refactory clears it")]
 use core::cell::Cell;
 use std::fs;
 use std::path::PathBuf;

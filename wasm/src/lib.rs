@@ -5,6 +5,7 @@
 //! to shared buffers only at the end. Copy a result before the next successful call.
 //! A Rust panic in WebAssembly stops the instance with a trap; capi's `catch_unwind`
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
+#![expect(clippy::cast_possible_truncation, clippy::cognitive_complexity, clippy::multiple_unsafe_ops_per_block, trivial_numeric_casts, reason = "lint standard v1 baseline: refactory clears it")]
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};

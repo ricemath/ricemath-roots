@@ -18,6 +18,7 @@
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
 
+#![expect(clippy::too_many_lines, reason = "lint standard v1 baseline: refactory clears it")]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
