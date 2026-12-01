@@ -3,3 +3,4 @@ Match Rust formulas, tolerances, counts, and derivative checks.
 Run focused race tests, mutation check, and project gate; launcher handles commits.
 Read Rust catalog/replay and Go shared API; CodeGraph index is empty, so used direct source reads. Starting failing replay tests.
 Catalog and replay implemented; cache redirect resolves sandbox setup. Next: formatting, focused tests, and line-budget cleanup.
+- 2026-12-01T06:43:55Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-b3e4646ff2c24ff38e381d1c217dd3ea.md, go/internal/catalog/catalog.go, go/replay_test.go.
