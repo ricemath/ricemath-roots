@@ -36,9 +36,9 @@ macro_rules! dispatch {
             #[cfg(target_arch = "x86_64")]
             if enabled() {
                 let $pattern = input;
-                let input = $mapped;
+                let mapped = $mapped;
                 // SAFETY: runtime detection or target configuration guarantees AVX2.
-                unsafe { x86_64::$vector::<$interp>(input, options, next, code) };
+                unsafe { x86_64::$vector::<$interp>(mapped, options, next, code) };
                 return;
             }
             kernel::$scalar(input, options, next, code);

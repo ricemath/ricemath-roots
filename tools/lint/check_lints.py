@@ -110,8 +110,8 @@ def check(root):
         exceptions = [(path, match) for path in (root / "src").rglob("*.rs")
                       for match in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())]
         simd_exception = re.search(
-            r'#\[cfg_attr\(target_arch = "x86_64",\s*expect\(unsafe_code,\s*'
-            r'reason = "[^"]*"\)\)\]\s*mod simd;', lib,
+            r'#\[cfg_attr\(\s*target_arch = "x86_64",\s*expect\(unsafe_code,\s*'
+            r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;', lib,
         )
         if "#![forbid(unsafe_code)]" not in lib and not (
             "#![deny(unsafe_code)]" in lib and len(exceptions) == 1
