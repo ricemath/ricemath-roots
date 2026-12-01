@@ -54,3 +54,10 @@ def load() -> ct.CDLL:
 
 
 LIB = load()
+
+
+def defaults(suffix: str) -> tuple[float, float, int]:
+    """Read either precision's default options from the C library."""
+    options = ABI[suffix][0]()
+    getattr(LIB, f"rm_roots_options_default{suffix}")(ct.byref(options))
+    return options.xtol, options.rtol, options.max_iter

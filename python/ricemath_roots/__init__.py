@@ -71,21 +71,14 @@ class Root:
     stop: Stop
 
 
-def _defaults(suffix: str) -> Options:
-    """Read either precision's options from the C library."""
-    options = native.ABI[suffix][0]()
-    getattr(native.LIB, f"rm_roots_options_default{suffix}")(ct.byref(options))
-    return Options(options.xtol, options.rtol, options.max_iter)
-
-
 def default_options() -> Options:
     """Return the native f64 defaults."""
-    return _defaults("")
+    return Options(*native.defaults(""))
 
 
 def default_options_f32() -> Options:
     """Return the native f32 defaults."""
-    return _defaults("_f32")
+    return Options(*native.defaults("_f32"))
 
 
 class _Capture(AbstractContextManager["_Capture"]):
@@ -97,7 +90,7 @@ class _Capture(AbstractContextManager["_Capture"]):
 
 
 def _solve(suffix: str, f: Function, a: float, b: float, options: Options | None = None) -> Root:
-    options = _defaults(suffix) if options is None else options
+    options = Options(*native.defaults(suffix)) if options is None else options
     opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
 

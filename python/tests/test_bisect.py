@@ -35,6 +35,7 @@ def test_bisect() -> None:
         solve = r.bisect_f32 if suffix else r.bisect
         opts = r.default_options_f32() if suffix else r.default_options()
         result = solve(polynomial, 2, 3)
+        _check(condition=solve(polynomial, 2, 3, opts) == result)
         bits = tuple(
             struct.unpack(fmt, struct.pack("<f" if suffix else "<d", value))[0]
             for value in (result.root, result.value, result.lo, result.hi)

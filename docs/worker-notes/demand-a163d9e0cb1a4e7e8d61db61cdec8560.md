@@ -2,3 +2,5 @@ Review the existing Python ctypes package and the two author post-check findings
 Reduce the reported function count without changing the public API or task plan.
 Run refurb, strict Ruff, focused package tests, and the declared project gate.
 Keep changes within the Python package, tests, gate, and this required work record.
+Baseline: both focused tests and strict Ruff pass; refurb also exits cleanly locally. The initializer has nine function definitions; move ABI-default loading into the native module to meet the per-file budget of eight.
+Moved precision-default loading to _native.defaults; initializer now has eight functions. Added explicit-versus-implicit defaults coverage for both precisions. Ruff, formatting, refurb targeting Python 3.10, and both package tests pass (0.13 seconds); start the full gate next.
