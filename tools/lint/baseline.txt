@@ -3,6 +3,7 @@ capi/src/lib.rs 9
 capi/tests/replay.rs 9
 capi/tests/threads.rs 7
 examples/validation_report.rs 5
+go/internal/fixture/fixture.go 1
 src/bisect.rs 1
 src/brent.rs 1
 src/chandrupatla.rs 1
