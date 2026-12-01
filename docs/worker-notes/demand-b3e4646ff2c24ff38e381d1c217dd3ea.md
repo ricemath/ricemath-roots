@@ -13,3 +13,4 @@ Mutation checks all rejected: lo estimate (original.05.00 P/value), outside brac
 Go implementation is 395 lines. Full gate rerun uses writable Go/lint/staticcheck caches; no project configuration changed.
 Final focused race tests pass with 204/193 rows. Split derivative groups for lint statement limits; implementation totals 400 lines. Final gate running.
 Base diff verified: only assigned Go files plus mandatory worker notes. Final gate still running after cache redirection; no fixtures or public roots API changed.
+Completed: tools/gate.sh exited 0 with final line GATE GREEN; race replay covers 204 f64 and 193 f32 rows; four failure injections rejected and restored. Launcher owns commit; use lo-mutation evidence above in commit message.
