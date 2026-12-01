@@ -12,7 +12,7 @@
 //! Citations:
 //!
 //! - Brent, R. P. (1973), Algorithms for Minimization Without Derivatives, Prentice-Hall, ch. 3-4
-//!   (read: via scipy, the references of `scipy.optimize.brentq` in scipy/optimize/_zeros_py.py,
+//!   (read: via scipy, the references of `scipy.optimize.brentq` in scipy/optimize/_`zeros_py.py`,
 //!   scipy 1.16.3; the book was not read).
 //! - Behaviour reference: `scipy.optimize.brentq` (BSD-3-Clause): the same termination rule and
 //!   defaults. Not a text to translate.

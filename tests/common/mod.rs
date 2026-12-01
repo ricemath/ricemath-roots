@@ -16,11 +16,11 @@
 //! switched off for this module only.
 #![allow(dead_code)]
 
-pub mod replay;
+pub(crate) mod replay;
 
 /// One family of test functions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Family {
+pub(crate) enum Family {
     F1,
     F2,
     F3,
@@ -54,8 +54,8 @@ pub enum Family {
 
 impl Family {
     /// The family name of the fixture files.
-    pub fn name(self) -> &'static str {
-        use Family::*;
+    pub(crate) fn name(self) -> &'static str {
+        use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
         match self {
             F1 => "f1",
             F2 => "f2",
@@ -90,8 +90,8 @@ impl Family {
     }
 
     /// True when the catalog has the first and second derivatives of the family.
-    pub fn has_derivatives(self) -> bool {
-        use Family::*;
+    pub(crate) fn has_derivatives(self) -> bool {
+        use Family::{F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
         !matches!(
             self,
             F4 | F5 | Fun1 | Fun2 | Fun3 | Fun4 | Fun5 | Fun6 | Fun7 | Fun8 | Fun9
@@ -102,7 +102,7 @@ impl Family {
 /// One test problem: a family, its parameters, its bracket and (for the aps and original
 /// problems) the starting point that scipy gives for Newton and Halley.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Problem {
+pub(crate) struct Problem {
     pub id: String,
     pub family: Family,
     pub params: Vec<f64>,
@@ -121,8 +121,8 @@ fn pow(x: f64, y: f64) -> f64 {
 
 impl Problem {
     /// The function value (f64 code).
-    pub fn f(&self, x: f64) -> f64 {
-        use Family::*;
+    pub(crate) fn f(&self, x: f64) -> f64 {
+        use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
         let p = &self.params;
         match self.family {
             F1 => x * (x - 1.0),
@@ -138,10 +138,10 @@ impl Problem {
                 }
             }
             F5 => {
-                if x != 1.0 {
-                    1.0 / (1.0 - x)
-                } else {
+                if x == 1.0 {
                     0.0
+                } else {
+                    1.0 / (1.0 - x)
                 }
             }
             Aps01 => libm::sin(x) - x / 2.0,
@@ -215,8 +215,8 @@ impl Problem {
     }
 
     /// The first derivative, or `None` when the catalog has no derivatives for the family.
-    pub fn d1(&self, x: f64) -> Option<f64> {
-        use Family::*;
+    pub(crate) fn d1(&self, x: f64) -> Option<f64> {
+        use Family::{F1, F2, F3, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15};
         let p = &self.params;
         Some(match self.family {
             F1 => 2.0 * x - 1.0,
@@ -258,7 +258,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = (p[0] + 1.0) / 2.0 * 1000.0;
+                let k = f64::midpoint(p[0], 1.0) * 1000.0;
                 if (0.0..=aps15_cut(p[0])).contains(&x) {
                     k * exp(k * x)
                 } else {
@@ -270,8 +270,8 @@ impl Problem {
     }
 
     /// The second derivative, or `None` when the catalog has no derivatives for the family.
-    pub fn d2(&self, x: f64) -> Option<f64> {
-        use Family::*;
+    pub(crate) fn d2(&self, x: f64) -> Option<f64> {
+        use Family::{F1, F2, F3, Aps01, Aps05, Aps02, Aps03, Aps04, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15};
         let p = &self.params;
         Some(match self.family {
             F1 | F2 => 2.0,
@@ -308,7 +308,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = (p[0] + 1.0) / 2.0 * 1000.0;
+                let k = f64::midpoint(p[0], 1.0) * 1000.0;
                 if (0.0..=aps15_cut(p[0])).contains(&x) {
                     k * k * exp(k * x)
                 } else {
@@ -372,8 +372,8 @@ fn push(
 }
 
 /// Every problem of the catalog (204), in the order of `tests/fixtures/problems.tsv`.
-pub fn catalog() -> Vec<Problem> {
-    use Family::*;
+pub(crate) fn catalog() -> Vec<Problem> {
+    use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
     let mut v = Vec::new();
     let sq3 = libm::sqrt(3.0);
     for (i, fam) in [F1, F2, F3, F4, F5].into_iter().enumerate() {

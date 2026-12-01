@@ -17,7 +17,7 @@
 //!   scipy/optimize/_bracket.py, scipy 1.16.3; its default growth factor is 2; read directly by
 //!   the seed author, signature and parameter text only).
 //!
-//! Evaluation bound in the test: 2 + 2 * max_steps at most.
+//! Evaluation bound in the test: 2 + 2 * `max_steps` at most.
 
 use crate::outcome::{Start, eval, start};
 use crate::{Bracket, Error, Float, Options};

@@ -212,7 +212,7 @@ macro_rules! properties {
                         Options::<$t>::default().xtol as f64)) as u32;
                     assert!(out.evaluations <= bound, "{context}: {out:?} bound={bound}");
                     // Count the actual calls too, including combined derivative evaluations.
-                    let calls = std::cell::Cell::new(0);
+                    let calls = core::cell::Cell::new(0);
                     let tested = ok(solve(name, |x| {
                         calls.set(calls.get() + 1); polynomial(x, r)
                     }, a, b), context);

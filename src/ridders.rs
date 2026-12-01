@@ -13,7 +13,7 @@
 //!
 //! - Ridders, C. F. J. (1979), A New Algorithm for Computing a Single Root of a Real Continuous
 //!   Function, IEEE Trans. Circuits Systems 26, 979-980 (read: via scipy, the references of
-//!   `scipy.optimize.ridder` in scipy/optimize/_zeros_py.py, scipy 1.16.3; the paper was not
+//!   `scipy.optimize.ridder` in scipy/optimize/_`zeros_py.py`, scipy 1.16.3; the paper was not
 //!   read).
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
