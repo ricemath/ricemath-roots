@@ -258,7 +258,8 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         let one = |x: T| {
             let mut value = [T::ZERO];
             f(first + i, &[x], &mut value);
-            value[0]
+            let [value] = value;
+            value
         };
         let end = lane.open(method, one, (a, b), options);
         lane.close(end, out);
