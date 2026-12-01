@@ -10,6 +10,10 @@ from pathlib import Path
 class LibraryNotFoundError(OSError):
     """The configured or repository C library could not be loaded."""
 
+    def __init__(self, message: str) -> None:
+        """Describe the configured and fallback lookup locations."""
+        super().__init__(message)
+
 
 def structure(name: str, scalar: type[ct.c_double] | type[ct.c_float]) -> type[ct.Structure]:
     """Mirror one header structure with the requested floating-point width."""
@@ -36,10 +40,10 @@ Fn32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 
 def load() -> ct.CDLL:
     """Find the configured library or the repository release build and declare its ABI."""
-    filename = {
-        "darwin": "libricemath_roots_capi.dylib",
-        "win32": "ricemath_roots_capi.dll",
-    }.get(sys.platform, "libricemath_roots_capi.so")
+    filename = {"darwin": "libricemath_roots_capi.dylib", "win32": "ricemath_roots_capi.dll"}.get(
+        sys.platform,
+        "libricemath_roots_capi.so",
+    )
     fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_ROOTS_LIB")
     try:

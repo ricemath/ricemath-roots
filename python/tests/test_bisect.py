@@ -58,11 +58,12 @@ def test_errors() -> None:
             solve(lambda x: x * x + 1, -1, 1)
         equal((caught.value.status, caught.value.status_name), (1, "no_sign_change"))
         equal(
-            (caught.value.lo, caught.value.hi, caught.value.f_lo, caught.value.f_hi), (-1, 1, 2, 2)
+            (caught.value.lo, caught.value.hi, caught.value.f_lo, caught.value.f_hi),
+            (-1, 1, 2, 2),
         )
         for end, budget, reason in (
             (3, 0, "max_iter must be at least 1"),
-            (math.nan, 100, "bracket ends must be finite"),
+            (math.nan, 100, "the bracket ends must be finite"),
         ):
             with pytest.raises(roots.InvalidInputError) as invalid:
                 solve(polynomial, 2, end, roots.Options(options.xtol, options.rtol, budget))
