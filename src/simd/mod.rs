@@ -7,18 +7,32 @@ fn enabled() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ENABLED.get_or_init(|| std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar")
-            && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma"))
+        *ENABLED.get_or_init(|| {
+            std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar")
+                && std::is_x86_feature_detected!("avx2")
+                && std::is_x86_feature_detected!("fma")
+        })
     }
     #[cfg(not(all(target_arch = "x86_64", feature = "std")))]
-    { cfg!(all(target_arch = "x86_64", target_feature = "avx2")) }
+    {
+        cfg!(all(target_arch = "x86_64", target_feature = "avx2"))
+    }
 }
 pub(crate) fn kernel_name() -> &'static str {
-    if enabled() { "x86-64-v3 avx2" } else { "scalar" }
+    if enabled() {
+        "x86-64-v3 avx2"
+    } else {
+        "scalar"
+    }
 }
 macro_rules! dispatch {
     ($name:ident, $t:ty, $n:literal, $scalar:ident, $vector:ident, $interp:literal, $pattern:pat => $mapped:expr) => {
-        pub(crate) fn $name(input: [&[$t]; $n], options: &Options<$t>, next: &mut [$t], code: &mut [u8]) {
+        pub(crate) fn $name(
+            input: [&[$t]; $n],
+            options: &Options<$t>,
+            next: &mut [$t],
+            code: &mut [u8],
+        ) {
             #[cfg(target_arch = "x86_64")]
             if enabled() {
                 let $pattern = input;
