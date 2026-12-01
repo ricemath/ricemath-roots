@@ -128,7 +128,7 @@ def route_x(case: dict[str, Any], a, b):
     res = []
     for solver in (brentq, toms748):
         try:
-            x, info = cast(tuple[float, Any], solver(
+            x, info = cast("tuple[float, Any]", solver(
                 case["f"], a, b, args=tuple(case.get("args", ())), xtol=5e-324,
                 rtol=4 * eps, maxiter=2000, full_output=True))
             res.append(fmt(x) if info.converged else "-")
@@ -191,7 +191,7 @@ def samples(cases, density):
             t = j / density
             params = p
             if next_params != p:
-                params = tuple(v + (w - v) * t for v, w in zip(p, next_params))
+                params = tuple(v + (w - v) * t for v, w in zip(p, next_params, strict=False))
                 if famname in ("aps04", "aps08", "aps10"):
                     params = (int(params[0]),) + params[1:]
             aa, bb, start = a, b, x0
@@ -288,7 +288,7 @@ def main():
             if os.path.commonpath((resolved, fixtures)) == fixtures:
                 ap.error("dense output files must not link into tests/fixtures")
             if Path(destination).exists() and any(
-                os.path.samefile(destination, os.path.join(fixtures, original))
+                Path(destination).samefile(Path(fixtures) / original)
                 for original in ("problems.tsv", "problems_f32.tsv", "MANIFEST")
             ):
                 ap.error("dense output files must not alias tests/fixtures")
