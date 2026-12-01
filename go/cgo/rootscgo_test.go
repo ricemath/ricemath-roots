@@ -105,9 +105,9 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		if !errors.Is(ce, roots.ErrNoSignChange) || !reflect.DeepEqual(ge, ce) {
 			t.Fatalf("method %d: Go %v C %v", i, ge, ce)
 		}
+		_, ge = g[i](f, T(math.NaN()), 1, 0, o)
 		_, ce = s(f, T(math.NaN()), 1, 0, o)
-		var invalid *roots.InvalidInputError
-		if !errors.Is(ce, roots.ErrInvalidInput) || !errors.As(ce, &invalid) || invalid.Reason != reason(i) {
+		if !errors.Is(ce, roots.ErrInvalidInput) || !reflect.DeepEqual(ge, ce) {
 			t.Fatal(ce)
 		}
 		_, ce = s(func(T) (T, T, T) { return T(math.Inf(1)), 0, 0 }, -1, 1, 0, o)
@@ -154,10 +154,3 @@ func BenchmarkBrentGo(b *testing.B)   { benchmark(b, roots.Brent[float64]) }
 func BenchmarkBrentCgo(b *testing.B)  { benchmark(b, Brent) }
 func BenchmarkBisectGo(b *testing.B)  { benchmark(b, roots.Bisect[float64]) }
 func BenchmarkBisectCgo(b *testing.B) { benchmark(b, Bisect) }
-
-func reason(method int) string {
-	if method == 6 || method == 7 {
-		return "x0 must be finite and inside the bracket"
-	}
-	return "the bracket ends must be finite"
-}
