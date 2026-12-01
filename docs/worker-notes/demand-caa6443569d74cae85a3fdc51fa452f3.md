@@ -3,6 +3,7 @@
 Port `src/ridders.rs` and `src/chandrupatla.rs` into `go/ridders.go` and `go/chandrupatla.go`, with replay and error tests in the matching `_test.go` files. Only those four new files. Match the Rust steps (IEEE ops and sqrt) and the existing Go solver style from parts 1–4.
 
 Next: read AGENTS.md, PLAN.md, the Rust sources, and the Go Brent/Bisect/replay helpers so the ports reuse the same types and fixture path.
+Read the Rust solvers, their tests, and go/{brent,start,errors,float,replay_test}.go. Ports follow those steps: scaled sqrt fit for Ridders, xi/phi sqrt test for Chandrupatla, T(x*y)+z on products that feed a sum. Writing the four go/ files next, then the focused Go tests.
 - 2026-12-01T07:40:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
 - 2026-12-01T07:41:22Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
 - 2026-12-01T07:42:22Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
