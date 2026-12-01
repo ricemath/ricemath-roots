@@ -5,9 +5,15 @@
 #include <stddef.h>
 
 static unsigned checks, failures;
+/* Branch lives in a function, not in the macro, so each CHECK adds no cognitive
+   complexity to the test functions that expand it (clang-tidy threshold 20). */
+static unsigned report(const char *name, const char *expr, int ok) {
+    if (!ok) { printf("FAIL: %s: %s\n", name, expr); return 1; }
+    return 0;
+}
 #define CHECK(name, condition) do { \
     ++checks; \
-    if (!(condition)) { printf("FAIL: %s: %s\n", name, #condition); ++failures; } \
+    failures += report(name, #condition, (condition)); \
 } while (0)
 
 /* Exercise identical contracts with each public precision. */
