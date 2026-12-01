@@ -32,8 +32,8 @@ def test_bisect() -> None:
         function = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")
         _check(condition=function.argtypes[-1] is native.ct.POINTER(native.ABI[suffix][2]))
         _check(condition=function.restype is native.ct.c_int32)
-        solve = getattr(r, f"bisect{suffix}")
-        opts = getattr(r, f"default_options{suffix}")()
+        solve = r.bisect_f32 if suffix else r.bisect
+        opts = r.default_options_f32() if suffix else r.default_options()
         result = solve(polynomial, 2, 3)
         bits = tuple(
             struct.unpack(fmt, struct.pack("<f" if suffix else "<d", value))[0]
@@ -65,4 +65,4 @@ def test_bisect() -> None:
             solve(Mock(side_effect=error), 2, 3)
         _check(condition=caught.value is error)
         with pytest.raises(TypeError, match="real number"):
-            solve(lambda _x: None, 2, 3)
+            solve(Mock(return_value=None), 2, 3)
