@@ -5,3 +5,4 @@ Existing bindings use eight Python files; merging errors and solvers into initia
 Baseline tests pass; added a failing self-contained stub check. Moving implementations and replacing partial public functions with exact annotated signatures.
 Six Python files remain. Ruff and refurb pass; three focused tests pass in 0.23 s. Starting full offline gate.
 Full gate is running. Public stubs now define all types and signatures directly; callback capture preserves the first failure and skips further Python calls.
+Gate passed Rust, C, and WebAssembly checks; Go failed because its default cache is read-only. Retrying with a writable GOCACHE under /tmp.
