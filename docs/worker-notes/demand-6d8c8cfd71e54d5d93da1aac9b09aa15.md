@@ -7,3 +7,4 @@ Pyright is clean; Ruff check/format and replay-file Vulture pass. Full gate is r
 Full gate passed Rust/C/Wasm checks, then Go hit the read-only default build cache; rerunning with build and lint caches under target/.
 Measured Python gate step: 0.90 s, 86 tests passed; replay totals remain 3484 native and 418 Python. Default library exports no catalog symbols.
 Gate rerun again passed Rust, C and Wasm checks; Go is rebuilding its cache in the writable target directory. No source changes needed for the environment.
+Go build passed with writable cache; staticcheck needs XDG_CACHE_HOME redirected too. Rerun gate with all caches under target/.
