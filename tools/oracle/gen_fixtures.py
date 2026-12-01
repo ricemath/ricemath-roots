@@ -139,6 +139,30 @@ def samples(cases, density):
     Integer powers stay integers. Where a parameter interval has no further distinct
     values (including singleton families), sample brackets towards the oracle root.
     Each original row contributes exactly density samples before the usual drops.
+
+    Given the catalog, density one retains every original row in order; density ten
+    inserts distinct samples in every family, retaining those rows as a subset.
+    Run with python3 -m doctest tools/oracle/gen_fixtures.py (oracle dependencies needed).
+
+    >>> problems.setup(DPS)
+    >>> cases = scipy_cases()
+    >>> base = [row for row, _ in samples(cases, 1)]
+    >>> base == problems.ROWS
+    True
+    >>> dense = [row for row, _ in samples(cases, 10)]
+    >>> dense[::10] == base and len(dense) == 10 * len(base)
+    True
+    >>> all(sum(r[1] == fam for r in dense) == 10 * sum(r[1] == fam for r in base)
+    ...     for fam in problems.FAMILIES)
+    True
+    >>> len({r[0] for r in dense}) == len(dense)
+    True
+    >>> all(len({r[1:] for r in dense[i:i + 10]}) == 10
+    ...     for i in range(0, len(dense), 10))
+    True
+    >>> all(isinstance(r[2][0], int) for r in dense
+    ...     if r[1] in ('aps04', 'aps08', 'aps10'))
+    True
     """
     for index, row in enumerate(problems.ROWS):
         rid, famname, p, a, b, x0 = row
