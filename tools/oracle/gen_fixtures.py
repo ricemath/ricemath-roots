@@ -17,7 +17,7 @@ import os
 import sys
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -123,8 +123,9 @@ def route_x(case: dict[str, Any], a, b):
     res = []
     for solver in (brentq, toms748):
         try:
-            x, info = solver(case["f"], a, b, args=tuple(case.get("args", ())), xtol=5e-324,
-                             rtol=4 * eps, maxiter=2000, full_output=True)
+            x, info = cast(tuple[float, Any], solver(
+                case["f"], a, b, args=tuple(case.get("args", ())), xtol=5e-324,
+                rtol=4 * eps, maxiter=2000, full_output=True))
             res.append(fmt(x) if info.converged else "-")
         except (ValueError, RuntimeError, ZeroDivisionError, OverflowError):
             res.append("-")
