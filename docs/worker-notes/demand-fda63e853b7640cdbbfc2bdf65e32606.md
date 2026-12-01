@@ -6,3 +6,4 @@ Source and test behavior reviewed; empty CodeGraph index required direct reads. 
 Tests written first; initial run hit read-only Go cache. Retry uses /tmp cache. Both solver ports now written.
 Focused race tests pass: ITP totals 5469/4128, TOMS748 totals 6016/4311; all replay bounds and helper cases pass. Lint running.
 Lint exposed function statement limits and close-ordinate test complexity; split helpers and guarded interpolation indexes.
+Focused race tests pass after helper splits. Resolving final lint formatting and statement checks; starting full gate.

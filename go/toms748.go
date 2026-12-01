@@ -29,7 +29,7 @@ func inverseCubic[T Float](points [4]point[T]) T {
 				return T(math.NaN())
 			}
 			next := x[i:]
-			x[i] = x[i] + T((x[i]-next[1])*(y[i]/delta))
+			x[i] += T((x[i] - next[1]) * (y[i] / delta))
 		}
 	}
 	return x[0]
@@ -75,9 +75,8 @@ func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		if fabs(lo.y) > fabs(hi.y) {
 			best = hi
 		}
-		r := Root[T]{Root: best.x, Value: best.y, Bracket: [2]T{lo.x, hi.x}, Iterations: iterations, Evaluations: evaluations}
+		r := Root[T]{Root: best.x, Value: best.y, Bracket: [2]T{lo.x, hi.x}, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
 		if opts.Converged(lo.x, hi.x, best.x) {
-			r.Stop = StopTolerance
 			return r, nil
 		}
 		if nextUp(lo.x) >= hi.x {
@@ -90,7 +89,7 @@ func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		}
 		if phase <= 1 {
 			if iterations == opts.MaxIter {
-				return Root[T]{}, &IterationLimitError[T]{Best: best.x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
+				return Root[T]{}, &IterationLimitError[T]{Best: best.x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations, Stop: StopTolerance}
 			}
 			iterations++
 			oldHalf = T(hi.x*0.5) - T(lo.x*0.5)
