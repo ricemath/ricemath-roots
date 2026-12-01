@@ -69,20 +69,17 @@ class _Capture:
         return True
 
 
-def _real(value: float) -> float:
-    if not isinstance(value, Real):
-        message = "callback must return a real number"
-        raise TypeError(message)
-    return float(value)
-
-
 def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) -> Root:
     opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
 
     def callback(x: float, _ctx: int | None) -> float:
         with failures:
-            return _real(f(x))
+            value = f(x)
+            if isinstance(value, Real):
+                return float(value)
+            message = "callback must return a real number"
+            raise TypeError(message)
         return float("nan")
 
     out, err = out_type(), err_type()

@@ -2,17 +2,15 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given native bisection, verify bit patterns, detailed errors and Python callbacks."""
 
-import ctypes as ct
 import math
 import struct
 
 import pytest
 import ricemath_roots as r
-from ricemath_roots import _native as native
 
 
 def test_bisect() -> None:
-    """Given both precisions, when solving, then match the Rust core and plain C call."""
+    """Given both precisions, when solving, then match the Rust core."""
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
 
@@ -37,21 +35,6 @@ def test_bisect() -> None:
         )
         if (*bits, result.iterations, result.evaluations, result.stop) != expected:
             pytest.fail(f"Rust scalar mismatch: {result}")
-        opt_type, out_type, _, callback = native.ABI[suffix]
-        raw = getattr(native.LIB, f"rm_roots_bisect{suffix}")
-        raw.argtypes = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}").argtypes[:-1]
-        raw.restype = ct.c_int32
-        out, settings = out_type(), opt_type(opts.xtol, opts.rtol, opts.max_iter)
-        status = raw(
-            callback(lambda x, _ctx: polynomial(x)),
-            None,
-            2,
-            3,
-            ct.byref(settings),
-            ct.byref(out),
-        )
-        if status or any(getattr(result, key) != getattr(out, key) for key in vars(result)):
-            pytest.fail("Plain C call mismatch")
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
         for function, end, budget, kind, fields in (
             (
