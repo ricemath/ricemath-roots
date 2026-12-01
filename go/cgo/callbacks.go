@@ -24,11 +24,7 @@ func invoke[T roots.Float](x T, ctx unsafe.Pointer) (v, d, dd T) {
 	state := (*cgo.Handle)(ctx).Value().(*callbackState[T])
 	v, d, dd = T(math.NaN()), T(math.NaN()), T(math.NaN())
 	state.panicked = true
-	defer func() {
-		if state.panicked {
-			state.panicValue = recover()
-		}
-	}()
+	defer func() { state.panicValue = recover() }()
 	v, d, dd = state.f(x)
 	state.panicked = false
 	return
