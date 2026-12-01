@@ -8,6 +8,7 @@ use ricemath_roots::{Error, Float, Options, Root, Stop, bisect, chandrupatla};
 
 type Outcome<T> = Result<Root<T>, Error<T>>;
 type Key = (u8, [u64; 4], [u32; 2], Option<Stop>, &'static str);
+type Lane = (fn(f64) -> f64, f64, f64);
 
 /// Every field of an outcome, floats by their bits.
 fn key<T: Float>(x: Outcome<T>) -> Key {
@@ -91,7 +92,7 @@ fn chunk_edges() {
 fn edge_lanes() {
     let line: fn(f64) -> f64 = |x| x - 0.3;
     let tiny = f64::from_bits;
-    let lanes: [(fn(f64) -> f64, f64, f64); 12] = [
+    let lanes: [Lane; 12] = [
         (line, f64::NAN, 1.0),
         (line, 0.0, f64::INFINITY),
         (line, f64::NEG_INFINITY, 1.0),
@@ -102,7 +103,7 @@ fn edge_lanes() {
         (|x| x - 1.0, 0.0, 1.0),
         (|x| x - 2.0, 0.0, 4.0),
         // NaN at the first midpoint, in this lane only.
-        (|x| if x == 0.5 { f64::NAN } else { x - 0.3 }, 0.0, 1.0),
+        (|x| if x.to_bits() == tiny(0x3FE0 << 48).to_bits() { f64::NAN } else { x - 0.3 }, 0.0, 1.0),
         (|x| 1.0 / (x - 1.0), 0.0, 3.0),
         (|x| x - f64::from_bits(4), tiny(1), tiny(9)),
     ];
