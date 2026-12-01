@@ -185,6 +185,19 @@ fn solver(entry: &BTreeMap<String, String>) -> String {
 }
 
 #[test]
+fn every_solver_spec_is_listed() {
+    // Given the solver specs, when reading the index, then every solver is listed.
+    let names = listed_names();
+    for spec in specs() {
+        let name = value(&spec, "name");
+        assert!(
+            names.contains(name),
+            "docs/validation/README.md: missing validation page entry for {name}"
+        );
+    }
+}
+
+#[test]
 fn every_solver_has_a_page() {
     let specs = specs();
     let names: BTreeSet<_> = specs.iter().map(|spec| value(spec, "name")).collect();

@@ -9,7 +9,11 @@ Each page records where the method comes from, how it is tested, and measured va
 | [chandrupatla](chandrupatla.md) |
 | [expand_bracket](expand_bracket.md) |
 | [halley](halley.md) |
+| [itp](itp.md) |
+| [newton](newton.md) |
+| [ridders](ridders.md) |
+| [toms748](toms748.md) |
 
 The numbers are made by `cargo run --example validation_report -- target/validation-report.json`. The gate runs this example offline and compares its output with `docs/validation-report.json`. `tests/validation_pages.rs` checks these pages against the specs, report, root function exports, and fixture row counts.
 
-The table selects the pages checked by `tests/validation_pages.rs`. An empty or partial table is supported while pages are added in separate rows; each listed page must match its spec, report entries, and fixture counts.
+The table lists every public solver with a spec. `tests/validation_pages.rs` checks complete coverage; each listed page must match its spec, report entries, and fixture counts.
