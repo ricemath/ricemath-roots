@@ -1,3 +1,0 @@
-ROOTS-SIMD-1: batch API bisect_batch and chandrupatla_batch, scalar kernels
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
