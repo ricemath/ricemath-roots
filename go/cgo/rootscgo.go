@@ -26,8 +26,7 @@ static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, ui
     case 7: status = rm_roots_halley_detail##S(D2, ctx, a, b, x, &o, &r, &e); break; \
     case 8: status = rm_roots_expand_bracket_detail##S(FN, ctx, a, b, x, limit, &br, &e); break; \
     default: status = RM_ROOTS_UNKNOWN_ERROR; \
-    } \
-    if (method == 8 && status == 0) { r.lo = br.lo; r.hi = br.hi; r.root = br.f_lo; r.value = br.f_hi; r.evaluations = br.evaluations; } \
+    } if (method == 8 && status == 0) { r.lo = br.lo; r.hi = br.hi; r.root = br.f_lo; r.value = br.f_hi; r.evaluations = br.evaluations; } \
     bridge out = {{r.root, r.value, r.lo, r.hi, r.iterations, r.evaluations, r.stop}, {e.status, e.x, e.value, e.lo, e.hi, e.f_lo, e.f_hi, {0}}, status}; \
     memcpy(out.error.reason, e.reason, sizeof(e.reason)); return out; \
 }
