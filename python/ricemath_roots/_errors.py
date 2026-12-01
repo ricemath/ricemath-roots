@@ -1,3 +1,4 @@
+# Copyright Kevin J. Rice
 """Python exceptions carrying C status and error details."""
 
 from ._native import LIB
@@ -9,7 +10,7 @@ class RootsError(Exception):
     status: int
     status_name: str
 
-    def __init__(self, status: int, **fields: float | int | str) -> None:
+    def __init__(self, status: int, **fields: float | str) -> None:
         """Initialize the status and the fields specific to this failure."""
         self.status = status
         self.status_name = LIB.rm_roots_status_name(status).decode()

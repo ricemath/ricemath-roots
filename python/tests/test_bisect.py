@@ -1,9 +1,9 @@
+# Copyright Kevin J. Rice
 """Given the C library, verify scalar solver behavior and callback failures."""
 
 import math
 
 import pytest
-
 import ricemath_roots as roots
 
 

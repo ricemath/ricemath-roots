@@ -1,3 +1,4 @@
+# Copyright Kevin J. Rice
 """Typed scalar bisection wrappers and immutable result records."""
 
 import ctypes as ct
@@ -5,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
 from numbers import Real
+from types import TracebackType
 
 from . import _native as native
 from ._errors import (
@@ -61,46 +63,86 @@ def default_options_f32() -> Options:
     return Options(options.xtol, options.rtol, options.max_iter)
 
 
-def _solve(f: Callable[[float], float], a: float, b: float, options: Options, *,
-           single: bool) -> Root:
+class _Capture:
+    error: BaseException | None = None
+
+    def __enter__(self) -> None:
+        pass
+
+    def __exit__(
+        self,
+        _kind: type[BaseException] | None,
+        error: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> bool:
+        self.error = error
+        return True
+
+
+def _real(value: float) -> float:
+    if not isinstance(value, Real):
+        message = "callback must return a real number"
+        raise TypeError(message)
+    return float(value)
+
+
+def _solve(
+    f: Callable[[float], float], a: float, b: float, options: Options, *, single: bool
+) -> Root:
     callback_type, option_type, result_type, error_type, suffix = (
-        (native.Fn32, native.Options32, native.Result32, native.Error32, "_f32") if single else
-        (native.Fn64, native.Options64, native.Result64, native.Error64, "")
+        (native.Fn32, native.Options32, native.Result32, native.Error32, "_f32")
+        if single
+        else (native.Fn64, native.Options64, native.Result64, native.Error64, "")
     )
-    failures: list[BaseException] = []
+    failures = _Capture()
 
     def callback(x: float, _ctx: int | None) -> float:
-        try:
-            value = f(x)
-            if not isinstance(value, Real):
-                message = "callback must return a real number"
-                raise TypeError(message)
-            return float(value)
-        except BaseException as error:
-            failures.append(error)
-            return float("nan")
+        with failures:
+            return _real(f(x))
+        return float("nan")
 
     result, detail = result_type(), error_type()
-    if not 0 <= options.max_iter <= 0xFFFF_FFFF:
+    if options.max_iter != ct.c_uint32(options.max_iter).value:
         raise InvalidInputError(3, reason="max_iter must fit uint32_t")
     settings = option_type(options.xtol, options.rtol, options.max_iter)
     status = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")(
-        callback_type(callback), None, a, b, ct.byref(settings), ct.byref(result), ct.byref(detail)
+        callback_type(callback),
+        None,
+        a,
+        b,
+        ct.byref(settings),
+        ct.byref(result),
+        ct.byref(detail),
     )
-    if failures:
-        raise failures[0]
+    if failures.error is not None:
+        raise failures.error
     error_fields = {
         1: (NoSignChangeError, {key: getattr(detail, key) for key in ("lo", "hi", "f_lo", "f_hi")}),
         2: (NonFiniteValueError, {"x": detail.x, "value": detail.value}),
         3: (InvalidInputError, {"reason": detail.reason.decode()}),
-        4: (IterationLimitError, {"best": detail.x, "lo": detail.lo, "hi": detail.hi,
-                                 "iterations": result.iterations, "evaluations": result.evaluations}),
+        4: (
+            IterationLimitError,
+            {
+                "best": detail.x,
+                "lo": detail.lo,
+                "hi": detail.hi,
+                "iterations": result.iterations,
+                "evaluations": result.evaluations,
+            },
+        ),
     }
     if status:
         error_class, fields = error_fields.get(status, (RootsError, {}))
         raise error_class(status, **fields)
-    return Root(result.root, result.value, result.lo, result.hi,
-                result.iterations, result.evaluations, Stop(result.stop))
+    return Root(
+        result.root,
+        result.value,
+        result.lo,
+        result.hi,
+        result.iterations,
+        result.evaluations,
+        Stop(result.stop),
+    )
 
 
 def bisect(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Root:
@@ -108,6 +150,8 @@ def bisect(f: Callable[[float], float], a: float, b: float, options: Options | N
     return _solve(f, a, b, default_options() if options is None else options, single=False)
 
 
-def bisect_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Root:
+def bisect_f32(
+    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+) -> Root:
     """Find a root with f32 inputs and outputs, evaluating f with Python floats."""
     return _solve(f, a, b, default_options_f32() if options is None else options, single=True)

@@ -1,3 +1,4 @@
+# Copyright Kevin J. Rice
 """Load and declare the C ABI without third-party dependencies."""
 
 import ctypes as ct
@@ -23,8 +24,12 @@ def structure(name: str, scalar: type[ct.c_double] | type[ct.c_float]) -> type[c
     return type(name, (ct.Structure,), {"_fields_": fields[name]})
 
 
-Options64, Result64, Error64 = (structure(name, ct.c_double) for name in ("Options", "Result", "Error"))
-Options32, Result32, Error32 = (structure(name, ct.c_float) for name in ("Options", "Result", "Error"))
+Options64, Result64, Error64 = (
+    structure(name, ct.c_double) for name in ("Options", "Result", "Error")
+)
+Options32, Result32, Error32 = (
+    structure(name, ct.c_float) for name in ("Options", "Result", "Error")
+)
 Fn64 = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 Fn32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 
@@ -49,8 +54,15 @@ def load() -> ct.CDLL:
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
         solver = getattr(library, f"rm_roots_bisect_detail{suffix}")
-        solver.argtypes = [callback, ct.c_void_p, scalar, scalar, ct.POINTER(options),
-                           ct.POINTER(result), ct.POINTER(detail)]
+        solver.argtypes = [
+            callback,
+            ct.c_void_p,
+            scalar,
+            scalar,
+            ct.POINTER(options),
+            ct.POINTER(result),
+            ct.POINTER(detail),
+        ]
         solver.restype = ct.c_int32
     library.rm_roots_status_name.argtypes = [ct.c_int32]
     library.rm_roots_status_name.restype = ct.c_char_p
