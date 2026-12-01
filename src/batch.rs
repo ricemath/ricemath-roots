@@ -211,8 +211,8 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         let all = columns.each_ref().map(|c| c.get(..n).unwrap_or_default());
         let [x0, x1, _, v0, v1, _] = all;
         match method {
-            Method::Bisect => T::bisect_propose([x0, x1, v0, v1], options, next, &mut code),
-            Method::Chandrupatla => T::chandrupatla_propose(all, options, next, &mut code),
+            Method::Bisect => (T::BISECT)([x0, x1, v0, v1], options, next, &mut code),
+            Method::Chandrupatla => (T::CHANDRUPATLA)(all, options, next, &mut code),
         }
         let checks = out.iter_mut().zip(&mut lanes);
         for ((out, lane), (next, &code)) in checks.zip(next.iter_mut().zip(&code)) {
