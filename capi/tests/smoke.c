@@ -57,7 +57,7 @@ typedef struct { \
     rm_roots_error##S detail; \
     unsigned count; \
 } test_state##S; \
-static void solvers##S(test_state##S *state) { \
+static void check_solvers##S(test_state##S *state) { \
     typedef int32_t (*solver)(rm_roots_fn##S, void *, T, T, \
                              const rm_roots_options##S *, rm_roots_result##S *); \
     const solver solvers[] = {rm_roots_bisect##S, rm_roots_brent##S, \
@@ -85,17 +85,17 @@ static void details##S(test_state##S *state) { \
     state->count = 0; \
     CHECK("expand" #S, rm_roots_expand_bracket##S(linear##S, &state->count, 0, 1, 2, 10, &state->b) == RM_ROOTS_OK); \
     CHECK("expanded bracket" #S, state->b.lo <= 10 && 10 <= state->b.hi); \
-    CHECK("expansion state->count" #S, state->b.evaluations == state->count); \
-    CHECK("state->detail no sign change" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, &state->detail) == RM_ROOTS_NO_SIGN_CHANGE); \
-    CHECK("state->detail endpoints" #S, state->detail.status == 1 && state->detail.f_lo == 2 && state->detail.f_hi == 2); \
+    CHECK("expansion count" #S, state->b.evaluations == state->count); \
+    CHECK("detail no sign change" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, &state->detail) == RM_ROOTS_NO_SIGN_CHANGE); \
+    CHECK("detail endpoints" #S, state->detail.status == 1 && state->detail.f_lo == 2 && state->detail.f_hi == 2); \
     state->o.max_iter = 0; \
-    CHECK("state->detail invalid limit" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, &state->detail) == RM_ROOTS_INVALID_INPUT); \
-    CHECK("state->detail reason" #S, state->detail.status == 3 && strcmp(state->detail.reason, "max_iter must be at least 1") == 0); \
-    CHECK("state->detail restore defaults" #S, rm_roots_options_default##S(&state->o) == RM_ROOTS_OK); \
-    CHECK("state->detail success" #S, rm_roots_brent_detail##S(cubic##S, &state->count, 2, 3, &state->o, &state->r, &state->detail) == RM_ROOTS_OK); \
-    CHECK("state->detail success fields" #S, state->detail.status == 0 && isnan(state->detail.x)); \
+    CHECK("detail invalid limit" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, &state->detail) == RM_ROOTS_INVALID_INPUT); \
+    CHECK("detail reason" #S, state->detail.status == 3 && strcmp(state->detail.reason, "max_iter must be at least 1") == 0); \
+    CHECK("detail restore defaults" #S, rm_roots_options_default##S(&state->o) == RM_ROOTS_OK); \
+    CHECK("detail success" #S, rm_roots_brent_detail##S(cubic##S, &state->count, 2, 3, &state->o, &state->r, &state->detail) == RM_ROOTS_OK); \
+    CHECK("detail success fields" #S, state->detail.status == 0 && isnan(state->detail.x)); \
     { int32_t status = rm_roots_bisect##S(positive##S, &state->count, -1, 1, &state->o, &state->r); \
-      CHECK("null state->detail" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, NULL) == status); } \
+      CHECK("null detail" #S, rm_roots_bisect_detail##S(positive##S, &state->count, -1, 1, &state->o, &state->r, NULL) == status); } \
 } \
 static void errors##S(test_state##S *state) { \
     memset(&state->r, 0x5a, sizeof state->r); \
@@ -122,7 +122,7 @@ static void errors##S(test_state##S *state) { \
 } \
 static void run##S(void) { \
     test_state##S state = {0}; \
-    solvers##S(&state); \
+    check_solvers##S(&state); \
     details##S(&state); \
     errors##S(&state); \
 }
