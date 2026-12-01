@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func checkFloat[T Float](t *testing.T) {
+func checkNext[T Float](t *testing.T) {
 	t.Helper()
 	if nextUp(T(1)) != 1+epsilon[T]() || nextDown(T(1)) != 1-epsilon[T]()/2 ||
 		nextUp(T(0)) <= 0 || nextDown(T(0)) != -nextUp(T(0)) ||
@@ -20,6 +20,11 @@ func checkFloat[T Float](t *testing.T) {
 		!math.IsNaN(float64(nextUp(T(math.NaN())))) {
 		t.Fatal("next float extremes")
 	}
+}
+
+func checkFloat[T Float](t *testing.T) {
+	t.Helper()
+	checkNext[T](t)
 	if midpoint(-maxValue[T](), maxValue[T]()) != 0 ||
 		midpoint(maxValue[T](), maxValue[T]()) != maxValue[T]() || midpoint(T(1), T(2)) != 1.5 {
 		t.Fatal("midpoint overflow")
@@ -108,9 +113,9 @@ func TestBisectRoots(t *testing.T) {
 		f          func(float64) float64
 		a, b, want float64
 	}{
-		{func(x float64) float64 { return float64(x*x*x) - 2*x - 5 }, 2, 3, 2.0945514815423265},
-		{func(x float64) float64 { return x*x - 2 }, 0, 2, math.Sqrt2},
-		{func(x float64) float64 { return x*x - 2 }, 2, 0, math.Sqrt2},
+		{func(x float64) float64 { return float64(x*x*x) - float64(2*x) - 5 }, 2, 3, 2.0945514815423265},
+		{func(x float64) float64 { return float64(x*x) - 2 }, 0, 2, math.Sqrt2},
+		{func(x float64) float64 { return float64(x*x) - 2 }, 2, 0, math.Sqrt2},
 	} {
 		r, err := Bisect(c.f, c.a, c.b, DefaultOptions[float64]())
 		if err != nil || r.Stop != StopTolerance || math.Abs(r.Root-c.want) > 1e-11 ||
@@ -120,7 +125,7 @@ func TestBisectRoots(t *testing.T) {
 			t.Fatalf("root = %+v, %v", r, err)
 		}
 	}
-	r, err := Bisect(func(x float32) float32 { return x*x - 2 }, 0, 2, DefaultOptions[float32]())
+	r, err := Bisect(func(x float32) float32 { return float32(x*x) - 2 }, 0, 2, DefaultOptions[float32]())
 	if err != nil || math.Abs(float64(r.Root)-math.Sqrt2) > 4*0x1p-23 {
 		t.Fatal(r, err)
 	}
@@ -144,7 +149,7 @@ func TestBisectStopsAndErrors(t *testing.T) {
 		}
 	}
 	o = Options[float64]{MaxIter: 2000}
-	r, err := Bisect(func(x float64) float64 { return x*x - 2 }, 1, 2, o)
+	r, err := Bisect(func(x float64) float64 { return float64(x*x) - 2 }, 1, 2, o)
 	if err != nil || r.Stop != StopNoProgress || nextUp(r.Bracket[0]) != r.Bracket[1] {
 		t.Fatal(r, err)
 	}
