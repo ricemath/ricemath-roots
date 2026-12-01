@@ -23,14 +23,22 @@ int main(void) {
     rm_roots_result_f32 r32;
     int32_t status;
     if (rm_roots_options_default(&o) != RM_ROOTS_OK ||
-        rm_roots_options_default_f32(&o32) != RM_ROOTS_OK) return 1;
-    if (rm_roots_brent(cubic, NULL, 2, 3, &o, &r) != RM_ROOTS_OK) return 1;
+        rm_roots_options_default_f32(&o32) != RM_ROOTS_OK) {
+        return 1;
+    }
+    if (rm_roots_brent(cubic, NULL, 2, 3, &o, &r) != RM_ROOTS_OK) {
+        return 1;
+    }
     printf("brent: root=%.15g evaluations=%" PRIu32 " stop=%" PRId32 "\n",
            r.root, r.evaluations, r.stop);
-    if (rm_roots_itp_f32(cubic_f32, NULL, 2, 3, &o32, &r32) != RM_ROOTS_OK) return 1;
+    if (rm_roots_itp_f32(cubic_f32, NULL, 2, 3, &o32, &r32) != RM_ROOTS_OK) {
+        return 1;
+    }
     printf("itp_f32: root=%.6g evaluations=%" PRIu32 " stop=%" PRId32 "\n",
            (double)r32.root, r32.evaluations, r32.stop);
-    if (rm_roots_newton(cosine, NULL, 0, 1, 0.5, &o, &r) != RM_ROOTS_OK) return 1;
+    if (rm_roots_newton(cosine, NULL, 0, 1, 0.5, &o, &r) != RM_ROOTS_OK) {
+        return 1;
+    }
     printf("newton: root=%.15g evaluations=%" PRIu32 " stop=%" PRId32 "\n",
            r.root, r.evaluations, r.stop);
     status = rm_roots_bisect_detail(positive, NULL, -1, 1, &o, &r, &detail);
