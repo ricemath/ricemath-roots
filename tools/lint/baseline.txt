@@ -14,6 +14,7 @@ src/newton.rs 1
 src/outcome.rs 1
 src/ridders.rs 1
 src/toms748.rs 2
+tests/batch_kernels.rs 1
 tests/bisect.rs 1
 tests/bracket.rs 2
 tests/brent.rs 2
