@@ -25,6 +25,9 @@ def test_package() -> None:
     if any(actual != expected for actual, expected in checks):
         pytest.fail("Public fields or native defaults differ")
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
+    assert not any(isinstance(node, ast.ImportFrom) and node.level for node in stub.body), (
+        "The public stub must declare its API without importing implementation modules"
+    )
     signatures = {}
     for node in stub.body:
         if isinstance(node, ast.FunctionDef):
