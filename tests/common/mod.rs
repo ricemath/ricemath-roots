@@ -15,7 +15,19 @@
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
 
-#![expect(clippy::float_cmp, clippy::indexing_slicing, clippy::too_many_lines, clippy::unreadable_literal, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::float_cmp,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::indexing_slicing,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 pub(crate) mod replay;
 
 /// One family of test functions.
@@ -55,7 +67,11 @@ pub(crate) enum Family {
 impl Family {
     /// The family name of the fixture files.
     pub(crate) fn name(self) -> &'static str {
-        use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+        use Family::{
+            Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
+            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7,
+            Fun8, Fun9,
+        };
         match self {
             F1 => "f1",
             F2 => "f2",
@@ -122,7 +138,11 @@ fn pow(x: f64, y: f64) -> f64 {
 impl Problem {
     /// The function value (f64 code).
     pub(crate) fn f(&self, x: f64) -> f64 {
-        use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+        use Family::{
+            Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
+            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7,
+            Fun8, Fun9,
+        };
         let p = &self.params;
         match self.family {
             F1 => x * (x - 1.0),
@@ -216,7 +236,10 @@ impl Problem {
 
     /// The first derivative, or `None` when the catalog has no derivatives for the family.
     pub(crate) fn d1(&self, x: f64) -> Option<f64> {
-        use Family::{F1, F2, F3, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15};
+        use Family::{
+            Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
+            Aps13, Aps14, Aps15, F1, F2, F3,
+        };
         let p = &self.params;
         Some(match self.family {
             F1 => 2.0 * x - 1.0,
@@ -271,7 +294,10 @@ impl Problem {
 
     /// The second derivative, or `None` when the catalog has no derivatives for the family.
     pub(crate) fn d2(&self, x: f64) -> Option<f64> {
-        use Family::{F1, F2, F3, Aps01, Aps05, Aps02, Aps03, Aps04, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15};
+        use Family::{
+            Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
+            Aps13, Aps14, Aps15, F1, F2, F3,
+        };
         let p = &self.params;
         Some(match self.family {
             F1 | F2 => 2.0,
@@ -373,7 +399,10 @@ fn push(
 
 /// Every problem of the catalog (204), in the order of `tests/fixtures/problems.tsv`.
 pub(crate) fn catalog() -> Vec<Problem> {
-    use Family::{F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13, Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+    use Family::{
+        Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13,
+        Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9,
+    };
     let mut v = Vec::new();
     let sq3 = libm::sqrt(3.0);
     for (i, fam) in [F1, F2, F3, F4, F5].into_iter().enumerate() {

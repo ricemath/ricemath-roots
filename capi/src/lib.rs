@@ -1,5 +1,52 @@
 //! C types and allocation-free C boundary wrappers for root finding.
-#![expect(clippy::borrow_as_ptr, clippy::cast_possible_truncation, clippy::cast_possible_wrap, clippy::cognitive_complexity, clippy::indexing_slicing, clippy::multiple_unsafe_ops_per_block, clippy::too_many_lines, clippy::undocumented_unsafe_blocks, trivial_casts, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::cast_possible_wrap,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::too_many_lines,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::cast_possible_truncation,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::cognitive_complexity,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::borrow_as_ptr,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::undocumented_unsafe_blocks,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        trivial_casts,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 /// C solver tolerances and iteration limit.

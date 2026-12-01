@@ -1,12 +1,20 @@
 //! Catalog comparisons between the C exports and the core for both float types.
-#![expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::panic, clippy::too_many_lines, trivial_numeric_casts, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::panic,
+    clippy::too_many_lines,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[path = "../../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;
+use core::ffi::c_void;
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 use ricemath_roots_capi::*;
-use core::ffi::c_void;
 
 fn status<T>(r: &Result<T, Error<impl Float>>) -> i32 {
     match r {
