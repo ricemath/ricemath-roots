@@ -38,7 +38,7 @@ def test_bisect() -> None:
         _check(condition=(*bits, result.iterations, result.evaluations, result.stop) == expected)
         _check(
             condition=list(r.Stop)
-            == [r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS]
+            == [r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS],
         )
         no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
         invalid_end = {"reason": "the bracket ends must be finite"}
@@ -55,7 +55,7 @@ def test_bisect() -> None:
             if isinstance(caught.value, r.NoSignChangeError):
                 _check(condition=(caught.value.f_lo, caught.value.f_hi) == (5, 10))
             if isinstance(caught.value, r.IterationLimitError):
-                _check(condition=caught.value.best == 2)
+                _check(condition=caught.value.best == partial["best"])
             if isinstance(caught.value, r.NonFiniteValueError):
                 _check(condition=math.isnan(caught.value.value))
             _check(condition={key: getattr(caught.value, key) for key in fields} == fields)
