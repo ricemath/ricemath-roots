@@ -5,11 +5,36 @@
 //! to shared buffers only at the end. Copy a result before the next successful call.
 //! A Rust panic in WebAssembly stops the instance with a trap; capi's `catch_unwind`
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
-#![expect(clippy::cast_possible_truncation, clippy::cognitive_complexity, clippy::multiple_unsafe_ops_per_block, trivial_numeric_casts, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::cast_possible_truncation,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::cognitive_complexity,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::multiple_unsafe_ops_per_block,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
-use ricemath_roots_capi::{RmRootsResult, RmRootsBracket, RmRootsOptions, rm_roots_bisect, rm_roots_brent, rm_roots_toms748, rm_roots_chandrupatla, rm_roots_itp, rm_roots_ridders, rm_roots_newton, rm_roots_halley, RM_ROOTS_OK, RM_ROOTS_ITERATION_LIMIT, rm_roots_expand_bracket, rm_roots_bisect_f32, rm_roots_brent_f32, rm_roots_toms748_f32, rm_roots_chandrupatla_f32, rm_roots_itp_f32, rm_roots_ridders_f32, rm_roots_newton_f32, rm_roots_halley_f32, rm_roots_expand_bracket_f32, rm_roots_status_name, rm_roots_version};
+use ricemath_roots_capi::{
+    RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
+    rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
+    rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
+    rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
+    rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders, rm_roots_ridders_f32,
+    rm_roots_status_name, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+};
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]

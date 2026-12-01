@@ -1,6 +1,10 @@
 //! Safeguarded derivative solvers replayed through routes O, X and P.
 
-#![expect(clippy::float_cmp, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::{
