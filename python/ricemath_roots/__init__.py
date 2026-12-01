@@ -43,33 +43,17 @@ class RootsError(Exception):
 class NoSignChangeError(RootsError):
     """The endpoint values have the same sign."""
 
-    lo: float
-    hi: float
-    f_lo: float
-    f_hi: float
-
 
 class NonFiniteValueError(RootsError):
     """The callback returned a nonfinite value at x."""
-
-    x: float
-    value: float
 
 
 class InvalidInputError(RootsError):
     """The options or bracket are invalid."""
 
-    reason: str
-
 
 class IterationLimitError(RootsError):
     """The iteration budget expired; the partial bracket remains available."""
-
-    best: float
-    lo: float
-    hi: float
-    iterations: int
-    evaluations: int
 
 
 Function = Callable[[float], float]
@@ -156,7 +140,8 @@ def _solve(suffix: str, f: Function, a: float, b: float, options: Options | None
             3: InvalidInputError,
             4: IterationLimitError,
         }.get(status, RootsError)
-        fields = {key: getattr(err, key) for key in kind.__annotations__ if hasattr(err, key)}
+        keys = {1: ("lo", "hi", "f_lo", "f_hi"), 2: ("x", "value"), 4: ("lo", "hi")}
+        fields = {key: getattr(err, key) for key in keys.get(status, ())}
         if kind is InvalidInputError:
             fields["reason"] = err.reason.decode()
         if kind is IterationLimitError:

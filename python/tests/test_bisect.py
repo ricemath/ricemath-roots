@@ -4,11 +4,15 @@
 
 import math
 import struct
-from unittest import TestCase
 from unittest.mock import Mock
 
 import pytest
 import ricemath_roots as r
+
+
+def _check(*, condition: bool) -> None:
+    if not condition:
+        pytest.fail("Package contract mismatch")
 
 
 def test_bisect() -> None:
@@ -17,7 +21,6 @@ def test_bisect() -> None:
     def polynomial(x: float) -> float:
         return x * x * x - 2 * x - 5
 
-    check = TestCase()
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
 
@@ -35,7 +38,7 @@ def test_bisect() -> None:
             struct.unpack(fmt, struct.pack("<f" if suffix else "<d", value))[0]
             for value in (result.root, result.value, result.lo, result.hi)
         )
-        check.assertEqual((*bits, result.iterations, result.evaluations, result.stop), expected)
+        _check(condition=(*bits, result.iterations, result.evaluations, result.stop) == expected)
         no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
         invalid_end = {"reason": "the bracket ends must be finite"}
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
@@ -49,10 +52,10 @@ def test_bisect() -> None:
             with pytest.raises(kind) as caught:
                 solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
             if isinstance(caught.value, r.NonFiniteValueError):
-                check.assertTrue(math.isnan(caught.value.value))
-            check.assertEqual({key: getattr(caught.value, key) for key in fields}, fields)
+                _check(condition=math.isnan(caught.value.value))
+            _check(condition={key: getattr(caught.value, key) for key in fields} == fields)
         with pytest.raises(ValueError, match="callback failed") as caught:
             solve(fail, 2, 3)
-        check.assertIs(caught.value, error)
+        _check(condition=caught.value is error)
         with pytest.raises(TypeError, match="real number"):
             solve(lambda _x: None, 2, 3)

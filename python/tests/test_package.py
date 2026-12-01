@@ -9,21 +9,25 @@ import subprocess
 import sys
 from enum import IntEnum
 from pathlib import Path
-from unittest import TestCase
 
+import pytest
 import ricemath_roots as roots
+
+
+def _check(*, condition: bool) -> None:
+    if not condition:
+        pytest.fail("Package contract mismatch")
 
 
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
-    check = TestCase()
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {
         name: list(ins.signature(kind.__init__).parameters)
         for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
     }
     for node in stub.body:
-        check.assertFalse(isinstance(node, ast.ImportFrom) and node.level)
+        _check(condition=not (isinstance(node, ast.ImportFrom) and node.level))
         if isinstance(node, ast.FunctionDef):
             signatures[node.name] = [arg.arg for arg in node.args.args]
         elif isinstance(node, ast.ClassDef):
@@ -43,14 +47,14 @@ def test_package() -> None:
     for name in roots.__all__:
         value = getattr(roots, name)
         function = value.__init__ if ins.isclass(value) else value
-        check.assertEqual(list(ins.signature(function).parameters), signatures[name])
+        _check(condition=list(ins.signature(function).parameters) == signatures[name])
 
 
 def test_version_and_loader() -> None:
     """Given package metadata, when importing, then match the core and report missing libraries."""
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
-    TestCase().assertEqual(roots.__version__, version)
+    _check(condition=roots.__version__ == version)
     missing = str(manifest.parent / "absent-library.so")
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_roots"],
@@ -61,6 +65,6 @@ def test_version_and_loader() -> None:
         env=os.environ | {"RICEMATH_ROOTS_LIB": missing},
     )
     expected = ("LibraryNotFoundError", missing, "target/release")
-    TestCase().assertNotEqual(result.returncode, 0)
+    _check(condition=result.returncode != 0)
     for text in expected:
-        TestCase().assertIn(text, result.stderr)
+        _check(condition=text in result.stderr)
