@@ -4,3 +4,4 @@ Port `src/ridders.rs` and `src/chandrupatla.rs` into `go/ridders.go` and `go/cha
 
 Next: read AGENTS.md, PLAN.md, the Rust sources, and the Go Brent/Bisect/replay helpers so the ports reuse the same types and fixture path.
 - 2026-12-01T07:40:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
+- 2026-12-01T07:41:22Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
