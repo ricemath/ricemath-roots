@@ -14,8 +14,8 @@
 //!
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
-#![expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 
+#![expect(clippy::float_cmp, clippy::indexing_slicing, clippy::too_many_lines, clippy::unreadable_literal, reason = "lint standard v1 baseline: refactory clears it")]
 pub(crate) mod replay;
 
 /// One family of test functions.

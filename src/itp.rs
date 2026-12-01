@@ -20,6 +20,7 @@
 //! Evaluation bound in the test: at most the bisection bound plus 1 per problem (the minmax
 //! property with n0 = 1).
 
+#![expect(clippy::too_many_lines, reason = "lint standard v1 baseline: refactory clears it")]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};

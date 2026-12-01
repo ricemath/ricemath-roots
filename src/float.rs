@@ -4,6 +4,7 @@
 //! Every function that is not exact in IEEE 754 arithmetic (`sqrt`, `powf`, `log2`) goes
 //! through the crate `libm`, so a solver gives the same bits on every platform.
 
+#![expect(clippy::cast_possible_truncation, clippy::cast_precision_loss, trivial_numeric_casts, reason = "lint standard v1 baseline: refactory clears it")]
 use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -50,28 +51,39 @@ pub trait Float:
     const MANTISSA_DIGITS: u32;
 
     /// The value nearest to `v`.
+    #[must_use]
     fn from_f64(v: f64) -> Self;
     /// The value as `f64` (exact).
     fn to_f64(self) -> f64;
     /// The value nearest to `v`.
+    #[must_use]
     fn from_u32(v: u32) -> Self;
     /// The absolute value.
+    #[must_use]
     fn abs(self) -> Self;
     /// The value with the magnitude of `self` and the sign of `sign`.
+    #[must_use]
     fn copysign(self, sign: Self) -> Self;
     /// The square root (libm).
+    #[must_use]
     fn sqrt(self) -> Self;
     /// `self` raised to the power `e` (libm).
+    #[must_use]
     fn powf(self, e: Self) -> Self;
     /// The base-2 logarithm (libm).
+    #[must_use]
     fn log2(self) -> Self;
     /// The smallest integer value not less than `self`.
+    #[must_use]
     fn ceil(self) -> Self;
     /// The largest integer value not greater than `self`.
+    #[must_use]
     fn floor(self) -> Self;
     /// The smaller of two values; if one is NaN, the other.
+    #[must_use]
     fn min(self, other: Self) -> Self;
     /// The larger of two values; if one is NaN, the other.
+    #[must_use]
     fn max(self, other: Self) -> Self;
     /// True for NaN.
     fn is_nan(self) -> bool;
@@ -81,11 +93,14 @@ pub trait Float:
     fn is_sign_negative(self) -> bool;
     /// The next larger value (the identity for +inf and NaN; the smallest positive
     /// subnormal for both zeros).
+    #[must_use]
     fn next_up(self) -> Self;
     /// The next smaller value (the identity for -inf and NaN).
+    #[must_use]
     fn next_down(self) -> Self;
 
     /// The midpoint of `a` and `b`, without overflow for finite inputs.
+    #[must_use]
     fn midpoint(a: Self, b: Self) -> Self {
         let m = (a + b) * Self::HALF;
         if m.is_finite() {
@@ -121,7 +136,7 @@ macro_rules! impl_float {
             }
             #[inline]
             fn to_f64(self) -> f64 {
-                self as f64
+                f64::from(self)
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
