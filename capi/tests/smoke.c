@@ -17,13 +17,14 @@ static void check(const char *name, int condition, const char *expression) {
 
 /* Exercise identical contracts with each public precision. */
 #define PRECISION(T, S, ABS, TOL) \
+typedef T real##S; \
 static T cubic##S(T x, void *ctx) { \
     ++*(unsigned *)ctx; return x*x*x - 2*x - 5; \
 } \
-static void d1##S(T x, void *ctx, T *(value), T *(first)) { \
+static void d1##S(T x, void *ctx, real##S *value, real##S *first) { \
     *value = cubic##S(x, ctx); *first = 3*x*x - 2; \
 } \
-static void d2##S(T x, void *ctx, T *(value), T *(first), T *(second)) { \
+static void d2##S(T x, void *ctx, real##S *value, real##S *first, real##S *second) { \
     d1##S(x, ctx, value, first); *second = 6*x; \
 } \
 static T linear##S(T x, void *ctx) { \
@@ -111,9 +112,9 @@ static void run##S(void) { \
 PRECISION(double, , fabs, 1e-11)
 PRECISION(float, _f32, fabsf, 1e-5f)
 
-#define LAYOUT(type, size) CHECK("sizeof " #type, sizeof(type) == size)
+#define LAYOUT(type, size) CHECK("sizeof " #type, sizeof(type) == (size))
 #define OFFSET(type, field, offset) \
-    CHECK("offsetof " #type "." #field, offsetof(type, field) == offset)
+    CHECK("offsetof " #type "." #field, offsetof(type, field) == (offset))
 int main(void) {
     const char *names[] = {"ok", "no_sign_change", "non_finite_value", "invalid_input",
         "iteration_limit", "null_pointer", "panic", "unknown_error"};
