@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Standard-library Python bindings to the ricemath-roots C library."""
 
+from ._native import LibraryNotFoundError
 from ._solvers import (
     Bracket,
     InvalidInputError,
     IterationLimitError,
-    LibraryNotFoundError,
     NonFiniteValueError,
     NoSignChangeError,
     Options,

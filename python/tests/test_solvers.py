@@ -88,7 +88,8 @@ def test_core_bits(row: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", [row.split()[0] for row in EXPECTED if not row.startswith("expand")]
+    "name",
+    [row.split()[0] for row in EXPECTED if not row.startswith("expand")],
 )
 @pytest.mark.parametrize("case", ["sign", "invalid", "nan", "limit"])
 def test_errors(name: str, case: str) -> None:
@@ -133,12 +134,12 @@ def test_errors(name: str, case: str) -> None:
     for key in keys.get(status, ()):
         actual, expected = getattr(caught.value, key), getattr(detail, key)
         _check(condition=actual == expected or (math.isnan(actual) and math.isnan(expected)))
-    if status == 3:
+    if caught.value.status_name == "invalid_input":
         _check(condition=caught.value.reason == detail.reason.decode())
-    if status == 4:
+    if caught.value.status_name == "iteration_limit":
         _check(
             condition=(caught.value.best, caught.value.iterations, caught.value.evaluations)
-            == (detail.x, result.iterations, result.evaluations)
+            == (detail.x, result.iterations, result.evaluations),
         )
 
 
@@ -160,7 +161,7 @@ def test_c_example() -> None:
     result = r.brent(_cubic, 2, 3)
     _check(
         condition=f"{result.root:.15g} {result.evaluations} {result.stop.value}"
-        == "2.09455148154275 19 2"
+        == "2.09455148154275 19 2",
     )
 
     def f32(x: float) -> float:
@@ -184,7 +185,7 @@ def test_expansion(suffix: str) -> None:
             -32 * scale - 3,
             native.ct.c_float(32 * scale - 3).value if suffix else 32 * scale - 3,
             12,
-        )
+        ),
     )
     with pytest.raises(r.NoSignChangeError) as caught:
         solve(lambda x: x - 3, -0.1, 0.1, max_steps=0)
