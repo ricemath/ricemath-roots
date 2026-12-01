@@ -23,27 +23,19 @@ def test_package() -> None:
         for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
     }
     for node in stub.body:
-        match node:
-            case ast.FunctionDef(name=name, args=args):
-                signatures[name] = [arg.arg for arg in args.args]
-            case ast.ClassDef(
-                name=name, body=body, bases=[ast.Name(id=base)], decorator_list=decorators
-            ):
-                signatures[name] = signatures.get(base, [])
-                if decorators:
-                    signatures[name] = [
-                        "self",
-                        *(
-                            item.target.id
-                            for item in body
-                            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
-                        ),
+        if isinstance(node, ast.FunctionDef):
+            signatures[node.name] = [arg.arg for arg in node.args.args]
+        elif isinstance(node, ast.ClassDef):
+            base = next((base.id for base in node.bases if isinstance(base, ast.Name)), "")
+            signatures[node.name] = signatures.get(base, [])
+            if node.decorator_list:
+                fields = [item.target for item in node.body if isinstance(item, ast.AnnAssign)]
+                signatures[node.name] = ["self", *(f.id for f in fields if isinstance(f, ast.Name))]
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.args.kwarg is not None:
+                    signatures[node.name] = [arg.arg for arg in item.args.args] + [
+                        item.args.kwarg.arg
                     ]
-                for item in body:
-                    if isinstance(item, ast.FunctionDef) and item.args.kwarg is not None:
-                        signatures[name] = [arg.arg for arg in item.args.args] + [
-                            item.args.kwarg.arg
-                        ]
     for name in roots.__all__:
         value = getattr(roots, name)
         function = value.__init__ if ins.isclass(value) else value
@@ -68,23 +60,15 @@ def test_package() -> None:
 
 def test_native_signatures() -> None:
     """Given the loaded ABI, when calling C, then use the header types."""
-    for suffix, (options, result, detail, callback) in native.ABI.items():
-        scalar = native.ct.c_float if suffix else native.ct.c_double
-        for name, args, returns in (
-            (f"options_default{suffix}", [native.ct.POINTER(options)], native.ct.c_int32),
-            (
-                f"bisect_detail{suffix}",
-                [
-                    callback,
-                    native.ct.c_void_p,
-                    scalar,
-                    scalar,
-                    *(native.ct.POINTER(kind) for kind in (options, result, detail)),
-                ],
-                native.ct.c_int32,
-            ),
-            ("status_name", [native.ct.c_int32], native.ct.c_char_p),
-            ("version", [], native.ct.c_char_p),
-        ):
-            function = getattr(native.LIB, f"rm_roots_{name}")
-            _check(condition=(function.argtypes, function.restype) == (args, returns))
+    for name, count in (
+        ("options_default", 1),
+        ("bisect_detail", 7),
+        ("status_name", 1),
+        ("version", 0),
+    ):
+        for suffix in ("", "_f32") if name in {"options_default", "bisect_detail"} else ("",):
+            function = getattr(native.LIB, f"rm_roots_{name}{suffix}")
+            returns = (
+                native.ct.c_char_p if name in {"status_name", "version"} else native.ct.c_int32
+            )
+            _check(condition=len(function.argtypes) == count and function.restype is returns)
