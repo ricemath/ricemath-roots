@@ -17,10 +17,8 @@ func Halley[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T],
 }
 
 func derivativeSolve[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
-	if !isFinite(x0) || x0 < a || x0 > b {
-		if !isFinite(x0) || a <= b || x0 < b || x0 > a {
-			return Root[T]{}, &InvalidInputError{Reason: "x0 must be finite and inside the bracket"}
-		}
+	if !isFinite(x0) || x0 < min(a, b) || x0 > max(a, b) {
+		return Root[T]{}, &InvalidInputError{Reason: "x0 must be finite and inside the bracket"}
 	}
 	value := func(x T) T { v, _, _ := f(x); return v }
 	var evaluations, iterations uint32
