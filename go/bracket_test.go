@@ -47,7 +47,6 @@ func expansionReplay[T Float](t *testing.T, want int, baseline uint64) {
 	if r.rows+r.skipped != want || evaluations >= baseline {
 		t.Fatalf("report %+v; expansion %d", r, evaluations)
 	}
-	t.Logf("report %+v; expansion %d", r, evaluations)
 }
 func TestExpandReplayF64(t *testing.T) { expansionReplay[float64](t, 204, 9492) }
 func TestExpandReplayF32(t *testing.T) { expansionReplay[float32](t, 193, 6156) }
