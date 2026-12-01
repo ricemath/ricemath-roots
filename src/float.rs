@@ -14,9 +14,25 @@ use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
 mod private {
-    pub trait Sealed {}
-    impl Sealed for f32 {}
-    impl Sealed for f64 {}
+    use crate::Options;
+    pub trait Sealed: Sized {
+        fn bisect_propose(input: [&[Self]; 4], options: &Options<Self>, next: &mut [Self], code: &mut [u8]);
+        fn chandrupatla_propose(input: [&[Self]; 6], options: &Options<Self>, next: &mut [Self], code: &mut [u8]);
+    }
+    macro_rules! sealed {
+        ($t:ty, $bisect:ident, $chand:ident) => {
+            impl Sealed for $t {
+                fn bisect_propose(input: [&[Self]; 4], options: &Options<Self>, next: &mut [Self], code: &mut [u8]) {
+                    crate::simd::$bisect(input, options, next, code);
+                }
+                fn chandrupatla_propose(input: [&[Self]; 6], options: &Options<Self>, next: &mut [Self], code: &mut [u8]) {
+                    crate::simd::$chand(input, options, next, code);
+                }
+            }
+        };
+    }
+    sealed!(f32, bisect_propose_f32, chandrupatla_propose_f32);
+    sealed!(f64, bisect_propose_f64, chandrupatla_propose_f64);
 }
 
 /// A binary floating-point type that the solvers accept: `f32` or `f64`.
