@@ -30,7 +30,7 @@ func Bisect[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			return r, nil
 		}
 		m := midpoint(lo, hi)
-		if !(lo < m && m < hi) {
+		if lo >= m || m >= hi {
 			r.Stop = StopNoProgress
 			return r, nil
 		}

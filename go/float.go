@@ -1,11 +1,11 @@
+// Package roots uses exact or correctly rounded IEEE 754 Abs, Copysign, Ceil, Floor and Sqrt.
+// Rounding a correctly rounded float64 square root to float32 also gives the
+// correctly rounded float32 square root. These helpers give the bits of the
+// libm functions used by the Rust crate.
 package roots
 
 import "math"
 
-// Abs, Copysign, Ceil, Floor and Sqrt are exact or correctly rounded in IEEE 754.
-// Rounding a correctly rounded float64 square root to float32 also gives the
-// correctly rounded float32 square root. These helpers give the bits of the
-// libm functions used by the Rust crate.
 func is32[T Float]() bool { return bitSize[T]() == 32 }
 
 func epsilon[T Float]() T {
@@ -67,7 +67,7 @@ func midpoint[T Float](a, b T) T {
 	if isFinite(m) {
 		return m
 	}
-	return T(a*0.5) + b*0.5
+	return T(a*0.5) + T(b*0.5)
 }
 
 func oppositeSigns[T Float](a, b T) bool { return (a < 0 && b > 0) || (a > 0 && b < 0) }
