@@ -4,16 +4,18 @@
 
 import math
 import struct
-from collections.abc import Callable
 from unittest.mock import Mock
 
 import pytest
 import ricemath_roots as r
 
 
-@pytest.mark.parametrize("polynomial", [lambda x: x * x * x - 2 * x - 5])
-def test_bisect(polynomial: Callable[[float], float]) -> None:
+def test_bisect() -> None:
     """Given both precisions, when solving, then match the Rust core."""
+
+    def polynomial(x: float) -> float:
+        return x * x * x - 2 * x - 5
+
     # One scalar Rust bisect run; f32 callbacks evaluate in f64 then round, per R9.
     error = ValueError("callback failed")
 
@@ -50,10 +52,6 @@ def test_bisect(polynomial: Callable[[float], float]) -> None:
             ):
                 pytest.fail("Expected a NaN callback value")
             actual = vars(caught.value)
-            if isinstance(caught.value, r.NoSignChangeError):
-                actual.update(f_lo=caught.value.f_lo, f_hi=caught.value.f_hi)
-            if isinstance(caught.value, r.IterationLimitError):
-                actual["best"] = caught.value.best
             if any(actual[key] != value for key, value in fields.items()):
                 pytest.fail(f"Wrong error details: {caught.value}")
         with pytest.raises(ValueError, match="callback failed") as caught:

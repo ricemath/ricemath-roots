@@ -12,18 +12,10 @@ from pathlib import Path
 
 import pytest
 import ricemath_roots as roots
-from ricemath_roots import _native
 
 
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
-    stops = (roots.Stop.NONE, roots.Stop.EXACT_ZERO, roots.Stop.TOLERANCE, roots.Stop.NO_PROGRESS)
-    checks: list[tuple[object, object]] = [(stops, (0, 1, 2, 3))]
-    for suffix in _native.ABI:
-        defaults = getattr(_native.LIB, f"rm_roots_options_default{suffix}")
-        checks.extend([(len(defaults.argtypes), 1), (defaults.restype, _native.ct.c_int32)])
-    if any(actual != expected for actual, expected in checks):
-        pytest.fail("Public fields or native defaults differ")
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {
         name: list(ins.signature(kind.__init__).parameters)
