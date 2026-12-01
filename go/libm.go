@@ -25,8 +25,7 @@ import "math"
 // log2 ports libm 0.2.16 src/math/log2.rs (FreeBSD e_log2.c) to Go.
 func log2(x float64) float64 {
 	const (
-		ivln2hi                           = 1.44269504072144627571e+00
-		ivln2lo                           = 1.67517131648865118353e-10
+		ivln2hi, ivln2lo                  = 1.44269504072144627571e+00, 1.67517131648865118353e-10
 		lg1, lg2, lg3, lg4, lg5, lg6, lg7 = 6.666666666666735130e-01, 3.999999999940941908e-01, 2.857142874366239149e-01, 2.222219843214978396e-01, 1.818357216161805012e-01, 1.531383769920937332e-01, 1.479819860511658591e-01
 	)
 	ui := math.Float64bits(x)
@@ -73,8 +72,7 @@ func log2(x float64) float64 {
 // log2f ports libm 0.2.16 src/math/log2f.rs (FreeBSD e_log2f.c) to Go.
 func log2f(x float32) float32 {
 	const (
-		ivln2hi            float32 = 1.4428710938e+00
-		ivln2lo            float32 = -1.7605285393e-04
+		ivln2hi, ivln2lo   float32 = 1.4428710938e+00, -1.7605285393e-04
 		lg1, lg2, lg3, lg4 float32 = 0.66666662693, 0.40000972152, 0.28498786688, 0.24279078841
 	)
 	ix, k := math.Float32bits(x), 0
