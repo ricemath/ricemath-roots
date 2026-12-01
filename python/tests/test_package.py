@@ -18,7 +18,10 @@ def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
 
     def parameters(v: object) -> list[str]:
-        return list(inspect.signature(v.__init__ if inspect.isclass(v) else v).parameters)
+        target = v.__init__ if inspect.isclass(v) else v
+        if not callable(target):
+            pytest.fail("Public export is not callable")
+        return list(inspect.signature(target).parameters)
 
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {}
@@ -43,7 +46,7 @@ def test_package() -> None:
         text=True,
         check=False,
         timeout=10,
-        env=dict(os.environ, RICEMATH_ROOTS_LIB=missing),
+        env=os.environ | {"RICEMATH_ROOTS_LIB": missing},
     )
     expected = ("LibraryNotFoundError", missing, "target/release")
     if not result.returncode or any(text not in result.stderr for text in expected):
