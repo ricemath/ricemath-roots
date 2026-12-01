@@ -4,7 +4,7 @@ One-dimensional root finding (zeros of real functions) in Rust for engineers and
 
 ## What you can compute
 
-These guide pages are planned for the next documentation rows; their links become available then.
+Browse the [how-to guide index and function map](docs/guide/index.md) to choose a root-finding function.
 
 - [Find a root without derivatives](docs/guide/find-root-without-derivatives.md): bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders.
 - [Find a root with derivatives](docs/guide/find-root-with-derivatives.md): Newton with a first derivative; Halley with first and second derivatives.
