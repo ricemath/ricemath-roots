@@ -12,3 +12,4 @@ Next: read AGENTS.md, PLAN.md, the Rust sources, and the Go Brent/Bisect/replay 
 - 2026-12-01T07:46:22Z launcher: no commit for 60 s; 451 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
 - 2026-12-01T07:47:22Z launcher: no commit for 60 s; 511 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
 - 2026-12-01T07:48:23Z launcher: no commit for 60 s; 571 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
+- 2026-12-01T07:49:23Z launcher: no commit for 60 s; 631 s elapsed. Files changed so far: docs/worker-notes/demand-caa6443569d74cae85a3fdc51fa452f3.md.
