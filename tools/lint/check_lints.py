@@ -10,11 +10,45 @@ import tempfile
 import tokenize
 import tomllib
 from collections import Counter
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RUST = ["rust_2018_idioms", "missing_docs", "missing_debug_implementations", "unreachable_pub", "trivial_casts", "trivial_numeric_casts", "unused_qualifications", "unsafe_op_in_unsafe_fn"]
-CLIPPY = ["all", "pedantic", "many_single_char_names", "allow_attributes", "allow_attributes_without_reason", "cognitive_complexity", "dbg_macro", "expect_used", "float_cmp_const", "indexing_slicing", "lossy_float_literal", "multiple_unsafe_ops_per_block", "panic", "print_stderr", "print_stdout", "std_instead_of_core", "todo", "undocumented_unsafe_blocks", "unimplemented", "unreachable", "unwrap_used"]
+type LintTable = dict[str, str | dict[str, str | int]]
+type Fault = Callable[[str, str], None]
+RUST = [
+    "rust_2018_idioms",
+    "missing_docs",
+    "missing_debug_implementations",
+    "unreachable_pub",
+    "trivial_casts",
+    "trivial_numeric_casts",
+    "unused_qualifications",
+    "unsafe_op_in_unsafe_fn",
+]
+CLIPPY = [
+    "all",
+    "pedantic",
+    "many_single_char_names",
+    "allow_attributes",
+    "allow_attributes_without_reason",
+    "cognitive_complexity",
+    "dbg_macro",
+    "expect_used",
+    "float_cmp_const",
+    "indexing_slicing",
+    "lossy_float_literal",
+    "multiple_unsafe_ops_per_block",
+    "panic",
+    "print_stderr",
+    "print_stdout",
+    "std_instead_of_core",
+    "todo",
+    "undocumented_unsafe_blocks",
+    "unimplemented",
+    "unreachable",
+    "unwrap_used",
+]
 TEXTS = {
     ".cargo/config.toml": """[env]
 CLIPPY_CONF_DIR = { value = "tools/lint", relative = true }
@@ -31,9 +65,15 @@ allow-print-in-tests = true
     "tools/lint/ruff.toml": """line-length = 100
 [lint]
 select = ["ALL"]
-ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]
+ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", """
+    """"N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]
 """,
-    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
+    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,"""
+    """readability-*,-bugprone-easily-swappable-parameters,"""
+    """-readability-identifier-length,-readability-magic-numbers,"""
+    """-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,"""
+    """-cert-err33-c,"""
+    """-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
 WarningsAsErrors: '*'
 HeaderFilterRegex: 'capi/'
 CheckOptions:
@@ -41,18 +81,31 @@ CheckOptions:
   readability-function-size.LineThreshold: 80
 """,
 }
-OPTIONS = dict.fromkeys(
-    ["strict", "allowJs", "checkJs", "noEmit", "noUnusedLocals", "noUnusedParameters", "noImplicitReturns", "noFallthroughCasesInSwitch", "exactOptionalPropertyTypes", "noImplicitOverride"], True,
+OPTIONS: dict[str, bool | str | list[str]] = dict.fromkeys(
+    [
+        "strict",
+        "allowJs",
+        "checkJs",
+        "noEmit",
+        "noUnusedLocals",
+        "noUnusedParameters",
+        "noImplicitReturns",
+        "noFallthroughCasesInSwitch",
+        "exactOptionalPropertyTypes",
+        "noImplicitOverride",
+    ],
+    True,
 )
-OPTIONS.update(target="es2022", lib=["es2022", "dom"], module="nodenext",
-               moduleResolution="nodenext", types=[])
+OPTIONS.update(
+    target="es2022", lib=["es2022", "dom"], module="nodenext", moduleResolution="nodenext", types=[]
+)
 SKIP = {"target", ".git", "node_modules", "__pycache__"}
 ATTRIBUTE = re.compile(r"#!?\s*\[(.*?)\]", re.DOTALL)
 EXPECT = re.compile(r"\bexpect\s*\((.*?)\)", re.DOTALL)
 MARKER = re.compile(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//nolint:")
 
 
-def files(root):
+def files(root: Path) -> Iterator[Path]:
     """Walk source files without descending into build or dependency trees."""
     for path in sorted(root.iterdir()):
         if path.name in SKIP or path.is_symlink():
@@ -63,35 +116,40 @@ def files(root):
             yield path
 
 
-def normalized(text):
+def normalized(text: str) -> list[str]:
     """Ignore blank lines and full-line comments in configuration texts."""
-    return [line.strip() for line in text.splitlines()
-            if line.strip() and not line.lstrip().startswith("#")]
+    return [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
 
 
-def rust_table(names):
+def rust_table(names: list[str]) -> LintTable:
     """Build the required Rust lint table."""
-    return {name: {"level": "deny", "priority": -1} if name == "rust_2018_idioms"
-            else "deny" for name in names}
+    return {
+        name: {"level": "deny", "priority": -1} if name == "rust_2018_idioms" else "deny"
+        for name in names
+    }
 
 
-def clippy_table():
+def clippy_table() -> LintTable:
     """Build the required Clippy lint table."""
-    table = dict.fromkeys(CLIPPY, "deny")
+    table: LintTable = dict.fromkeys(CLIPPY, "deny")
     for group in ("all", "pedantic"):
         table[group] = {"level": "deny", "priority": -1}
     table["many_single_char_names"] = "allow"
     return table
 
 
-def check(root):
+def check(root: Path) -> list[str]:
     """Return every configuration, attribute, and baseline fault."""
     faults = []
 
-    def fault(path, message):
+    def fault(path: str, message: str) -> None:
         faults.append(f"check_lints: {path}: {message}")
 
-    def read(path):
+    def read(path: str) -> str:
         return (root / path).read_text(encoding="utf-8")
 
     try:
@@ -107,15 +165,21 @@ def check(root):
             if tomllib.loads(read(path)).get("lints") != {"workspace": True}:
                 fault(path, "must inherit workspace lints without local tables")
         lib = read("src/lib.rs")
-        exceptions = [path for path in (root / "src").rglob("*.rs")
-                      for _ in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())]
+        exceptions = [
+            path
+            for path in (root / "src").rglob("*.rs")
+            for _ in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())
+        ]
         simd_exception = re.search(
             r'#\[cfg_attr\(\s*target_arch = "x86_64",\s*expect\(\s*unsafe_code,\s*'
-            r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;', lib,
+            r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;',
+            lib,
         )
         if "#![forbid(unsafe_code)]" not in lib and not (
-            "#![deny(unsafe_code)]" in lib and len(exceptions) == 1
-            and exceptions[0] == root / "src/lib.rs" and simd_exception
+            "#![deny(unsafe_code)]" in lib
+            and len(exceptions) == 1
+            and exceptions[0] == root / "src/lib.rs"
+            and simd_exception
         ):
             fault("src/lib.rs", "requires forbid or deny with one SIMD exception")
         for path, expected_text in TEXTS.items():
@@ -123,7 +187,8 @@ def check(root):
                 fault(path, "configuration differs from standard v1")
         config = json.loads(read("tools/lint/tsconfig.lint.json"))
         if config.get("compilerOptions") != OPTIONS or config.get("include") != [
-            "../../wasm/js/*.js", "../../wasm/js/*.d.ts",
+            "../../wasm/js/*.js",
+            "../../wasm/js/*.d.ts",
         ]:
             fault("tools/lint/tsconfig.lint.json", "configuration differs from standard v1")
         counts = Counter()
@@ -148,9 +213,11 @@ def check(root):
                 if rel.startswith(("tools/", "tests/")):
                     python_paths.append(rel)
             if path.suffix == ".py":
-                comments = (token.string for token in
-                            tokenize.generate_tokens(io.StringIO(text).readline)
-                            if token.type == tokenize.COMMENT)
+                comments = (
+                    token.string
+                    for token in tokenize.generate_tokens(io.StringIO(text).readline)
+                    if token.type == tokenize.COMMENT
+                )
                 counts[rel] += sum(len(MARKER.findall(comment)) for comment in comments)
             else:
                 counts[rel] += len(MARKER.findall(text))
@@ -167,24 +234,44 @@ def check(root):
             if actual.get(name, 0) != baseline.get(name, 0):
                 fault(name, "exception count differs from baseline")
         ruff = tomllib.loads(read("tools/lint/ruff-baseline.toml"))
-        if set(ruff) != {"extend", "lint"} or ruff["extend"] != "ruff.toml" or set(
-            ruff["lint"],
-        ) != {"extend-per-file-ignores"}:
+        if (
+            set(ruff) != {"extend", "lint"}
+            or ruff["extend"] != "ruff.toml"
+            or set(
+                ruff["lint"],
+            )
+            != {"extend-per-file-ignores"}
+        ):
             fault("tools/lint/ruff-baseline.toml", "invalid baseline structure")
         else:
-            pairs = {(name, code) for name, codes in
-                     ruff["lint"]["extend-per-file-ignores"].items() for code in codes}
+            pairs = {
+                (name, code)
+                for name, codes in ruff["lint"]["extend-per-file-ignores"].items()
+                for code in codes
+            }
             if shutil.which("ruff"):
                 result = subprocess.run(
-                    ["ruff", "check", "--config", "tools/lint/ruff.toml",
-                     "--output-format", "json", *python_paths],
-                    cwd=root, capture_output=True, text=True, check=False,
+                    [
+                        "ruff",
+                        "check",
+                        "--config",
+                        "tools/lint/ruff.toml",
+                        "--output-format",
+                        "json",
+                        *python_paths,
+                    ],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 if result.returncode not in {0, 1}:
                     fault("tools/lint/ruff-baseline.toml", "ruff failed: " + result.stderr.strip())
                 else:
-                    observed = {(Path(row["filename"]).relative_to(root).as_posix(), row["code"])
-                                for row in json.loads(result.stdout)}
+                    observed = {
+                        (Path(row["filename"]).relative_to(root).as_posix(), row["code"])
+                        for row in json.loads(result.stdout)
+                    }
                     if pairs != observed:
                         fault("tools/lint/ruff-baseline.toml", "ruff pairs differ from baseline")
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -192,7 +279,7 @@ def check(root):
     return faults
 
 
-def self_test():
+def self_test() -> list[str]:
     """Given a valid copy, reject each forbidden mutation independently."""
     with tempfile.TemporaryDirectory(prefix="roots-lints-") as directory:
         root = Path(directory) / "repo"
@@ -201,14 +288,29 @@ def self_test():
         if faults:
             return faults
         mutations = [
-            ("src/batch.rs", lambda text: text + '\n#[expect(unsafe_code, '
-             'reason = "probe")]\nfn lint_probe() {}\n'),
-            ("go/internal/fixture/fixture.go", lambda text: text + "\n//nolint:lint_probe // baseline probe\n"),
+            (
+                "src/batch.rs",
+                lambda text: (
+                    text + '\n#[expect(unsafe_code, reason = "probe")]\nfn lint_probe() {}\n'
+                ),
+            ),
+            (
+                "go/internal/fixture/fixture.go",
+                lambda text: text + "\n//nolint:lint_probe // baseline probe\n",
+            ),
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
-            ("Cargo.toml", lambda text: text.replace(
-                'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"')),
-            ("src/lib.rs", lambda text: text + '\n#[expect(clippy::unwrap_used, '
-             'reason = "x")]\nfn lint_probe() {}\n'),
+            (
+                "Cargo.toml",
+                lambda text: text.replace(
+                    'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"'
+                ),
+            ),
+            (
+                "src/lib.rs",
+                lambda text: (
+                    text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'
+                ),
+            ),
         ]
         for path, mutate in mutations:
             target = root / path
@@ -220,7 +322,7 @@ def self_test():
     return []
 
 
-def main():
+def main() -> int:
     """Run standard checks and optional mutation tests."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
@@ -230,9 +332,11 @@ def main():
         print(fault)
     if faults:
         return 1
-    total = sum(int(line.split()[1]) for line in
-                (ROOT / "tools/lint/baseline.txt").read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.lstrip().startswith("#"))
+    total = sum(
+        int(line.split()[1])
+        for line in (ROOT / "tools/lint/baseline.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    )
     print(f"lint standard v1: ok, {total} baseline exceptions")
     return 0
 
