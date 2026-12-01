@@ -125,11 +125,9 @@ fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_go() {
-  command -v go >/dev/null 2>&1 && return 0
-  echo "SKIPPED: go is not installed; $1"
-  return 1
-}
+have() { command -v "$1" >/dev/null 2>&1; }
+have_go() { have go || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
+have_tool() { have "$1" || { echo "SKIPPED: $1 is not installed"; return 1; }; }
 
 step "Go: build, vet, standard library only (go/)"
 if have_go "Go build and vet"; then
@@ -141,40 +139,25 @@ fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "Go format checks"; then
   for tool in gofumpt goimports; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-      echo "SKIPPED: $tool is not installed"
-      continue
-    fi
-    out=$("$tool" -l go)
-    if [ -n "$out" ]; then
-      printf '%s -l lists:\n%s\n' "$tool" "$out"
-      exit 1
+    if have_tool "$tool"; then
+      out=$("$tool" -l go)
+      [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
     fi
   done
 fi
 
 step "Go: staticcheck and golangci-lint"
 if have_go "Go lint checks"; then
-  if command -v staticcheck >/dev/null 2>&1; then
-    (cd go && staticcheck ./...)
-  else
-    echo "SKIPPED: staticcheck is not installed"
-  fi
-  if command -v golangci-lint >/dev/null 2>&1; then
-    (cd go && golangci-lint run ./...)
-  else
-    echo "SKIPPED: golangci-lint is not installed"
-  fi
+  if have_tool staticcheck; then (cd go && staticcheck ./...); fi
+  if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
 fi
 
 step "Go: tests with the race detector, benchmarks once"
 if have_go "Go tests and benchmarks"; then
-  if command -v cc >/dev/null 2>&1; then
-    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
-  else
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
-  fi
+  cgo=1 race=-race
+  have cc || { echo "SKIPPED: cc is not installed; Go race detector and cgo package"; cgo=0 race=; }
+  (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
+  (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
 fi
 
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
