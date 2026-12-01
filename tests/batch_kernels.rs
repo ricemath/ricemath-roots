@@ -6,7 +6,6 @@
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
 use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
-
 fn check<T: Float>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
     let options = Options::default();
     for interpolate in [false, true] {

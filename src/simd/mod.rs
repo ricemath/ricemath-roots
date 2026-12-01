@@ -2,7 +2,6 @@
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
 use crate::{Options, batch::kernel};
-
 fn enabled() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {

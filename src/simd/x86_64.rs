@@ -10,7 +10,6 @@ use core::arch::x86_64::{
     _mm256_sqrt_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_epi32, _mm256_sub_epi64,
     _mm256_sub_pd, _mm256_sub_ps, _mm256_xor_si256,
 };
-
 #[rustfmt::skip] // Keep the two precisions on the same expression layout.
 macro_rules! vector {
     ($name:ident, $module:ident, $vec:ty, $t:ty, $lanes:literal, $set:ident, $load:ident, $store:ident,
@@ -63,7 +62,9 @@ macro_rules! vector {
                     let (ya, yb, yc) = ($div(fa, scale), $div(fb, scale), $div(fc, scale));
                     let xi = $div($sub(a, b), $sub(c, b));
                     let phi = $div($sub(ya, yb), $sub(yc, yb));
-                    let candidate = $add($mul($div(ya, $sub(ya, yb)), $div(yc, $sub(yc, yb))), $mul($mul($div($sub(c, a), $sub(b, a)), $div(ya, $sub(ya, yc))), $div(yb, $sub(yb, yc)));
+                    let candidate = $add(
+                        $mul($div(ya, $sub(ya, yb)), $div(yc, $sub(yc, yb))),
+                        $mul($mul($div($sub(c, a), $sub(b, a)), $div(ya, $sub(ya, yc))), $div(yb, $sub(yb, yc))));
                     let mut t = pick!(lt!(v!(0.0), xi), candidate, v!(0.5));
                     t = pick!(lt!(xi, v!(1.0)), t, v!(0.5));
                     t = pick!( lt!($sub(v!(1.0), $sqrt($sub(v!(1.0), xi))), phi), t, v!(0.5) );
@@ -147,9 +148,9 @@ vector!(
     _mm256_add_ps, _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps, _mm256_sqrt_ps,
     _mm256_cmp_ps, _mm256_blendv_ps, _mm256_andnot_ps,
     _mm256_castps_si256, _mm256_castsi256_ps, _mm256_add_epi32, _mm256_sub_epi32, _mm256_set1_epi32);
-
 #[cfg(test)]
 mod tests {
+    #[cfg(not(feature = "std"))]
     extern crate std;
     use super::*;
     macro_rules! differential {
