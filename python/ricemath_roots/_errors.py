@@ -7,15 +7,11 @@ from ._native import LIB
 class RootsError(Exception):
     """A solver failure, with its native status name and detail fields."""
 
-    status: int
-    status_name: str
-
     def __init__(self, status: int, **fields: float | str) -> None:
         """Initialize the status and the fields specific to this failure."""
-        self.status = status
-        self.status_name = LIB.rm_roots_status_name(status).decode()
-        for name, value in fields.items():
-            setattr(self, name, value)
+        self.status: int = status
+        self.status_name: str = LIB.rm_roots_status_name(status).decode()
+        self.__dict__.update(fields)
         super().__init__(self.status_name, fields)
 
 

@@ -14,13 +14,14 @@ import pytest
 import ricemath_roots as roots
 
 
-def parameters(value: object) -> list[str]:
-    """Read callable parameters, including constructors inherited from builtins."""
-    return list(inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters)
-
-
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
+
+    def parameters(value: object) -> list[str]:
+        return list(
+            inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters,
+        )
+
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {}
     for node in stub.body:

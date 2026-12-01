@@ -35,10 +35,8 @@ ABI = {
 
 def load() -> ct.CDLL:
     """Find the configured library or the repository release build and declare its ABI."""
-    filename = {"darwin": "libricemath_roots_capi.dylib", "win32": "ricemath_roots_capi.dll"}.get(
-        sys.platform,
-        "libricemath_roots_capi.so",
-    )
+    suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
+    filename = ("" if sys.platform == "win32" else "lib") + "ricemath_roots_capi" + suffix
     fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_ROOTS_LIB")
     try:
