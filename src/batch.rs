@@ -1,15 +1,9 @@
-//! Batch solvers: many independent brackets in one call, slices in and slices out.
+//! Batch solvers: each lane gets the same bits as the scalar solver on its bracket. Lanes run
+//! in chunks of at most [`BATCH_CHUNK`] on the stack; the heap is not used.
 //!
-//! The scalar solver is the definition: each lane gets the same bits as [`crate::bisect()`] or
-//! [`crate::chandrupatla()`] on that lane. Lanes run in chunks of at most [`BATCH_CHUNK`] on
-//! the stack; the heap is not used.
-//!
-//! # The callback
-//!
-//! `f(first, xs, values)` writes `values[i]` for lane `first + i` at `xs[i]`, for every `i`.
-//! `xs` and `values` have the same length, at most [`BATCH_CHUNK`] (it can be 1). A lane that
-//! has finished or never started is passed `0`; its value is ignored and not counted in
-//! `evaluations`. The order of the calls is not part of the contract.
+//! `f(first, xs, values)` writes `values[i]` for lane `first + i` at `xs[i]`. `xs` has at most
+//! [`BATCH_CHUNK`] elements (it can be 1). A lane that has finished or never started is passed
+//! `0`; its value is ignored and not counted in `evaluations`.
 
 mod kernel;
 
@@ -26,7 +20,7 @@ pub const BATCH_CHUNK: usize = 64;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BatchError {
-    /// The slices `a`, `b` and `out` do not have one common length.
+    /// The slices `a`, `b` and `out` differ in length.
     LengthMismatch {
         /// The length of `a`.
         a: usize,
@@ -39,12 +33,8 @@ pub enum BatchError {
 
 impl fmt::Display for BatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::LengthMismatch { a, b, out } => write!(
-                f,
-                "batch lengths differ: a has {a}, b has {b}, out has {out}"
-            ),
-        }
+        let Self::LengthMismatch { a, b, out } = self;
+        write!(f, "batch lengths differ: a has {a}, b has {b}, out has {out}")
     }
 }
 
@@ -56,28 +46,18 @@ pub fn batch_kernel() -> &'static str {
     "scalar"
 }
 
-/// [`crate::bisect()`] on every lane: `out[k]` is the result on the bracket `[a[k], b[k]]`.
-///
-/// See the [module documentation](self) for the contract of `f`. Zero lanes make no call.
+/// [`crate::bisect()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
 ///
 /// # Errors
 ///
-/// [`BatchError::LengthMismatch`], before any call of `f`, when `a`, `b` and `out` differ in
-/// length. The errors of a lane are in `out`, as for [`crate::bisect()`].
-///
-/// # Example
+/// [`BatchError::LengthMismatch`], before any call of `f`; lane errors are in `out`.
 ///
 /// ```
-/// use ricemath_roots::{Options, batch::bisect_batch};
-/// let targets = [2.0, 3.0];
-/// let mut out = [Err(ricemath_roots::Error::InvalidInput { reason: "unset" }); 2];
-/// let f = |first: usize, xs: &[f64], values: &mut [f64]| {
-///     for ((x, v), t) in xs.iter().zip(values).zip(&targets[first..]) {
-///         *v = x * x - t;
-///     }
-/// };
-/// bisect_batch(f, &[0.0; 2], &[2.0; 2], &Options::default(), &mut out).unwrap();
-/// assert!((out[1].unwrap().root - 3.0_f64.sqrt()).abs() < 1e-11);
+/// use ricemath_roots::{Error, Options, batch::bisect_batch};
+/// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
+/// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
+/// bisect_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
+/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
 /// ```
 pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
@@ -91,26 +71,16 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 
 /// [`crate::chandrupatla()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
 ///
-/// See the [module documentation](self) for the contract of `f`. Zero lanes make no call.
-///
 /// # Errors
 ///
-/// [`BatchError::LengthMismatch`], before any call of `f`, when `a`, `b` and `out` differ in
-/// length. The errors of a lane are in `out`, as for [`crate::chandrupatla()`].
-///
-/// # Example
+/// [`BatchError::LengthMismatch`], before any call of `f`; lane errors are in `out`.
 ///
 /// ```
-/// use ricemath_roots::{Options, batch::chandrupatla_batch};
-/// let targets = [2.0, 3.0];
-/// let mut out = [Err(ricemath_roots::Error::InvalidInput { reason: "unset" }); 2];
-/// let f = |first: usize, xs: &[f64], values: &mut [f64]| {
-///     for ((x, v), t) in xs.iter().zip(values).zip(&targets[first..]) {
-///         *v = x * x - t;
-///     }
-/// };
-/// chandrupatla_batch(f, &[0.0; 2], &[2.0; 2], &Options::default(), &mut out).unwrap();
-/// assert!((out[0].unwrap().root - 2.0_f64.sqrt()).abs() < 1e-11);
+/// use ricemath_roots::{Error, Options, batch::chandrupatla_batch};
+/// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
+/// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
+/// chandrupatla_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
+/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
 /// ```
 pub fn chandrupatla_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
@@ -139,6 +109,17 @@ struct Lane<T> {
 }
 
 impl<T: Float> Lane<T> {
+    fn idle() -> Self {
+        let (x, v) = ([T::ZERO; 3], [T::ZERO; 3]);
+        Self {
+            live: false,
+            x,
+            v,
+            iterations: 0,
+            evaluations: 0,
+        }
+    }
+
     fn bracket(&self) -> (T, T) {
         let [a, b, _] = self.x;
         if a < b { (a, b) } else { (b, a) }
@@ -198,42 +179,36 @@ impl<T: Float> Lane<T> {
         };
         None
     }
-}
 
-/// The start checks of one lane, with one-lane calls of `f`.
-fn open<T: Float, F: FnMut(usize, &[T], &mut [T])>(
-    method: Method,
-    f: &mut F,
-    k: usize,
-    (a, b): (T, T),
-    options: &Options<T>,
-    out: &mut Result<Root<T>, Error<T>>,
-) -> Lane<T> {
-    let mut lane = Lane {
-        live: false,
-        x: [T::ZERO; 3],
-        v: [T::ZERO; 3],
-        iterations: 0,
-        evaluations: 0,
-    };
-    let mut one = |x: T| {
-        let mut value = [T::ZERO];
-        f(k, &[x], &mut value);
-        let [value] = value;
-        value
-    };
-    match start(&mut one, a, b, options, &mut lane.evaluations) {
-        Err(error) => *out = Err(error),
-        Ok(Start::Done(root)) => *out = Ok(root),
-        Ok(Start::Bracket { lo, hi, f_lo, f_hi }) => {
-            lane.live = true;
-            (lane.x, lane.v) = match method {
-                Method::Bisect => ([lo, hi, T::ZERO], [f_lo, f_hi, T::ZERO]),
-                Method::Chandrupatla => ([hi, lo, lo], [f_hi, f_lo, f_lo]),
-            };
+    /// The start checks of the scalar solvers, with the evaluations at the ends.
+    fn open(
+        &mut self,
+        method: Method,
+        mut f: impl FnMut(T) -> T,
+        (a, b): (T, T),
+        options: &Options<T>,
+    ) -> Option<Result<Root<T>, Error<T>>> {
+        match start(&mut f, a, b, options, &mut self.evaluations) {
+            Err(error) => Some(Err(error)),
+            Ok(Start::Done(root)) => Some(Ok(root)),
+            Ok(Start::Bracket { lo, hi, f_lo, f_hi }) => {
+                self.live = true;
+                (self.x, self.v) = match method {
+                    Method::Bisect => ([lo, hi, T::ZERO], [f_lo, f_hi, T::ZERO]),
+                    Method::Chandrupatla => ([hi, lo, lo], [f_hi, f_lo, f_lo]),
+                };
+                None
+            }
         }
     }
-    lane
+
+    /// Stores the result of a lane that has ended.
+    fn close(&mut self, end: Option<Result<Root<T>, Error<T>>>, out: &mut Result<Root<T>, Error<T>>) {
+        if let Some(result) = end {
+            *out = result;
+            self.live = false;
+        }
+    }
 }
 
 /// Calls the kernel of the method on the lanes, gathered into one array per field.
@@ -246,37 +221,24 @@ fn propose<T: Float>(
 ) {
     let column = |field: fn(&Lane<T>) -> T| {
         let mut column = [T::ZERO; BATCH_CHUNK];
-        for (slot, lane) in column.iter_mut().zip(lanes) {
-            *slot = field(lane);
-        }
+        column
+            .iter_mut()
+            .zip(lanes)
+            .for_each(|(slot, l)| *slot = field(l));
         column
     };
+    let x = [column(|l| l.x[0]), column(|l| l.x[1]), column(|l| l.x[2])];
+    let v = [column(|l| l.v[0]), column(|l| l.v[1]), column(|l| l.v[2])];
     let n = lanes.len();
-    let (a, b) = (column(|l| l.x[0]), column(|l| l.x[1]));
-    let (fa, fb) = (column(|l| l.v[0]), column(|l| l.v[1]));
+    let x = x.each_ref().map(|s| s.get(..n).unwrap_or_default());
+    let v = v.each_ref().map(|s| s.get(..n).unwrap_or_default());
     let (xtol, rtol) = (options.xtol, options.rtol);
     match method {
-        Method::Bisect => kernel::bisect_propose(
-            a.get(..n).unwrap_or_default(),
-            b.get(..n).unwrap_or_default(),
-            fa.get(..n).unwrap_or_default(),
-            fb.get(..n).unwrap_or_default(),
-            xtol,
-            rtol,
-            next,
-            code,
-        ),
-        Method::Chandrupatla => {
-            let (c, fc) = (column(|l| l.x[2]), column(|l| l.v[2]));
-            kernel::chandrupatla_propose(
-                [&a, &b, &c].map(|s| s.get(..n).unwrap_or_default()),
-                [&fa, &fb, &fc].map(|s| s.get(..n).unwrap_or_default()),
-                xtol,
-                rtol,
-                next,
-                code,
-            );
+        Method::Bisect => {
+            let ([lo, hi, _], [f_lo, f_hi, _]) = (x, v);
+            kernel::bisect_propose(lo, hi, f_lo, f_hi, xtol, rtol, next, code);
         }
+        Method::Chandrupatla => kernel::chandrupatla_propose(x, v, xtol, rtol, next, code),
     }
 }
 
@@ -289,17 +251,17 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     options: &Options<T>,
     out: &mut [Result<Root<T>, Error<T>>],
 ) {
-    let mut storage = [Lane {
-        live: false,
-        x: [T::ZERO; 3],
-        v: [T::ZERO; 3],
-        iterations: 0,
-        evaluations: 0,
-    }; BATCH_CHUNK];
+    let mut storage = [Lane::idle(); BATCH_CHUNK];
     let lanes = storage.get_mut(..out.len()).unwrap_or_default();
     let ends = a.iter().zip(b);
     for (i, ((lane, out), (&a, &b))) in lanes.iter_mut().zip(&mut *out).zip(ends).enumerate() {
-        *lane = open(method, f, first + i, (a, b), options, out);
+        let one = |x: T| {
+            let mut value = [T::ZERO];
+            f(first + i, &[x], &mut value);
+            value[0]
+        };
+        let end = lane.open(method, one, (a, b), options);
+        lane.close(end, out);
     }
     let (mut next, mut values) = ([T::ZERO; BATCH_CHUNK], [T::ZERO; BATCH_CHUNK]);
     let mut code = [kernel::CONTINUE; BATCH_CHUNK];
@@ -310,11 +272,8 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         propose(method, lanes, options, next, code);
         let steps = lanes.iter_mut().zip(&mut *out);
         for ((lane, out), (next, &code)) in steps.zip(next.iter_mut().zip(&*code)) {
-            if lane.live
-                && let Some(result) = lane.finish(code, options.max_iter)
-            {
-                *out = result;
-                lane.live = false;
+            if lane.live {
+                lane.close(lane.finish(code, options.max_iter), out);
             }
             if lane.live {
                 lane.iterations += 1;
@@ -328,11 +287,9 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
         f(first, next, values);
         let steps = lanes.iter_mut().zip(&mut *out);
         for ((lane, out), (&x, &value)) in steps.zip(next.iter().zip(&*values)) {
-            if lane.live
-                && let Some(result) = lane.update(method, x, value)
-            {
-                *out = result;
-                lane.live = false;
+            if lane.live {
+                let end = lane.update(method, x, value);
+                lane.close(end, out);
             }
         }
     }
@@ -346,16 +303,17 @@ fn run<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     options: &Options<T>,
     out: &mut [Result<Root<T>, Error<T>>],
 ) -> Result<(), BatchError> {
-    if a.len() != out.len() || b.len() != out.len() {
+    let (na, nb, n) = (a.len(), b.len(), out.len());
+    if na != n || nb != n {
         return Err(BatchError::LengthMismatch {
-            a: a.len(),
-            b: b.len(),
-            out: out.len(),
+            a: na,
+            b: nb,
+            out: n,
         });
     }
     let chunks = a.chunks(BATCH_CHUNK).zip(b.chunks(BATCH_CHUNK));
-    for (n, ((a, b), out)) in chunks.zip(out.chunks_mut(BATCH_CHUNK)).enumerate() {
-        solve_chunk(method, &mut f, n * BATCH_CHUNK, (a, b), options, out);
+    for (i, (ends, out)) in chunks.zip(out.chunks_mut(BATCH_CHUNK)).enumerate() {
+        solve_chunk(method, &mut f, i * BATCH_CHUNK, ends, options, out);
     }
     Ok(())
 }
