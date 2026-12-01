@@ -23,11 +23,12 @@ func TestOptions(t *testing.T) {
 	if o != (Options[float64]{2e-12, 4 * 0x1p-52, 100}) || s != (Options[float32]{2e-12, 4 * 0x1p-23, 100}) {
 		t.Errorf("defaults: %+v %+v", o, s)
 	}
-	if got := o.Tolerance(-2); got != 2e-12+8*0x1p-52 {
-		t.Errorf("Tolerance(-2) = %v", got)
+	if o.Tolerance(-2) != 2e-12+8*0x1p-52 || !o.Converged(1, 1+1e-12, 1) || o.Converged(1+3e-12, 1, 1) || o.Validate() != nil {
+		t.Error("Tolerance, Converged or Validate of the defaults is wrong")
 	}
-	if !o.Converged(1, 1+1e-12, 1) || o.Converged(1+3e-12, 1, 1) || o.Validate() != nil {
-		t.Error("Converged or Validate of the defaults is wrong")
+	stops := fmt.Sprint(StopExactZero, StopTolerance, StopNoProgress, Stop(0))
+	if stops != "ExactZero Tolerance NoProgress Stop(0)" || StopExactZero != 1 || StopNoProgress != 3 {
+		t.Errorf("Stop names or values: %q", stops)
 	}
 	xtol, rtol := "xtol must be finite and at least 0", "rtol must be finite and at least 0"
 	for bad, reason := range map[Options[float64]]string{
@@ -77,24 +78,14 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-func TestStop(t *testing.T) {
-	got := fmt.Sprint(StopExactZero, StopTolerance, StopNoProgress, Stop(0))
-	if got != "ExactZero Tolerance NoProgress Stop(0)" || StopExactZero != 1 || StopNoProgress != 3 {
-		t.Errorf("Stop names or values: %q", got)
-	}
-}
-
 func TestFixtureReader(t *testing.T) {
 	for name, rows := range map[string]int{"problems.tsv": 204, "problems_f32.tsv": 193} {
 		table, err := fixture.Read("../tests/fixtures/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(table.Rows) != rows || len(table.Columns) != 11 {
-			t.Fatalf("%s: %d rows of %d columns", name, len(table.Rows), len(table.Columns))
-		}
-		if table.Col("halfwidth") != 10 || table.Col("absent") != -1 {
-			t.Errorf("%s: Col is wrong", name)
+		if len(table.Rows) != rows || len(table.Columns) != 11 || table.Col("halfwidth") != 10 || table.Col("absent") != -1 {
+			t.Fatalf("%s: %d rows of columns %q", name, len(table.Rows), table.Columns)
 		}
 		first := table.Rows[0]
 		root, ok, err := fixture.Float(first[table.Col("root")])
@@ -102,9 +93,6 @@ func TestFixtureReader(t *testing.T) {
 			t.Errorf("%s: first row %q", name, first)
 		}
 	}
-}
-
-func TestFixtureFields(t *testing.T) {
 	_, dash, dashErr := fixture.Float("-")
 	_, bad, badErr := fixture.Float("bad")
 	if dash || dashErr != nil || bad || badErr == nil {

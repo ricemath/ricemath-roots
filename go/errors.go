@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// The sentinels of the error types, which are named after the variants of the Rust Error.
-// Each Error method gives the same text as the Rust Display.
+// Sentinels of the error types (the Rust Error variants); Error gives the Rust Display text.
 var (
 	ErrNoSignChange   = errors.New("no sign change in the bracket")
 	ErrNonFiniteValue = errors.New("the function returned a value that is not finite")
@@ -45,8 +44,7 @@ func (e *InvalidInputError) Error() string { return "invalid input: " + e.Reason
 // Is reports whether target is ErrInvalidInput.
 func (e *InvalidInputError) Is(target error) bool { return target == ErrInvalidInput }
 
-// IterationLimitError says that the iteration limit came before the tolerance was met.
-// Best is the bracket end with the smaller absolute function value.
+// IterationLimitError: out of iterations. Best is the bracket end with the smaller |f|.
 type IterationLimitError[T Float] struct {
 	Best                    T
 	Bracket                 [2]T
