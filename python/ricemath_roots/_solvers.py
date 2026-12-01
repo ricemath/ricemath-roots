@@ -65,7 +65,14 @@ class _Capture(AbstractContextManager["_Capture"]):
         return True
 
 
-def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) -> Root:
+def _solve(
+    suffix: str,
+    f: Function,
+    a: float,
+    b: float,
+    options: Options | None = None,
+) -> Root:
+    options = _defaults(suffix) if options is None else options
     opts_type, out_type, err_type, cb_type = native.ABI[suffix]
     failures = _Capture()
 
@@ -73,7 +80,7 @@ def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) ->
         with failures:
             value = f(x)
             if isinstance(value, Real):
-                return value
+                return value.__float__()
             message = "callback must return a real number"
             raise TypeError(message)
         return float("nan")
@@ -103,11 +110,5 @@ def _solve(f: Function, a: float, b: float, options: Options, *, suffix: str) ->
     return Root(**(values | {"stop": Stop(out.stop)}))
 
 
-def bisect(f: Function, a: float, b: float, options: Options | None = None) -> Root:
-    """Find a root in a bracket using f64 bisection."""
-    return _solve(f, a, b, default_options() if options is None else options, suffix="")
-
-
-def bisect_f32(f: Function, a: float, b: float, options: Options | None = None) -> Root:
-    """Find a root with f32 inputs and outputs, evaluating f with Python floats."""
-    return _solve(f, a, b, default_options_f32() if options is None else options, suffix="_f32")
+bisect = partial(_solve, "")
+bisect_f32 = partial(_solve, "_f32")

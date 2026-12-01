@@ -28,7 +28,10 @@ def test_package() -> None:
     with pytest.raises(roots.IterationLimitError) as limit:
         roots.bisect(lambda x: x * x * x - 2 * x - 5, 2, 3, roots.Options(0, 0, 1))
     checks = [
-        ((roots.Stop.NONE, roots.Stop.EXACT_ZERO, roots.Stop.NO_PROGRESS), (0, 1, 3)),
+        (
+            (roots.Stop.NONE, roots.Stop.EXACT_ZERO, roots.Stop.TOLERANCE, roots.Stop.NO_PROGRESS),
+            (0, 1, 2, 3),
+        ),
         ((sign.value.f_lo, sign.value.f_hi), (5, 10)),
         (limit.value.best, 2),
     ]
