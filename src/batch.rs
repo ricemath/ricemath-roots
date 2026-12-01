@@ -115,6 +115,10 @@ fn scatter<T: Float>(columns: &mut Columns<T>, i: usize, lane: [T; 6]) {
     }
 }
 
+fn ordered<T: Float>(a: T, b: T) -> (T, T) {
+    if a < b { (a, b) } else { (b, a) }
+}
+
 /// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
 /// All live lanes have made the same number of iterations, so one counter serves each of them.
 fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
@@ -154,17 +158,11 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     let next = next.get_mut(..n).unwrap_or_default();
     let values = values.get_mut(..n).unwrap_or_default();
     for iterations in 0..=options.max_iter {
-        let [x0, x1, x2, v0, v1, v2] = columns
-            .each_ref()
-            .map(|c| c.get(..n).unwrap_or_default());
-        let (xtol, rtol) = (options.xtol, options.rtol);
+        let all = columns.each_ref().map(|c| c.get(..n).unwrap_or_default());
+        let [x0, x1, _, v0, v1, _] = all;
         match method {
-            Method::Bisect => {
-                kernel::bisect_propose([x0, x1, v0, v1], xtol, rtol, next, &mut code);
-            }
-            Method::Chandrupatla => {
-                kernel::chandrupatla_propose([x0, x1, x2], [v0, v1, v2], xtol, rtol, next, &mut code);
-            }
+            Method::Bisect => kernel::bisect_propose([x0, x1, v0, v1], options, next, &mut code),
+            Method::Chandrupatla => kernel::chandrupatla_propose(all, options, next, &mut code),
         }
         let lanes = out.iter_mut().zip(&mut live);
         for (i, ((out, live), (next, &code))) in lanes.zip(next.iter_mut().zip(&code)).enumerate() {
@@ -178,8 +176,7 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
             } else {
                 (x1, v1)
             };
-            let bracket = if x0 < x1 { (x0, x1) } else { (x1, x0) };
-            let evaluations = iterations + 2;
+            let (bracket, evaluations) = (ordered(x0, x1), iterations + 2);
             let done = |stop| Root {
                 root,
                 value,
@@ -217,7 +214,7 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
                 Ok(Root {
                     root: x,
                     value,
-                    bracket: if x0 < x1 { (x0, x1) } else { (x1, x0) },
+                    bracket: ordered(x0, x1),
                     iterations: iterations + 1,
                     evaluations: iterations + 3,
                     stop: Stop::ExactZero,
