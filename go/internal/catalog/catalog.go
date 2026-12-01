@@ -46,7 +46,7 @@ var functions = map[string]func(float64, []float64) float64{
 	"aps10": func(x v, p []v) v { return v(exp(-p[0]*x)*(x-1)) + pow(x, p[0]) },
 	"aps11": func(x v, p []v) v { return (v(p[0]*x) - 1) / ((p[0] - 1) * x) },
 	"aps12": func(x v, p []v) v { return pow(x, 1/p[0]) - pow(p[0], 1/p[0]) },
-	"aps13": func(x v, _ []v) v { return x / exp(aps13Y(x)) },
+	"aps13": func(x v, _ []v) v { y := aps13Y(x); return choose(math.IsInf(y, 1), 0, x/exp(y)) },
 	"aps14": func(x v, p []v) v { k := p[0] / 20; return choose(x <= 0, -k, k*(x/1.5+math.Sin(x)-1)) },
 	"aps15": func(x v, p []v) v {
 		return choose(x < 0, -0.859, choose(x > aps15Cut(p[0]), math.E-1.859, exp((p[0]+1)*x/2*1000)-1.859))
@@ -69,10 +69,7 @@ var functions = map[string]func(float64, []float64) float64{
 }
 
 func (p Problem) derivatives(x float64) (v, v, bool) {
-	n := 0.0
-	if len(p.Params) > 0 {
-		n = p.Params[0]
-	}
+	n := parameter(p.Params)
 	switch p.Family {
 	case "f1":
 		return v(2*x) - 1, 2, true
@@ -112,11 +109,9 @@ func (p Problem) derivatives(x float64) (v, v, bool) {
 	case "aps14":
 		return choose(x <= 0, 0, n/20*(1/1.5+math.Cos(x))), choose(x <= 0, 0, -n/20*math.Sin(x)), true
 	case "aps15":
-		if x < 0 || x > aps15Cut(n) {
-			return 0, 0, true
-		}
+		inside := x >= 0 && x <= aps15Cut(n)
 		k := (n + 1) / 2 * 1000
-		return k * exp(k*x), k * k * exp(k*x), true
+		return choose(inside, k*exp(k*x), 0), choose(inside, k*k*exp(k*x), 0), true
 	default:
 		return 0, 0, false
 	}
@@ -151,3 +146,10 @@ func aps13Y(x float64) float64 {
 	return y
 }
 func aps15Cut(n float64) float64 { return 2 * 1e-3 / (1 + n) }
+
+func parameter(p []float64) float64 {
+	for _, n := range p {
+		return n
+	}
+	return 0
+}
