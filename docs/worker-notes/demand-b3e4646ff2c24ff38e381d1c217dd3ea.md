@@ -6,3 +6,4 @@ Catalog and replay implemented; cache redirect resolves sandbox setup. Next: for
 - 2026-12-01T06:43:55Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-b3e4646ff2c24ff38e381d1c217dd3ea.md, go/internal/catalog/catalog.go, go/replay_test.go.
 Focused race tests pass: f64 204 rows/9492 evaluations, f32 193 rows/6156 evaluations. Compacting formula tables to meet 400-line limit.
 Replay and derivative checks still pass after refactor. Checking lint and reducing formatting overhead; next mutation checks and gate.
+Lint passes with no exceptions; probes exercise derivative call counts. Preparing mutation rejection checks and full project gate.

@@ -5,8 +5,8 @@ package catalog
 
 import "math"
 
-// value is the binary64 arithmetic used by the catalog formulas.
-type value = float64
+// v is the binary64 type used by the formula tables.
+type v = float64
 
 var exp, pow = math.Exp, math.Pow
 
@@ -37,47 +37,45 @@ func (p Problem) derivative(x float64, table map[string]func(float64, []float64)
 }
 
 var functions = map[string]func(float64, []float64) float64{
-	"f1": func(x value, _ []value) value { return x * (x - 1) },
-	"f2": func(x value, _ []value) value { return value(x*x) - 1 },
-	"f3": func(x value, _ []value) value { return x * (x - 1) * (x - 2) * (x - 3) },
-	"f4": func(x value, _ []value) value {
+	"f1": func(x v, _ []v) v { return x * (x - 1) },
+	"f2": func(x v, _ []v) v { return v(x*x) - 1 },
+	"f3": func(x v, _ []v) v { return x * (x - 1) * (x - 2) * (x - 3) },
+	"f4": func(x v, _ []v) v {
 		if x > 1 {
-			return 1 + value(0.1*x)
+			return 1 + v(0.1*x)
 		}
 		if x < 1 {
-			return -1 + value(0.1*x)
+			return -1 + v(0.1*x)
 		}
 		return 0
 	},
-	"f5": func(x value, _ []value) value {
+	"f5": func(x v, _ []v) v {
 		if x != 1 {
 			return 1 / (1 - x)
 		}
 		return 0
 	},
-	"aps01": func(x value, _ []value) value { return math.Sin(x) - x/2 },
-	"aps02": func(x value, _ []value) value { return -2 * aps02Sum(x, 3) },
-	"aps03": func(x value, p []value) value { return p[0] * x * exp(p[1]*x) },
-	"aps04": func(x value, p []value) value { return pow(x, p[0]) - p[1] },
-	"aps05": func(x value, _ []value) value { return math.Sin(x) - 0.5 },
-	"aps06": func(x value, p []value) value { return value(value(2*x*exp(-p[0]))-value(2*exp(-p[0]*x))) + 1 },
-	"aps07": func(x value, p []value) value {
-		return value((1+value((1-p[0])*(1-p[0])))*x) - value((1-value(p[0]*x))*(1-value(p[0]*x)))
-	},
-	"aps08": func(x value, p []value) value { return value(x*x) - pow(1-x, p[0]) },
-	"aps09": func(x value, p []value) value { return value((1+pow(1-p[0], 4))*x) - pow(1-value(p[0]*x), 4) },
-	"aps10": func(x value, p []value) value { return value(exp(-p[0]*x)*(x-1)) + pow(x, p[0]) },
-	"aps11": func(x value, p []value) value { return (value(p[0]*x) - 1) / ((p[0] - 1) * x) },
-	"aps12": func(x value, p []value) value { return pow(x, 1/p[0]) - pow(p[0], 1/p[0]) },
-	"aps13": func(x value, _ []value) value { return x / exp(aps13Y(x)) },
-	"aps14": func(x value, p []value) value {
+	"aps01": func(x v, _ []v) v { return math.Sin(x) - x/2 },
+	"aps02": func(x v, _ []v) v { return -2 * aps02Sum(x, 3) },
+	"aps03": func(x v, p []v) v { return p[0] * x * exp(p[1]*x) },
+	"aps04": func(x v, p []v) v { return pow(x, p[0]) - p[1] },
+	"aps05": func(x v, _ []v) v { return math.Sin(x) - 0.5 },
+	"aps06": func(x v, p []v) v { return v(v(2*x*exp(-p[0]))-v(2*exp(-p[0]*x))) + 1 },
+	"aps07": func(x v, p []v) v { return v((1+v((1-p[0])*(1-p[0])))*x) - v((1-v(p[0]*x))*(1-v(p[0]*x))) },
+	"aps08": func(x v, p []v) v { return v(x*x) - pow(1-x, p[0]) },
+	"aps09": func(x v, p []v) v { return v((1+pow(1-p[0], 4))*x) - pow(1-v(p[0]*x), 4) },
+	"aps10": func(x v, p []v) v { return v(exp(-p[0]*x)*(x-1)) + pow(x, p[0]) },
+	"aps11": func(x v, p []v) v { return (v(p[0]*x) - 1) / ((p[0] - 1) * x) },
+	"aps12": func(x v, p []v) v { return pow(x, 1/p[0]) - pow(p[0], 1/p[0]) },
+	"aps13": func(x v, _ []v) v { return x / exp(aps13Y(x)) },
+	"aps14": func(x v, p []v) v {
 		k := p[0] / 20
 		if x <= 0 {
 			return -k
 		}
 		return k * (x/1.5 + math.Sin(x) - 1)
 	},
-	"aps15": func(x value, p []value) value {
+	"aps15": func(x v, p []v) v {
 		if x < 0 {
 			return -0.859
 		}
@@ -86,63 +84,61 @@ var functions = map[string]func(float64, []float64) float64{
 		}
 		return exp((p[0]+1)*x/2*1000) - 1.859
 	},
-	"fun1": func(x value, _ []value) value { return value(value(x*x*x)-value(2*x)) - 5 },
-	"fun2": func(x value, _ []value) value { return 1 - 1/(x*x) },
-	"fun3": func(x value, _ []value) value {
+	"fun1": func(x v, _ []v) v { return v(v(x*x*x)-v(2*x)) - 5 },
+	"fun2": func(x v, _ []v) v { return 1 - 1/(x*x) },
+	"fun3": func(x v, _ []v) v {
 		d := x - 3
 		return d * d * d
 	},
-	"fun4": func(x value, _ []value) value { return 6 * pow(x-2, 5) },
-	"fun5": func(x value, _ []value) value { return pow(x, 9) },
-	"fun6": func(x value, _ []value) value { return pow(x, 19) },
-	"fun7": func(x value, _ []value) value {
+	"fun4": func(x v, _ []v) v { return 6 * pow(x-2, 5) },
+	"fun5": func(x v, _ []v) v { return pow(x, 9) },
+	"fun6": func(x v, _ []v) v { return pow(x, 19) },
+	"fun7": func(x v, _ []v) v {
 		if math.Abs(x) < 3.8e-4 {
 			return 0
 		}
 		return x * exp(-1/(x*x))
 	},
-	"fun8": func(x value, _ []value) value {
+	"fun8": func(x v, _ []v) v {
 		e := exp(-x)
-		return -3062*(1-0.61489)*e/(0.61489+value((1-0.61489)*e)) - 1013 + 1628/x
+		return -3062*(1-0.61489)*e/(0.61489+v((1-0.61489)*e)) - 1013 + 1628/x
 	},
-	"fun9": func(x value, _ []value) value { return exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x) },
+	"fun9": func(x v, _ []v) v { return exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x) },
 }
 
 var first = map[string]func(float64, []float64) float64{
-	"f1":    func(x value, _ []value) value { return value(2*x) - 1 },
-	"f2":    func(x value, _ []value) value { return 2 * x },
-	"f3":    func(x value, _ []value) value { return value((value((value(4*x)-18)*x)+22)*x) - 6 },
-	"aps01": func(x value, _ []value) value { return math.Cos(x) - 0.5 },
-	"aps02": func(x value, _ []value) value { return 6 * aps02Sum(x, 4) },
-	"aps03": func(x value, p []value) value { return p[0] * (1 + value(p[1]*x)) * exp(p[1]*x) },
-	"aps04": func(x value, p []value) value { return p[0] * pow(x, p[0]-1) },
-	"aps05": func(x value, _ []value) value { return math.Cos(x) },
-	"aps06": func(x value, p []value) value { return value(2*exp(-p[0])) + value(2*p[0]*exp(-p[0]*x)) },
-	"aps07": func(x value, p []value) value { return 1 + value((1-p[0])*(1-p[0])) + value(2*p[0]*(1-value(p[0]*x))) },
-	"aps08": func(x value, p []value) value { return value(2*x) + value(p[0]*pow(1-x, p[0]-1)) },
-	"aps09": func(x value, p []value) value { return 1 + pow(1-p[0], 4) + value(4*p[0]*pow(1-value(p[0]*x), 3)) },
-	"aps10": func(x value, p []value) value {
-		return value(exp(-p[0]*x)*(1-value(p[0]*(x-1)))) + value(p[0]*pow(x, p[0]-1))
-	},
-	"aps11": func(x value, p []value) value { return 1 / ((p[0] - 1) * x * x) },
-	"aps12": func(x value, p []value) value {
+	"f1":    func(x v, _ []v) v { return v(2*x) - 1 },
+	"f2":    func(x v, _ []v) v { return 2 * x },
+	"f3":    func(x v, _ []v) v { return v((v((v(4*x)-18)*x)+22)*x) - 6 },
+	"aps01": func(x v, _ []v) v { return math.Cos(x) - 0.5 },
+	"aps02": func(x v, _ []v) v { return 6 * aps02Sum(x, 4) },
+	"aps03": func(x v, p []v) v { return p[0] * (1 + v(p[1]*x)) * exp(p[1]*x) },
+	"aps04": func(x v, p []v) v { return p[0] * pow(x, p[0]-1) },
+	"aps05": func(x v, _ []v) v { return math.Cos(x) },
+	"aps06": func(x v, p []v) v { return v(2*exp(-p[0])) + v(2*p[0]*exp(-p[0]*x)) },
+	"aps07": func(x v, p []v) v { return 1 + v((1-p[0])*(1-p[0])) + v(2*p[0]*(1-v(p[0]*x))) },
+	"aps08": func(x v, p []v) v { return v(2*x) + v(p[0]*pow(1-x, p[0]-1)) },
+	"aps09": func(x v, p []v) v { return 1 + pow(1-p[0], 4) + v(4*p[0]*pow(1-v(p[0]*x), 3)) },
+	"aps10": func(x v, p []v) v { return v(exp(-p[0]*x)*(1-v(p[0]*(x-1)))) + v(p[0]*pow(x, p[0]-1)) },
+	"aps11": func(x v, p []v) v { return 1 / ((p[0] - 1) * x * x) },
+	"aps12": func(x v, p []v) v {
 		c := 1 / p[0]
 		return c * pow(x, c-1)
 	},
-	"aps13": func(x value, _ []value) value {
+	"aps13": func(x v, _ []v) v {
 		y := aps13Y(x)
 		if math.IsInf(y, 1) {
 			return 0
 		}
-		return (1 + value(2*y)) / exp(y)
+		return (1 + v(2*y)) / exp(y)
 	},
-	"aps14": func(x value, p []value) value {
+	"aps14": func(x v, p []v) v {
 		if x <= 0 {
 			return 0
 		}
 		return p[0] / 20 * (1/1.5 + math.Cos(x))
 	},
-	"aps15": func(x value, p []value) value {
+	"aps15": func(x v, p []v) v {
 		if x < 0 || x > aps15Cut(p[0]) {
 			return 0
 		}
@@ -152,40 +148,40 @@ var first = map[string]func(float64, []float64) float64{
 }
 
 var second = map[string]func(float64, []float64) float64{
-	"f1":    func(_ value, _ []value) value { return 2 },
-	"f2":    func(_ value, _ []value) value { return 2 },
-	"f3":    func(x value, _ []value) value { return value((value(12*x)-36)*x) + 22 },
-	"aps01": func(x value, _ []value) value { return -math.Sin(x) },
-	"aps05": func(x value, _ []value) value { return -math.Sin(x) },
-	"aps02": func(x value, _ []value) value { return -24 * aps02Sum(x, 5) },
-	"aps03": func(x value, p []value) value { return p[0] * p[1] * (2 + value(p[1]*x)) * exp(p[1]*x) },
-	"aps04": func(x value, p []value) value { return p[0] * (p[0] - 1) * pow(x, p[0]-2) },
-	"aps06": func(x value, p []value) value { return -2 * p[0] * p[0] * exp(-p[0]*x) },
-	"aps07": func(_ value, p []value) value { return -2 * p[0] * p[0] },
-	"aps08": func(x value, p []value) value { return 2 - value(p[0]*(p[0]-1)*pow(1-x, p[0]-2)) },
-	"aps09": func(x value, p []value) value { return -12 * p[0] * p[0] * (1 - value(p[0]*x)) * (1 - value(p[0]*x)) },
-	"aps10": func(x value, p []value) value {
-		return value(exp(-p[0]*x)*(value(p[0]*p[0]*(x-1))-value(2*p[0]))) + value(p[0]*(p[0]-1)*pow(x, p[0]-2))
+	"f1":    func(_ v, _ []v) v { return 2 },
+	"f2":    func(_ v, _ []v) v { return 2 },
+	"f3":    func(x v, _ []v) v { return v((v(12*x)-36)*x) + 22 },
+	"aps01": func(x v, _ []v) v { return -math.Sin(x) },
+	"aps05": func(x v, _ []v) v { return -math.Sin(x) },
+	"aps02": func(x v, _ []v) v { return -24 * aps02Sum(x, 5) },
+	"aps03": func(x v, p []v) v { return p[0] * p[1] * (2 + v(p[1]*x)) * exp(p[1]*x) },
+	"aps04": func(x v, p []v) v { return p[0] * (p[0] - 1) * pow(x, p[0]-2) },
+	"aps06": func(x v, p []v) v { return -2 * p[0] * p[0] * exp(-p[0]*x) },
+	"aps07": func(_ v, p []v) v { return -2 * p[0] * p[0] },
+	"aps08": func(x v, p []v) v { return 2 - v(p[0]*(p[0]-1)*pow(1-x, p[0]-2)) },
+	"aps09": func(x v, p []v) v { return -12 * p[0] * p[0] * (1 - v(p[0]*x)) * (1 - v(p[0]*x)) },
+	"aps10": func(x v, p []v) v {
+		return v(exp(-p[0]*x)*(v(p[0]*p[0]*(x-1))-v(2*p[0]))) + v(p[0]*(p[0]-1)*pow(x, p[0]-2))
 	},
-	"aps11": func(x value, p []value) value { return -2 / ((p[0] - 1) * x * x * x) },
-	"aps12": func(x value, p []value) value {
+	"aps11": func(x v, p []v) v { return -2 / ((p[0] - 1) * x * x * x) },
+	"aps12": func(x v, p []v) v {
 		c := 1 / p[0]
 		return c * (c - 1) * pow(x, c-2)
 	},
-	"aps13": func(x value, _ []value) value {
+	"aps13": func(x v, _ []v) v {
 		y := aps13Y(x)
 		if math.IsInf(y, 1) {
 			return 0
 		}
-		return 2 * (2 - value(x*x)) / pow(x, 5) / exp(y)
+		return 2 * (2 - v(x*x)) / pow(x, 5) / exp(y)
 	},
-	"aps14": func(x value, p []value) value {
+	"aps14": func(x v, p []v) v {
 		if x <= 0 {
 			return 0
 		}
 		return -p[0] / 20 * math.Sin(x)
 	},
-	"aps15": func(x value, p []value) value {
+	"aps15": func(x v, p []v) v {
 		if x < 0 || x > aps15Cut(p[0]) {
 			return 0
 		}
@@ -197,7 +193,7 @@ var second = map[string]func(float64, []float64) float64{
 func aps02Sum(x float64, k int) float64 {
 	s := 0.0
 	for i := 1; i <= 20; i++ {
-		c, d := value((2*i-5)*(2*i-5)), x-value(i*i)
+		c, d := v((2*i-5)*(2*i-5)), x-v(i*i)
 		dk := d
 		for j := 1; j < k; j++ {
 			dk *= d
