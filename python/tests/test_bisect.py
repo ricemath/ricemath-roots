@@ -8,6 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 import ricemath_roots as r
+from ricemath_roots import _native as native
 
 
 def _check(*, condition: bool) -> None:
@@ -28,6 +29,8 @@ def test_bisect() -> None:
         ("", "<Q", (*bits64, 39, 41, 2)),
         ("_f32", "<I", (1074138400, 3063151154, 1074138400, 1074138404, 20, 22, 2)),
     ):
+        function = getattr(native.LIB, f"rm_roots_bisect_detail{suffix}")
+        _check(condition=len(function.argtypes) == 7 and function.restype is native.ct.c_int32)
         solve = getattr(r, f"bisect{suffix}")
         opts = getattr(r, f"default_options{suffix}")()
         result = solve(polynomial, 2, 3)

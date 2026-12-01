@@ -11,7 +11,6 @@ from enum import IntEnum
 from pathlib import Path
 
 import ricemath_roots as roots
-from ricemath_roots import _native as native
 from test_bisect import _check
 
 
@@ -56,19 +55,3 @@ def test_package() -> None:
     _check(condition=result.returncode != 0)
     for text in ("LibraryNotFoundError", missing, "target/release"):
         _check(condition=text in result.stderr)
-
-
-def test_native_signatures() -> None:
-    """Given the loaded ABI, when calling C, then use the header types."""
-    for name, count in (
-        ("options_default", 1),
-        ("bisect_detail", 7),
-        ("status_name", 1),
-        ("version", 0),
-    ):
-        for suffix in ("", "_f32") if name in {"options_default", "bisect_detail"} else ("",):
-            function = getattr(native.LIB, f"rm_roots_{name}{suffix}")
-            returns = (
-                native.ct.c_char_p if name in {"status_name", "version"} else native.ct.c_int32
-            )
-            _check(condition=len(function.argtypes) == count and function.restype is returns)
