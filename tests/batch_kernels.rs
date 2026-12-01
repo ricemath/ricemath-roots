@@ -1,7 +1,7 @@
 //! Given identical lanes, dispatched batch solvers must reproduce scalar outcomes.
 #[expect(
     dead_code,
-    reason = "the shared catalog also supports derivative and fixture tests"
+    reason = "shared catalog includes unused derivative helpers"
 )]
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
@@ -27,15 +27,9 @@ fn check<T: Float>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
                 bisect(|x| f(i, x), a, b, &options)
             };
             let bits = |r: Root<T>| {
-                (
-                    r.root.to_f64().to_bits(),
-                    r.value.to_f64().to_bits(),
-                    r.bracket.0.to_f64().to_bits(),
-                    r.bracket.1.to_f64().to_bits(),
-                    r.iterations,
-                    r.evaluations,
-                    r.stop,
-                )
+                let values =
+                    [r.root, r.value, r.bracket.0, r.bracket.1].map(|x| x.to_f64().to_bits());
+                (values, r.iterations, r.evaluations, r.stop)
             };
             match (got, scalar) {
                 (Ok(got), Ok(want)) => assert_eq!(bits(got), bits(want), "lane {i}"),
@@ -67,23 +61,12 @@ fn odd_lane_counts() {
 #[test]
 fn special_values() {
     fn special<T: Float>() {
-        let values = [
-            T::ZERO,
-            -T::ZERO,
-            T::ZERO.next_up(),
-            T::ZERO.next_down(),
-            T::MIN_POSITIVE,
-            T::MAX,
-            T::MAX.next_down(),
-            T::ONE,
-            T::ONE.next_up(),
-            T::ONE.next_down(),
-        ];
-        let a: Vec<_> = values
-            .iter()
-            .copied()
-            .chain(values.iter().map(|x| -*x))
-            .collect();
+        let mut a = vec![T::ZERO, -T::ZERO, T::MIN_POSITIVE, T::MAX, T::ONE];
+        a.extend(
+            a.clone()
+                .into_iter()
+                .flat_map(|x| [x.next_up(), x.next_down(), -x]),
+        );
         let b: Vec<_> = a.iter().map(|x| x.next_up()).collect();
         check(&a, &b, |_, x| x);
         check(&a, &vec![T::MAX; a.len()], |_, x| x - T::ONE);
