@@ -3,8 +3,25 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import TypeAlias
 
-__all__: list[str]
+Function: TypeAlias = Callable[[float], float]
+
+__all__ = [
+    "InvalidInputError",
+    "IterationLimitError",
+    "LibraryNotFoundError",
+    "NoSignChangeError",
+    "NonFiniteValueError",
+    "Options",
+    "Root",
+    "RootsError",
+    "Stop",
+    "bisect",
+    "bisect_f32",
+    "default_options",
+    "default_options_f32",
+]
 
 class LibraryNotFoundError(OSError): ...
 
@@ -60,8 +77,14 @@ __version__: str
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...
 def bisect(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Function,
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Root: ...
 def bisect_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Function,
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Root: ...
