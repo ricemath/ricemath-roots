@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-roots-rust/go/internal/fixture"
@@ -13,56 +13,33 @@ import (
 
 func TestVersionMatchesCargo(t *testing.T) {
 	text, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := regexp.MustCompile(`(?m)^version = "([^"]+)"`).FindSubmatch(text)
-	if m == nil || string(m[1]) != Version {
-		t.Fatalf("Cargo.toml version %q, Version %q", m, Version)
+	if err != nil || !strings.Contains(string(text), "\nversion = \""+Version+"\"\n") {
+		t.Fatalf("Cargo.toml does not have version %q (%v)", Version, err)
 	}
 }
 
-func TestDefaultOptions(t *testing.T) {
-	o := DefaultOptions[float64]()
-	if o.Xtol != 2e-12 || o.Rtol != 4*0x1p-52 || o.MaxIter != 100 {
-		t.Errorf("float64 defaults: %+v", o)
+func TestOptions(t *testing.T) {
+	o, s := DefaultOptions[float64](), DefaultOptions[float32]()
+	if o != (Options[float64]{2e-12, 4 * 0x1p-52, 100}) || s != (Options[float32]{2e-12, 4 * 0x1p-23, 100}) {
+		t.Errorf("defaults: %+v %+v", o, s)
 	}
-	s := DefaultOptions[float32]()
-	if s.Xtol != float32(2e-12) || s.Rtol != 4*0x1p-23 || s.MaxIter != 100 {
-		t.Errorf("float32 defaults: %+v", s)
-	}
-}
-
-func TestToleranceRule(t *testing.T) {
-	o := DefaultOptions[float64]()
 	if got := o.Tolerance(-2); got != 2e-12+8*0x1p-52 {
 		t.Errorf("Tolerance(-2) = %v", got)
 	}
-	if !o.Converged(1, 1+1e-12, 1) || o.Converged(1+3e-12, 1, 1) {
-		t.Error("Converged does not follow the rule")
+	if !o.Converged(1, 1+1e-12, 1) || o.Converged(1+3e-12, 1, 1) || o.Validate() != nil {
+		t.Error("Converged or Validate of the defaults is wrong")
 	}
-}
-
-func TestValidateRejectsBadFields(t *testing.T) {
-	good := DefaultOptions[float64]()
-	if err := good.Validate(); err != nil {
-		t.Fatalf("defaults: %v", err)
-	}
-	xtol := "xtol must be finite and at least 0"
-	rtol := "rtol must be finite and at least 0"
-	cases := []struct {
-		o      Options[float64]
-		reason string
-	}{
-		{Options[float64]{Xtol: math.NaN(), MaxIter: 1}, xtol},
-		{Options[float64]{Xtol: math.Inf(1), MaxIter: 1}, xtol},
-		{Options[float64]{Rtol: -1, MaxIter: 1}, rtol},
-		{Options[float64]{}, "max_iter must be at least 1"},
-	}
-	for _, c := range cases {
-		var e *InvalidInputError
-		if err := c.o.Validate(); !errors.As(err, &e) || e.Reason != c.reason {
-			t.Errorf("%+v: got %v, want %q", c.o, err, c.reason)
+	xtol, rtol := "xtol must be finite and at least 0", "rtol must be finite and at least 0"
+	for reason, bad := range map[string][]Options[float64]{
+		xtol:                          {{Xtol: math.NaN(), MaxIter: 1}, {Xtol: math.Inf(1), MaxIter: 1}},
+		rtol:                          {{Rtol: -1, MaxIter: 1}},
+		"max_iter must be at least 1": {{}},
+	} {
+		for _, b := range bad {
+			var e *InvalidInputError
+			if err := b.Validate(); !errors.As(err, &e) || e.Reason != reason {
+				t.Errorf("%+v: got %v, want %q", b, err, reason)
+			}
 		}
 	}
 }
@@ -87,37 +64,26 @@ func TestErrors(t *testing.T) {
 	checkKind(t, &NonFiniteValueError[float32]{1, 2}, ErrNonFiniteValue)
 	checkKind(t, &InvalidInputError{"x"}, ErrInvalidInput)
 	checkKind(t, &IterationLimitError[float64]{Best: 1}, ErrIterationLimit)
-}
-
-func TestErrorTexts(t *testing.T) {
-	cases := []struct {
-		err  error
-		want string
-	}{
-		{&InvalidInputError{"x"}, "invalid input: x"},
-		{&NoSignChangeError[float64]{-1, 1, 2, 3}, "no sign change in the bracket [-1, 1]: f(lo) = 2, f(hi) = 3"},
-		{&NonFiniteValueError[float64]{0.5, math.Inf(1)}, "the function returned inf at x = 0.5"},
-		{&NonFiniteValueError[float64]{1e21, math.Inf(-1)}, "the function returned -inf at x = 1000000000000000000000"},
-		{&NonFiniteValueError[float32]{0.1, float32(math.NaN())}, "the function returned NaN at x = 0.1"},
-		{
-			&IterationLimitError[float64]{Best: 1.5, Bracket: [2]float64{1, 2}, Iterations: 7, Evaluations: 9},
-			"iteration limit reached after 7 iterations: best estimate 1.5 in [1, 2]",
+	for want, err := range map[string]error{
+		"invalid input: x": &InvalidInputError{"x"},
+		"no sign change in the bracket [-1, 1]: f(lo) = 2, f(hi) = 3": &NoSignChangeError[float64]{-1, 1, 2, 3},
+		"the function returned inf at x = 0.5":                        &NonFiniteValueError[float64]{0.5, math.Inf(1)},
+		"the function returned -inf at x = 1000000000000000000000":    &NonFiniteValueError[float64]{1e21, math.Inf(-1)},
+		"the function returned NaN at x = 0.1":                        &NonFiniteValueError[float32]{0.1, float32(math.NaN())},
+		"iteration limit reached after 7 iterations: best estimate 1.5 in [1, 2]": &IterationLimitError[float64]{
+			Best: 1.5, Bracket: [2]float64{1, 2}, Iterations: 7,
 		},
-	}
-	for _, c := range cases {
-		if got := c.err.Error(); got != c.want {
-			t.Errorf("got %q, want %q", got, c.want)
+	} {
+		if got := err.Error(); got != want {
+			t.Errorf("got %q, want %q", got, want)
 		}
 	}
 }
 
-func TestStopString(t *testing.T) {
-	for stop, want := range map[Stop]string{
-		StopExactZero: "ExactZero", StopTolerance: "Tolerance", StopNoProgress: "NoProgress", 0: "Stop(0)",
-	} {
-		if got := stop.String(); got != want {
-			t.Errorf("Stop(%d).String() = %q, want %q", int(stop), got, want)
-		}
+func TestStop(t *testing.T) {
+	got := fmt.Sprint(StopExactZero, StopTolerance, StopNoProgress, Stop(0))
+	if got != "ExactZero Tolerance NoProgress Stop(0)" {
+		t.Errorf("Stop names: %q", got)
 	}
 	if StopExactZero != 1 || StopTolerance != 2 || StopNoProgress != 3 {
 		t.Error("the Stop values differ from the C header")
@@ -154,7 +120,7 @@ func TestFixtureFields(t *testing.T) {
 	if v, err := fixture.Floats("-"); len(v) != 0 || err != nil {
 		t.Error(`Floats("-") must give none`)
 	}
-	if v, err := fixture.Floats("1,-2.5"); err != nil || len(v) != 2 || v[0] != 1 || v[1] != -2.5 {
+	if v, err := fixture.Floats("1,-2.5"); err != nil || fmt.Sprint(v) != "[1 -2.5]" {
 		t.Errorf(`Floats("1,-2.5") = %v, %v`, v, err)
 	}
 	if _, err := fixture.Floats("1,-"); err == nil {
