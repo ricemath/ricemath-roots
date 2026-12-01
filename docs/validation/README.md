@@ -4,6 +4,11 @@ Each page records where the method comes from, how it is tested, and measured va
 
 | Solver |
 | --- |
+| [bisect](bisect.md) |
+| [brent](brent.md) |
+| [chandrupatla](chandrupatla.md) |
+| [expand_bracket](expand_bracket.md) |
+| [halley](halley.md) |
 
 The numbers are made by `cargo run --example validation_report -- target/validation-report.json`. The gate runs this example offline and compares its output with `docs/validation-report.json`. `tests/validation_pages.rs` checks these pages against the specs, report, root function exports, and fixture row counts.
 
