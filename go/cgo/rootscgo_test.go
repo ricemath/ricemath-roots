@@ -38,23 +38,17 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 	t.Helper()
 	g := solvers([]func(func(T) T, T, T, roots.Options[T]) (roots.Root[T], error){roots.Bisect[T], roots.Brent[T], roots.TOMS748[T], roots.Chandrupatla[T], roots.ITP[T], roots.Ridders[T]}, roots.Newton[T], roots.Halley[T], roots.ExpandBracket[T])
 	table, e := fixture.Read("../../tests/fixtures/" + name)
-	if e != nil {
-		t.Fatal(e)
-	}
+	require(t, e == nil, e)
 	equal, total := 0, 0
 	for method := range g {
 		for _, fields := range table.Rows {
 			number := func(i int) float64 {
 				v, _, err := fixture.Float(fields[i])
-				if err != nil {
-					t.Fatal(err)
-				}
+				require(t, err == nil, err)
 				return v
 			}
 			params, err := fixture.Floats(fields[2])
-			if err != nil {
-				t.Fatal(err)
-			}
+			require(t, err == nil, err)
 			p := catalog.Problem{Family: fields[1], Params: params}
 			a, b, x := T(number(3)), T(number(4)), T(number(5))
 			if _, ok := p.D1(float64(a)); method >= 6 && method <= 7 && (!ok || fields[5] == "-") {
@@ -68,12 +62,8 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 			o := roots.DefaultOptions[T]()
 			r, ge := g[method](f, a, b, x, o)
 			s, ce := c[method](f, a, b, x, o)
-			if ge != nil || ce != nil {
-				t.Fatalf("%s method %d: Go %v C %v", fields[0], method, ge, ce)
-			}
-			if !closeRoots(r, s, number(6), number(10)) {
-				t.Fatalf("%s method %d: Go %+v C %+v", fields[0], method, r, s)
-			}
+			require(t, ge == nil && ce == nil, fields[0], method, ge, ce)
+			require(t, closeRoots(r, s, number(6), number(10)), fields[0], method, r, s)
 			total++
 			if math.Float64bits(float64(r.Root)) == math.Float64bits(float64(s.Root)) {
 				equal++
@@ -91,27 +81,17 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		o := roots.DefaultOptions[T]()
 		_, ge := g[i](f, -1, 1, 0, o)
 		_, ce := s(f, -1, 1, 0, o)
-		if !errors.Is(ce, roots.ErrNoSignChange) || !reflect.DeepEqual(ge, ce) {
-			t.Fatalf("method %d: Go %v C %v", i, ge, ce)
-		}
+		require(t, errors.Is(ce, roots.ErrNoSignChange) && reflect.DeepEqual(ge, ce), i, ge, ce)
 		want := &roots.InvalidInputError{Reason: map[bool]string{false: "the bracket ends must be finite", true: "x0 must be finite and inside the bracket"}[i == 6 || i == 7]}
 		_, ce = s(f, T(math.NaN()), 1, 0, o)
-		if !errors.Is(ce, roots.ErrInvalidInput) || !reflect.DeepEqual(want, ce) {
-			t.Fatal(ce)
-		}
+		require(t, errors.Is(ce, roots.ErrInvalidInput) && reflect.DeepEqual(want, ce), i, ce)
 		if i < 8 {
 			o.MaxIter = 1
 			_, ce = s(func(x T) (T, T, T) { return T(x*x) - 2, 2 * x, 2 }, 0, 2, 1, o)
-			if !errors.Is(ce, roots.ErrIterationLimit) {
-				t.Fatal(ce)
-			}
+			require(t, errors.Is(ce, roots.ErrIterationLimit), i, ce)
 		}
 		func() {
-			defer func() {
-				if v := recover(); v != "callback panic" {
-					t.Fatalf("method %d panic: %v", i, v)
-				}
-			}()
+			defer func() { require(t, recover() == "callback panic", "callback panic", i) }()
 			_, _ = s(func(T) (T, T, T) { panic("callback panic") }, -1, 1, 0, o)
 		}()
 	}
@@ -150,4 +130,11 @@ func closeRoots[T roots.Float](r, s roots.Root[T], root, h float64) bool {
 	}
 	slack := 2 * math.Max(math.Abs(root)*eps, tiny)
 	return math.Abs(float64(r.Root)-float64(s.Root)) <= width+2*h+2*slack && r.Stop == s.Stop
+}
+
+func require(t *testing.T, ok bool, detail ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
 }
