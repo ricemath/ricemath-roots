@@ -2,21 +2,11 @@
 
 from collections.abc import Callable
 
-from ._errors import (
-    InvalidInputError as InvalidInputError,
-)
-from ._errors import (
-    IterationLimitError as IterationLimitError,
-)
-from ._errors import (
-    NonFiniteValueError as NonFiniteValueError,
-)
-from ._errors import (
-    NoSignChangeError as NoSignChangeError,
-)
-from ._errors import (
-    RootsError as RootsError,
-)
+from ._errors import InvalidInputError as InvalidInputError
+from ._errors import IterationLimitError as IterationLimitError
+from ._errors import NonFiniteValueError as NonFiniteValueError
+from ._errors import NoSignChangeError as NoSignChangeError
+from ._errors import RootsError as RootsError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 from ._solvers import Options as Options
 from ._solvers import Root as Root

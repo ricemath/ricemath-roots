@@ -25,7 +25,7 @@ def test_stub() -> None:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
             for alias in node.names:
                 signatures[alias.asname or alias.name] = list(
-                    inspect.signature(getattr(module, alias.name)).parameters
+                    inspect.signature(getattr(module, alias.name)).parameters,
                 )
     for name in roots.__all__:
         if list(inspect.signature(getattr(roots, name)).parameters) != signatures[name]:
