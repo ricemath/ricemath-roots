@@ -127,11 +127,10 @@ no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-roots-rust/go/cgo` as `rootscgo` after building
-`cargo build --release -p ricemath-roots-capi` from the repository root. It needs cgo
-and a C compiler. The nine functions use `roots` types; `F32` variants use `float32`.
-Every function evaluation crosses from C to Go. Choose pure Go by default to avoid
-native builds and callback overhead; choose cgo to call the Rust implementation.
+Import `github.com/ricemath/ricemath-roots-rust/go/cgo` as `rootscgo`; it needs cgo and a C compiler.
+First run `cargo build --release -p ricemath-roots-capi` from the repository root.
+The nine functions use `roots` types; `F32` variants use `float32`. Every evaluation crosses from C to Go.
+Choose pure Go by default for portability and speed; choose cgo to call the Rust implementation.
 One run of `cd go && go test -run '^$' -bench . -benchtime 100ms ./cgo/` on
 Intel Xeon E5-2650 v4 @ 2.20GHz, for `x*x*x - 2*x - 5` on `[2, 3]`, measured:
 
