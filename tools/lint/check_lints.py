@@ -212,10 +212,9 @@ def rust_exceptions(text: str, rel: str, fault: Fault) -> int:
     return count
 
 
-def source_counts(root: Path, fault: Fault) -> tuple[Counter[str], list[str]]:
-    """Collect exception counts and the Python source paths."""
+def source_counts(root: Path, fault: Fault) -> Counter[str]:
+    """Collect source exception counts without traversing build trees."""
     counts: Counter[str] = Counter()
-    python_paths = []
     for path in files(root):
         rel = path.relative_to(root).as_posix()
         if path.suffix not in {".rs", ".py", ".c", ".h", ".js", ".mjs", ".ts", ".cpp", ".go"}:
@@ -223,11 +222,8 @@ def source_counts(root: Path, fault: Fault) -> tuple[Counter[str], list[str]]:
         text = path.read_text(encoding="utf-8")
         if path.suffix == ".rs":
             counts[rel] += rust_exceptions(text, rel, fault)
-        if path.suffix == ".py":
-            if re.search(r"#\s*noqa\b", text):
-                fault(rel, "inline noqa is forbidden")
-            if rel.startswith(("tools/", "tests/")):
-                python_paths.append(rel)
+        if path.suffix == ".py" and re.search(r"#\s*noqa\b", text):
+            fault(rel, "inline noqa is forbidden")
         if path.suffix == ".py":
             comments = (
                 token.string
@@ -237,7 +233,7 @@ def source_counts(root: Path, fault: Fault) -> tuple[Counter[str], list[str]]:
             counts[rel] += sum(len(MARKER.findall(comment)) for comment in comments)
         else:
             counts[rel] += len(MARKER.findall(text))
-    return counts, python_paths
+    return counts
 
 
 def check_baseline(root: Path, counts: Counter[str], fault: Fault) -> None:
@@ -314,7 +310,7 @@ def check(root: Path) -> list[str]:
         check_cargo(root, fault)
         check_unsafe(root, fault)
         check_configs(root, fault)
-        counts, _ = source_counts(root, fault)
+        counts = source_counts(root, fault)
         check_baseline(root, counts, fault)
         check_ruff(root, fault)
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -359,7 +355,13 @@ def self_test() -> list[str]:
             target = root / path
             original = target.read_text(encoding="utf-8")
             target.write_text(mutate(original), encoding="utf-8")
-            if not check(root):
+            mutation_faults = check(root)
+            if path == "src/batch.rs" and not any(
+                "requires forbid or deny with one SIMD exception" in fault
+                for fault in mutation_faults
+            ):
+                return ["check_lints: SIMD self-test did not detect the second unsafe exception"]
+            if not mutation_faults:
                 return [f"check_lints: {path}: self-test accepted forbidden mutation"]
             target.write_text(original, encoding="utf-8")
     return []
