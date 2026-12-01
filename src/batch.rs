@@ -34,7 +34,10 @@ pub enum BatchError {
 impl fmt::Display for BatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self::LengthMismatch { a, b, out } = self;
-        write!(f, "batch lengths differ: a has {a}, b has {b}, out has {out}")
+        write!(
+            f,
+            "batch lengths differ: a has {a}, b has {b}, out has {out}"
+        )
     }
 }
 
@@ -203,7 +206,11 @@ impl<T: Float> Lane<T> {
     }
 
     /// Stores the result of a lane that has ended.
-    fn close(&mut self, end: Option<Result<Root<T>, Error<T>>>, out: &mut Result<Root<T>, Error<T>>) {
+    fn close(
+        &mut self,
+        end: Option<Result<Root<T>, Error<T>>>,
+        out: &mut Result<Root<T>, Error<T>>,
+    ) {
         if let Some(result) = end {
             *out = result;
             self.live = false;
