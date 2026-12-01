@@ -122,10 +122,9 @@ def _values(value: object, output_count: int) -> tuple[float, ...]:
 
 
 def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root | Bracket:
-    opts_type, out_type, err_type, cb_type, bracket_type, d1, d2 = native.ABI[suffix]
+    _opts, _out, _err, cb_type, _bracket, d1, d2 = native.ABI[suffix]
     failures = _Capture()
     derivative = name in ("newton", "halley")
-    expansion = name == "expand_bracket"
     cb_type = {"newton": d1, "halley": d2}.get(name, cb_type)
 
     def callback(x: float, _ctx: int | None, *outputs: object) -> float | None:
@@ -138,6 +137,16 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
                     pointer[0] = item
         return None if derivative else float("nan")
 
+    return _run_native(name, suffix, cb_type(callback), None, ends, args, failures)
+
+
+def _run_native(
+    name: str, suffix: str, callback: object, ctx: object, ends: tuple, args: tuple,
+    failures: _Capture | None = None,
+) -> Root | Bracket:
+    """Run an internal native callback through the package's result and error handling."""
+    opts_type, out_type, err_type, _cb, bracket_type, _d1, _d2 = native.ABI[suffix]
+    expansion = name == "expand_bracket"
     out, err = (bracket_type if expansion else out_type)(), err_type()
     if expansion:
         factor, max_steps = args
@@ -152,8 +161,8 @@ def _run(name: str, suffix: str, f: Callable, ends: tuple, args: tuple) -> Root 
         opts = opts_type(options.xtol, options.rtol, options.max_iter)
         tail = (*start, ct.byref(opts))
     solve = getattr(native.LIB, f"rm_roots_{name}_detail{suffix}")
-    status = solve(cb_type(callback), None, *ends, *tail, ct.byref(out), ct.byref(err))
-    if failures.error is not None:
+    status = solve(callback, ctx, *ends, *tail, ct.byref(out), ct.byref(err))
+    if failures is not None and failures.error is not None:
         raise failures.error
     _raise_status(status, err, out)
     if expansion:
