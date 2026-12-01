@@ -5,3 +5,4 @@ Read licence and added libm provenance before reading the source. CodeGraph has 
 Local Go cache needed: default cache is read-only. Building reference generator and implementing log2 with explicit rounding conversions.
 Brent fixture replay passes: f64 6234 evaluations versus 9492; f32 4445 versus 6156. Powers-of-two tests pass. Generating exact libm reference table next.
 Rust confirms Go math.Log2 is 32 ulps away at input bits 3ff023c1e2a9765e; the new port exactly matches libm there. The 100003-input comparison now stratifies across exponent bins; exact-bit tests independently cover cancellation near one.
+Focused race tests pass, including 56 reference bit pairs and 100003 comparison samples (315 differ from math.Log2). Full gate running; tightening explicit rounding and line budget.
