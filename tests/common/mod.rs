@@ -13,20 +13,14 @@
 //! `tests/catalog.rs` checks them against finite differences.
 //!
 //! Items here are used by some test files and not by others, so dead-code warnings are
-//! switched off for this module only.
+//! expected at each importing module that uses only part of the catalog.
 
 #![expect(
     clippy::float_cmp,
+    clippy::manual_midpoint,
     clippy::too_many_lines,
     clippy::unreadable_literal,
     reason = "lint standard v1 baseline: refactory clears it"
-)]
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::indexing_slicing,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
 )]
 pub(crate) mod replay;
 
@@ -281,7 +275,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = f64::midpoint(p[0], 1.0) * 1000.0;
+                let k = (p[0] + 1.0) / 2.0 * 1000.0;
                 if (0.0..=aps15_cut(p[0])).contains(&x) {
                     k * exp(k * x)
                 } else {
@@ -334,7 +328,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = f64::midpoint(p[0], 1.0) * 1000.0;
+                let k = (p[0] + 1.0) / 2.0 * 1000.0;
                 if (0.0..=aps15_cut(p[0])).contains(&x) {
                     k * k * exp(k * x)
                 } else {

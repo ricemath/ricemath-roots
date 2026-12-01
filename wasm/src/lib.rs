@@ -11,14 +11,14 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::cognitive_complexity,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::multiple_unsafe_ops_per_block,
         reason = "lint standard v1 baseline: refactory clears it"

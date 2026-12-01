@@ -94,7 +94,7 @@ macro_rules! properties {
                     for case in 0..CASES {
                         let a = -rng.uniform(0.01, 100.0) as $t;
                         let b = rng.uniform(0.01, 100.0) as $t;
-                        let random = rng.uniform(a as f64, b as f64) as $t;
+                        let random = rng.uniform(f64::from(a), f64::from(b)) as $t;
                         let r = match case {
                             0 => a, 1 => b, 2 => 0.0,
                             3 => <$t as Float>::next_up(a),
@@ -215,9 +215,9 @@ macro_rules! properties {
             fn bisect_evaluation_bound() {
                 cases(6, |name, a, b, r, _, context| {
                     let out = ok(solve("bisect", |x| polynomial(x, r), a, b), context);
-                    let width = b as f64 - a as f64;
+                    let width = f64::from(b) - f64::from(a);
                     let bound = 2 + libm::ceil(libm::log2(width /
-                        Options::<$t>::default().xtol as f64)) as u32;
+                        f64::from(Options::<$t>::default().xtol))) as u32;
                     assert!(out.evaluations <= bound, "{context}: {out:?} bound={bound}");
                     // Count the actual calls too, including combined derivative evaluations.
                     let calls = core::cell::Cell::new(0);
