@@ -14,7 +14,7 @@ static void check(const char *name, int condition, const char *expression) {
         ++failures;
     }
 }
-#define CHECK(name, condition) check((name), (condition), #condition)
+#define CHECK(name, condition) check((name), !!(condition), #condition)
 
 static int same_bytes(const void *a, const void *b, size_t size) {
     return memcmp(a, b, size) == 0;
