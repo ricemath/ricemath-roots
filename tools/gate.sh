@@ -148,4 +148,43 @@ else
   diff -u target/wasm/example.expected target/wasm/example.actual
 fi
 
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_tool() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed${2:+; $2}"; return 1; }; }
+have_go() { have_tool go "$1"; }
+
+step "Go: build, vet, standard library only (go/)"
+if have_go "Go build and vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod || exit 1
+  (cd go && go build ./... && go vet ./...)
+fi
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "Go format checks"; then
+  for tool in gofumpt goimports; do
+    have_tool "$tool" || continue
+    out=$("$tool" -l go)
+    [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
+  done
+fi
+step "Go: staticcheck and golangci-lint"
+if have_go "Go lint checks"; then
+  if have_tool staticcheck; then (cd go && staticcheck ./...); fi
+  if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
+fi
+step "Go: tests with the race detector, benchmarks once"
+if have_go "Go tests and benchmarks"; then
+  cgo=1 race=-race
+  have_tool cc "Go race detector and cgo package" || { cgo=0 race=; }
+  (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
+  (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
+fi
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+
 printf '\nGATE GREEN\n'
