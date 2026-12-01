@@ -24,6 +24,7 @@ mod float;
 mod options;
 mod outcome;
 
+pub mod batch;
 pub mod bisect;
 pub mod bracket;
 pub mod brent;
