@@ -134,7 +134,6 @@ if have_go "Go build and vet"; then
   ! grep -q '^require' go/go.mod || exit 1
   (cd go && go build ./... && go vet ./...)
 fi
-
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "Go format checks"; then
   for tool in gofumpt goimports; do
@@ -143,21 +142,18 @@ if have_go "Go format checks"; then
     [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
   done
 fi
-
 step "Go: staticcheck and golangci-lint"
 if have_go "Go lint checks"; then
   if have_tool staticcheck; then (cd go && staticcheck ./...); fi
   if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
 fi
-
 step "Go: tests with the race detector, benchmarks once"
 if have_go "Go tests and benchmarks"; then
   cgo=1 race=-race
-  have cc || { echo "SKIPPED: cc is not installed; Go race detector and cgo package"; cgo=0 race=; }
+  have_tool cc "Go race detector and cgo package" || { cgo=0 race=; }
   (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
   (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
 fi
-
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 if have_go "Go cross builds"; then
   for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do

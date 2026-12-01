@@ -44,7 +44,7 @@ func (e *InvalidInputError) Error() string { return "invalid input: " + e.Reason
 // Is reports whether target is ErrInvalidInput.
 func (e *InvalidInputError) Is(target error) bool { return target == ErrInvalidInput }
 
-// IterationLimitError: out of iterations. Best is the bracket end with the smaller |f|.
+// IterationLimitError means out of iterations. Best is the bracket end with the smaller |f|.
 type IterationLimitError[T Float] struct {
 	Best                    T
 	Bracket                 [2]T
