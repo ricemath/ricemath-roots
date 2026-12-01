@@ -103,7 +103,17 @@ fn edge_lanes() {
         (|x| x - 1.0, 0.0, 1.0),
         (|x| x - 2.0, 0.0, 4.0),
         // NaN at the first midpoint, in this lane only.
-        (|x| if x.to_bits() == tiny(0x3FE0 << 48).to_bits() { f64::NAN } else { x - 0.3 }, 0.0, 1.0),
+        (
+            |x| {
+                if x.to_bits() == 0.5_f64.to_bits() {
+                    f64::NAN
+                } else {
+                    x - 0.3
+                }
+            },
+            0.0,
+            1.0,
+        ),
         (|x| 1.0 / (x - 1.0), 0.0, 3.0),
         (|x| x - f64::from_bits(4), tiny(1), tiny(9)),
     ];
