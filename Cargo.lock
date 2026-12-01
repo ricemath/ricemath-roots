@@ -14,3 +14,20 @@ version = "0.1.0"
 dependencies = [
  "libm",
 ]
+
+[[package]]
+name = "ricemath-roots-capi"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "ricemath-roots",
+]
+
+[[package]]
+name = "ricemath-roots-wasm"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "ricemath-roots",
+ "ricemath-roots-capi",
+]

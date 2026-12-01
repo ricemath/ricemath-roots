@@ -42,4 +42,85 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-roots-capi
+mkdir -p target/capi
+
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
+
+step "C library: header is valid C++11"
+if command -v c++ >/dev/null 2>&1; then
+  printf '#include "ricemath_roots.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+else
+  echo "SKIPPED: c++ is not installed; C library header check"
+fi
+
+step "C library: example of docs/c-api.md, static and shared library, output as in the document"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/capi/example
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_roots_capi -lm -o target/capi/example-shared
+  awk '
+    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/c-api.md > target/capi/example.expected
+  test -s target/capi/example.expected
+  target/capi/example > target/capi/example.actual
+  diff -u target/capi/example.expected target/capi/example.actual
+  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+  diff -u target/capi/example.expected target/capi/example-shared.actual
+else
+  echo "SKIPPED: cc is not installed; C library example"
+fi
+
+step "WebAssembly: module builds; wrapper smoke test and types check under Node"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly checks"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
+else
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
+  mkdir -p target/wasm
+  cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm.wasm
+  node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
+  node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
+fi
+
+step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly catalog replay"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
+else
+  cargo clippy --offline --locked $J -p ricemath-roots-wasm --features catalog --all-targets -- -D warnings
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm --features catalog
+  cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm_catalog.wasm
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/wasm/catalog_results.tsv
+  node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm < target/wasm/catalog_results.tsv
+fi
+
+step "WebAssembly: example of docs/wasm.md, output as in the document"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly example"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly example"
+else
+  node wasm/js/example.mjs target/wasm/ricemath_roots_wasm.wasm > target/wasm/example.actual
+  awk '
+    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/wasm.md > target/wasm/example.expected
+  test -s target/wasm/example.expected
+  diff -u target/wasm/example.expected target/wasm/example.actual
+fi
+
 printf '\nGATE GREEN\n'
