@@ -6,7 +6,6 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import tokenize
 import tomllib
@@ -69,7 +68,8 @@ select = ["ALL"]
 ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", """
     """"N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]
 """,
-    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,"""
+    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,"""
+    """performance-*,portability-*,"""
     """readability-*,-bugprone-easily-swappable-parameters,"""
     """-readability-identifier-length,-readability-magic-numbers,"""
     """-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,"""
@@ -277,8 +277,7 @@ def check_ruff(root: Path, fault: Fault) -> None:
         if shutil.which("ruff"):
             result = subprocess.run(
                 [
-                    sys.executable,
-                    "-m",
+                    "/usr/bin/env",
                     "ruff",
                     "check",
                     "--config",
