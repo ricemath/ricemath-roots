@@ -40,6 +40,24 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 /// The selected batch kernel: `"scalar"` or `"x86-64-v3 avx2"`.
+///
+/// # Usage
+///
+/// Use this to identify the kernel used by the batch solvers. It takes no inputs.
+/// For root estimates, call [`bisect_batch()`] or [`chandrupatla_batch()`].
+/// The kernel name describes the implementation, not a requested solver method.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::batch::batch_kernel;
+/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2"));
+/// ```
+///
+/// # See also
+///
+/// [`bisect_batch()`] solves lanes by halving;
+/// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     crate::simd::kernel_name()
@@ -47,17 +65,37 @@ pub fn batch_kernel() -> &'static str {
 
 /// [`crate::bisect()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
 ///
+/// # Usage
+///
+/// Use this for multiple brackets; choose [`crate::bisect()`] for a single function.
+/// `a`, `b`, and `out` must have equal lengths; empty slices succeed without a callback.
+/// Each lane needs finite ends (either order), a continuous function, and a sign change or zero.
+/// Ends and `xtol` share `x` units; `rtol` is dimensionless. Tolerances must be finite
+/// and nonnegative, and `max_iter` at least 1. The same options apply to every lane.
+/// The callback `(first, x, values)` must fill every `values[j]` for lane `first + j`;
+/// inactive lanes may appear with `x[j] == 0`, so do not assume every entry is active.
+///
 /// # Errors
 ///
-/// [`BatchError::LengthMismatch`], before any call of `f`; lane errors are in `out`.
+/// [`BatchError::LengthMismatch`] if slice lengths differ, before calling `f`.
+/// Per-lane `out` errors are [`Error::InvalidInput`] for invalid ends or options,
+/// [`Error::NoSignChange`] for same-sign nonzero end values, [`Error::NonFiniteValue`]
+/// for NaN or infinite function values, and [`Error::IterationLimit`] for an exhausted budget.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::{Error, Options, batch::bisect_batch};
 /// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
 /// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
 /// bisect_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
-/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
+/// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
+/// quadratic interpolation with bisection for each lane; [`batch_kernel()`] identifies the kernel.
 pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
@@ -70,17 +108,37 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 
 /// [`crate::chandrupatla()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
 ///
+/// # Usage
+///
+/// Use this for multiple brackets; choose [`crate::chandrupatla()`] for a single function.
+/// `a`, `b`, and `out` must have equal lengths; empty slices succeed without a callback.
+/// Each lane needs finite ends (either order), a continuous function, and a sign change or zero.
+/// Ends and `xtol` share `x` units; `rtol` is dimensionless. Tolerances must be finite
+/// and nonnegative, and `max_iter` at least 1. The same options apply to every lane.
+/// The callback `(first, x, values)` must fill every `values[j]` for lane `first + j`;
+/// inactive lanes may appear with `x[j] == 0`, so do not assume every entry is active.
+///
 /// # Errors
 ///
-/// [`BatchError::LengthMismatch`], before any call of `f`; lane errors are in `out`.
+/// [`BatchError::LengthMismatch`] if slice lengths differ, before calling `f`.
+/// Per-lane `out` errors are [`Error::InvalidInput`] for invalid ends or options,
+/// [`Error::NoSignChange`] for same-sign nonzero end values, [`Error::NonFiniteValue`]
+/// for NaN or infinite function values, and [`Error::IterationLimit`] for an exhausted budget.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::{Error, Options, batch::chandrupatla_batch};
 /// let mut out = [Err(Error::InvalidInput { reason: "unset" })];
 /// let f = |_, x: &[f64], v: &mut [f64]| v.iter_mut().zip(x).for_each(|(v, x)| *v = x - 1.5);
 /// chandrupatla_batch(f, &[0.0], &[2.0], &Options::default(), &mut out).unwrap();
-/// assert!((out[0].unwrap().root - 1.5).abs() < 1e-11);
+/// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
+///
+/// # See also
+///
+/// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
+/// interval halving for each lane; [`batch_kernel()`] identifies the kernel.
 pub fn chandrupatla_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],

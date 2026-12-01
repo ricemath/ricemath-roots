@@ -31,6 +31,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Each iteration evaluates the function once, in addition to the endpoint evaluations.
 /// Termination uses [`Options::converged`], an exact zero, or adjacent bracket ends.
 ///
+/// # Usage
+///
+/// Use this for safeguarded interpolation; choose [`crate::bisect()`] for halving.
+/// Use a continuous `f` with finite values and finite ends `a`, `b` in either order.
+/// The end values must have opposite signs or include a zero; a pole is not a root.
+/// Ends and `options.xtol` use the units of `x`; `rtol` is dimensionless.
+/// Tolerances must be finite and nonnegative, and `max_iter` at least 1.
+/// Equal ends succeed only at a zero; zero tolerances may stop at adjacent floats.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid options or nonfinite ends,
@@ -39,6 +48,19 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, brent};
+/// let options = Options::<f64>::default();
+/// let r = brent(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
 #[expect(
     clippy::too_many_lines,
     reason = "lint standard v1 baseline: refactory clears it"

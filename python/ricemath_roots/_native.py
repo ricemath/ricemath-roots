@@ -20,10 +20,20 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         "Error": [("status", ct.c_int32)]
         + [(key, scalar) for key in ("x", "value", "lo", "hi", "f_lo", "f_hi")]
         + [("reason", ct.c_char * 64)],
+        "Bracket": [(key, scalar) for key in ("lo", "hi", "f_lo", "f_hi")]
+        + [("evaluations", ct.c_uint32)],
     }
     ABI[suffix] = (
-        *(type(name, (ct.Structure,), {"_fields_": items}) for name, items in fields.items()),
+        *(
+            type(name, (ct.Structure,), {"_fields_": fields[name]})
+            for name in ("Options", "Result", "Error")
+        ),
         ct.CFUNCTYPE(scalar, scalar, ct.c_void_p),
+        type("Bracket", (ct.Structure,), {"_fields_": fields["Bracket"]}),
+        *(
+            ct.CFUNCTYPE(None, scalar, ct.c_void_p, *([ct.POINTER(scalar)] * count))
+            for count in (2, 3)
+        ),
     )
 
 
@@ -38,14 +48,23 @@ def load() -> ct.CDLL:
     except OSError as error:
         message = f"RICEMATH_ROOTS_LIB={configured!r}; {fallback}"
         raise LibraryNotFoundError(message) from error
-    for suffix, (options, result, detail, callback) in ABI.items():
+    for suffix, (options, result, detail, callback, bracket, d1, d2) in ABI.items():
         scalar = ct.c_float if suffix else ct.c_double
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
-        solver = getattr(library, f"rm_roots_bisect_detail{suffix}")
-        pointers = [ct.POINTER(kind) for kind in (options, result, detail)]
-        solver.argtypes = [callback, ct.c_void_p, scalar, scalar, *pointers]
-        solver.restype = ct.c_int32
+        methods = dict.fromkeys(
+            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"),
+            callback,
+        )
+        methods.update(newton=d1, halley=d2, expand_bracket=callback)
+        for name, cb in methods.items():
+            solver = getattr(library, f"rm_roots_{name}_detail{suffix}")
+            extra = [scalar] if name in ("newton", "halley") else []
+            tail = [*extra, ct.POINTER(options), ct.POINTER(result), ct.POINTER(detail)]
+            if name == "expand_bracket":
+                tail = [scalar, ct.c_uint32, ct.POINTER(bracket), ct.POINTER(detail)]
+            solver.argtypes = [cb, ct.c_void_p, scalar, scalar, *tail]
+            solver.restype = ct.c_int32
     library.rm_roots_status_name.argtypes = [ct.c_int32]
     library.rm_roots_status_name.restype = ct.c_char_p
     library.rm_roots_version.argtypes = []
