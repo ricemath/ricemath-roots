@@ -17,10 +17,8 @@ import ricemath_roots as roots
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
 
-    def parameters(value: object) -> list[str]:
-        return list(
-            inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters,
-        )
+    def parameters(v: object) -> list[str]:
+        return list(inspect.signature(v.__init__ if inspect.isclass(v) else v).parameters)
 
     stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
     signatures = {}
@@ -35,10 +33,8 @@ def test_package() -> None:
     if any(parameters(getattr(roots, name)) != signatures[name] for name in roots.__all__):
         pytest.fail("Stub signature mismatch")
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
-    version = next(
-        line for line in manifest.read_text().splitlines() if line.startswith("version =")
-    )
-    if roots.__version__ != ast.literal_eval(version.split("=", 1)[1].strip()):
+    version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
+    if roots.__version__ != version:
         pytest.fail("Core and Python versions differ")
     missing = str(manifest.parent / "absent-library.so")
     result = subprocess.run(
@@ -49,7 +45,6 @@ def test_package() -> None:
         timeout=10,
         env=dict(os.environ, RICEMATH_ROOTS_LIB=missing),
     )
-    if not result.returncode or not all(
-        text in result.stderr for text in ("LibraryNotFoundError", missing, "target/release")
-    ):
+    expected = ("LibraryNotFoundError", missing, "target/release")
+    if not result.returncode or any(text not in result.stderr for text in expected):
         pytest.fail(result.stderr)
