@@ -131,5 +131,11 @@ SciPy 1.16.3 supplies the test problem definitions and cross-checks; mpmath 1.3.
 supplies the independent oracle. Both are BSD-3-Clause; [PROVENANCE.md](PROVENANCE.md)
 records their uses and the directly read `libm` sources used by the Go port.
 
+## Python
+
+The package `ricemath_roots` in `python/` binds the C library with ctypes
+(standard library only). It provides every solver in f64 and f32, replayed bit
+for bit against the catalog. It is not published. See [the Python guide](docs/python.md).
+
 Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
 See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
