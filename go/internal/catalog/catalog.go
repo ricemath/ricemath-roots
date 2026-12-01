@@ -113,11 +113,8 @@ var first = map[string]func(float64, []float64) float64{
 	"f3":    func(x float64, p []float64) float64 { return float64((float64((float64(4*x)-18)*x)+22)*x) - 6 },
 	"aps01": func(x float64, p []float64) float64 { return math.Cos(x) - 0.5 },
 	"aps02": func(x float64, p []float64) float64 { return 6 * aps02Sum(x, 4) },
-	"aps03": func(x float64, p []float64) float64 {
-		p[0] := p[0]
-		return p[0] * (1 + float64(p[1]*x)) * math.Exp(p[1]*x)
-	},
-	"aps04": func(x float64, p []float64) float64 { p[0] := p[0]; return p[0] * math.Pow(x, p[0]-1) },
+	"aps03": func(x float64, p []float64) float64 { return p[0] * (1 + float64(p[1]*x)) * math.Exp(p[1]*x) },
+	"aps04": func(x float64, p []float64) float64 { return p[0] * math.Pow(x, p[0]-1) },
 	"aps05": func(x float64, p []float64) float64 { return math.Cos(x) },
 	"aps06": func(x float64, p []float64) float64 {
 		return float64(2*math.Exp(-p[0])) + float64(2*p[0]*math.Exp(-p[0]*x))
@@ -125,17 +122,14 @@ var first = map[string]func(float64, []float64) float64{
 	"aps07": func(x float64, p []float64) float64 {
 		return 1 + float64((1-p[0])*(1-p[0])) + float64(2*p[0]*(1-float64(p[0]*x)))
 	},
-	"aps08": func(x float64, p []float64) float64 {
-		p[0] := p[0]
-		return float64(2*x) + float64(p[0]*math.Pow(1-x, p[0]-1))
-	},
+	"aps08": func(x float64, p []float64) float64 { return float64(2*x) + float64(p[0]*math.Pow(1-x, p[0]-1)) },
 	"aps09": func(x float64, p []float64) float64 {
 		return 1 + math.Pow(1-p[0], 4) + float64(4*p[0]*math.Pow(1-float64(p[0]*x), 3))
 	},
 	"aps10": func(x float64, p []float64) float64 {
 		return float64(math.Exp(-p[0]*x)*(1-float64(p[0]*(x-1)))) + float64(p[0]*math.Pow(x, p[0]-1))
 	},
-	"aps11": func(x float64, p []float64) float64 { p[0] := p[0]; return 1 / ((p[0] - 1) * x * x) },
+	"aps11": func(x float64, p []float64) float64 { return 1 / ((p[0] - 1) * x * x) },
 	"aps12": func(x float64, p []float64) float64 {
 		c := 1 / p[0]
 		return c * math.Pow(x, c-1)
@@ -170,20 +164,17 @@ var second = map[string]func(float64, []float64) float64{
 	"aps05": func(x float64, p []float64) float64 { return -math.Sin(x) },
 	"aps02": func(x float64, p []float64) float64 { return -24 * aps02Sum(x, 5) },
 	"aps03": func(x float64, p []float64) float64 { return p[0] * p[1] * (2 + float64(p[1]*x)) * math.Exp(p[1]*x) },
-	"aps04": func(x float64, p []float64) float64 { p[0] := p[0]; return p[0] * (p[0] - 1) * math.Pow(x, p[0]-2) },
-	"aps06": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 * p[0] * p[0] * math.Exp(-p[0]*x) },
-	"aps07": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 * p[0] * p[0] },
-	"aps08": func(x float64, p []float64) float64 {
-		p[0] := p[0]
-		return 2 - float64(p[0]*(p[0]-1)*math.Pow(1-x, p[0]-2))
-	},
+	"aps04": func(x float64, p []float64) float64 { return p[0] * (p[0] - 1) * math.Pow(x, p[0]-2) },
+	"aps06": func(x float64, p []float64) float64 { return -2 * p[0] * p[0] * math.Exp(-p[0]*x) },
+	"aps07": func(x float64, p []float64) float64 { return -2 * p[0] * p[0] },
+	"aps08": func(x float64, p []float64) float64 { return 2 - float64(p[0]*(p[0]-1)*math.Pow(1-x, p[0]-2)) },
 	"aps09": func(x float64, p []float64) float64 {
 		return -12 * p[0] * p[0] * (1 - float64(p[0]*x)) * (1 - float64(p[0]*x))
 	},
 	"aps10": func(x float64, p []float64) float64 {
 		return float64(math.Exp(-p[0]*x)*(float64(p[0]*p[0]*(x-1))-float64(2*p[0]))) + float64(p[0]*(p[0]-1)*math.Pow(x, p[0]-2))
 	},
-	"aps11": func(x float64, p []float64) float64 { p[0] := p[0]; return -2 / ((p[0] - 1) * x * x * x) },
+	"aps11": func(x float64, p []float64) float64 { return -2 / ((p[0] - 1) * x * x * x) },
 	"aps12": func(x float64, p []float64) float64 {
 		c := 1 / p[0]
 		return c * (c - 1) * math.Pow(x, c-2)
