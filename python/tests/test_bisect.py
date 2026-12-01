@@ -36,6 +36,10 @@ def test_bisect() -> None:
             for value in (result.root, result.value, result.lo, result.hi)
         )
         _check(condition=(*bits, result.iterations, result.evaluations, result.stop) == expected)
+        _check(
+            condition=list(r.Stop)
+            == [r.Stop.NONE, r.Stop.EXACT_ZERO, r.Stop.TOLERANCE, r.Stop.NO_PROGRESS]
+        )
         no_sign = {"lo": 2, "hi": 3, "f_lo": 5, "f_hi": 10}
         invalid_end = {"reason": "the bracket ends must be finite"}
         partial = {"best": 2, "lo": 2, "hi": 2.5, "iterations": 1, "evaluations": 3}
@@ -48,6 +52,10 @@ def test_bisect() -> None:
         ):
             with pytest.raises(kind) as caught:
                 solve(function, 2, end, r.Options(opts.xtol, opts.rtol, budget))
+            if isinstance(caught.value, r.NoSignChangeError):
+                _check(condition=(caught.value.f_lo, caught.value.f_hi) == (5, 10))
+            if isinstance(caught.value, r.IterationLimitError):
+                _check(condition=caught.value.best == 2)
             if isinstance(caught.value, r.NonFiniteValueError):
                 _check(condition=math.isnan(caught.value.value))
             _check(condition={key: getattr(caught.value, key) for key in fields} == fields)
