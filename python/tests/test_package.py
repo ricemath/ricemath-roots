@@ -43,10 +43,9 @@ def test_package() -> None:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
             signatures.update(
                 {
-                    alias.asname: list(
-                        ins.signature(getattr(module, alias.name).__init__).parameters
-                    )
+                    alias.asname: list(ins.signature(cls.__init__).parameters)
                     for alias in node.names
+                    for cls in (getattr(module, alias.name),)
                 },
             )
     if any(
