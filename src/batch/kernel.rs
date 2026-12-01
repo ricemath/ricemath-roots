@@ -63,8 +63,7 @@ pub(crate) fn chandrupatla_propose<T: Float>(
     let [a, b, c] = points;
     let [fa, fb, fc] = values;
     let inputs = a.iter().zip(b).zip(c).zip(fa).zip(fb).zip(fc);
-    for ((((((&a, &b), &c), &fa), &fb), &fc), (next, code)) in
-        inputs.zip(next.iter_mut().zip(code))
+    for ((((((&a, &b), &c), &fa), &fb), &fc), (next, code)) in inputs.zip(next.iter_mut().zip(code))
     {
         let (lo, hi) = if a < b { (a, b) } else { (b, a) };
         let x = if fa.abs() <= fb.abs() { a } else { b };
