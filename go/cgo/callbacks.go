@@ -26,15 +26,14 @@ func invoke[T roots.Float](x T, ctx unsafe.Pointer) (v, d, dd T) {
 	if state.panicked {
 		return
 	}
-	completed := false
+	state.panicked = true
 	defer func() {
-		if !completed {
+		if state.panicked {
 			state.panicValue = recover()
-			state.panicked = true
 		}
 	}()
 	v, d, dd = state.f(x)
-	completed = true
+	state.panicked = false
 	return
 }
 

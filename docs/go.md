@@ -15,7 +15,7 @@ The `go/` directory holds `roots`, a pure Go port of every solver of the Rust cr
 | 6 | `Ridders` | done |
 | 7 | `Newton`, `Halley` and `ExpandBracket` | done |
 | 8 | This document, the checked example and the README line | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -124,3 +124,38 @@ true
 f(3) = 7, f(4) = 14
 no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
 ```
+
+## cgo package
+
+The optional package `rootscgo` has import path
+`github.com/ricemath/ricemath-roots-rust/go/cgo`. Build the static library first,
+from the repository root:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+```
+
+With cgo enabled and a C compiler available, import the package and use
+`rootscgo.Brent(f, a, b, roots.DefaultOptions[float64]())`. The nine functions
+use the types of package `roots`; their `F32` variants take `float32`.
+Errors preserve the C detail fields and Rust reason text. A callback panic
+reaches the caller after the C call returns. With `CGO_ENABLED=0`, only the
+package documentation is built, so the pure Go package remains available for
+all cross targets.
+
+Every function evaluation crosses from C to Go. One run of
+`cd go && go test -run '^$' -bench . -benchtime 100ms ./cgo/`, on an
+Intel Xeon E5-2650 v4 @ 2.20GHz, measured:
+
+| Benchmark | ns/op |
+|---|---:|
+| BrentGo | 4460 |
+| BrentCgo | 12314 |
+| BisectGo | 2543 |
+| BisectCgo | 26672 |
+
+These are measurements of the cubic `x*x*x - 2*x - 5` on `[2, 3]`, not general
+performance guarantees. Choose pure Go by default: it needs no native build and
+avoids callback crossings. Choose `rootscgo` when you need to call the Rust
+implementation through its C library. The fixture agreement tests use the same
+Go problem closures in both packages and log the count of equal root bits.

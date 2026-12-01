@@ -7,10 +7,10 @@ package rootscgo
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_roots_capi.a -ldl -lpthread -lm
 #include "ricemath_roots.h"
 #include <string.h>
-extern double callback64(double, void*); extern void callbackD164(double, void*, double*, double*);
-extern void callbackD264(double, void*, double*, double*, double*);
-extern float callback32(float, void*); extern void callbackD132(float, void*, float*, float*);
-extern void callbackD232(float, void*, float*, float*, float*);
+extern double callback64(double, void*);
+extern void callbackD164(double, void*, double*, double*), callbackD264(double, void*, double*, double*, double*);
+extern float callback32(float, void*);
+extern void callbackD132(float, void*, float*, float*), callbackD232(float, void*, float*, float*, float*);
 typedef struct { rm_roots_result result; rm_roots_error error; int32_t status; } bridge;
 #define DISPATCH(T, S, BITS, FN, D1, D2) \
 static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, uint32_t limit) { \
@@ -29,8 +29,7 @@ static bridge run##BITS(int method, void *ctx, T a, T b, T x, T xtol, T rtol, ui
     default: status = RM_ROOTS_UNKNOWN_ERROR; \
     } \
     if (method == 8 && status == 0) { r.lo = br.lo; r.hi = br.hi; r.root = br.f_lo; r.value = br.f_hi; r.evaluations = br.evaluations; } \
-    bridge out = {{r.root, r.value, r.lo, r.hi, r.iterations, r.evaluations, r.stop}, \
-        {e.status, e.x, e.value, e.lo, e.hi, e.f_lo, e.f_hi, {0}}, status}; \
+    bridge out = {{r.root, r.value, r.lo, r.hi, r.iterations, r.evaluations, r.stop}, {e.status, e.x, e.value, e.lo, e.hi, e.f_lo, e.f_hi, {0}}, status}; \
     memcpy(out.error.reason, e.reason, sizeof(e.reason)); \
     return out; \
 }
