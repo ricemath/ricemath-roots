@@ -28,4 +28,5 @@ tests/properties.rs 5
 tests/replay_guard.rs 1
 tests/ridders.rs 2
 tests/toms748.rs 1
-wasm/src/lib.rs 4
+wasm/examples/catalog_results.rs 9
+wasm/src/lib.rs 8
