@@ -14,7 +14,7 @@
 //!
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
-#![allow(dead_code)]
+#![expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 
 pub(crate) mod replay;
 

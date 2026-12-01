@@ -18,13 +18,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mpmath  # noqa: E402
-import numpy  # noqa: E402
-import scipy  # noqa: E402
-from mpmath import mpf  # noqa: E402
-from scipy.optimize import _tstutils, brentq, toms748  # noqa: E402
-
-import problems  # noqa: E402
+import mpmath
+import numpy
+import problems
+import scipy
+from mpmath import mpf
+from scipy.optimize import _tstutils, brentq, toms748
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -147,7 +146,7 @@ def make_rows(kind, cases):
         if kind == "f32":
             a, b = to_f32(a), to_f32(b)
             x0 = None if x0 is None else to_f32(x0)
-        f = lambda x: fam.f(x, p)  # noqa: E731
+        f = lambda x: fam.f(x, p)
         try:
             fa, fb = f(mpf(a)), f(mpf(b))
         except ZeroDivisionError:
@@ -184,11 +183,9 @@ def write(path, kind, rows, dropped, date):
         fh.write("# route X: scipy.optimize.brentq and toms748 on scipy's own _tstutils.py functions, "
                  "xtol=5e-324, rtol=4*eps, maxiter=2000; '-' = no converged result\n")
         fh.write(f"# {HEADER_RULE}\n")
-        for d in dropped:
-            fh.write(f"# dropped: {d}\n")
+        fh.writelines(f"# dropped: {d}\n" for d in dropped)
         fh.write("\t".join(COLUMNS) + "\n")
-        for row in rows:
-            fh.write("\t".join(row) + "\n")
+        fh.writelines("\t".join(row) + "\n" for row in rows)
 
 
 def sha256(path):

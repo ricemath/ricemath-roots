@@ -25,12 +25,12 @@ def main():
         if not path.is_file() or f"mod {mod};" not in lib:
             errors.append(f"solver module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
             continue
-        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.M):
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE):
             fns[name] = mod
     seen = set()
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
         text = spec.read_text(encoding="utf-8")
-        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.M))
+        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
         where = spec.relative_to(ROOT)
         missing = [k for k in KEYS if k not in top]
         if missing:
@@ -44,11 +44,11 @@ def main():
             errors.append(f"{where}: module {mod} is not a solver module")
         if f"pub fn {name}<" not in top["signature"]:
             errors.append(f"{where}: signature does not name pub fn {name}")
-        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.M)
+        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.MULTILINE)
         if not reads or any(r not in READ for r in reads):
             errors.append(f"{where}: each citation needs read: direct, via or none")
-        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.M)
-        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.M)
+        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.MULTILINE)
+        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.MULTILINE)
         if sorted(routes) != ["O", "P", "X"] or len(tests) != 3:
             errors.append(f"{where}: needs the routes O, X and P, each with a test")
         exists = fns.get(name) == mod
