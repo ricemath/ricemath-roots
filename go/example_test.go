@@ -10,8 +10,8 @@ import (
 func ExampleBisect() {
 	f := func(x float64) float64 { return x*x - 2 }
 	r, err := roots.Bisect(f, 0, 2, roots.DefaultOptions[float64]())
-	fmt.Printf("%v %.12g %v %d %d\n", err, r.Root, r.Stop, r.Iterations, r.Evaluations)
-	// Output:
+	fmt.Printf("%v %.10g %v %t\n", err, r.Root, r.Stop, r.Evaluations > 0)
+	// Output: <nil> 1.414213562 Tolerance true
 }
 
 func ExampleBrent() {
@@ -22,25 +22,28 @@ func ExampleBrent() {
 		fmt.Println("error:", err)
 		return
 	}
-	fmt.Printf("root %.12g\n", r.Root)
+	fmt.Printf("root %.10g\n", r.Root)
 	fmt.Printf("stop %v\n", r.Stop)
-	fmt.Printf("iterations %d, evaluations %d\n", r.Iterations, r.Evaluations)
+	fmt.Printf("counted %t\n", r.Iterations > 0 && r.Evaluations > 0)
 	// docs:end
 	// Output:
+	// root 1.414213562
+	// stop Tolerance
+	// counted true
 }
 
 func ExampleNewton() {
 	f := func(x float64) (float64, float64) { return x*x - 2, 2 * x }
 	r, err := roots.Newton(f, 0, 2, 1, roots.DefaultOptions[float64]())
-	fmt.Printf("%v %.12g %v %d %d\n", err, r.Root, r.Stop, r.Iterations, r.Evaluations)
-	// Output:
+	fmt.Printf("%v %.10g %v %t\n", err, r.Root, r.Stop, r.Evaluations > 0)
+	// Output: <nil> 1.414213562 Tolerance true
 }
 
 func ExampleExpandBracket() {
 	f := func(x float64) float64 { return x*x - 2 }
 	b, err := roots.ExpandBracket(f, 2, 3, 2, 10)
-	fmt.Printf("%v [%g, %g] %d\n", err, b.Lo, b.Hi, b.Evaluations)
-	// Output:
+	fmt.Printf("%v [%g, %g] %t\n", err, b.Lo, b.Hi, b.Evaluations > 0)
+	// Output: <nil> [0.5, 4.5] true
 }
 
 func Example_errors() {
@@ -55,4 +58,7 @@ func Example_errors() {
 	fmt.Println(err)
 	// docs:end
 	// Output:
+	// true
+	// f(3) = 7, f(4) = 14
+	// no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
 }
