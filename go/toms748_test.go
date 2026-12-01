@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-func TestTOMS748ReplayF64(t *testing.T)                 { bracketingReplay(t, TOMS748[float64], false, 204, 9492) }
+func TestTOMS748ReplayF64(t *testing.T) { bracketingReplay(t, TOMS748[float64], false, 204, 9492) }
+
 func TestTOMS748ReplayF32(t *testing.T)                 { bracketingReplay(t, TOMS748[float32], false, 193, 6156) }
 func TestTOMS748ErrorsAndEvaluationCounts(t *testing.T) { bracketingErrors(t, TOMS748[float64]) }
 func TestTOMS748EndpointsReversalAndAdjacentFloats(t *testing.T) {
@@ -62,6 +63,21 @@ func tomsHelpers[T Float](t *testing.T) {
 	}
 	eq(inverseCubic([4]point[T]{cubic[3], cubic[2], cubic[1], cubic[0]}), 5)
 	eq(inverseCubic([4]point[T]{{-1, -3}, {1, -1}, {3, 1}, {5, 3}}), 2)
+	tomsCloseOrdinates(t, cubic, eq)
+	for steps := uint32(1); steps <= 3; steps++ {
+		eq(quadratic(point[T]{2, -2}, point[T]{10, 2}, point[T]{14, 4}, steps), 6)
+	}
+	eq(quadratic(point[T]{2, -4}, point[T]{6, 12}, point[T]{8, 32}, 0), 6)
+	eq(quadratic(point[T]{2, -4}, point[T]{6, 12}, point[T]{8, 32}, 1), 4.5)
+	for steps, expected := range []T{0, 1, 1.5, 1.75} {
+		eq(quadratic(point[T]{0, 4}, point[T]{4, 4}, point[T]{6, 16}, uint32(steps)), expected)
+	}
+}
+func TestTOMS748HelpersF64(t *testing.T) { tomsHelpers[float64](t) }
+func TestTOMS748HelpersF32(t *testing.T) { tomsHelpers[float32](t) }
+
+func tomsCloseOrdinates[T Float](t *testing.T, cubic [4]point[T], eq func(T, T)) {
+	t.Helper()
 	for i := range 4 {
 		for j := i + 1; j < 4; j++ {
 			repeated := cubic
@@ -83,14 +99,4 @@ func tomsHelpers[T Float](t *testing.T) {
 			}
 		}
 	}
-	for steps := uint32(1); steps <= 3; steps++ {
-		eq(quadratic(point[T]{2, -2}, point[T]{10, 2}, point[T]{14, 4}, steps), 6)
-	}
-	eq(quadratic(point[T]{2, -4}, point[T]{6, 12}, point[T]{8, 32}, 0), 6)
-	eq(quadratic(point[T]{2, -4}, point[T]{6, 12}, point[T]{8, 32}, 1), 4.5)
-	for steps, expected := range []T{0, 1, 1.5, 1.75} {
-		eq(quadratic(point[T]{0, 4}, point[T]{4, 4}, point[T]{6, 16}, uint32(steps)), expected)
-	}
 }
-func TestTOMS748HelpersF64(t *testing.T) { tomsHelpers[float64](t) }
-func TestTOMS748HelpersF32(t *testing.T) { tomsHelpers[float32](t) }

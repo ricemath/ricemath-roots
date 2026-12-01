@@ -36,26 +36,14 @@ func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			return r, nil
 		}
 		mid := midpoint(lo, hi)
-		if !(lo < mid && mid < hi) {
+		if mid <= lo || mid >= hi {
 			r.Stop = StopNoProgress
 			return r, nil
 		}
 		if iterations == opts.MaxIter {
 			return Root[T]{}, &IterationLimitError[T]{Best: x, Bracket: r.Bracket, Iterations: iterations, Evaluations: evaluations}
 		}
-		half := itpHalf(lo, hi)
-		scale := fmax(fabs(flo), fabs(fhi))
-		left, right := fabs(flo)/scale, fabs(fhi)/scale
-		fraction := left / (left + right)
-		interpolated := T(lo*(1-fraction)) + T(hi*fraction)
-		k := 0.4 // Convert the float64 value, matching Rust from_f64.
-		delta := T(k) * (half / initialHalf) * half
-		offset := mid - interpolated
-		truncated := interpolated + copysign(fmin(delta, fabs(offset)), offset)
-		radius := fmax(budget-half, 0)
-		offset = truncated - mid
-		candidate := mid + copysign(fmin(fabs(offset), radius), offset)
-		candidate = fmin(fmax(candidate, nextUp(lo)), nextDown(hi))
+		candidate := itpCandidate(lo, hi, flo, fhi, initialHalf, budget, mid)
 		iterations++
 		value, e := eval(f, candidate, &evaluations)
 		if e != nil {
@@ -79,4 +67,21 @@ func itpHalf[T Float](lo, hi T) T {
 		return width * T(0.5)
 	}
 	return T(hi*0.5) - T(lo*0.5)
+}
+
+func itpCandidate[T Float](lo, hi, flo, fhi, initialHalf, budget, mid T) T {
+	half := itpHalf(lo, hi)
+	scale := fmax(fabs(flo), fabs(fhi))
+	left, right := fabs(flo)/scale, fabs(fhi)/scale
+	fraction := left / (left + right)
+	interpolated := T(lo*(1-fraction)) + T(hi*fraction)
+	k := 0.4 // Convert the float64 value, matching Rust from_f64.
+	delta := T(k) * (half / initialHalf) * half
+	offset := mid - interpolated
+	truncated := interpolated + copysign(fmin(delta, fabs(offset)), offset)
+	radius := fmax(budget-half, 0)
+	offset = truncated - mid
+	candidate := mid + copysign(fmin(fabs(offset), radius), offset)
+	candidate = fmin(fmax(candidate, nextUp(lo)), nextDown(hi))
+	return candidate
 }

@@ -23,7 +23,7 @@ func inverseCubic[T Float](points [4]point[T]) T {
 		x[i], y[i] = p.x, p.y/scale
 	}
 	for order := 1; order < 4; order++ {
-		for i := 0; i < 4-order; i++ {
+		for i := 0; i < 3 && i < 4-order; i++ {
 			delta := y[i+order] - y[i]
 			if fabs(delta) <= 32*epsilon[T]()*fmax(fabs(y[i]), fabs(y[i+order])) {
 				return T(math.NaN())
@@ -104,14 +104,7 @@ func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			return r, nil
 		}
 		e = d
-		discarded := lo
-		if oppositeSigns(lo.y, fx) {
-			discarded = hi
-			hi = point[T]{x, fx}
-		} else {
-			lo = point[T]{x, fx}
-		}
-		d = &discarded
+		lo, hi, d = tomsUpdate(lo, hi, x, fx)
 		if phase == 0 || phase == 4 {
 			phase = 1
 		} else {
@@ -131,7 +124,7 @@ func tomsCandidate[T Float](a, b point[T], d, e *point[T], best point[T], phase 
 		if d != nil && e != nil {
 			x = inverseCubic([4]point[T]{a, b, *d, *e})
 		}
-		if !(a.x < x && x < b.x) {
+		if x <= a.x || x >= b.x || !isFinite(x) {
 			if d != nil {
 				x = quadratic(a, b, *d, phase+1)
 			} else {
@@ -150,4 +143,14 @@ func tomsCandidate[T Float](a, b point[T], d, e *point[T], best point[T], phase 
 	}
 	margin := fmin(opts.Tolerance(best.x)*T(0.5), (T(b.x*0.5)-T(a.x*0.5))*T(0.5))
 	return fmin(fmax(x, fmax(a.x+margin, nextUp(a.x))), fmin(b.x-margin, nextDown(b.x)))
+}
+
+func tomsUpdate[T Float](lo, hi point[T], x, fx T) (point[T], point[T], *point[T]) {
+	discarded := lo
+	if oppositeSigns(lo.y, fx) {
+		discarded, hi = hi, point[T]{x, fx}
+	} else {
+		lo = point[T]{x, fx}
+	}
+	return lo, hi, &discarded
 }
