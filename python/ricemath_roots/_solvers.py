@@ -15,13 +15,7 @@ from . import _native as native
 Function = Callable[[float], float]
 
 
-class Stop(IntEnum):
-    """Native solver termination reason."""
-
-    NONE = 0
-    EXACT_ZERO = 1
-    TOLERANCE = 2
-    NO_PROGRESS = 3
+Stop = IntEnum("Stop", {"NONE": 0, "EXACT_ZERO": 1, "TOLERANCE": 2, "NO_PROGRESS": 3})
 
 
 @dataclass(frozen=True)

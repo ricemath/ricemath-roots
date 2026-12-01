@@ -18,7 +18,7 @@ from ricemath_roots import _native
 def test_package() -> None:
     """Given exports and a missing library, when importing, then match stubs and fail clearly."""
     stops = (roots.Stop.NONE, roots.Stop.EXACT_ZERO, roots.Stop.TOLERANCE, roots.Stop.NO_PROGRESS)
-    checks = [(stops, (0, 1, 2, 3))]
+    checks: list[tuple[object, object]] = [(stops, (0, 1, 2, 3))]
     for suffix in _native.ABI:
         defaults = getattr(_native.LIB, f"rm_roots_options_default{suffix}")
         checks.extend([(len(defaults.argtypes), 1), (defaults.restype, _native.ct.c_int32)])
