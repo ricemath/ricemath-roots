@@ -15,8 +15,7 @@ func Brent[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 	}
 	a, b, fa, fb := s.Lo, s.Hi, s.FLo, s.FHi
 	c, fc := a, fa
-	step := b - a
-	previousStep := step
+	step, previousStep := b-a, b-a
 	interpolationWidth := T(math.Inf(1))
 	for {
 		if !oppositeSigns(fb, fc) {
