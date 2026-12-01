@@ -17,6 +17,7 @@ import os
 import sys
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -85,7 +86,7 @@ def halfwidth(fam, p, r, side, limit, under):
 
     if limit <= 0:
         return mpf(0)
-    lo_e, hi_e = -1100, int(math.floor(float(mpmath.log(limit, 2))))
+    lo_e, hi_e = -1100, math.floor(float(mpmath.log(limit, 2)))
     if not cond(mpf(2) ** lo_e):
         return mpf(0)
     if cond(limit):
@@ -117,7 +118,7 @@ def scipy_cases():
     return out
 
 
-def route_x(case, a, b):
+def route_x(case: dict[str, Any], a, b):
     eps = numpy.finfo(float).eps
     res = []
     for solver in (brentq, toms748):
