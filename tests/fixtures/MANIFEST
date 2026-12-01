@@ -2,4 +2,8 @@
 c95da5339d0232165d8d64ce71080b6fd5c692bfd94677ca471a77018e0631c8  204  tests/fixtures/problems.tsv
 902b3fbd953658402f4533ad7dff12d40a8d68d81895fc18a5ce1bd6dda6f7d5  193  tests/fixtures/problems_f32.tsv
 cdb0919f0feb949d9fed70c37b11e5f7c2abe3fd0cb514da588b55a7d80e6121  0  tools/oracle/problems.py
+<<<<<<< HEAD
 4d15e1d115205141765fbf5af605286a9f3ccfa7590f2d6b6d0a30d387a51b69  0  tools/oracle/gen_fixtures.py
+=======
+7a9190d2bb3276db13b93ca6e69f9a6e387fa43116e91a51fc394f93cac9597d  0  tools/oracle/gen_fixtures.py
+>>>>>>> 54e69e2668d3988c5712c87c987132b7d049ea40
