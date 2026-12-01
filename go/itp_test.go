@@ -24,7 +24,6 @@ func bracketingReplay[T Float](t *testing.T, solver func(func(T) T, T, T, Option
 }
 func TestITPReplayF64(t *testing.T) { bracketingReplay(t, ITP[float64], true, 204, 9492) }
 func TestITPReplayF32(t *testing.T) { bracketingReplay(t, ITP[float32], true, 193, 6156) }
-
 func bracketingErrors(t *testing.T, solver func(func(float64) float64, float64, float64, Options[float64]) (Root[float64], error)) {
 	t.Helper()
 	o := DefaultOptions[float64]()

@@ -23,12 +23,13 @@ func inverseCubic[T Float](points [4]point[T]) T {
 		x[i], y[i] = p.x, p.y/scale
 	}
 	for order := 1; order < 4; order++ {
-		for i := 0; i < 3 && i < 4-order; i++ {
+		for i := 0; i < 4-order; i++ {
 			delta := y[i+order] - y[i]
 			if fabs(delta) <= 32*epsilon[T]()*fmax(fabs(y[i]), fabs(y[i+order])) {
 				return T(math.NaN())
 			}
-			x[i] = x[i] + T((x[i]-x[i+1])*(y[i]/delta))
+			next := x[i:]
+			x[i] = x[i] + T((x[i]-next[1])*(y[i]/delta))
 		}
 	}
 	return x[0]
@@ -105,11 +106,7 @@ func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 		}
 		e = d
 		lo, hi, d = tomsUpdate(lo, hi, x, fx)
-		if phase == 0 || phase == 4 {
-			phase = 1
-		} else {
-			phase++
-		}
+		phase = phase%4 + 1
 	}
 }
 
