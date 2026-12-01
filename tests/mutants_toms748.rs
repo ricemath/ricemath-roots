@@ -118,7 +118,7 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
         let expected = if last_value == 2.0 {
             1.0 + (2.0 / 5.0) * (181.0 / 135.0 - 1.0)
         } else {
-            (1.0 + 181.0 / 135.0) * 0.5
+            f64::midpoint(1.0, 181.0 / 135.0)
         };
         assert!((calls[5] - expected).abs() < 16.0 * f64::EPSILON);
         assert!(matches!(
@@ -136,7 +136,7 @@ fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
     let calls = prescribed(&[-1.0, 1.0, 1.0, -1.0, 1.0, f64::NAN], 0.0, 2.0);
     // The quadratic -x²+3x-1 gives Newton probes 1/3, then 8/21.
     assert!((calls[3] - 8.0 / 21.0).abs() <= f64::EPSILON);
-    assert_eq!(calls[5], (calls[3] + calls[4]) * 0.5);
+    assert_eq!(calls[5], f64::midpoint(calls[3], calls[4]));
 }
 #[test]
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
@@ -330,7 +330,7 @@ fn a_nonfinite_quadratic_uses_the_midpoint() {
         -1.0,
         1.0,
     );
-    assert_eq!(calls[7], (calls[4] + calls[6]) * 0.5);
+    assert_eq!(calls[7], f64::midpoint(calls[4], calls[6]));
 }
 #[test]
 fn an_outside_quadratic_uses_the_midpoint() {
@@ -348,5 +348,5 @@ fn an_outside_quadratic_uses_the_midpoint() {
         1.0,
         2.0,
     );
-    assert_eq!(calls[7], (calls[5] + calls[6]) * 0.5);
+    assert_eq!(calls[7], f64::midpoint(calls[5], calls[6]));
 }

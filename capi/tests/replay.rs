@@ -5,7 +5,7 @@ mod common;
 use common::Problem;
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 use ricemath_roots_capi::*;
-use std::ffi::c_void;
+use core::ffi::c_void;
 
 fn status<T>(r: &Result<T, Error<impl Float>>) -> i32 {
     match r {
@@ -104,7 +104,7 @@ macro_rules! replay {
                 let mut counts = [0; 9];
                 let mut detail_count = 0;
                 for p in &problems {
-                    let ctx = std::ptr::from_ref(p).cast_mut().cast::<c_void>();
+                    let ctx = core::ptr::from_ref(p).cast_mut().cast::<c_void>();
                     let a = <$t>::from_f64(p.a);
                     let b = <$t>::from_f64(p.b);
                     let f = |x: $t| p.f(f64::from(x)) as $t;

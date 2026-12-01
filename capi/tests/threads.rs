@@ -36,7 +36,7 @@ fn results(p: &Problem) -> Vec<Snapshot> {
         rtol: o.rtol,
         max_iter: o.max_iter,
     };
-    let ctx = std::ptr::from_ref(p).cast_mut().cast::<c_void>();
+    let ctx = core::ptr::from_ref(p).cast_mut().cast::<c_void>();
     let mut results = Vec::new();
     for solver in 0..3 {
         if solver == 2 && (!p.family.has_derivatives() || p.x0.is_none()) {
@@ -46,16 +46,16 @@ fn results(p: &Problem) -> Vec<Snapshot> {
         // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
         let status = unsafe {
             match solver {
-                0 => rm_roots_brent(Some(value), ctx, p.a, p.b, &options, &mut out),
-                1 => rm_roots_toms748(Some(value), ctx, p.a, p.b, &options, &mut out),
+                0 => rm_roots_brent(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out),
+                1 => rm_roots_toms748(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out),
                 _ => rm_roots_newton(
                     Some(derivative),
                     ctx,
                     p.a,
                     p.b,
                     p.x0.unwrap(),
-                    &options,
-                    &mut out,
+                    &raw const options,
+                    &raw mut out,
                 ),
             }
         };

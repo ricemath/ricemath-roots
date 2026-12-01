@@ -18,7 +18,7 @@
 //! Citations:
 //!
 //! - Newton's method and Halley's method are classical; no source text is cited. Behaviour
-//!   reference: `scipy.optimize.newton` (BSD-3-Clause, scipy/optimize/_zeros_py.py, scipy 1.16.3,
+//!   reference: `scipy.optimize.newton` (BSD-3-Clause, scipy/optimize/_`zeros_py.py`, scipy 1.16.3,
 //!   read directly by the seed author): Halley's step there is the Newton step divided by 1 -
 //!   (Newton step) * f'' / (2 f').
 //!

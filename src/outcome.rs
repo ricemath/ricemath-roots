@@ -226,7 +226,7 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn errors_display() {
-        extern crate std;
+        use std;
         use std::string::ToString;
         let e: Error<f64> = Error::InvalidInput { reason: "x" };
         assert_eq!(e.to_string(), "invalid input: x");
