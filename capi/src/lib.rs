@@ -6,42 +6,42 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::too_many_lines,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::cast_possible_truncation,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::cognitive_complexity,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::borrow_as_ptr,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         clippy::undocumented_unsafe_blocks,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
 #![cfg_attr(
-    not(test),
+    test,
     expect(
         trivial_casts,
         reason = "lint standard v1 baseline: refactory clears it"

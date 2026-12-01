@@ -31,27 +31,6 @@
     clippy::too_many_lines,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::expect_used,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::indexing_slicing,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::panic,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use core::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
