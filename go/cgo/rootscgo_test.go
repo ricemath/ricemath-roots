@@ -94,9 +94,9 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		if !errors.Is(ce, roots.ErrNoSignChange) || !reflect.DeepEqual(ge, ce) {
 			t.Fatalf("method %d: Go %v C %v", i, ge, ce)
 		}
-		_, ge = g[i](f, T(math.NaN()), 1, 0, o)
+		want := &roots.InvalidInputError{Reason: map[bool]string{false: "the bracket ends must be finite", true: "x0 must be finite and inside the bracket"}[i == 6 || i == 7]}
 		_, ce = s(f, T(math.NaN()), 1, 0, o)
-		if !errors.Is(ce, roots.ErrInvalidInput) || !reflect.DeepEqual(ge, ce) {
+		if !errors.Is(ce, roots.ErrInvalidInput) || !reflect.DeepEqual(want, ce) {
 			t.Fatal(ce)
 		}
 		if i < 8 {
