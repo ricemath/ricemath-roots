@@ -2,16 +2,14 @@ package roots
 
 import "math"
 
-// Newton finds a root with bracket-safeguarded Newton steps. One call of f is
-// one evaluation. Invalid derivatives or steps cause bisection; x0 must be finite
-// and inside the closed bracket. Errors match Bisect.
+// Newton uses safeguarded Newton steps; invalid derivatives cause bisection.
+// Each call counts once. x0 must be finite and inside [a,b]. Errors match Bisect.
 func Newton[T Float](f func(T) (T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
 	return derivativeSolve(func(x T) (T, T, T) { v, d := f(x); return v, d, 0 }, a, b, x0, opts)
 }
 
-// Halley finds a root with bracket-safeguarded Halley steps. One call of f is
-// one evaluation. Invalid derivatives or corrections cause bisection; x0 must
-// be finite and inside the closed bracket. Errors match Bisect.
+// Halley uses safeguarded Halley steps; invalid derivatives cause bisection.
+// Each call counts once. x0 must be finite and inside [a,b]. Errors match Bisect.
 func Halley[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T], error) {
 	return derivativeSolve(f, a, b, x0, opts)
 }

@@ -30,7 +30,6 @@ func derivativeReplay[T Float](t *testing.T, halley bool, want int, total uint64
 	if r.rows != want || baseline.rows != want || r.evaluations >= baseline.evaluations || r.evaluations >= total {
 		t.Fatalf("report %+v; baseline %+v", r, baseline)
 	}
-	t.Logf("report %+v; baseline %+v", r, baseline)
 }
 func TestNewtonReplayF64(t *testing.T) { derivativeReplay[float64](t, false, 157, 9492) }
 func TestNewtonReplayF32(t *testing.T) { derivativeReplay[float32](t, false, 147, 6156) }
