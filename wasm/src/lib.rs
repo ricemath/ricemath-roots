@@ -24,6 +24,13 @@ use ricemath_roots_capi::{
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    dead_code,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::expect_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod common;
 #[cfg(feature = "catalog")]
 static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
