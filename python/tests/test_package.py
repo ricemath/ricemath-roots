@@ -43,13 +43,17 @@ def test_package() -> None:
             module = importlib.import_module(f"ricemath_roots.{node.module}")
             signatures.update(
                 {
-                    alias.asname: list(inspect.signature(getattr(module, alias.name)).parameters)
+                    alias.asname: list(
+                        inspect.signature(getattr(module, alias.name).__init__).parameters
+                    )
                     for alias in node.names
                 },
             )
     if any(
-        list(inspect.signature(getattr(roots, name)).parameters) != signatures[name]
+        list(inspect.signature(value.__init__ if inspect.isclass(value) else value).parameters)
+        != signatures[name]
         for name in roots.__all__
+        for value in (getattr(roots, name),)
     ):
         pytest.fail("Stub signature mismatch")
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
