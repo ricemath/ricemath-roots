@@ -3,13 +3,25 @@ use ricemath_roots::{Error, Float, Options, Root, Stop};
 
 const CASES: usize = 2000;
 const SOLVERS: [&str; 9] = [
-    "bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley",
+    "bisect",
+    "brent",
+    "toms748",
+    "chandrupatla",
+    "itp",
+    "ridders",
+    "newton",
+    "halley",
     "expand_bracket",
 ];
 const SEEDS: [u64; 8] = [
-    0x1248_369a_bcde_f017, 0x5eed_0042_1729_abcd, 0x9876_5432_10fe_dcba,
-    0xabcd_4321_5555_ffff, 0xcafe_f00d_1234_5678, 0x1357_9bdf_2468_ace0,
-    0xfeed_beef_3141_5926, 0x2718_2818_2845_9045,
+    0x1248_369a_bcde_f017,
+    0x5eed_0042_1729_abcd,
+    0x9876_5432_10fe_dcba,
+    0xabcd_4321_5555_ffff,
+    0xcafe_f00d_1234_5678,
+    0x1357_9bdf_2468_ace0,
+    0xfeed_beef_3141_5926,
+    0x2718_2818_2845_9045,
 ];
 
 struct Rng(u64);
