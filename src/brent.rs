@@ -37,6 +37,8 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::NoSignChange`] for ends without a sign change or zero,
 /// [`Error::NonFiniteValue`] for a nonfinite function value, and
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
+/// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
+/// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
 pub fn brent<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
