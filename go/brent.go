@@ -58,21 +58,7 @@ func Brent[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {
 			interpolationWidth = T(math.Inf(1))
 			step, previousStep = half, half
 		}
-		movement := step
-		if fabs(step) < minStep {
-			movement = copysign(minStep, half)
-		}
-		x := b + movement
-		if x == b {
-			if b < c {
-				x = nextUp(b)
-			} else {
-				x = nextDown(b)
-			}
-		}
-		if !(lo < x && x < hi) {
-			x = mid
-		}
+		x := brentNext(b, c, step, minStep, half, lo, hi, mid)
 		iterations++
 		fx, err := eval(f, x, &evaluations)
 		if err != nil {
@@ -92,4 +78,21 @@ func brentProposal[T Float](a, b, c, fa, fb, fc T) T {
 		return (c - b) * (yb / (yb - yc))
 	}
 	return T((a-b)*(yb/(yb-ya))*(yc/(yc-ya))) + T((c-b)*(yb/(yb-yc))*(ya/(ya-yc)))
+}
+
+func brentNext[T Float](b, c, step, minStep, half, lo, hi, mid T) T {
+	if fabs(step) < minStep {
+		step = copysign(minStep, half)
+	}
+	x := b + step
+	if x == b {
+		x = nextDown(b)
+		if b < c {
+			x = nextUp(b)
+		}
+	}
+	if !(lo < x && x < hi) {
+		x = mid
+	}
+	return x
 }

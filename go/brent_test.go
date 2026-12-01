@@ -27,22 +27,14 @@ func TestBrentRejectsInvalidInputsBeforeEvaluation(t *testing.T) {
 			t.Fatalf("%v", e)
 		}
 	}
-	for i := 0; i < 3; i++ {
-		bad := o
-		switch i {
-		case 0:
-			bad.Xtol = -1
-		case 1:
-			bad.Rtol = math.NaN()
-		case 2:
-			bad.MaxIter = 0
-		}
+	for _, bad := range []Options[float64]{{Xtol: -1, MaxIter: 100}, {Rtol: math.NaN(), MaxIter: 100}, {Xtol: o.Xtol, Rtol: o.Rtol}} {
 		_, e := Brent(f, 0, 1, bad)
 		if _, ok := e.(*InvalidInputError); !ok {
 			t.Fatalf("%v", e)
 		}
 	}
 }
+
 func TestBrentReportsSignAndNonfiniteErrors(t *testing.T) {
 	o := DefaultOptions[float64]()
 	_, e := Brent(func(x float64) float64 { return float64(x*x) + 1 }, 1, -1, o)
@@ -67,6 +59,7 @@ func TestBrentReportsSignAndNonfiniteErrors(t *testing.T) {
 		}
 	}
 }
+
 func TestBrentReportsIterationLimitWithCountsAndBracket(t *testing.T) {
 	o := DefaultOptions[float64]()
 	o.MaxIter = 1
@@ -80,6 +73,7 @@ func TestBrentReportsIterationLimitWithCountsAndBracket(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
 func TestBrentHandlesReversedBracketsAndExactZeros(t *testing.T) {
 	for _, c := range [][3]float64{{1, 5, 1}, {-2, 1, 2}, {5, 1, 1}, {0, 2, 3}} {
 		r, e := Brent(func(x float64) float64 { return x - 1 }, c[0], c[1], DefaultOptions[float64]())
@@ -92,6 +86,7 @@ func TestBrentHandlesReversedBracketsAndExactZeros(t *testing.T) {
 		t.Fatalf("%+v %v", r, e)
 	}
 }
+
 func TestBrentZeroTolerancesStopAtAdjacentFloats(t *testing.T) {
 	o := Options[float64]{MaxIter: 2000}
 	r, e := Brent(func(x float64) float64 { return float64(x*x) - 2 }, 1, 2, o)
@@ -99,6 +94,7 @@ func TestBrentZeroTolerancesStopAtAdjacentFloats(t *testing.T) {
 		t.Fatalf("%+v %v", r, e)
 	}
 }
+
 func TestBrentHandlesExtremeBracketsAndSubnormalSpacing(t *testing.T) {
 	r, e := Brent(func(x float64) float64 { return x/math.MaxFloat64 - 0.25 }, -math.MaxFloat64, math.MaxFloat64, DefaultOptions[float64]())
 	if e != nil || !isFinite(r.Root) || fabs(r.Root/math.MaxFloat64-0.25) > epsilon[float64]() || r.Value != r.Root/math.MaxFloat64-0.25 {
