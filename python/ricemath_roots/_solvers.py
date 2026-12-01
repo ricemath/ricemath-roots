@@ -87,7 +87,12 @@ def _real(value: float) -> float:
 
 
 def _solve(
-    f: Callable[[float], float], a: float, b: float, options: Options, *, single: bool
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options,
+    *,
+    single: bool,
 ) -> Root:
     callback_type, option_type, result_type, error_type, suffix = (
         (native.Fn32, native.Options32, native.Result32, native.Error32, "_f32")
@@ -151,7 +156,10 @@ def bisect(f: Callable[[float], float], a: float, b: float, options: Options | N
 
 
 def bisect_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Root:
     """Find a root with f32 inputs and outputs, evaluating f with Python floats."""
     return _solve(f, a, b, default_options_f32() if options is None else options, single=True)
