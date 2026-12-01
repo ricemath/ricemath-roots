@@ -101,11 +101,12 @@ Every reported error is within its replay tolerance; this is fixture coverage, n
 Bisection totals are 9492 f64 / 6156 f32 closure evaluations; the report lists each solver's counts and worst errors. These counts are not timing benchmarks.
 The gate regenerates and compares the report, and tests default and host `no_std` modes; see [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
 
-## Use C, Go or JavaScript bindings
+## Use C, Go, JavaScript or Python bindings
 
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
+- [Python bindings](python/ricemath_roots/): `python/` uses `ctypes` to call the C library.
 
 ## Trace methods and citations
 
