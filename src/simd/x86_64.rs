@@ -100,8 +100,7 @@ macro_rules! vector {
                         // SAFETY: the caller guarantees AVX2 for this entire kernel.
                         calculate::<INTERP>([a, b, c, fa, fb, fc], options)
                     };
-                    let mut done_lanes = [0.0; $lanes];
-                    let mut stuck_lanes = [0.0; $lanes];
+                    let (mut done_lanes, mut stuck_lanes) = ([0.0; $lanes], [0.0; $lanes]);
                     // SAFETY: the local array has one full vector of writable elements.
                     unsafe { $store(done_lanes.as_mut_ptr(), done) };
                     // SAFETY: the local array has one full vector of writable elements.
@@ -112,18 +111,15 @@ macro_rules! vector {
                     // SAFETY: the output chunk contains one full vector of writable elements.
                     unsafe { $store(out.as_mut_ptr(), point) };
                     for ((code, done), stuck) in codes.iter_mut().zip(done_lanes).zip(stuck_lanes) {
-                        *code = if done.to_bits() != 0 {
-                            kernel::TOLERANCE
-                        } else if stuck.to_bits() != 0 {
-                            kernel::NO_PROGRESS
-                        } else {
-                            kernel::CONTINUE
+                        *code = match (done.to_bits() != 0, stuck.to_bits() != 0) {
+                            (true, _) => kernel::TOLERANCE,
+                            (false, true) => kernel::NO_PROGRESS,
+                            _ => kernel::CONTINUE,
                         };
                     }
                 }
                 let tail = input.map(|s| s.split_at(full).1);
-                let next = next.split_at_mut(full).1;
-                let code = code.split_at_mut(full).1;
+                let (next, code) = (next.split_at_mut(full).1, code.split_at_mut(full).1);
                 if INTERP {
                     kernel::chandrupatla_propose(tail, options, next, code);
                 } else {
