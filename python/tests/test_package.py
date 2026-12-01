@@ -10,13 +10,8 @@ import sys
 from enum import IntEnum
 from pathlib import Path
 
-import pytest
 import ricemath_roots as roots
-
-
-def _check(*, condition: bool) -> None:
-    if not condition:
-        pytest.fail("Package contract mismatch")
+from test_bisect import _check
 
 
 def test_package() -> None:
@@ -49,9 +44,6 @@ def test_package() -> None:
         function = value.__init__ if ins.isclass(value) else value
         _check(condition=list(ins.signature(function).parameters) == signatures[name])
 
-
-def test_version_and_loader() -> None:
-    """Given package metadata, when importing, then match the core and report missing libraries."""
     manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
     version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
     _check(condition=roots.__version__ == version)

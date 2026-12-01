@@ -11,23 +11,20 @@ class LibraryNotFoundError(OSError):
     """The configured or repository C library could not be loaded."""
 
 
-ABI = {
-    suffix: (
-        *(
-            type(name, (ct.Structure,), {"_fields_": fields})
-            for name, fields in {
-                "Options": [("xtol", scalar), ("rtol", scalar), ("max_iter", ct.c_uint32)],
-                "Result": [(key, scalar) for key in ("root", "value", "lo", "hi")]
-                + [("iterations", ct.c_uint32), ("evaluations", ct.c_uint32), ("stop", ct.c_int32)],
-                "Error": [("status", ct.c_int32)]
-                + [(key, scalar) for key in ("x", "value", "lo", "hi", "f_lo", "f_hi")]
-                + [("reason", ct.c_char * 64)],
-            }.items()
-        ),
+ABI = {}
+for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
+    fields = {
+        "Options": [("xtol", scalar), ("rtol", scalar), ("max_iter", ct.c_uint32)],
+        "Result": [(key, scalar) for key in ("root", "value", "lo", "hi")]
+        + [("iterations", ct.c_uint32), ("evaluations", ct.c_uint32), ("stop", ct.c_int32)],
+        "Error": [("status", ct.c_int32)]
+        + [(key, scalar) for key in ("x", "value", "lo", "hi", "f_lo", "f_hi")]
+        + [("reason", ct.c_char * 64)],
+    }
+    ABI[suffix] = (
+        *(type(name, (ct.Structure,), {"_fields_": items}) for name, items in fields.items()),
         ct.CFUNCTYPE(scalar, scalar, ct.c_void_p),
     )
-    for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float))
-}
 
 
 def load() -> ct.CDLL:
