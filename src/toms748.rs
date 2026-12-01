@@ -1,4 +1,17 @@
 //! Algorithm 748 of Alefeld, Potra and Shi: enclosing zeros with cubic inverse interpolation
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, toms748};
+/// let options = Options::<f64>::default();
+/// let r = toms748(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::brent()`] combines secant and quadratic steps; [`crate::bisect()`] always halves.
 //! and double-length secant steps.
 //!
 //! Status: implemented. Row `ROOTS-TOMS-748-SOLVER`; tests in `tests/toms748.rs`

@@ -1,4 +1,17 @@
 //! The ITP method (interpolate, truncate, project): regula falsi with a truncation and a
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, itp};
+/// let options = Options::<f64>::default();
+/// let r = itp(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] always halves; [`crate::brent()`] uses safeguarded interpolation.
 //! projection that keeps the worst case of bisection.
 //!
 //! Status: implemented. Row `ROOTS-ITP-SOLVER`; tests in `tests/itp.rs`, spec in `spec/itp.yaml`.

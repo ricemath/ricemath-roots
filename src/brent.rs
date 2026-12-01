@@ -1,4 +1,17 @@
 //! Brent's method: bracketing with inverse quadratic interpolation, the secant step and bisection.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, brent};
+/// let options = Options::<f64>::default();
+/// let r = brent(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
 //!
 //! Status: implemented. Row `ROOTS-BRENT-SOLVER`; validated by `tests/brent.rs`
 //! and `spec/brent.yaml`.

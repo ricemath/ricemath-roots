@@ -24,6 +24,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Evaluations: 2 for the ends plus 1 per iteration. With `xtol > 0` the number of iterations
 /// is at most `ceil(log2(|b - a| / xtol))`.
 ///
+/// # Usage
+///
+/// Use this for predictable interval halving; choose [`crate::brent()`] for interpolation.
+/// Use a continuous `f` with finite values and finite ends `a`, `b` in either order.
+/// The end values must have opposite signs or include a zero; a pole is not a root.
+/// Ends and `options.xtol` use the units of `x`; `rtol` is dimensionless.
+/// Tolerances must be finite and nonnegative, and `max_iter` at least 1.
+/// Equal ends succeed only at a zero; zero tolerances may stop at adjacent floats.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: a bracket end is not finite, or the options are not valid.
@@ -34,13 +43,19 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
 /// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::{Options, bisect};
-/// let r = bisect(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-/// assert!((r.root - core::f64::consts::SQRT_2).abs() < 1e-11);
+/// let options = Options::<f64>::default();
+/// let r = bisect(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
+///
+/// # See also
+///
+/// [`crate::brent()`] uses safeguarded interpolation; [`crate::bisect_batch()`](crate::batch::bisect_batch)
+/// solves multiple brackets with a slice callback.
 pub fn bisect<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

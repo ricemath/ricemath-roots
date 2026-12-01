@@ -1,4 +1,18 @@
 //! Chandrupatla's method: a hybrid of inverse quadratic interpolation and bisection without
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, chandrupatla};
+/// let options = Options::<f64>::default();
+/// let r = chandrupatla(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::brent()`] uses a different interpolation safeguard;
+/// [`crate::batch::chandrupatla_batch()`] solves multiple brackets with a slice callback.
 //! derivatives.
 //!
 //! Status: implemented. Row `ROOTS-CHANDRUPATLA-SOLVER`; tests in

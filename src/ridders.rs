@@ -1,4 +1,17 @@
 //! Ridders' method: the midpoint and an exponential correction, two evaluations per iteration.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, ridders};
+/// let options = Options::<f64>::default();
+/// let r = ridders(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.
 //!
 //! Status: implemented. Row `ROOTS-RIDDERS-SOLVER`; tests in `tests/ridders.rs`
 //! and specification in `spec/ridders.yaml`.
