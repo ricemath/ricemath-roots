@@ -1,4 +1,5 @@
 # Only shrinks; a new exception adds its line in the same change.
+capi/src/catalog.rs 4
 capi/src/lib.rs 9
 capi/tests/replay.rs 9
 capi/tests/threads.rs 7

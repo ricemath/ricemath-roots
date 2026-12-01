@@ -5,6 +5,8 @@
     clippy::multiple_unsafe_ops_per_block,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
+#[cfg(feature = "catalog")]
+pub mod catalog;
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 /// C solver tolerances and iteration limit.
