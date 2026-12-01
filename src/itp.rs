@@ -38,6 +38,7 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Ends and `options.xtol` use the units of `x`; `rtol` is dimensionless.
 /// Tolerances must be finite and nonnegative, and `max_iter` at least 1.
 /// Equal ends succeed only at a zero; zero tolerances may stop at adjacent floats.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid options or nonfinite ends,
