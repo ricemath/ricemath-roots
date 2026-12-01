@@ -156,8 +156,9 @@ int main(void) {
     OFFSET(rm_roots_error_f32, reason, 28);
     /* Stop before ABI calls if the header layout disagrees. */
     if (!failures) { run(); run_f32(); }
-    for (i = 0; i < 8; ++i)
+    for (i = 0; i < 8; ++i) {
         CHECK(names[i], strcmp(rm_roots_status_name(i), names[i]) == 0);
+    }
     CHECK("unknown status", strcmp(rm_roots_status_name(99), "unknown") == 0);
     CHECK("version", rm_roots_version()[0] != '\0');
     printf("C smoke: %u checks\n", checks);
