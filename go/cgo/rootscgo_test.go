@@ -33,6 +33,7 @@ func solvers[T roots.Float](simple []func(func(T) T, T, T, roots.Options[T]) (ro
 		return simple[0](value, br.Lo, br.Hi, o)
 	})
 }
+
 func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 	t.Helper()
 	g := solvers([]func(func(T) T, T, T, roots.Options[T]) (roots.Root[T], error){roots.Bisect[T], roots.Brent[T], roots.TOMS748[T], roots.Chandrupatla[T], roots.ITP[T], roots.Ridders[T]}, roots.Newton[T], roots.Halley[T], roots.ExpandBracket[T])
@@ -77,7 +78,7 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 				return float64(r.Bracket[1]) - float64(r.Bracket[0])
 			}
 			eps, tiny := 0x1p-52, math.SmallestNonzeroFloat64
-			if any(a) == any(float32(a)) {
+			if _, single := any(a).(float32); single {
 				eps, tiny = 0x1p-23, math.SmallestNonzeroFloat32
 			}
 			slack := 2 * math.Max(math.Abs(number(6))*eps, tiny)
@@ -101,7 +102,7 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 		}
 		_, ce = s(f, T(math.NaN()), 1, 0, o)
 		var invalid *roots.InvalidInputError
-		if !errors.Is(ce, roots.ErrInvalidInput) || !errors.As(ce, &invalid) || invalid.Reason != "the bracket ends must be finite" {
+		if !errors.Is(ce, roots.ErrInvalidInput) || !errors.As(ce, &invalid) || invalid.Reason != reason(i) {
 			t.Fatal(ce)
 		}
 		func() {
@@ -114,12 +115,15 @@ func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 		}()
 	}
 }
+
 func TestAgreementF64(t *testing.T) {
 	agreement(t, "problems.tsv", solvers([]func(func(float64) float64, float64, float64, roots.Options[float64]) (roots.Root[float64], error){Bisect, Brent, TOMS748, Chandrupatla, ITP, Ridders}, Newton, Halley, ExpandBracket))
 }
+
 func TestAgreementF32(t *testing.T) {
 	agreement(t, "problems_f32.tsv", solvers([]func(func(float32) float32, float32, float32, roots.Options[float32]) (roots.Root[float32], error){BisectF32, BrentF32, TOMS748F32, ChandrupatlaF32, ITPF32, RiddersF32}, NewtonF32, HalleyF32, ExpandBracketF32))
 }
+
 func benchmark(b *testing.B, s func(func(float64) float64, float64, float64, roots.Options[float64]) (roots.Root[float64], error)) {
 	for b.Loop() {
 		if _, e := s(func(x float64) float64 { return float64(x*x*x) - 2*x - 5 }, 2, 3, roots.DefaultOptions[float64]()); e != nil {
@@ -131,3 +135,10 @@ func BenchmarkBrentGo(b *testing.B)   { benchmark(b, roots.Brent[float64]) }
 func BenchmarkBrentCgo(b *testing.B)  { benchmark(b, Brent) }
 func BenchmarkBisectGo(b *testing.B)  { benchmark(b, roots.Bisect[float64]) }
 func BenchmarkBisectCgo(b *testing.B) { benchmark(b, Bisect) }
+
+func reason(method int) string {
+	if method == 6 || method == 7 {
+		return "x0 must be finite and inside the bracket"
+	}
+	return "the bracket ends must be finite"
+}
