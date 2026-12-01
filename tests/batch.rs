@@ -21,5 +21,11 @@ fn length_mismatch() {
 
 #[test]
 fn kernel_name() {
-    assert_eq!(batch_kernel(), "scalar");
+    let mut expected = "scalar";
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar")
+        && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
+        expected = "x86-64-v3 avx2";
+    }
+    assert_eq!(batch_kernel(), expected);
 }
