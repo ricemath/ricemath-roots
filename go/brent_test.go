@@ -42,17 +42,14 @@ func TestBrentReportsSignAndNonfiniteErrors(t *testing.T) {
 		t.Fatalf("%v", e)
 	}
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
-		for _, interior := range []bool{false, true} {
+		for i, interior := range []bool{false, true} {
 			_, e := Brent(func(x float64) float64 {
 				if interior && (x == -1 || x == 1) {
 					return x
 				}
 				return v
 			}, -1, 1, o)
-			want := -1.0
-			if interior {
-				want = 0
-			}
+			want := float64(-1 + i)
 			if r, ok := e.(*NonFiniteValueError[float64]); !ok || r.X != want || !(math.IsNaN(v) && math.IsNaN(r.Value) || r.Value == v) {
 				t.Fatalf("%v", e)
 			}

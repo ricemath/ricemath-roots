@@ -1,12 +1,22 @@
 /*
+ * ====================================================
  * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
  * Developed at SunSoft, a Sun Microsystems, Inc. business.
  * Permission to use, copy, modify, and distribute this
  * software is freely granted, provided that this notice
  * is preserved.
+ * ====================================================
+ */
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
  *
- * The log2f source carries the same notice with:
  * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
  */
 package roots
 
@@ -15,15 +25,9 @@ import "math"
 // log2 ports libm 0.2.16 src/math/log2.rs (FreeBSD e_log2.c) to Go.
 func log2(x float64) float64 {
 	const (
-		ivln2hi = 1.44269504072144627571e+00
-		ivln2lo = 1.67517131648865118353e-10
-		lg1     = 6.666666666666735130e-01
-		lg2     = 3.999999999940941908e-01
-		lg3     = 2.857142874366239149e-01
-		lg4     = 2.222219843214978396e-01
-		lg5     = 1.818357216161805012e-01
-		lg6     = 1.531383769920937332e-01
-		lg7     = 1.479819860511658591e-01
+		ivln2hi                           = 1.44269504072144627571e+00
+		ivln2lo                           = 1.67517131648865118353e-10
+		lg1, lg2, lg3, lg4, lg5, lg6, lg7 = 6.666666666666735130e-01, 3.999999999940941908e-01, 2.857142874366239149e-01, 2.222219843214978396e-01, 1.818357216161805012e-01, 1.531383769920937332e-01, 1.479819860511658591e-01
 	)
 	ui := math.Float64bits(x)
 	hx, k := uint32(ui>>32), 0
@@ -48,16 +52,16 @@ func log2(x float64) float64 {
 	hx = (hx & 0x000fffff) + 0x3fe6a09e
 	x = math.Float64frombits(uint64(hx)<<32 | (ui & 0xffffffff))
 	f := x - 1
-	hfsq := 0.5 * f * f
+	hfsq := float64(0.5 * f * f)
 	s := f / (2 + f)
-	z := s * s
-	w := z * z
-	t1 := w * (lg2 + float64(w*(lg4+float64(w*lg6))))
-	t2 := z * (lg1 + float64(w*(lg3+float64(w*(lg5+float64(w*lg7))))))
+	z := float64(s * s)
+	w := float64(z * z)
+	t1 := float64(w * (lg2 + float64(w*(lg4+float64(w*lg6)))))
+	t2 := float64(z * (lg1 + float64(w*(lg3+float64(w*(lg5+float64(w*lg7)))))))
 	r := t2 + t1
 	hi := math.Float64frombits(math.Float64bits(f-hfsq) & 0xffffffff00000000)
 	lo := f - hi - hfsq + float64(s*(hfsq+r))
-	valHi := hi * ivln2hi
+	valHi := float64(hi * ivln2hi)
 	valLo := float64((lo+hi)*ivln2lo) + float64(lo*ivln2hi)
 	y := float64(k)
 	w = y + valHi
@@ -69,12 +73,9 @@ func log2(x float64) float64 {
 // log2f ports libm 0.2.16 src/math/log2f.rs (FreeBSD e_log2f.c) to Go.
 func log2f(x float32) float32 {
 	const (
-		ivln2hi float32 = 1.4428710938e+00
-		ivln2lo float32 = -1.7605285393e-04
-		lg1     float32 = 0.66666662693
-		lg2     float32 = 0.40000972152
-		lg3     float32 = 0.28498786688
-		lg4     float32 = 0.24279078841
+		ivln2hi            float32 = 1.4428710938e+00
+		ivln2lo            float32 = -1.7605285393e-04
+		lg1, lg2, lg3, lg4 float32 = 0.66666662693, 0.40000972152, 0.28498786688, 0.24279078841
 	)
 	ix, k := math.Float32bits(x), 0
 	if ix < 0x00800000 || ix>>31 > 0 {
@@ -98,12 +99,12 @@ func log2f(x float32) float32 {
 	x = math.Float32frombits(ix)
 	f := x - 1
 	s := f / (2 + f)
-	z := s * s
-	w := z * z
-	t1 := w * (lg2 + float32(w*lg4))
-	t2 := z * (lg1 + float32(w*lg3))
+	z := float32(s * s)
+	w := float32(z * z)
+	t1 := float32(w * (lg2 + float32(w*lg4)))
+	t2 := float32(z * (lg1 + float32(w*lg3)))
 	r := t2 + t1
-	hfsq := 0.5 * f * f
+	hfsq := float32(0.5 * f * f)
 	hi := math.Float32frombits(math.Float32bits(f-hfsq) & 0xfffff000)
 	lo := f - hi - hfsq + float32(s*(hfsq+r))
 	return float32((lo+hi)*ivln2lo) + float32(lo*ivln2hi) + float32(hi*ivln2hi) + float32(k)
