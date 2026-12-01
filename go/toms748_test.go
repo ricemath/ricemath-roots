@@ -7,8 +7,14 @@ import (
 
 func TestTOMS748ReplayF64(t *testing.T) { bracketingReplay(t, TOMS748[float64], false, 204, 9492) }
 
-func TestTOMS748ReplayF32(t *testing.T)                 { bracketingReplay(t, TOMS748[float32], false, 193, 6156) }
-func TestTOMS748ErrorsAndEvaluationCounts(t *testing.T) { bracketingErrors(t, TOMS748[float64]) }
+func TestTOMS748ReplayF32(t *testing.T) { bracketingReplay(t, TOMS748[float32], false, 193, 6156) }
+
+func TestTOMS748ErrorsAndEvaluationCounts(t *testing.T) {
+	bracketingErrors(t, TOMS748[float64], 0)
+	_, err := TOMS748(func(x float64) float64 { return 1 / (x - 0.5) }, 0, 1, DefaultOptions[float64]())
+	wantNonFinite(t, err, 0.5, math.Inf(1))
+}
+
 func TestTOMS748EndpointsReversalAndAdjacentFloats(t *testing.T) {
 	for _, c := range [][3]float64{{1, 3, 1}, {-1, 1, 2}} {
 		r, err := TOMS748(func(x float64) float64 { return x - 1 }, c[0], c[1], DefaultOptions[float64]())
@@ -32,6 +38,8 @@ func tomsHelpers[T Float](t *testing.T) {
 	}
 	r, err := TOMS748(func(x T) T { return x - 4 }, 2, 10, DefaultOptions[T]())
 	wantExact(t, r, err, T(4), 3)
+	eq(r.Root, 4)
+	eq(r.Value, 0)
 	if r.Iterations != 1 {
 		t.Fatal(r)
 	}

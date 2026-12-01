@@ -1,7 +1,7 @@
 package roots
 
 // ITP finds a root by interpolation, truncation and projection, with kappa2 = 2,
-// n0 = 1 and kappa1 = 0.2 / the initial width. Each iteration evaluates f once.
+// n0 = 1 and kappa1 = 0.2 / the initial width; one evaluation per iteration.
 // It returns the shared input, sign, nonfinite-value and iteration-limit errors.
 // With default options, f(x) = x - 1 on [-Max, Max] reaches the iteration limit.
 func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error) {

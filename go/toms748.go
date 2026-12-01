@@ -4,7 +4,6 @@ import "math"
 
 type point[T Float] struct{ x, y T }
 
-// Scale ordinates before forming secant ratios.
 func secant[T Float](a, b point[T]) T {
 	scale := fmax(fabs(a.y), fabs(b.y))
 	fa, fb := a.y/scale, b.y/scale
@@ -12,7 +11,6 @@ func secant[T Float](a, b point[T]) T {
 	return T((1-t)*a.x) + T(t*b.x)
 }
 
-// Neville interpolation of x(f) at zero; close ordinates disable the cubic.
 func inverseCubic[T Float](points [4]point[T]) T {
 	scale := fmax(fmax(fabs(points[0].y), fabs(points[1].y)), fmax(fabs(points[2].y), fabs(points[3].y)))
 	var x, y [4]T
@@ -32,7 +30,6 @@ func inverseCubic[T Float](points [4]point[T]) T {
 	return x[0]
 }
 
-// Newton steps on the quadratic in normalized bracket coordinates.
 func quadratic[T Float](a, b, d point[T], steps uint32) T {
 	scale := fmax(fmax(fabs(a.y), fabs(b.y)), fabs(d.y))
 	fa, fb, fd := a.y/scale, b.y/scale, d.y/scale
