@@ -13,7 +13,7 @@ FN_RE = re.compile(r"^\s*pub\s+(?:const\s+)?(?:unsafe\s+)?fn\s+(\w+)")
 HEADING_RE = re.compile(r"^\s*///\s*#+\s*(.+?)\s*$")
 
 
-def doc_block(lines, index):
+def doc_block(lines: list[str], index: int) -> list[str]:
     """Return the `///` lines directly above lines[index], skipping attributes."""
     block = []
     i = index - 1
@@ -34,7 +34,7 @@ def doc_block(lines, index):
     return block
 
 
-def signature(lines, index):
+def signature(lines: list[str], index: int) -> str:
     """Return the signature text from the `fn` line up to the body or semicolon."""
     parts = []
     for line in lines[index:index + 40]:
@@ -44,7 +44,8 @@ def signature(lines, index):
     return " ".join(parts)
 
 
-def check_file(path):
+def check_file(path: Path) -> list[str]:
+    """Return one problem line per public function of `path` with missing sections."""
     problems = []
     lines = path.read_text(encoding="utf-8").splitlines()
     for index, line in enumerate(lines):
@@ -63,7 +64,8 @@ def check_file(path):
     return problems
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Check every .rs file under the root and return the exit code."""
     root = Path(argv[1]) if len(argv) > 1 else Path("src")
     problems = []
     for path in sorted(root.rglob("*.rs")):
