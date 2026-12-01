@@ -37,6 +37,8 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::NoSignChange`] for nonzero end values of the same sign,
 /// [`Error::NonFiniteValue`] for a nonfinite function value, and
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
+/// With default options, `f(x) = x - 1` on `[-MAX, MAX]` returns
+/// [`Error::IterationLimit`].
 pub fn ridders<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
