@@ -1,3 +1,5 @@
 - Task ROOTS-SIMD-1: add `batch` module (bisect_batch, chandrupatla_batch, scalar kernels) bit-identical to scalar solvers.
 - Plan: read AGENTS.md/PLAN.md, solver files; write tests/batch.rs, src/batch/kernel.rs, src/batch.rs, lib.rs `pub mod batch;` only (no pub use).
 - Why: parts 2-4 (AVX2/NEON/bench) build on these kernels.
+- Wrote tests, kernels, driver, lib.rs line, baseline line. chandrupatla_propose takes points/values as [&[T]; 3]: 10 plain args fail clippy too_many_arguments and no extra expect is allowed.
+- `cargo` is not on PATH; direct ~/.cargo/bin/cargo was refused (needs approval). Next: commit, then run tools/gate.sh.
