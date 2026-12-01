@@ -34,7 +34,7 @@ def test_package() -> None:
             for item in node.body:
                 if isinstance(item, ast.FunctionDef) and item.args.kwarg is not None:
                     signatures[node.name] = [arg.arg for arg in item.args.args] + [
-                        item.args.kwarg.arg
+                        item.args.kwarg.arg,
                     ]
     for name in roots.__all__:
         value = getattr(roots, name)
