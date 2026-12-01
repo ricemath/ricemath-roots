@@ -119,6 +119,11 @@ fn guide_blocks_match_runnable_tests() {
     );
     for page in pages {
         let guide = std::fs::read_to_string(&page).unwrap();
+        let name = page.file_name().unwrap();
+        if name != "README.md" && name != "index.md" {
+            assert!(guide.lines().count() <= 70);
+            assert!(guide.contains("```rust\n"));
+        }
         let prefix = if page.file_name().unwrap() == "README.md" {
             "readme_quick_start".to_owned()
         } else {
