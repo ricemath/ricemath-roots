@@ -5,3 +5,5 @@ Reproduced 17 pyright findings; added structural ctypes protocols, result casts 
 Focused package tests pass: 86 tests in 0.35 s; replay matched 3484 native and 418 Python catalog lines. Catalog-feature clippy also passed.
 Pyright is clean; Ruff check/format and replay-file Vulture pass. Full gate is running; workspace tests and validation report passed.
 Full gate passed Rust/C/Wasm checks, then Go hit the read-only default build cache; rerunning with build and lint caches under target/.
+Measured Python gate step: 0.90 s, 86 tests passed; replay totals remain 3484 native and 418 Python. Default library exports no catalog symbols.
+Gate rerun again passed Rust, C and Wasm checks; Go is rebuilding its cache in the writable target directory. No source changes needed for the environment.
