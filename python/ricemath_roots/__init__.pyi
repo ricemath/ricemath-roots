@@ -113,8 +113,16 @@ def newton_f32(f: FnD1, a: float, b: float, x0: float, options: Options | None =
 def halley(f: FnD2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def halley_f32(f: FnD2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def expand_bracket(
-    f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+    f: Fn,
+    a: float,
+    b: float,
+    factor: float = 2.0,
+    max_steps: int = 60,
 ) -> Bracket: ...
 def expand_bracket_f32(
-    f: Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+    f: Fn,
+    a: float,
+    b: float,
+    factor: float = 2.0,
+    max_steps: int = 60,
 ) -> Bracket: ...
