@@ -1,17 +1,4 @@
 //! Ridders' method: the midpoint and an exponential correction, two evaluations per iteration.
-///
-/// # Examples
-///
-/// ```
-/// use ricemath_roots::{Options, ridders};
-/// let options = Options::<f64>::default();
-/// let r = ridders(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
-/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
-/// ```
-///
-/// # See also
-///
-/// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.
 //!
 //! Status: implemented. Row `ROOTS-RIDDERS-SOLVER`; tests in `tests/ridders.rs`
 //! and specification in `spec/ridders.yaml`.
@@ -44,6 +31,14 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// There are two initial evaluations and at most two per iteration. Every iteration
 /// at least halves the bracket, apart from rounding.
 ///
+/// # Usage
+///
+/// Use this for an exponential fit without derivatives; choose [`crate::bisect()`] for halving.
+/// Use a continuous `f` with finite values and finite ends `a`, `b` in either order.
+/// The end values must have opposite signs or include a zero; a pole is not a root.
+/// Ends and `options.xtol` use the units of `x`; `rtol` is dimensionless.
+/// Tolerances must be finite and nonnegative, and `max_iter` at least 1.
+/// Equal ends succeed only at a zero; zero tolerances may stop at adjacent floats.
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid options or nonfinite bracket ends,
@@ -52,6 +47,19 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// [`Error::IterationLimit`] when the iteration budget is exhausted.
 /// With default options, `f(x) = x - 1` on `[-MAX, MAX]` returns
 /// [`Error::IterationLimit`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, ridders};
+/// let options = Options::<f64>::default();
+/// let r = ridders(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.
 #[expect(
     clippy::too_many_lines,
     reason = "lint standard v1 baseline: refactory clears it"
