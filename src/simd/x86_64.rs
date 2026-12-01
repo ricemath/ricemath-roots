@@ -45,7 +45,7 @@ macro_rules! vector {
             /// # Safety
             /// The caller must ensure AVX2 support.
             #[target_feature(enable = "avx2")]
-            unsafe fn calculate<const INTERP: bool>( [a, b, c, fa, fb, fc]: [$vec; 6], options: &Options<$t>, ) -> ($vec, $vec, $vec) {
+            unsafe fn calculate<const INTERP: bool>([a, b, c, fa, fb, fc]: [$vec; 6], options: &Options<$t>) -> ($vec, $vec, $vec) {
                 let lo = if INTERP { pick!(lt!(a, b), a, b) } else { a };
                 let hi = if INTERP { pick!(lt!(a, b), b, a) } else { b };
                 let x = pick!(le!(abs!(fa), abs!(fb)), a, b);
@@ -63,7 +63,7 @@ macro_rules! vector {
                     let (ya, yb, yc) = ($div(fa, scale), $div(fb, scale), $div(fc, scale));
                     let xi = $div($sub(a, b), $sub(c, b));
                     let phi = $div($sub(ya, yb), $sub(yc, yb));
-                    let candidate = $add( $mul($div(ya, $sub(ya, yb)), $div(yc, $sub(yc, yb))), $mul( $mul($div($sub(c, a), $sub(b, a)), $div(ya, $sub(ya, yc))), $div(yb, $sub(yb, yc)), ), );
+                    let candidate = $add($mul($div(ya, $sub(ya, yb)), $div(yc, $sub(yc, yb))), $mul($mul($div($sub(c, a), $sub(b, a)), $div(ya, $sub(ya, yc))), $div(yb, $sub(yb, yc)));
                     let mut t = pick!(lt!(v!(0.0), xi), candidate, v!(0.5));
                     t = pick!(lt!(xi, v!(1.0)), t, v!(0.5));
                     t = pick!( lt!($sub(v!(1.0), $sqrt($sub(v!(1.0), xi))), phi), t, v!(0.5) );
@@ -85,8 +85,8 @@ macro_rules! vector {
             /// # Safety
             /// The caller must ensure the processor supports AVX2.
             #[target_feature(enable = "avx2")]
-            pub(crate) unsafe fn propose<const INTERP: bool>( input: [&[$t]; 6], options: &Options<$t>, next: &mut [$t], code: &mut [u8], ) {
-                let len = input .iter() .map(|s| s.len()) .chain([next.len(), code.len()]) .min() .unwrap_or(0);
+            pub(crate) unsafe fn propose<const INTERP: bool>( input: [&[$t]; 6], options: &Options<$t>, next: &mut [$t], code: &mut [u8]) {
+                let len = input.iter().map(|s| s.len()).chain([next.len(), code.len()]).min().unwrap_or(0);
                 let full = len / $lanes * $lanes;
                 let [a, b, c, fa, fb, fc] = input.map(|s| s.split_at(full).0.chunks_exact($lanes));
                 let inputs = a.zip(b).zip(c).zip(fa).zip(fb).zip(fc);
@@ -134,24 +134,30 @@ macro_rules! vector {
     };
 }
 #[rustfmt::skip]
-vector!( propose_f64, double, core::arch::x86_64::__m256d, f64, 4, _mm256_set1_pd, _mm256_loadu_pd, _mm256_storeu_pd, _mm256_add_pd, _mm256_sub_pd, _mm256_mul_pd, _mm256_div_pd, _mm256_sqrt_pd, _mm256_cmp_pd, _mm256_blendv_pd, _mm256_andnot_pd, _mm256_castpd_si256, _mm256_castsi256_pd, _mm256_add_epi64, _mm256_sub_epi64, _mm256_set1_epi64x );
+vector!(
+    propose_f64, double, core::arch::x86_64::__m256d, f64, 4,
+    _mm256_set1_pd, _mm256_loadu_pd, _mm256_storeu_pd,
+    _mm256_add_pd, _mm256_sub_pd, _mm256_mul_pd, _mm256_div_pd, _mm256_sqrt_pd,
+    _mm256_cmp_pd, _mm256_blendv_pd, _mm256_andnot_pd,
+    _mm256_castpd_si256, _mm256_castsi256_pd, _mm256_add_epi64, _mm256_sub_epi64, _mm256_set1_epi64x);
 #[rustfmt::skip]
-vector!( propose_f32, single, core::arch::x86_64::__m256, f32, 8, _mm256_set1_ps, _mm256_loadu_ps, _mm256_storeu_ps, _mm256_add_ps, _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps, _mm256_sqrt_ps, _mm256_cmp_ps, _mm256_blendv_ps, _mm256_andnot_ps, _mm256_castps_si256, _mm256_castsi256_ps, _mm256_add_epi32, _mm256_sub_epi32, _mm256_set1_epi32 );
+vector!(
+    propose_f32, single, core::arch::x86_64::__m256, f32, 8,
+    _mm256_set1_ps, _mm256_loadu_ps, _mm256_storeu_ps,
+    _mm256_add_ps, _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps, _mm256_sqrt_ps,
+    _mm256_cmp_ps, _mm256_blendv_ps, _mm256_andnot_ps,
+    _mm256_castps_si256, _mm256_castsi256_ps, _mm256_add_epi32, _mm256_sub_epi32, _mm256_set1_epi32);
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
     use super::*;
     macro_rules! differential {
         ($test:ident, $t:ty, $bits:ty, $vector:ident) => {
             #[test]
             fn $test() {
-                #[cfg(feature = "std")]
-                let available = std::is_x86_feature_detected!("avx2");
-                #[cfg(not(feature = "std"))]
-                let available = cfg!(target_feature = "avx2");
-                if !available {
-                    #[cfg(feature = "std")]
-                    eprintln!("SKIPPED: no avx2");
+                if !std::is_x86_feature_detected!("avx2") {
+                    std::eprintln!("SKIPPED: no avx2");
                     return;
                 }
                 let mut seed = 0x7654_3210_u32;
@@ -165,7 +171,7 @@ mod tests {
                     <$t as crate::Float>::next_up(1.0),<$t as crate::Float>::next_down(2.0),
                     <$t>::INFINITY,-<$t>::INFINITY,<$t>::NAN];
                 for n in 1..=17 {
-                    for iteration in 0..(100_000 / n + special.len()) {
+                    for iteration in 0..(100_000_usize.div_ceil(n) + special.len()) {
                         let state: [[$t;17];6] = core::array::from_fn(|j| core::array::from_fn(|i| {
                             if iteration < special.len() { special[(iteration+i+j)%special.len()] }
                             else { random() }

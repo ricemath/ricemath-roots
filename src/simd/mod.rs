@@ -27,21 +27,16 @@ pub(crate) fn kernel_name() -> &'static str {
 }
 macro_rules! dispatch {
     ($name:ident, $t:ty, $n:literal, $scalar:ident, $vector:ident, $interp:literal, $pattern:pat => $mapped:expr) => {
-        pub(crate) fn $name(
-            input: [&[$t]; $n],
-            options: &Options<$t>,
-            next: &mut [$t],
-            code: &mut [u8],
-        ) {
+        pub(crate) fn $name(input: [&[$t]; $n], o: &Options<$t>, next: &mut [$t], code: &mut [u8]) {
             #[cfg(target_arch = "x86_64")]
             if enabled() {
                 let $pattern = input;
                 let mapped = $mapped;
                 // SAFETY: runtime detection or target configuration guarantees AVX2.
-                unsafe { x86_64::$vector::<$interp>(mapped, options, next, code) };
+                unsafe { x86_64::$vector::<$interp>(mapped, o, next, code) };
                 return;
             }
-            kernel::$scalar(input, options, next, code);
+            kernel::$scalar(input, o, next, code);
         }
     };
 }
