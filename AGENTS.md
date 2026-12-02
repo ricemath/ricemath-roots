@@ -66,6 +66,8 @@
 6. Do not publish, push, or create remote repositories. The owner does the first publish.
 7. The Go module `go/` ports the public API with the Go standard library only (no `require`, no `go.sum`); Go rows edit only `go/` (the document row also `docs/go.md` and `README.md`), may add up to 6 new files, keep the Go steps of `tools/gate.sh` green, write a lint exception only as `//nolint:<linter> // reason`, and write `T(x*y) + z` where a product feeds a sum.
 
+8. The Alire crate `ada/` ports the public API in Ada 2022 (no `[[depends-on]]`; tests use AUnit); Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), may add up to 8 new files, keep the Ada steps of `tools/gate.sh` green, write a lint exception only as `pragma Warnings (Off, "<text>", Reason => "<why>")` or `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<why>")` with its `Exempt_Off`, and mark each unit `SPARK_Mode => On` or `Off` with a reason.
+
 ## 6. Where things are
 
 | Path | Content |
