@@ -5,3 +5,4 @@ Baseline: all 4 pyo3 cases passed in 0.06 s; counted 15 functions. Inlined singl
 Verified exactly 12 functions after refactoring. Ruff initially found test complexity 11; moving the stop comparison outside the numeric-field loop brought it within the lint limit. Ruff and clippy now pass; wheel build and full gate are running.
 Ruff and strict offline clippy passed; pyo3 gate step ran in 49.69 seconds with exit 0. Next: full project gate.
 Pyo3 fmt/clippy/build/wheel/tests passed in 49.69 s; 3 pytest cases passed in 0.05 s, retaining the original four cases’ assertions in three cases. Full gate passed lint and standard Rust tests and is running no_std checks; root Cargo.lock is unchanged.
+Full gate has passed no_std, docs and scalar SIMD checks; aarch64 qemu tests are running. Verified root Cargo.toml has only the required exclude addition and the pyo3 lock contains exactly the approved extra registry packages.
