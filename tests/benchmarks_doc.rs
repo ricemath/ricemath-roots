@@ -8,9 +8,10 @@ fn report_has_measured_rows_and_reproduction_details() -> Result<(), Box<dyn cor
     assert!(report.contains("cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\""));
     assert!(report.lines().any(|line| line.starts_with("Machine: ")));
     assert!(report.contains("| solver | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |"));
-    let rows: Vec<_> = report.lines().filter(|line| {
-        line.starts_with("| bisect |") || line.starts_with("| chandrupatla |")
-    }).collect();
+    let rows: Vec<_> = report
+        .lines()
+        .filter(|line| line.starts_with("| bisect |") || line.starts_with("| chandrupatla |"))
+        .collect();
     assert_eq!(rows.len(), 8);
     for solver in ["bisect", "chandrupatla"] {
         for kind in ["f64", "f32"] {
@@ -35,7 +36,11 @@ fn report_has_measured_rows_and_reproduction_details() -> Result<(), Box<dyn cor
 fn harness_covers_batch_functions_and_kernel_override() -> Result<(), Box<dyn core::error::Error>> {
     assert!(Path::new("benches/batch.rs").is_file());
     let harness = fs::read_to_string("benches/batch.rs")?;
-    for name in ["bisect_batch", "chandrupatla_batch", "RICEMATH_ROOTS_BATCH_KERNEL"] {
+    for name in [
+        "bisect_batch",
+        "chandrupatla_batch",
+        "RICEMATH_ROOTS_BATCH_KERNEL",
+    ] {
         assert!(harness.contains(name), "{name}");
     }
     Ok(())
