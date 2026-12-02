@@ -51,7 +51,17 @@ impl core::error::Error for BatchError {}
 ///
 /// ```
 /// use ricemath_roots::batch::batch_kernel;
-/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
+/// let mut expected = "scalar";
+/// #[cfg(feature = "std")]
+/// if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") {
+///     #[cfg(target_arch = "x86_64")]
+///     if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
+///         expected = "x86-64-v3 avx2";
+///     }
+///     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+///     { expected = "aarch64 neon"; }
+/// }
+/// assert_eq!(batch_kernel(), expected);
 /// ```
 ///
 /// # See also
