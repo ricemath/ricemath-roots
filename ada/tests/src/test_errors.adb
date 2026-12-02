@@ -26,7 +26,7 @@ package body Test_Errors with SPARK_Mode => Off is
       Inf : constant Real := Real (As_Float (16#7F80_0000#));
       Z   : Real := 0.0;
       Info : Error_Info;
-      Big : constant Real := Real'Value ("1.0e" & Integer'Image (Big_Exp));
+      Big : constant Real := Real'Fixtures.Value ("1.0e" & Integer'Image (Big_Exp));
    begin
       --  Expected texts: one run of the Rust Display of Error<f64>.
       Info := (No_Sign_Change, -1.0, 1.0, 2.0, 3.0);
@@ -66,11 +66,11 @@ package body Test_Errors with SPARK_Mode => Off is
          end;
       end loop;
       declare
-         R : Root_Outcome;
+         R : constant Root_Outcome := (Status => Ok, Root => (others => <>));
          Seen : Boolean := False;
       begin
          begin
-            Z := R.Error.Best;
+            Z := Best_Of (R);
          exception
             when Constraint_Error => Seen := True;
          end;
@@ -89,11 +89,12 @@ package body Test_Errors with SPARK_Mode => Off is
    procedure Check_Reader (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      use Fixtures;
-      Tab : constant Table := Read ("../tests/fixtures/problems.tsv");
-      R64 : constant Row_Vector := Rows ("../tests/fixtures/problems.tsv");
-      R32 : constant Row_Vector :=
-        Rows ("../tests/fixtures/problems_f32.tsv");
+      use Fixtures.Row_Vectors;
+      use type Fixtures.Text.Bounded_String;
+      Tab : constant Fixtures.Table := Fixtures.Read ("../tests/fixtures/problems.tsv");
+      R64 : constant Fixtures.Row_Vector := Fixtures.Rows ("../tests/fixtures/problems.tsv");
+      R32 : constant Fixtures.Row_Vector :=
+        Fixtures.Rows ("../tests/fixtures/problems_f32.tsv");
       Present : Boolean;
       V : Long_Float;
       File : Ada.Text_IO.File_Type;
@@ -101,21 +102,21 @@ package body Test_Errors with SPARK_Mode => Off is
    begin
       Assert (Tab.Rows.Length = 204 and then Tab.Names.Length = 11,
               "204 rows of 11 columns");
-      Assert (Read ("../tests/fixtures/problems_f32.tsv").Rows.Length = 193,
+      Assert (Fixtures.Read ("../tests/fixtures/problems_f32.tsv").Rows.Length = 193,
               "193 rows");
       Assert (R64.Length = 204 and then R32.Length = 193, "Rows counts");
-      Assert (Column (Tab, "halfwidth") = 10 and then Column (Tab, "zz") = -1,
+      Assert (Fixtures.Column (Tab, "halfwidth") = 10 and then Fixtures.Column (Tab, "zz") = -1,
               "columns");
-      Assert (Text.To_String (R64 (1).Id) = "original.01.00"
-              and then Text.To_String (R64 (1).Family) = "f1"
+      Assert (Fixtures.Text.To_String (R64 (1).Id) = "original.01.00"
+              and then Fixtures.Text.To_String (R64 (1).Family) = "f1"
               and then R64 (1).Root = 1.0, "row 1");
-      V := Value ("-", Present);
+      V := Fixtures.Value ("-", Present);
       Assert (not Present, "dash");
-      V := Value ("-inf", Present);
+      V := Fixtures.Value ("-inf", Present);
       Assert (Present and then V < 0.0 and then V < Long_Float'First, "-inf");
-      V := Value ("nan", Present);
+      V := Fixtures.Value ("nan", Present);
       Assert (Present and then not (V = V), "nan");
-      V := Value ("inf", Present);
+      V := Fixtures.Value ("inf", Present);
       Assert (Present and then V > Long_Float'Last, "inf");
       Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "../target/ada/short_row.tsv");
       Ada.Text_IO.Put_Line (File, "# comment");
@@ -124,12 +125,9 @@ package body Test_Errors with SPARK_Mode => Off is
       Ada.Text_IO.Put_Line (File, "3");
       Ada.Text_IO.Close (File);
       begin
-         V := Value ("0", Present);
-         if Read ("../target/ada/short_row.tsv").Rows.Length > 0 then
-            null;
-         end if;
+         V := Real_Row_Count ("../target/ada/short_row.tsv");
       exception
-         when E : Fixture_Error =>
+         when E : Fixtures.Fixture_Error =>
             Seen := Ada.Exceptions.Exception_Message (E) =
               "line 4: bad field count";
       end;
