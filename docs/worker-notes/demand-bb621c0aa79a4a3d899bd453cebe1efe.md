@@ -20,3 +20,5 @@ Final lint fix added the shared helper docstring. Rerun uses only writable targe
 Package and gate changes total 398 lines excluding lockfile and required worker notes. Full gate rerun is proceeding with writable caches; focused tests pass in 0.05 seconds.
 Gate rerun continues through Rust and cross-target checks with cached builds; no additional source changes are needed.
 Writable-cache rerun passed Go staticcheck and golangci-lint (0 issues) and reached race tests. Measuring the final standalone pyo3 step while the remaining gate checks run.
+Go race tests and benchmarks pass. Remaining checks are cross-builds and Python; the final pyo3 build has passed fmt, strict clippy and release compilation.
+Final standalone pyo3 step PASSED in 64.214 seconds; 3 pytest tests passed in 0.09 seconds. Verified wheel includes __init__.pyi and py.typed, and removing the new step reproduces the original gate exactly.
