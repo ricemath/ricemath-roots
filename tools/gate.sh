@@ -244,7 +244,7 @@ fi
 step "Ada: gnatcheck with ada/gnatcheck.rules"
 if have_ada "Ada lint check"; then
   if have_tool gnatcheck "Ada lint check"; then
-    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -rules -from=ada/gnatcheck.rules 2>&1)
+    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from=ada/gnatcheck.rules 2>&1) || { printf '%s\n' "$out"; exit 1; }
     [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
   fi
 fi
