@@ -86,7 +86,8 @@ package body Fixtures with SPARK_Mode => Off is
    function Rows (Path : String) return Row_Vector is
       T      : constant Table := Read (Path);
       Result : Row_Vector;
-      function Num (F : Text_Vectors.Vector; Name : String) return Long_Float is
+      function Num
+        (F : Text_Vectors.Vector; Name : String) return Long_Float is
         (Long_Float'Value (Text.To_String (F (Column (T, Name) + 1))));
       procedure Opt
         (F : Text_Vectors.Vector; Name : String;
