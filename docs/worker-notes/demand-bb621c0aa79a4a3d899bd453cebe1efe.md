@@ -18,3 +18,4 @@ C smoke (202 checks), WebAssembly smoke and full catalog bit replay passed. Shar
 Full gate stopped only because staticcheck writes a read-only user cache. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target; no repository gate change is needed for this host restriction.
 Final lint fix added the shared helper docstring. Rerun uses only writable target caches; no protected paths or existing gate steps were edited.
 Package and gate changes total 398 lines excluding lockfile and required worker notes. Full gate rerun is proceeding with writable caches; focused tests pass in 0.05 seconds.
+Gate rerun continues through Rust and cross-target checks with cached builds; no additional source changes are needed.
