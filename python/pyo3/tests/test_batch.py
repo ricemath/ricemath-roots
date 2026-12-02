@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given buffer batches, when solved, then preserve scalar bits and atomic failures."""
 
@@ -9,6 +10,8 @@ import pytest
 import ricemath_roots_pyo3 as native
 from test_bisect import check
 from test_solvers import equal
+
+BATCH_CHUNK = 64
 
 
 @pytest.mark.parametrize("name", ["bisect", "chandrupatla"])
@@ -23,7 +26,7 @@ def test_batch(name: str, suffix: str, code: str, n: int, *, view: bool) -> None
     )
 
     def callback(first: int, xs: list[float]) -> list[float]:
-        check(condition=0 < len(xs) <= 64)
+        check(condition=0 < len(xs) <= BATCH_CHUNK)
         return [x * x * x - parameters[first + j] for j, x in enumerate(xs)]
 
     args = [memoryview(v) if view else v for v in (a, b, roots, statuses)]
@@ -69,7 +72,11 @@ def test_errors(name: str, suffix: str, code: str) -> None:
         check(condition=isinstance(caught.value, ValueError))
         check(
             condition=(caught.value.a, caught.value.b, caught.value.out)
-            == (len(buffers[0]), len(buffers[1]), len(buffers[index]) if index >= 2 else 2),
+            == (
+                len(buffers[0]),
+                len(buffers[1]),
+                len(buffers[3]) if index == 3 else len(buffers[2]),
+            ),
         )
         callback.assert_not_called()
         check(condition=before == [v.tobytes() for v in buffers])
