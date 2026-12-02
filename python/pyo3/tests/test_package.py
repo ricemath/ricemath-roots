@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-import ricemath_roots_pyo3 as native
+from ricemath_roots_pyo3 import ricemath_roots_pyo3 as native
 
 PACKAGE = Path(__file__).resolve().parents[1]
 
