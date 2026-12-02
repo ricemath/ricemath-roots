@@ -4,7 +4,6 @@ macro_rules! errors {
     ($($kind:ident: $base:ty),*) => { $(pyo3::create_exception!(ricemath_roots_pyo3, $kind, $base);)* };
 }
 errors!(RootsError: PyException, NoSignChangeError: RootsError, NonFiniteValueError: RootsError, InvalidInputError: RootsError, IterationLimitError: RootsError);
-
 pub(crate) fn convert<T: Float>(py: Python<'_>, error: Error<T>) -> PyErr {
     let build = || -> PyResult<PyErr> {
         macro_rules! failures {
@@ -29,7 +28,5 @@ pub(crate) fn convert<T: Float>(py: Python<'_>, error: Error<T>) -> PyErr {
             IterationLimit {best, bracket, iterations, evaluations} => IterationLimitError, 4, "iteration_limit"; best = best.to_f64(), lo = bracket.0.to_f64(), hi = bracket.1.to_f64(), iterations = iterations, evaluations = evaluations
         )
     };
-    match build() {
-        Ok(error) | Err(error) => error,
-    }
+    build().unwrap_or_else(core::convert::identity)
 }

@@ -1,15 +1,10 @@
 use crate::{
     errors,
-    types::{Options, Solution},
+    types::{Options, Solution as Root},
 };
 use pyo3::prelude::*;
 use ricemath_roots::Float;
-
-fn run<T: Float>(
-    f: &Bound<'_, PyAny>,
-    ends: (f64, f64),
-    o: Option<&Options>,
-) -> PyResult<Solution> {
+fn run<T: Float>(f: &Bound<'_, PyAny>, ends: (f64, f64), o: Option<&Options>) -> PyResult<Root> {
     let options = o.map_or_else(ricemath_roots::Options::<T>::default, Options::core);
     let mut failure = None;
     let result = ricemath_roots::bisect(
@@ -33,7 +28,7 @@ fn run<T: Float>(
         return Err(error);
     }
     result
-        .map(Solution::from_core)
+        .map(Root::from_core)
         .map_err(|error| errors::convert(f.py(), error))
 }
 macro_rules! solver {
@@ -44,7 +39,7 @@ macro_rules! solver {
             a: f64,
             b: f64,
             options: Option<&Options>,
-        ) -> PyResult<Solution> {
+        ) -> PyResult<Root> {
             run::<$float>(f, (a, b), options)
         }
     };
