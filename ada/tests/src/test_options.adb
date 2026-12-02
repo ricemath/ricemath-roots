@@ -22,6 +22,7 @@ package body Test_Options with SPARK_Mode => Off is
       O : Options := Default_Options;
       X : constant Long_Float := 2.0e-12;
       E : constant Real := Real'Model_Epsilon;
+      procedure Reject (Expected : Invalid_Reason);
       procedure Reject (Expected : Invalid_Reason) is
          V : constant Validation_Result := Validate (O);
       begin
@@ -61,6 +62,12 @@ package body Test_Options with SPARK_Mode => Off is
    end Check;
    procedure Check_Float is new Check (Float, Float_Roots);
    procedure Check_Long is new Check (Long_Float, Long_Float_Roots);
+   procedure Check_Stop (S : Stop_Reason; Code : Positive);
+   procedure Check_Stop (S : Stop_Reason; Code : Positive) is
+   begin
+      Assert (Stop_Reason'Pos (S) + 1 = Code, "C stop codes");
+   end Check_Stop;
+   procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       File : Ada.Text_IO.File_Type;
@@ -91,9 +98,9 @@ package body Test_Options with SPARK_Mode => Off is
                 "x0 must be finite and inside the bracket"
               and then Text (Bad_Bracket) =
                 "the bracket ends must be finite", "Rust reasons");
-      Assert (Stop_Reason'Pos (Exact_Zero) + 1 = 1
-              and then Stop_Reason'Pos (Tolerance) + 1 = 2
-              and then Stop_Reason'Pos (No_Progress) + 1 = 3, "C stop codes");
+      Check_Stop (Exact_Zero, 1);
+      Check_Stop (Tolerance, 2);
+      Check_Stop (No_Progress, 3);
    end Check_All;
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
