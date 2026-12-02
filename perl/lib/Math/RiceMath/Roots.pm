@@ -56,7 +56,9 @@ sub _bisect {
     );
     my $status = Math::RiceMath::Roots::FFI->can("solve$suffix")
         ->( $callback, undef, $a, $b, $options, $out, $detail );
-    croak $exception if $failed;
+    die $exception
+        if $failed
+        ;    ## no critic (ErrorHandling::RequireCarping) -- Rethrow callback exceptions unchanged.
     if ($status) {
         my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
         my $class   = 'Math::RiceMath::Roots::Error';
@@ -94,9 +96,9 @@ Return fresh hashes containing C<xtol>, C<rtol>, C<max_iter> for each precision.
 
 =head2 bisect / bisect_f32
 
-C<bisect($f, $a, $b, %options)> returns a hash containing C<root>, C<value>, C<lo>,
-C<hi>, C<iterations>, C<evaluations>, and C<stop> (C<exact_zero>, C<tolerance>, or
-C<no_progress>). The f32 variant rounds inputs and outputs to float.
+C<bisect($f, $a, $b, %opt)> returns C<root>, C<value>, C<lo>, C<hi>, C<iterations>,
+C<evaluations>, C<stop> (C<exact_zero>, C<tolerance>, C<no_progress>) in a hash ref.
+The f32 variant rounds inputs and outputs to float.
 
 =head1 ERRORS
 
