@@ -27,7 +27,8 @@ package body Test_Errors with SPARK_Mode => Off is
       Z   : Real := 0.0;
       Info : Error_Info;
       function Best_Of (R : Root_Outcome) return Real is (R.Error.Best);
-      Big : constant Real := Real'Fixtures.Value ("1.0e" & Integer'Image (Big_Exp));
+      Big : constant Real :=
+        Real'Value ("1.0e" & Integer'Image (Big_Exp));
    begin
       --  Expected texts: one run of the Rust Display of Error<f64>.
       Info := (No_Sign_Change, -1.0, 1.0, 2.0, 3.0);
@@ -58,7 +59,8 @@ package body Test_Errors with SPARK_Mode => Off is
       for I in 0 .. 999 loop
          declare
             Span : constant Integer := Real'Machine_Emax - Real'Machine_Emin;
-            E    : constant Integer := Real'Machine_Emin + I * (Span - 2) / 999;
+            E    : constant Integer :=
+              Real'Machine_Emin + I * (Span - 2) / 999;
             X    : constant Real :=
               Real'Scaling (1.0 + Real (I) / 1000.0, E);
          begin
@@ -67,7 +69,8 @@ package body Test_Errors with SPARK_Mode => Off is
          end;
       end loop;
       declare
-         R : constant Root_Outcome := (Status => Ok, Root => (1.0, 1.0, 1.0, 1.0, 0, 0, Exact_Zero));
+         R : constant Root_Outcome :=
+           (Status => Ok, Root => (1.0, 1.0, 1.0, 1.0, 0, 0, Exact_Zero));
          Seen : Boolean := False;
       begin
          begin
@@ -92,10 +95,11 @@ package body Test_Errors with SPARK_Mode => Off is
       pragma Unreferenced (T);
       use Fixtures.Row_Vectors;
       use type Fixtures.Text.Bounded_String;
-      Tab : constant Fixtures.Table := Fixtures.Read ("../tests/fixtures/problems.tsv");
-      R64 : constant Fixtures.Row_Vector := Fixtures.Rows ("../tests/fixtures/problems.tsv");
-      R32 : constant Fixtures.Row_Vector :=
-        Fixtures.Rows ("../tests/fixtures/problems_f32.tsv");
+      P64 : constant String := "../tests/fixtures/problems.tsv";
+      P32 : constant String := "../tests/fixtures/problems_f32.tsv";
+      Tab : constant Fixtures.Table := Fixtures.Read (P64);
+      R64 : constant Fixtures.Row_Vector := Fixtures.Rows (P64);
+      R32 : constant Fixtures.Row_Vector := Fixtures.Rows (P32);
       Present : Boolean;
       V : Long_Float;
       File : Ada.Text_IO.File_Type;
@@ -104,11 +108,10 @@ package body Test_Errors with SPARK_Mode => Off is
    begin
       Assert (Tab.Rows.Length = 204 and then Tab.Names.Length = 11,
               "204 rows of 11 columns");
-      Assert (Fixtures.Read ("../tests/fixtures/problems_f32.tsv").Rows.Length = 193,
-              "193 rows");
+      Assert (Fixtures.Read (P32).Rows.Length = 193, "193 rows");
       Assert (R64.Length = 204 and then R32.Length = 193, "Rows counts");
-      Assert (Fixtures.Column (Tab, "halfwidth") = 10 and then Fixtures.Column (Tab, "zz") = -1,
-              "columns");
+      Assert (Fixtures.Column (Tab, "halfwidth") = 10
+              and then Fixtures.Column (Tab, "zz") = -1, "columns");
       Assert (Fixtures.Text.To_String (R64 (1).Id) = "original.01.00"
               and then Fixtures.Text.To_String (R64 (1).Family) = "f1"
               and then R64 (1).Root = 1.0, "row 1");
