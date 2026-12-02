@@ -4,3 +4,4 @@ Will run focused checks and tools/gate.sh, record timings and any host limitatio
 Initial compatibility test cannot collect until the native libraries are built. Added the test first; now implementing the excluded package and its independent lockfile.
 Implemented core types, typed error mapping, callback exception propagation and f32 conversion; the offline lockfile generated successfully. Running strict clippy before building the wheel.
 Strict compilation found the explicit PyO3 enum extraction requirement; enabled from_py_object on Stop. Added stub/signature tests and the single gate step, including single-line skips.
+Fixed strict lint issues without lint exceptions; ctypes C library built for comparison. Running the complete new package step with wheel extraction and focused tests.
