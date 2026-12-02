@@ -21,11 +21,11 @@ def check(*, condition: bool) -> None:
 def test_bisect(suffix: str) -> None:
     """When solving in either precision, then match ctypes bits and error fields."""
 
-    def polynomial(x: float) -> float:
+    def f(x: float) -> float:
         return x * x * x - 2 * x - 5
 
     solve = getattr(native, "bisect" + suffix)
-    results = [getattr(module, "bisect" + suffix)(polynomial, 2, 3) for module in (ctypes, native)]
+    results = [getattr(module, "bisect" + suffix)(f, 2, 3) for module in (ctypes, native)]
     for name in ("root", "value", "lo", "hi", "iterations", "evaluations", "stop"):
         a, b = (getattr(result, name) for result in results)
         if name == "stop":
@@ -33,10 +33,10 @@ def test_bisect(suffix: str) -> None:
         check(condition=struct.pack("d", a) == struct.pack("d", b))
     for function, end, budget in (
         (lambda x: x * x + 1, 3, 100),
-        (polynomial, 3, 0),
-        (polynomial, math.nan, 100),
+        (f, 3, 0),
+        (f, math.nan, 100),
         (lambda _x: math.nan, 3, 100),
-        (polynomial, 3, 1),
+        (f, 3, 1),
     ):
         errors = []
         for module in (ctypes, native):
@@ -47,6 +47,17 @@ def test_bisect(suffix: str) -> None:
             errors.append(caught.value)
         check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
         check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
+        error = errors[1]
+        check(condition=error.status in (1, 2, 3, 4) and bool(error.status_name))
+        if isinstance(error, native.NoSignChangeError):
+            check(condition=error.lo == 2 and error.hi == 3 and error.f_lo * error.f_hi > 0)
+        elif isinstance(error, native.NonFiniteValueError):
+            check(condition=error.x == 2 and math.isnan(error.value))
+        elif isinstance(error, native.InvalidInputError):
+            check(condition=bool(error.reason))
+        elif isinstance(error, native.IterationLimitError):
+            check(condition=error.lo <= error.best <= error.hi)
+            check(condition=error.iterations == 1 and error.evaluations == 3)
         for name, v in vars(errors[0]).items():
             w = getattr(errors[1], name)
             check(condition=(isinstance(v, float) and math.isnan(v) and math.isnan(w)) or v == w)
