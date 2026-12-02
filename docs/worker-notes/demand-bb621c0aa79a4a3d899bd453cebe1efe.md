@@ -14,3 +14,5 @@ Offline package rebuild succeeded through clippy and release build; wheel build 
 Focused pyo3 gate completed in 43 seconds with four passing tests. Simulated missing python3, Python.h and maturin paths each print exactly one correct SKIPPED line. Full gate is running.
 
 Full gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME in /tmp; no source or gate change is needed.
+
+Gate retry uses a writable cache under /tmp. Source changes remain limited to the pyo3 package and the required worker notes; the root manifest and lockfile are unchanged in this repair.
