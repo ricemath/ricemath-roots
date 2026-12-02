@@ -1,7 +1,7 @@
 package main;
 use strict;
 use warnings;
-## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Exception tests inspect the saved error directly.
+## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping) -- Exception tests inspect the saved error directly.
 use Carp qw(croak);
 
 use if !$^C, 'Test2::V0';
@@ -50,9 +50,14 @@ for my $suffix ( '', '_f32' ) {
         is( "$error", $error->message, 'stringifies to message' );
         if ( $class eq 'NonFiniteValue' ) { ok( $error->value != $error->value, 'NaN detail' ); }
     }
+    my $message = "callback failed\n";
+    eval {
+        $solve->( sub { die $message; }, 2, 3 );
+    };
+    is( $@, $message, 'callback string preserved' );
     my $exception = bless {}, 'Local::Exception';
     eval {
-        $solve->( sub { croak $exception; }, 2, 3 );
+        $solve->( sub { die $exception; }, 2, 3 );
     };
     is( $@, $exception, 'callback exception preserved' );
     eval {
