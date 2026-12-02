@@ -41,6 +41,9 @@ fn run<T: Float + Element>(
             return errors::length(py, a.item_count(), b.item_count(), n);
         }
     }
+    if a.item_count() == 0 {
+        return Ok(());
+    }
     let (a, b) = (a.to_vec(py)?, b.to_vec(py)?);
     let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
     let mut failure = None;
