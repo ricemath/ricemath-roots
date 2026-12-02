@@ -5,3 +5,4 @@ Initial compatibility test cannot collect until the native libraries are built. 
 Implemented core types, typed error mapping, callback exception propagation and f32 conversion; the offline lockfile generated successfully. Running strict clippy before building the wheel.
 Strict compilation found the explicit PyO3 enum extraction requirement; enabled from_py_object on Stop. Added stub/signature tests and the single gate step, including single-line skips.
 Fixed strict lint issues without lint exceptions; ctypes C library built for comparison. Running the complete new package step with wheel extraction and focused tests.
+Package lint checks pass. Reducing repeated binding declarations to shared macros to keep the requested line budget; the first wheel build is in progress.
