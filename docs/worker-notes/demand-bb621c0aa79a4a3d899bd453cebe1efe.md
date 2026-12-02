@@ -14,3 +14,4 @@ Root manifest and lockfile checks pass against the merged base; every registry d
 Full gate passed std/no_std Rust tests and documentation checks. Wheel parity tests remain green; retained exact integer comparison for Stop and byte comparison for floating results.
 Exercised missing python3, Python.h and maturin branches: each prints exactly one named SKIPPED line and reaches GATE GREEN. No root lockfile or pre-existing gate step changed.
 ARM native tests under emulation passed so far; waiting for remaining language gates. The pyo3 package stays excluded from the root workspace with its own locked offline build.
+C smoke (202 checks), WebAssembly smoke and full catalog bit replay passed. Shared the test assertion helper; all focused tests still pass.
