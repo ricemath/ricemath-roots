@@ -4,7 +4,6 @@ use warnings;
 use Carp qw(croak);
 ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitBuiltinHomonyms, Modules::ProhibitMultiplePackages) -- Fixed ABI field names and colocated exception classes keep the distribution small.
 use overload '""' => 'message', fallback => 1;
-
 sub throw       { my ( $class, %fields ) = @_; croak bless \%fields, $class; }
 sub status      { return $_[0]->{status}; }
 sub status_name { return $_[0]->{status_name}; }

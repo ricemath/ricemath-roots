@@ -3,11 +3,12 @@ use strict;
 use warnings;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Exception tests inspect the saved error directly.
 use Carp qw(croak);
-require Test2::V0;
-Test2::V0->import;
+
+BEGIN {
+    if ( !$^C ) { require Test2::V0; Test2::V0->import; }
+}
 use POSIX qw(nan);
 require Math::RiceMath::Roots;
-
 my $cubic = sub { my ($x) = @_; return $x * $x * $x - 2 * $x - 5; };
 for my $suffix ( '', '_f32' ) {
     my $solve  = Math::RiceMath::Roots->can("bisect$suffix");

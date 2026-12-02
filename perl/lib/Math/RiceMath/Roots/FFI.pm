@@ -5,7 +5,6 @@ use warnings;
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Roots::Error;
-
 my $extension = $^O eq 'darwin' ? 'dylib' : 'so';
 my $fallback  = File::Spec->rel2abs(
     File::Spec->catfile(
