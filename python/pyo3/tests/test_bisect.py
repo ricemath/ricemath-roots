@@ -27,11 +27,9 @@ def test_bisect(suffix: str) -> None:
     results = [getattr(module, "bisect" + suffix)(polynomial, 2, 3) for module in (ctypes, native)]
     for name in ("root", "value", "lo", "hi", "iterations", "evaluations", "stop"):
         a, b = (getattr(result, name) for result in results)
-        _check(
-            condition=struct.pack("d", a) == struct.pack("d", b)
-            if name != "stop"
-            else int(a) == int(b),
-        )
+        if name == "stop":
+            a, b = int(a), int(b)
+        _check(condition=struct.pack("d", a) == struct.pack("d", b))
     for function, end, budget in (
         (lambda x: x * x + 1, 3, 100),
         (polynomial, 3, 0),
@@ -44,10 +42,7 @@ def test_bisect(suffix: str) -> None:
             o = getattr(module, "default_options" + suffix)()
             with pytest.raises(module.RootsError) as caught:
                 getattr(module, "bisect" + suffix)(
-                    function,
-                    2,
-                    end,
-                    module.Options(o.xtol, o.rtol, budget),
+                    function, 2, end, module.Options(o.xtol, o.rtol, budget)
                 )
             errors.append(caught.value)
         _check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)

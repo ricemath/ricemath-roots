@@ -10,3 +10,4 @@ First package step took 64.365 seconds including cold compilation; tests exposed
 Focused wheel tests pass (3 tests, 0.05 s). Full gate started; simplifying repeated exception definitions to stay within the packet line budget without suppressions.
 Full gate has passed shared Rust lint, lint self-tests, C/JavaScript/Python/shell checks and entered Rust tests. No lint checker change was needed for the excluded package.
 Continuing full gate; validating lockfile whitelist, unchanged root lockfile and dependency isolation next.
+Root manifest and lockfile checks pass against the merged base; every registry dependency is on the authorized list. Full Rust tests passed; gate is testing no_std mode.
