@@ -1,5 +1,27 @@
 # ricemath-roots
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-02 08:03:17 UTC
+Development branch: `dev-003`
+Commits main..dev-003: 34
+Commits to the 500 close: 466
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 59 | 3 | 1 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `ROOTS-PYO3-1-PACKAGE-LOCK-GATE-AND-BISECT`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
+
+
 One-dimensional root finding (zeros of real functions) in Rust for engineers and scientists, using bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, and safeguarded Newton and Halley methods.
 
 ## What you can compute
