@@ -4,7 +4,6 @@ from collections.abc import Callable
 from enum import Enum
 
 __version__: str
-__all__: list[str]
 
 class RootsError(Exception):
     status: int
@@ -64,10 +63,7 @@ class Root:
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...
 def bisect(
-    f: Callable[[float], float],
-    a: float,
-    b: float,
-    options: Options | None = None,
+    f: Callable[[float], float], a: float, b: float, options: Options | None = None
 ) -> Root: ...
 def bisect_f32(
     f: Callable[[float], float],
