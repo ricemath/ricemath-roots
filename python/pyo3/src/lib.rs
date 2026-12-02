@@ -6,7 +6,7 @@ use pyo3::prelude::*;
 #[pymodule]
 fn ricemath_roots_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<types::Options>()?;
-    m.add_class::<types::Root>()?;
+    m.add_class::<types::Solution>()?;
     m.add_class::<types::Stop>()?;
     m.add_function(wrap_pyfunction!(types::default_options, m)?)?;
     m.add_function(wrap_pyfunction!(types::default_options_f32, m)?)?;

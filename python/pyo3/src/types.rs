@@ -1,24 +1,19 @@
 use pyo3::prelude::*;
 use ricemath_roots::{Float, Options as CoreOptions, Root as CoreRoot, Stop as CoreStop};
-
-#[pyclass(frozen, eq, get_all)]
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Options {
-    pub(crate) xtol: f64,
-    pub(crate) rtol: f64,
-    pub(crate) max_iter: u32,
-}
-#[pymethods]
-impl Options {
-    #[new]
-    fn new(xtol: f64, rtol: f64, max_iter: u32) -> Self {
-        Self {
-            xtol,
-            rtol,
-            max_iter,
+macro_rules! record {
+    ($name:ident, $python:literal; $($field:ident: $ty:ty),*) => {
+        #[pyclass(name = $python, frozen, eq, get_all)]
+        #[derive(Debug, Clone, PartialEq)]
+        pub(crate) struct $name { $(pub(crate) $field: $ty),* }
+        #[pymethods]
+        impl $name {
+            #[new]
+            fn new($($field: $ty),*) -> Self { Self { $($field),* } }
         }
-    }
+    };
 }
+record!(Options, "Options"; xtol: f64, rtol: f64, max_iter: u32);
+record!(Solution, "Root"; root: f64, value: f64, lo: f64, hi: f64, iterations: u32, evaluations: u32, stop: Stop);
 impl Options {
     pub(crate) fn core<T: Float>(&self) -> CoreOptions<T> {
         let mut options = CoreOptions::default();
@@ -32,7 +27,7 @@ impl Options {
         Self::new(o.xtol.to_f64(), o.rtol.to_f64(), o.max_iter)
     }
 }
-#[pyclass(eq, eq_int, rename_all = "SCREAMING_SNAKE_CASE")]
+#[pyclass(eq, eq_int, from_py_object, rename_all = "SCREAMING_SNAKE_CASE")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Stop {
     None = 0,
@@ -40,41 +35,7 @@ pub(crate) enum Stop {
     Tolerance = 2,
     NoProgress = 3,
 }
-#[pyclass(frozen, eq, get_all)]
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Root {
-    pub(crate) root: f64,
-    pub(crate) value: f64,
-    pub(crate) lo: f64,
-    pub(crate) hi: f64,
-    pub(crate) iterations: u32,
-    pub(crate) evaluations: u32,
-    pub(crate) stop: Stop,
-}
-#[pymethods]
-impl Root {
-    #[new]
-    fn new(
-        root: f64,
-        value: f64,
-        lo: f64,
-        hi: f64,
-        iterations: u32,
-        evaluations: u32,
-        stop: Stop,
-    ) -> Self {
-        Self {
-            root,
-            value,
-            lo,
-            hi,
-            iterations,
-            evaluations,
-            stop,
-        }
-    }
-}
-impl Root {
+impl Solution {
     pub(crate) fn from_core<T: Float>(r: CoreRoot<T>) -> Self {
         let stop = match r.stop {
             CoreStop::ExactZero => Stop::ExactZero,
