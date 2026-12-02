@@ -168,11 +168,11 @@ sub expand_bracket     { return _expand( q{},    @_ ); }
 sub expand_bracket_f32 { return _expand( '_f32', @_ ); }
 
 sub _setup {
-    my ( $suffix, $opt, $allowed ) = @_;
+    my ( $suffix, $opt ) = @_;
     my $options = _options($suffix);
     for my $key ( keys %{$opt} ) {
-        croak "Unknown option: $key\n" if $key !~ /\A(?:$allowed)\z/x;
-        $options->$key( $opt->{$key} ) if $allowed =~ /xtol/x;
+        croak "Unknown option: $key\n" if $key !~ /\A(?:xtol|rtol|max_iter)\z/x;
+        $options->$key( $opt->{$key} );
     }
     return $options;
 }
@@ -187,7 +187,7 @@ sub _callback {
             my @v;
             my $ok = eval {
                 @v = $f->($x);
-                croak "Callback returned $#v+1 values; expected $count\n" if @v < $count;
+                croak "Callback returned " . scalar(@v) . " values; expected $count\n" if @v < $count;
                 croak "Callback returned a non-numeric value\n"
                     if grep { !looks_like_number($_) } @v[ 0 .. $count - 1 ];
                 1;
@@ -221,7 +221,7 @@ sub _finish {
 sub _solve {
     my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
     my @start = $shape eq 'f' ? () : ( shift @rest );
-    my $options = _setup( $suffix, {@rest}, 'xtol|rtol|max_iter' );
+    my $options = _setup( $suffix, {@rest} );
     my $width   = $suffix ? '32' : q{};
     my $out     = "Math::RiceMath::Roots::FFI::Result$width"->new;
     my $detail  = "Math::RiceMath::Roots::FFI::Detail$width"->new;
