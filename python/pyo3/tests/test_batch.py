@@ -49,9 +49,10 @@ def test_errors(name: str, suffix: str, code: str) -> None:
     """Given bad lanes or buffers, when called, then return statuses or fail without writes."""
     solve = getattr(native, name + suffix)
     a, b, roots, statuses = make_buffers(code)
-    bad_lanes = lambda first, xs: [
-        math.nan if first + j == 0 else x * x + 1 for j, x in enumerate(xs)
-    ]
+
+    def bad_lanes(first: int, xs: list[float]) -> list[float]:
+        return [math.nan if first + j == 0 else x * x + 1 for j, x in enumerate(xs)]
+
     solve(bad_lanes, a, b, roots, statuses)
     check(condition=list(statuses) == [2, 1] and all(math.isnan(x) for x in roots))
     for index in range(4):

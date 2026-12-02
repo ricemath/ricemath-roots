@@ -63,33 +63,17 @@ pair!(ridders, ridders_f32, 1, |v: (_, _, _)| v.0);
 pair!(newton, newton_f32, 2, |v: (_, _, _)| (v.0, v.1), x0);
 pair!(halley, halley_f32, 3, core::convert::identity, x0);
 macro_rules! expand {
-    ($name:ident, $float:ty) => {
+    ($($name:ident, $float:ty);*) => { $(
         #[pyfunction(signature = (f, a, b, factor=2.0, max_steps=60))]
-        pub(crate) fn $name(
-            f: &Bound<'_, PyAny>,
-            a: f64,
-            b: f64,
-            factor: f64,
-            max_steps: u32,
-        ) -> PyResult<Bracket> {
-            run(f, 1, |cb| {
-                ricemath_roots::expand_bracket(
-                    |x| cb(x).0,
-                    <$float>::from_f64(a),
-                    <$float>::from_f64(b),
-                    <$float>::from_f64(factor),
-                    max_steps,
-                )
-            })
-            .map(|r| Bracket {
-                lo: r.lo.to_f64(),
-                hi: r.hi.to_f64(),
-                f_lo: r.f_lo.to_f64(),
-                f_hi: r.f_hi.to_f64(),
-                evaluations: r.evaluations,
+        pub(crate) fn $name(f: &Bound<'_, PyAny>, a: f64, b: f64, factor: f64, max_steps: u32) -> PyResult<Bracket> {
+            run(f, 1, |cb| ricemath_roots::expand_bracket(
+                |x| cb(x).0, <$float>::from_f64(a), <$float>::from_f64(b),
+                <$float>::from_f64(factor), max_steps,
+            )).map(|r| Bracket {
+                lo: r.lo.to_f64(), hi: r.hi.to_f64(), f_lo: r.f_lo.to_f64(),
+                f_hi: r.f_hi.to_f64(), evaluations: r.evaluations,
             })
         }
-    };
+    )* };
 }
-expand!(expand_bracket, f64);
-expand!(expand_bracket_f32, f32);
+expand!(expand_bracket, f64; expand_bracket_f32, f32);
