@@ -8,3 +8,4 @@ Fixed strict lint issues without lint exceptions; ctypes C library built for com
 Package lint checks pass. Reducing repeated binding declarations to shared macros to keep the requested line budget; the first wheel build is in progress.
 First package step took 64.365 seconds including cold compilation; tests exposed enum comparison and maturin wrapper inspection mistakes. Corrected tests to compare integer stop values and inspect the extension exports.
 Focused wheel tests pass (3 tests, 0.05 s). Full gate started; simplifying repeated exception definitions to stay within the packet line budget without suppressions.
+Full gate has passed shared Rust lint, lint self-tests, C/JavaScript/Python/shell checks and entered Rust tests. No lint checker change was needed for the excluded package.

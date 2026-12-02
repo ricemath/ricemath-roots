@@ -8,11 +8,10 @@ use ricemath_roots::Float;
 fn run<T: Float>(
     py: Python<'_>,
     f: &Bound<'_, PyAny>,
-    a: f64,
-    b: f64,
-    options: Option<&Options>,
+    ends: (f64, f64),
+    o: Option<&Options>,
 ) -> PyResult<Solution> {
-    let options = options.map_or_else(ricemath_roots::Options::<T>::default, Options::core);
+    let options = o.map_or_else(ricemath_roots::Options::<T>::default, Options::core);
     let mut failure = None;
     let result = ricemath_roots::bisect(
         |x: T| match f
@@ -27,8 +26,8 @@ fn run<T: Float>(
                 T::from_f64(f64::NAN)
             }
         },
-        T::from_f64(a),
-        T::from_f64(b),
+        T::from_f64(ends.0),
+        T::from_f64(ends.1),
         &options,
     );
     if let Some(error) = failure {
@@ -48,7 +47,7 @@ macro_rules! solver {
             b: f64,
             options: Option<&Options>,
         ) -> PyResult<Solution> {
-            run::<$float>(py, f, a, b, options)
+            run::<$float>(py, f, (a, b), options)
         }
     };
 }
