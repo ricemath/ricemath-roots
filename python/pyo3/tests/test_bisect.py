@@ -48,7 +48,9 @@ def test_errors(suffix: str) -> None:
         assert vars(errors[0]).keys() == vars(errors[1]).keys()
         for name, value in vars(errors[0]).items():
             other = getattr(errors[1], name)
-            assert (isinstance(value, float) and math.isnan(value) and math.isnan(other)) or value == other
+            assert (
+                isinstance(value, float) and math.isnan(value) and math.isnan(other)
+            ) or value == other
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
