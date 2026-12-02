@@ -348,11 +348,11 @@ def self_test() -> list[str]:
             (root / "src/lib.rs").write_text(original, encoding="utf-8")
 
         invalid_simd = [
-            ('aarch64 alone', 'target_arch = "aarch64"'),
+            ("aarch64 alone", 'target_arch = "aarch64"'),
             (
                 "another architecture",
-                'any(target_arch = "x86_64", target_arch = "aarch64", '
-                'target_arch = "arm")',
+                ('any(target_arch = "x86_64", target_arch = "aarch64", '
+                 'target_arch = "arm")'),
             ),
             (
                 "reversed order",
@@ -365,7 +365,7 @@ def self_test() -> list[str]:
             replacement = (
                 f'#[cfg_attr({condition}, expect(unsafe_code, reason = "probe"))]'
                 if condition
-                else '#[cfg_attr(expect(unsafe_code, reason = "probe"))]'
+                else "#[cfg_attr(expect(unsafe_code, reason = \"probe\"))]"
             )
             updated = re.sub(
                 r'#\[cfg_attr\(.*?\)\]\s*mod simd;',
@@ -413,7 +413,10 @@ def self_test() -> list[str]:
             (
                 "src/lib.rs",
                 lambda text: text.replace(
-                    'reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"',
+                    (
+                        'reason = "SIMD kernels: std::arch intrinsics, scalar kernels '
+                        'are the reference"'
+                    ),
                     "",
                 ),
             ),
