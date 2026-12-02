@@ -7,7 +7,7 @@ import inspect
 import tomllib
 from pathlib import Path
 
-from ricemath_roots_pyo3 import ricemath_roots_pyo3 as native
+import ricemath_roots_pyo3 as native
 from test_bisect import check
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 def test_package() -> None:
     """When inspecting public names, then the stub covers them and parameters agree."""
     tree = ast.parse((PACKAGE / "ricemath_roots_pyo3.pyi").read_text(encoding="utf-8"))
-    declarations = {node.name: node for node in tree.body if hasattr(node, "name")}
+    declarations = {node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))}
     for name in dir(native):
         if name.startswith("_"):
             continue

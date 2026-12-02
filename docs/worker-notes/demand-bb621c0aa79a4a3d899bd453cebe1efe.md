@@ -2,3 +2,5 @@ Inspect the merged pyo3 package and repository rules before editing.
 Fix the reported static typing and unused stub findings while preserving the public API.
 Reduce the implementation file count within the authorized package paths.
 Run focused package checks and tools/gate.sh, and record outcomes here.
+
+Inspection recorded: reproduced both Pyright errors; existing three package cases pass in 0.05 s. Consolidate errors and solver modules into lib.rs, then verify explicit public API use.
