@@ -365,10 +365,10 @@ def self_test() -> list[str]:
             replacement = (
                 f'#[cfg_attr({condition}, expect(unsafe_code, reason = "probe"))]'
                 if condition
-                else "#[cfg_attr(expect(unsafe_code, reason = \"probe\"))]"
+                else '#[cfg_attr(expect(unsafe_code, reason = "probe"))]'
             )
             updated = re.sub(
-                r'#\[cfg_attr\(.*?\)\]\s*mod simd;',
+                r"#\[cfg_attr\(.*?\)\]\s*mod simd;",
                 replacement + "\nmod simd;",
                 original,
                 count=1,
