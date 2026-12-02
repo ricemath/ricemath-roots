@@ -72,9 +72,9 @@ package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
 end Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Generic_Roots;
 --  Instance accepts free floating inputs, including NaN and infinities.
-package Ricemath_Roots.Long_Float_Roots is new
-  Ricemath_Roots.Generic_Roots (Long_Float) with SPARK_Mode => Off;
+package Ricemath_Roots.Long_Float_Roots with SPARK_Mode => Off is new
+  Ricemath_Roots.Generic_Roots (Long_Float);
 with Ricemath_Roots.Generic_Roots;
 --  Instance accepts free floating inputs, including NaN and infinities.
-package Ricemath_Roots.Float_Roots is new
-  Ricemath_Roots.Generic_Roots (Float) with SPARK_Mode => Off;
+package Ricemath_Roots.Float_Roots with SPARK_Mode => Off is new
+  Ricemath_Roots.Generic_Roots (Float);

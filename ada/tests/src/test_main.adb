@@ -66,8 +66,8 @@ procedure Test_Main with SPARK_Mode => Off is
          O.Max_Iter := 0;
          Reject (Bad_Max_Iter);
          for Bits of Bit_Patterns'(16#7FC0_0000#,
-                                                  16#7F80_0000#,
-                                                  16#FF80_0000#)
+                                  16#7F80_0000#,
+                                  16#FF80_0000#)
          loop
             O := Default_Options;
             O.Xtol := Real (As_Float (Bits));
