@@ -40,10 +40,9 @@ def test_bisect(suffix: str) -> None:
         errors = []
         for module in (ctypes, native):
             o = getattr(module, "default_options" + suffix)()
+            fn = getattr(module, "bisect" + suffix)
             with pytest.raises(module.RootsError) as caught:
-                getattr(module, "bisect" + suffix)(
-                    function, 2, end, module.Options(o.xtol, o.rtol, budget)
-                )
+                fn(function, 2, end, module.Options(o.xtol, o.rtol, budget))
             errors.append(caught.value)
         _check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
         _check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
