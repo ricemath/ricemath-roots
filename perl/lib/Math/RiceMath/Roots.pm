@@ -5,6 +5,7 @@ use Exporter     qw(import);
 use Scalar::Util qw(looks_like_number);
 use POSIX        qw(nan);
 use Carp         qw(croak);
+## no critic (ErrorHandling::RequireCarping) -- Callback rethrows must preserve exceptions unchanged.
 ## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32);
 our $VERSION   = '0.1.0';
@@ -56,9 +57,7 @@ sub _bisect {
     );
     my $status = Math::RiceMath::Roots::FFI->can("solve$suffix")
         ->( $callback, undef, $a, $b, $options, $out, $detail );
-    die $exception
-        if $failed
-        ;    ## no critic (ErrorHandling::RequireCarping) -- Rethrow callback exceptions unchanged.
+    die $exception if $failed;
     if ($status) {
         my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
         my $class   = 'Math::RiceMath::Roots::Error';
