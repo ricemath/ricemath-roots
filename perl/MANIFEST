@@ -1,0 +1,6 @@
+Makefile.PL
+MANIFEST
+.perlcriticrc
+.perltidyrc
+lib/Math/RiceMath/Roots.pm
+t/00-dist.t
