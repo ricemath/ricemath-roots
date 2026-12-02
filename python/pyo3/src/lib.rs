@@ -1,8 +1,8 @@
 //! Python bindings for scalar root finding.
-mod types;
+mod batch;
 mod errors;
 mod solvers;
-mod batch;
+mod types;
 use pyo3::prelude::*;
 #[pymodule]
 fn ricemath_roots_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
