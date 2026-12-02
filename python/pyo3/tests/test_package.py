@@ -20,8 +20,8 @@ def test_package() -> None:
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    for name in native.__all__:
-        if name.startswith("_"):
+    for name in dir(native):
+        if name.startswith("_") or inspect.ismodule(getattr(native, name)):
             continue
         check(condition=name in declarations)
         node = declarations[name]
