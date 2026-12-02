@@ -21,7 +21,10 @@ def values(x: float) -> tuple[float, float, float]:
 def equal(a: object, b: object) -> None:
     """Compare record fields including signed zeros and NaNs."""
     if isinstance(a, float) and isinstance(b, float):
-        check(condition=(math.isnan(a) and math.isnan(b)) or struct.pack("d", a) == struct.pack("d", b))
+        check(
+            condition=(math.isnan(a) and math.isnan(b))
+            or struct.pack("d", a) == struct.pack("d", b)
+        )
     else:
         check(condition=a == b)
 
@@ -41,12 +44,16 @@ def test_solvers(name: str, suffix: str) -> None:
         a, b = (getattr(r, field) for r in results)
         equal(int(a) if field == "stop" else a, int(b) if field == "stop" else b)
     for value, budget in ((1.0, 100), (None, 0), (math.nan, 100), (None, 1)):
-        callback = f if value is None else Mock(return_value=value if count == 1 else (value,) * count)
+        callback = (
+            f if value is None else Mock(return_value=value if count == 1 else (value,) * count)
+        )
         errors = []
         for module in (ctypes, native):
             o = getattr(module, "default_options" + suffix)()
             with pytest.raises(module.RootsError) as caught:
-                getattr(module, name + suffix)(callback, 2, 3, *start, module.Options(o.xtol, o.rtol, budget))
+                getattr(module, name + suffix)(
+                    callback, 2, 3, *start, module.Options(o.xtol, o.rtol, budget)
+                )
             errors.append(caught.value)
         check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
         check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
@@ -64,6 +71,8 @@ def test_solvers(name: str, suffix: str) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_expand(suffix: str) -> None:
     """Given a small interval, when expanded, then match ctypes bracket fields."""
-    results = [getattr(m, "expand_bracket" + suffix)(lambda x: x - 3, -0.1, 0.1) for m in (ctypes, native)]
+    results = [
+        getattr(m, "expand_bracket" + suffix)(lambda x: x - 3, -0.1, 0.1) for m in (ctypes, native)
+    ]
     for field in ("lo", "hi", "f_lo", "f_hi", "evaluations"):
         equal(*(getattr(r, field) for r in results))
