@@ -1,0 +1,5 @@
+name = "ricemath_roots"
+version = "0.1.0"
+description = "Generic Ada 2022 one-dimensional root finding"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_roots.gpr"]

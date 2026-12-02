@@ -1,0 +1,4 @@
+with Ricemath_Roots.Generic_Roots;
+--  Instance accepts free floating inputs, including NaN and infinities.
+package Ricemath_Roots.Float_Roots is new
+  Ricemath_Roots.Generic_Roots (Float) with SPARK_Mode => Off;
