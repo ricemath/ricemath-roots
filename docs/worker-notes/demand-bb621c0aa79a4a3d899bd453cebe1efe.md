@@ -9,3 +9,4 @@ Full gate has passed no_std, docs and scalar SIMD checks; aarch64 qemu tests are
 Full gate stopped at Go staticcheck: its default cache is read-only. No code check failed. Rerunning the unchanged gate with XDG_CACHE_HOME under target/ so tool caches are writable.
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
+Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
