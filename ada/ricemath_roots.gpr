@@ -1,0 +1,16 @@
+library project Ricemath_Roots is
+   Build_Root := external ("RICEMATH_ROOTS_BUILD_ROOT", "build");
+   for Source_Dirs use ("src");
+   for Object_Dir use Build_Root & "/obj";
+   for Library_Dir use Build_Root & "/lib";
+   for Library_Name use "ricemath_roots";
+   for Library_Kind use "static";
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatVa", "-gnatVF",
+         "-gnata", "-gnaty3abcefhiklmnoOprsStux", "-ffp-contract=off", "-O1");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use ("--level=2", "--mode=silver");
+   end Prove;
+end Ricemath_Roots;

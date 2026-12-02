@@ -14,7 +14,8 @@ package body Test_Options with SPARK_Mode => Off is
    function As_Float is new Ada.Unchecked_Conversion
      (Interfaces.Unsigned_32, Float);
    generic
-      with package Roots is new Generic_Roots (<>);
+      type Real is digits <>;
+      with package Roots is new Generic_Roots (Real);
    procedure Check;
    procedure Check is
       use Roots;
@@ -58,8 +59,8 @@ package body Test_Options with SPARK_Mode => Off is
          Reject (Bad_Rtol);
       end loop;
    end Check;
-   procedure Check_Float is new Check (Float_Roots);
-   procedure Check_Long is new Check (Long_Float_Roots);
+   procedure Check_Float is new Check (Float, Float_Roots);
+   procedure Check_Long is new Check (Long_Float, Long_Float_Roots);
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       File : Ada.Text_IO.File_Type;
