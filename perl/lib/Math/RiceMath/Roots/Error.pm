@@ -37,18 +37,7 @@ use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 =head1 NAME
 
-Math::RiceMath::Roots::Error - Root solver exceptions
-
-=head1 DESCRIPTION
-
-Exceptions provide C<status>, C<status_name>, and C<message>, and stringify to
-C<message>. C<throw> takes named fields. Subclasses expose C<lo>, C<hi>, C<f_lo>,
-C<f_hi> (NoSignChange), C<x>, C<value> (NonFiniteValue), C<reason> (InvalidInput),
-and C<best>, C<lo>, C<hi>, C<iterations>, C<evaluations> (IterationLimit).
-LibraryNotFound describes the attempted library paths. Statuses 5 through 7 use
-the base class.
-
-=head1 LICENSE
+Math::RiceMath::Roots::Error - Typed root solver exceptions with C status and detail accessors
 
 Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0.
 

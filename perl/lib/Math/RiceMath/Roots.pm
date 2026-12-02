@@ -87,9 +87,8 @@ Math::RiceMath::Roots - Bisection over the RiceMath C library
 
 =head1 DESCRIPTION
 
-Requires FFI::Platypus 2.x and the matching C library. Set C<RICEMATH_ROOTS_LIB>
-to its path, or build the repository release library. Callbacks stay in Perl;
-callback exceptions are caught before returning through C and rethrown unchanged.
+Requires FFI::Platypus 2.x and the matching C library at C<RICEMATH_ROOTS_LIB>
+or the repository release path. Callbacks execute in Perl.
 
 =head2 default_options / default_options_f32
 
@@ -103,8 +102,9 @@ C<no_progress>). The f32 variant rounds inputs and callback outputs to float.
 
 =head1 ERRORS
 
-Throws L<Math::RiceMath::Roots::Error> subclasses with C error details.
-Non-numeric callback values throw a message; callback exceptions retain identity.
+Throws L<Math::RiceMath::Roots::Error> subclasses NoSignChange, NonFiniteValue,
+InvalidInput, IterationLimit, or LibraryNotFound with C status and detail accessors.
+Non-numeric callbacks throw a message; callback exceptions retain identity.
 
 =head1 LICENSE
 
