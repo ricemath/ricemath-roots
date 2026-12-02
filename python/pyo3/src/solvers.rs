@@ -15,10 +15,17 @@ fn run<T: Float, R>(
         let converted = if failure.is_some() {
             Ok((f64::NAN, f64::NAN, f64::NAN))
         } else {
-            f.call1((x.to_f64(),)).and_then(|v| match count {
-                1 => v.extract::<f64>().map(|v| (v, 0.0, 0.0)),
-                2 => v.extract::<(f64, f64)>().map(|(v, d)| (v, d, 0.0)),
-                _ => v.extract::<(f64, f64, f64)>(),
+            f.call1((x.to_f64(),)).and_then(|v| {
+                if count > 1 && v.cast::<pyo3::types::PyTuple>()?.len() != usize::from(count) {
+                    return Err(pyo3::exceptions::PyTypeError::new_err(
+                        "callback tuple has the wrong length",
+                    ));
+                }
+                match count {
+                    1 => v.extract::<f64>().map(|v| (v, 0.0, 0.0)),
+                    2 => v.extract::<(f64, f64)>().map(|(v, d)| (v, d, 0.0)),
+                    _ => v.extract::<(f64, f64, f64)>(),
+                }
             })
         };
         let (v, d, dd) = converted.unwrap_or_else(|error| {
