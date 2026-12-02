@@ -41,23 +41,20 @@ def test_bisect(suffix: str) -> None:
     ):
         errors = []
         for module in (ctypes, native):
-            options = getattr(module, "default_options" + suffix)()
+            o = getattr(module, "default_options" + suffix)()
             with pytest.raises(module.RootsError) as caught:
                 getattr(module, "bisect" + suffix)(
                     function,
                     2,
                     end,
-                    module.Options(options.xtol, options.rtol, budget),
+                    module.Options(o.xtol, o.rtol, budget),
                 )
             errors.append(caught.value)
         _check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
         _check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
-        for name, value in vars(errors[0]).items():
-            other = getattr(errors[1], name)
-            _check(
-                condition=(isinstance(value, float) and math.isnan(value) and math.isnan(other))
-                or value == other,
-            )
+        for name, v in vars(errors[0]).items():
+            w = getattr(errors[1], name)
+            _check(condition=(isinstance(v, float) and math.isnan(v) and math.isnan(w)) or v == w)
     error = ValueError("callback failed")
     with pytest.raises(ValueError, match="callback failed") as caught:
         solve(Mock(side_effect=error), 2, 3)
