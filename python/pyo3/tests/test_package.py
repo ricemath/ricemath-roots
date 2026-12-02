@@ -15,7 +15,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 
 
 def test_package() -> None:
-    """When inspecting public names, then the stub covers them and parameters agree."""
+    """When inspecting the package, then signatures, metadata and frozen records agree."""
     tree = ast.parse((PACKAGE / "ricemath_roots_pyo3.pyi").read_text(encoding="utf-8"))
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
@@ -34,10 +34,6 @@ def test_package() -> None:
             )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
     check(condition=native.__version__ == cargo["package"]["version"])
-
-
-def test_records() -> None:
-    """Given public records, when copying them, then fields, equality and freezing agree."""
     options = native.default_options()
     check(condition=options == native.Options(options.xtol, options.rtol, options.max_iter))
     check(condition=native.default_options_f32().rtol > options.rtol)

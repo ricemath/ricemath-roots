@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use ricemath_roots::{Float, Options as CoreOptions, Root as CoreRoot, Stop as CoreStop};
+use ricemath_roots::{Float, Options as CoreOptions};
 macro_rules! record {
     ($name:ident, $python:literal; $($field:ident: $ty:ty),*) => {
         #[pyclass(name = $python, frozen, eq, get_all)]
@@ -34,25 +34,6 @@ pub(crate) enum Stop {
     ExactZero = 1,
     Tolerance = 2,
     NoProgress = 3,
-}
-impl Solution {
-    pub(crate) fn from_core<T: Float>(r: CoreRoot<T>) -> Self {
-        let stop = match r.stop {
-            CoreStop::ExactZero => Stop::ExactZero,
-            CoreStop::Tolerance => Stop::Tolerance,
-            CoreStop::NoProgress => Stop::NoProgress,
-            _ => Stop::None,
-        };
-        Self::new(
-            r.root.to_f64(),
-            r.value.to_f64(),
-            r.bracket.0.to_f64(),
-            r.bracket.1.to_f64(),
-            r.iterations,
-            r.evaluations,
-            stop,
-        )
-    }
 }
 #[pyfunction]
 pub(crate) fn default_options() -> Options {

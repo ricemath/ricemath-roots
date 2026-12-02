@@ -52,10 +52,10 @@ mod errors {
 mod solvers {
     use crate::{
         errors,
-        types::{Options, Solution as Root},
+        types::{Options, Solution as Root, Stop},
     };
     use pyo3::prelude::*;
-    use ricemath_roots::Float;
+    use ricemath_roots::{Float, Stop as CoreStop};
     fn run<T: Float>(
         f: &Bound<'_, PyAny>,
         ends: (f64, f64),
@@ -84,7 +84,20 @@ mod solvers {
             return Err(error);
         }
         result
-            .map(Root::from_core)
+            .map(|r| Root {
+                root: r.root.to_f64(),
+                value: r.value.to_f64(),
+                lo: r.bracket.0.to_f64(),
+                hi: r.bracket.1.to_f64(),
+                iterations: r.iterations,
+                evaluations: r.evaluations,
+                stop: match r.stop {
+                    CoreStop::ExactZero => Stop::ExactZero,
+                    CoreStop::Tolerance => Stop::Tolerance,
+                    CoreStop::NoProgress => Stop::NoProgress,
+                    _ => Stop::None,
+                },
+            })
             .map_err(|error| errors::convert(f.py(), error))
     }
     macro_rules! solver {
