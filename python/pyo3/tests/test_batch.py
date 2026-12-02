@@ -12,7 +12,7 @@ from test_solvers import equal
 
 
 @pytest.mark.parametrize("name", ["bisect", "chandrupatla"])
-@pytest.mark.parametrize("suffix,code", [("", "d"), ("_f32", "f")])
+@pytest.mark.parametrize(("suffix", "code"), [("", "d"), ("_f32", "f")])
 @pytest.mark.parametrize("n", [0, 1, 63, 64, 65, 200])
 @pytest.mark.parametrize("view", [False, True])
 def test_batch(name: str, suffix: str, code: str, n: int, *, view: bool) -> None:
@@ -38,7 +38,7 @@ def test_batch(name: str, suffix: str, code: str, n: int, *, view: bool) -> None
 
 
 @pytest.mark.parametrize("name", ["bisect_batch", "chandrupatla_batch"])
-@pytest.mark.parametrize("suffix,code", [("", "d"), ("_f32", "f")])
+@pytest.mark.parametrize(("suffix", "code"), [("", "d"), ("_f32", "f")])
 def test_errors(name: str, suffix: str, code: str) -> None:
     """Given bad lanes or buffers, when called, then return statuses or fail without writes."""
     solve = getattr(native, name + suffix)
@@ -69,7 +69,7 @@ def test_errors(name: str, suffix: str, code: str) -> None:
         check(condition=isinstance(caught.value, ValueError))
         check(
             condition=(caught.value.a, caught.value.b, caught.value.out)
-            == (len(buffers[0]), len(buffers[1]), len(buffers[index]) if index >= 2 else 2)
+            == (len(buffers[0]), len(buffers[1]), len(buffers[index]) if index >= 2 else 2),
         )
         callback.assert_not_called()
         check(condition=before == [v.tobytes() for v in buffers])

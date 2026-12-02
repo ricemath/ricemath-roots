@@ -23,7 +23,7 @@ def equal(a: object, b: object) -> None:
     if isinstance(a, float) and isinstance(b, float):
         check(
             condition=(math.isnan(a) and math.isnan(b))
-            or struct.pack("d", a) == struct.pack("d", b)
+            or struct.pack("d", a) == struct.pack("d", b),
         )
     else:
         check(condition=a == b)
@@ -52,7 +52,11 @@ def test_solvers(name: str, suffix: str) -> None:
             o = getattr(module, "default_options" + suffix)()
             with pytest.raises(module.RootsError) as caught:
                 getattr(module, name + suffix)(
-                    callback, 2, 3, *start, module.Options(o.xtol, o.rtol, budget)
+                    callback,
+                    2,
+                    3,
+                    *start,
+                    module.Options(o.xtol, o.rtol, budget),
                 )
             errors.append(caught.value)
         check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)

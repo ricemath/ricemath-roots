@@ -88,7 +88,6 @@ fn run<T: Float + Element>(
             Ok(_) => 0,
             Err(Error::NoSignChange { .. }) => 1,
             Err(Error::NonFiniteValue { .. }) => 2,
-            Err(Error::InvalidInput { .. }) => 3,
             Err(Error::IterationLimit { .. }) => 4,
             _ => 3,
         })

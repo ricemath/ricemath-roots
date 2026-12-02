@@ -2,6 +2,7 @@
 
 from collections.abc import Buffer, Callable, Sequence
 from enum import Enum
+from typing import TypeAlias
 
 __version__: str
 
@@ -87,13 +88,18 @@ class Bracket:
     f_hi: float
     evaluations: int
     def __init__(
-        self, lo: float, hi: float, f_lo: float, f_hi: float, evaluations: int
+        self,
+        lo: float,
+        hi: float,
+        f_lo: float,
+        f_hi: float,
+        evaluations: int,
     ) -> None: ...
 
-_Fn = Callable[[float], float]
-_D1 = Callable[[float], tuple[float, float]]
-_D2 = Callable[[float], tuple[float, float, float]]
-_BatchFn = Callable[[int, list[float]], Sequence[float]]
+_Fn: TypeAlias = Callable[[float], float]
+_D1: TypeAlias = Callable[[float], tuple[float, float]]
+_D2: TypeAlias = Callable[[float], tuple[float, float, float]]
+_BatchFn: TypeAlias = Callable[[int, list[float]], Sequence[float]]
 
 def brent(f: _Fn, a: float, b: float, options: Options | None = None) -> Root: ...
 def brent_f32(f: _Fn, a: float, b: float, options: Options | None = None) -> Root: ...
@@ -110,10 +116,18 @@ def newton_f32(f: _D1, a: float, b: float, x0: float, options: Options | None = 
 def halley(f: _D2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def halley_f32(f: _D2, a: float, b: float, x0: float, options: Options | None = None) -> Root: ...
 def expand_bracket(
-    f: _Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+    f: _Fn,
+    a: float,
+    b: float,
+    factor: float = 2.0,
+    max_steps: int = 60,
 ) -> Bracket: ...
 def expand_bracket_f32(
-    f: _Fn, a: float, b: float, factor: float = 2.0, max_steps: int = 60
+    f: _Fn,
+    a: float,
+    b: float,
+    factor: float = 2.0,
+    max_steps: int = 60,
 ) -> Bracket: ...
 def bisect_batch(
     f: _BatchFn,
