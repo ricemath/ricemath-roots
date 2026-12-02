@@ -6,12 +6,10 @@ use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Roots::Error;
 my $extension = $^O eq 'darwin' ? 'dylib' : 'so';
-my $fallback  = File::Spec->rel2abs(
-    File::Spec->catfile(
-        dirname(__FILE__), ('..') x 5,
-        'target', 'release', "libricemath_roots_capi.$extension"
-    )
-);
+my $root      = dirname( File::Spec->rel2abs(__FILE__) );
+for ( 1 .. 5 ) { $root = dirname($root); }
+my $fallback
+    = File::Spec->catfile( $root, 'target', 'release', "libricemath_roots_capi.$extension" );
 my $library = $ENV{RICEMATH_ROOTS_LIB} // $fallback;
 
 if ( !-f $library ) {

@@ -333,7 +333,7 @@ for f in $PERL_FILES; do
   perl -Iperl/lib -c "$f"
   if [[ "$f" == *.pm ]]; then
     out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$out"; exit 1; }
-    if printf '%s\n' "$out" | grep -Eiq 'warning|error'; then printf '%s\n' "$out"; exit 1; fi
+    if printf '%s\n' "$out" | grep -Eq '\*\*\* (WARNING|ERROR)'; then printf '%s\n' "$out"; exit 1; fi
   fi
 done
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
