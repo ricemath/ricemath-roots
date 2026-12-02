@@ -331,8 +331,8 @@ def self_test() -> list[str]:
         if faults:
             return faults
         accepted_conditions = [
-            'target_arch = "x86_64"',
-            'any(target_arch = "x86_64", target_arch = "aarch64")',
+            "target_arch = \"x86_64\"",
+            "any(target_arch = \"x86_64\", target_arch = \"aarch64\")",
         ]
         for condition in accepted_conditions:
             original = (root / "src/lib.rs").read_text(encoding="utf-8")
@@ -348,12 +348,16 @@ def self_test() -> list[str]:
             (root / "src/lib.rs").write_text(original, encoding="utf-8")
 
         invalid_simd = [
-            ("aarch64 alone", 'target_arch = "aarch64"'),
+            ("aarch64 alone", "target_arch = \"aarch64\""),
             (
                 "another architecture",
-                'any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm")',
+                "any(target_arch = \"x86_64\", target_arch = \"aarch64\", "
+                "target_arch = \"arm\")",
             ),
-            ("reversed order", 'any(target_arch = "aarch64", target_arch = "x86_64")'),
+            (
+                "reversed order",
+                "any(target_arch = \"aarch64\", target_arch = \"x86_64\")",
+            ),
             ("no condition", ""),
         ]
         for label, condition in invalid_simd:
