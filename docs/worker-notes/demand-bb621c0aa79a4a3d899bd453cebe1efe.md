@@ -10,3 +10,5 @@ Full gate stopped at Go staticcheck: its default cache is read-only. No code che
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
+Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
+Completed: function count reduced from 15 to 12 with all existing assertions retained. Focused pyo3 step passed in 49.69 s. Full gate exited 0 with last line GATE GREEN using XDG_CACHE_HOME under target/; root lock unchanged and git diff whitespace check clean.
