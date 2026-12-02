@@ -72,14 +72,7 @@ sub closure { return $ffi->closure( $_[0] ); }
 
 =head1 NAME
 
-Math::RiceMath::Roots::FFI - Internal C ABI records and loader
-
-=head1 DESCRIPTION
-
-Loads C<RICEMATH_ROOTS_LIB>, or the repository release library. Owns the
-FFI::Platypus instance, C ABI records and callback closures. Internal API.
-
-=head1 LICENSE
+Math::RiceMath::Roots::FFI - Internal C ABI records, callbacks and library loader
 
 Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0.
 

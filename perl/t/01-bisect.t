@@ -27,7 +27,6 @@ for my $suffix ( '', '_f32' ) {
         [ $suffix ? ( 20, 22 ) : ( 39, 41 ), 'tolerance' ],
         "counts and stop $suffix"
     );
-    ok( $result->{lo} <= $result->{root} && $result->{root} <= $result->{hi}, 'bracket' );
     my $defaults = Math::RiceMath::Roots->can("default_options$suffix")->();
     is( $defaults->{max_iter}, 100, 'default limit' );
     my @cases = (

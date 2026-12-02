@@ -338,15 +338,11 @@ for f in $PERL_FILES; do
 done
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
 for f in $PERL_FILES; do
-  if grep '## no critic' "$f" | grep -Ev '## no critic \((\w+::)+\w+(, (\w+::)+\w+)*\) -- \S'; then
-    echo "Invalid Perl lint exception: $f"; exit 1
-  fi
+  if grep '## no critic' "$f" | grep -Ev '## no critic \((\w+::)+\w+(, (\w+::)+\w+)*\) -- \S'; then echo "Invalid Perl lint exception: $f"; exit 1; fi
 done
 if have perlcritic; then perlcritic --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL; fi
 step "Perl: perltidy -st shows no change"
-if have perltidy; then
-  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
-fi
+if have perltidy; then for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done; fi
 step "Perl: tests under prove (FFI::Platypus over the C library)"
 if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
   echo "SKIPPED: FFI::Platypus 2.00 is not installed; Perl tests"
