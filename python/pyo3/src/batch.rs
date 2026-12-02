@@ -18,7 +18,7 @@ fn buffer<T: Element>(
         || buffer.format().to_bytes() != format
     {
         return Err(PyBufferError::new_err(format!(
-            "{name}: expected a contiguous buffer with the required format and access"
+            "{name}: invalid buffer format, layout or access"
         )));
     }
     Ok(buffer)
@@ -96,24 +96,18 @@ fn run<T: Float + Element>(
     status.copy_from_slice(py, &statuses)
 }
 macro_rules! batch {
-    ($name:ident, $float:ty, $method:literal, $format:literal) => {
+    ($($name:ident, $float:ty, $method:literal, $format:literal);*) => { $(
         #[pyfunction(signature = (f, a, b, out_root, out_status, options=None))]
         pub(crate) fn $name(
-            f: &Bound<'_, PyAny>,
-            a: &Bound<'_, PyAny>,
-            b: &Bound<'_, PyAny>,
-            out_root: &Bound<'_, PyAny>,
-            out_status: &Bound<'_, PyAny>,
-            options: Option<&Options>,
+            f: &Bound<'_, PyAny>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>,
+            out_root: &Bound<'_, PyAny>, out_status: &Bound<'_, PyAny>, options: Option<&Options>,
         ) -> PyResult<()> {
             run::<$float>(f, [a, b, out_root, out_status], options, $method, $format)
         }
-    };
+    )* };
 }
-batch!(bisect_batch, f64, false, b"d");
-batch!(bisect_batch_f32, f32, false, b"f");
-batch!(chandrupatla_batch, f64, true, b"d");
-batch!(chandrupatla_batch_f32, f32, true, b"f");
+batch!(bisect_batch, f64, false, b"d"; bisect_batch_f32, f32, false, b"f";
+    chandrupatla_batch, f64, true, b"d"; chandrupatla_batch_f32, f32, true, b"f");
 #[pyfunction]
 pub(crate) fn batch_kernel() -> &'static str {
     core_batch::batch_kernel()
