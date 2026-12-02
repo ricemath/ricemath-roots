@@ -325,4 +325,37 @@ else
   )
 fi
 
+PATH="$PATH:$HOME/perl5/bin"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name Makefile.PL \) | sort)
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do
+  perl -Iperl/lib -c "$f"
+  if [[ "$f" == *.pm ]]; then
+    out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    if printf '%s\n' "$out" | grep -Eiq 'warning|error'; then printf '%s\n' "$out"; exit 1; fi
+  fi
+done
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+for f in $PERL_FILES; do
+  if grep '## no critic' "$f" | grep -Ev '## no critic \((\w+::)+\w+(, (\w+::)+\w+)*\) -- \S'; then
+    echo "Invalid Perl lint exception: $f"; exit 1
+  fi
+done
+if have perlcritic; then perlcritic --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL; fi
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+fi
+step "Perl: tests under prove (FFI::Platypus over the C library)"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+  echo "SKIPPED: FFI::Platypus 2.00 is not installed; Perl tests"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then
+  echo "SKIPPED: Test2::V0 is not installed; Perl tests"
+else
+  cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 printf '\nGATE GREEN\n'

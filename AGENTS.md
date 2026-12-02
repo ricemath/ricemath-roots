@@ -68,6 +68,8 @@
 
 8. The Alire crate `ada/` ports the public API in Ada 2022 (no `[[depends-on]]`; tests use AUnit); Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), may add up to 8 new files, keep the Ada steps of `tools/gate.sh` green, write a lint exception only as `pragma Warnings (Off, "<text>", Reason => "<why>")` or `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<why>")` with its `Exempt_Off`, and mark each unit `SPARK_Mode => On` or `Off` with a reason.
 
+9. The Perl dist `perl/` (Math::RiceMath::Roots) binds the C library with FFI::Platypus (its only runtime dependency; tests use Test2::V0); Perl rows edit only `perl/` (the document row also `docs/perl.md` and `README.md`), may add up to 6 new files, keep the Perl steps of `tools/gate.sh` green, and write a lint exception only as `## no critic (Policy::Name) -- reason`.
+
 ## 6. Where things are
 
 | Path | Content |
