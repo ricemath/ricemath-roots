@@ -72,6 +72,4 @@ sub closure { return $ffi->closure( $_[0] ); }
 
 Math::RiceMath::Roots::FFI - Internal C ABI records, callbacks and library loader
 
-Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0.
-
 =cut
