@@ -23,3 +23,4 @@ Writable-cache rerun passed Go staticcheck and golangci-lint (0 issues) and reac
 Go race tests and benchmarks pass. Remaining checks are cross-builds and Python; the final pyo3 build has passed fmt, strict clippy and release compilation.
 Final standalone pyo3 step PASSED in 64.214 seconds; 3 pytest tests passed in 0.09 seconds. Verified wheel includes __init__.pyi and py.typed, and removing the new step reproduces the original gate exactly.
 Final verification: full tools/gate.sh exited 0 and ended GATE GREEN with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to target. Final pyo3 tests: 3 passed in 0.05 s; standalone step: 64.214 s. Work complete; launcher handles commits.
+Completion check: git diff reports only the 24-line gate insertion (no removed lines); wheel contains __init__.pyi and py.typed. Full gate exited 0 with final GATE GREEN; standalone pyo3 step passed in 64.214 seconds. Finished.
