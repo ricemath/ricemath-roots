@@ -15,3 +15,6 @@ Full gate passed std/no_std Rust tests and documentation checks. Wheel parity te
 Exercised missing python3, Python.h and maturin branches: each prints exactly one named SKIPPED line and reaches GATE GREEN. No root lockfile or pre-existing gate step changed.
 ARM native tests under emulation passed so far; waiting for remaining language gates. The pyo3 package stays excluded from the root workspace with its own locked offline build.
 C smoke (202 checks), WebAssembly smoke and full catalog bit replay passed. Shared the test assertion helper; all focused tests still pass.
+Full gate stopped only because staticcheck writes a read-only user cache. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target; no repository gate change is needed for this host restriction.
+Final lint fix added the shared helper docstring. Rerun uses only writable target caches; no protected paths or existing gate steps were edited.
+Package and gate changes total 398 lines excluding lockfile and required worker notes. Full gate rerun is proceeding with writable caches; focused tests pass in 0.05 seconds.

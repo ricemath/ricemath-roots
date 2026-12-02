@@ -12,6 +12,7 @@ import ricemath_roots_pyo3 as native
 
 
 def check(*, condition: bool) -> None:
+    """Fail on an observable binding contract mismatch."""
     if not condition:
         pytest.fail("Package contract mismatch")
 
