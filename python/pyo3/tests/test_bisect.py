@@ -27,7 +27,11 @@ def test_bisect(suffix: str) -> None:
     results = [getattr(module, "bisect" + suffix)(polynomial, 2, 3) for module in (ctypes, native)]
     for name in ("root", "value", "lo", "hi", "iterations", "evaluations", "stop"):
         a, b = (getattr(result, name) for result in results)
-        _check(condition=struct.pack("d", a) == struct.pack("d", b))
+        _check(
+            condition=struct.pack("d", a) == struct.pack("d", b)
+            if name != "stop"
+            else int(a) == int(b),
+        )
     for function, end, budget in (
         (lambda x: x * x + 1, 3, 100),
         (polynomial, 3, 0),

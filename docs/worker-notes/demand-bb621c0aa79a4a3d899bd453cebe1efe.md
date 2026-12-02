@@ -6,3 +6,4 @@ Implemented core types, typed error mapping, callback exception propagation and 
 Strict compilation found the explicit PyO3 enum extraction requirement; enabled from_py_object on Stop. Added stub/signature tests and the single gate step, including single-line skips.
 Fixed strict lint issues without lint exceptions; ctypes C library built for comparison. Running the complete new package step with wheel extraction and focused tests.
 Package lint checks pass. Reducing repeated binding declarations to shared macros to keep the requested line budget; the first wheel build is in progress.
+First package step took 64.365 seconds including cold compilation; tests exposed enum comparison and maturin wrapper inspection mistakes. Corrected tests to compare integer stop values and inspect the extension exports.
