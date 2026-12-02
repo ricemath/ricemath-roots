@@ -1,27 +1,46 @@
 //! Runtime selection of proposal kernels; scalar kernels define the arithmetic.
-#[cfg(target_arch = "x86_64")]
-mod x86_64;
 #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
 mod aarch64;
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
 use crate::{Options, batch::kernel};
 fn enabled() -> bool {
-    #[cfg(all(target_arch = "x86_64", feature = "std"))]
+    #[cfg(all(
+        any(
+            target_arch = "x86_64",
+            all(target_arch = "aarch64", target_feature = "neon")
+        ),
+        feature = "std"
+    ))]
     {
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *ENABLED.get_or_init(|| {
-            std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar")
-                && std::is_x86_feature_detected!("avx2")
-                && std::is_x86_feature_detected!("fma")
+            #[cfg(target_arch = "x86_64")]
+            let supported =
+                std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
+            #[cfg(target_arch = "aarch64")]
+            let supported = true;
+            std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") && supported
         })
     }
-    #[cfg(not(all(target_arch = "x86_64", feature = "std")))]
+    #[cfg(not(all(
+        any(
+            target_arch = "x86_64",
+            all(target_arch = "aarch64", target_feature = "neon")
+        ),
+        feature = "std"
+    )))]
     {
         cfg!(all(target_arch = "x86_64", target_feature = "avx2"))
     }
 }
 pub(crate) fn kernel_name() -> &'static str {
     if enabled() {
-        "x86-64-v3 avx2"
+        if cfg!(target_arch = "aarch64") {
+            "aarch64 neon"
+        } else {
+            "x86-64-v3 avx2"
+        }
     } else {
         "scalar"
     }
@@ -35,6 +54,14 @@ macro_rules! dispatch {
                 let mapped = $mapped;
                 // SAFETY: runtime detection or target configuration guarantees AVX2.
                 unsafe { x86_64::$vector::<$interp>(mapped, o, next, code) };
+                return;
+            }
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            if enabled() {
+                let $pattern = input;
+                let mapped = $mapped;
+                // SAFETY: this module is compiled only with NEON enabled.
+                unsafe { aarch64::$vector::<$interp>(mapped, o, next, code) };
                 return;
             }
             kernel::$scalar(input, o, next, code);

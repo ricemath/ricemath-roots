@@ -1,9 +1,16 @@
 //! NEON arithmetic follows the scalar expression tree, without contraction.
 use crate::{Options, batch::kernel};
-use core::arch::aarch64::{float64x2_t, uint64x2_t, float32x4_t, uint32x4_t, vdupq_n_f64, vld1q_f64, vst1q_f64, vaddq_f64, vsubq_f64, vmulq_f64, vdivq_f64, vsqrtq_f64, vcltq_f64, vcleq_f64, vceqq_f64, vbslq_f64, vreinterpretq_u64_f64, vreinterpretq_f64_u64, vaddq_u64, vsubq_u64, vdupq_n_u64, vbicq_u64, veorq_u64, vdupq_n_f32, vld1q_f32, vst1q_f32, vaddq_f32, vsubq_f32, vmulq_f32, vdivq_f32, vsqrtq_f32, vcltq_f32, vcleq_f32, vceqq_f32, vbslq_f32, vreinterpretq_u32_f32, vreinterpretq_f32_u32, vaddq_u32, vsubq_u32, vdupq_n_u32, vbicq_u32, veorq_u32};
+use core::arch::aarch64::{
+    float32x4_t, float64x2_t, uint32x4_t, uint64x2_t, vaddq_f32, vaddq_f64, vaddq_u32, vaddq_u64,
+    vbicq_u32, vbicq_u64, vbslq_f32, vbslq_f64, vceqq_f32, vceqq_f64, vcleq_f32, vcleq_f64,
+    vcltq_f32, vcltq_f64, vdivq_f32, vdivq_f64, vdupq_n_f32, vdupq_n_f64, vdupq_n_u32, vdupq_n_u64,
+    veorq_u32, veorq_u64, vld1q_f32, vld1q_f64, vmulq_f32, vmulq_f64, vreinterpretq_f32_u32,
+    vreinterpretq_f64_u64, vreinterpretq_u32_f32, vreinterpretq_u64_f64, vsqrtq_f32, vsqrtq_f64,
+    vst1q_f32, vst1q_f64, vsubq_f32, vsubq_f64, vsubq_u32, vsubq_u64,
+};
 #[rustfmt::skip] // Keep the two precisions on the same expression layout.
 macro_rules! vector {
-    ($name:ident, $module:ident, $vec:ty, $mask:ty, $t:ty, $lanes:literal,
+    ($name:ident, $module:ident, $vec:ty, $maskty:ty, $t:ty, $lanes:literal,
      $set:ident, $load:ident, $store:ident, $add:ident, $sub:ident, $mul:ident,
      $div:ident, $sqrt:ident, $lt:ident, $le:ident, $eq:ident, $pick:ident,
      $casti:ident, $castf:ident, $iadd:ident, $isub:ident, $ione:ident, $clear:ident, $xor:ident) => {
@@ -17,8 +24,8 @@ macro_rules! vector {
             macro_rules! eq { ($a:expr, $b:expr) => { $eq($a, $b) }; }
             macro_rules! pick { ($mask:expr, $yes:expr, $no:expr) => { $pick($mask, $yes, $no) }; }
             macro_rules! finite { ($x:expr) => { le!(abs!($x), v!(<$t>::MAX)) }; }
-            macro_rules! max { ($a:expr, $b:expr) => { pick!(eq!($a, $a), pick!(lt!($a, $b), $b, $a), $b)) }; }
-            macro_rules! min { ($a:expr, $b:expr) => { pick!(eq!($a, $a), pick!(lt!($b, $a), $b, $a), $b)) }; }
+            macro_rules! max { ($a:expr, $b:expr) => { pick!(eq!($a, $a), pick!(lt!($a, $b), $b, $a), $b) }; }
+            macro_rules! min { ($a:expr, $b:expr) => { pick!(eq!($a, $a), pick!(lt!($b, $a), $b, $a), $b) }; }
             macro_rules! mid {
                 ($a:expr, $b:expr) => {{
                     let m = $mul($add($a, $b), v!(0.5));
@@ -36,7 +43,7 @@ macro_rules! vector {
             /// # Safety
             /// The caller must ensure NEON support.
             #[target_feature(enable = "neon")]
-            unsafe fn calculate<const INTERP: bool>([a, b, c, fa, fb, fc]: [$vec; 6], options: &Options<$t>) -> ($vec, $mask, $mask) {
+            unsafe fn calculate<const INTERP: bool>([a, b, c, fa, fb, fc]: [$vec; 6], options: &Options<$t>) -> ($vec, $maskty, $maskty) {
                 let lo = if INTERP { pick!(lt!(a, b), a, b) } else { a };
                 let hi = if INTERP { pick!(lt!(a, b), b, a) } else { b };
                 let x = pick!(le!(abs!(fa), abs!(fb)), a, b);

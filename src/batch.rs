@@ -39,7 +39,7 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// The selected batch kernel: `"scalar"` or `"x86-64-v3 avx2"`.
+/// The selected batch kernel: `"scalar"`, `"x86-64-v3 avx2"` or `"aarch64 neon"`.
 ///
 /// # Usage
 ///
@@ -51,7 +51,7 @@ impl core::error::Error for BatchError {}
 ///
 /// ```
 /// use ricemath_roots::batch::batch_kernel;
-/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2"));
+/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
 /// ```
 ///
 /// # See also
