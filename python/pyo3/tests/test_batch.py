@@ -75,7 +75,7 @@ def test_errors(name: str, suffix: str, code: str) -> None:
             == (
                 len(buffers[0]),
                 len(buffers[1]),
-                len(buffers[3]) if index == 3 else len(buffers[2]),
+                max(map(len, buffers[2:])),
             ),
         )
         callback.assert_not_called()
