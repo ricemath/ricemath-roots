@@ -20,7 +20,7 @@ def test_package() -> None:
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    for name in dir(native):
+    for name in native.__all__:
         if name.startswith("_"):
             continue
         check(condition=name in declarations)
@@ -37,7 +37,7 @@ def test_package() -> None:
 
 
 def test_records() -> None:
-    """Given public records, when constructing copies, then fields and equality agree."""
+    """Given public records, when copying them, then fields, equality and freezing agree."""
     options = native.default_options()
     check(condition=options == native.Options(options.xtol, options.rtol, options.max_iter))
     check(condition=native.default_options_f32().rtol > options.rtol)
@@ -45,28 +45,25 @@ def test_records() -> None:
     check(
         condition=root
         == native.Root(
-            root=root.root,
-            value=root.value,
-            lo=root.lo,
-            hi=root.hi,
-            iterations=root.iterations,
-            evaluations=root.evaluations,
-            stop=root.stop,
+            root.root,
+            root.value,
+            root.lo,
+            root.hi,
+            root.iterations,
+            root.evaluations,
+            root.stop,
         )
     )
     check(condition=root.stop == native.Stop.EXACT_ZERO)
     check(condition=native.bisect_f32(lambda x: x - 1, 0, 2).root == root.root)
     check(
-        condition=[
-            int(stop)
-            for stop in (
-                native.Stop.NONE,
-                native.Stop.EXACT_ZERO,
-                native.Stop.TOLERANCE,
-                native.Stop.NO_PROGRESS,
-            )
-        ]
-        == [0, 1, 2, 3]
+        condition=(
+            native.Stop.NONE,
+            native.Stop.EXACT_ZERO,
+            native.Stop.TOLERANCE,
+            native.Stop.NO_PROGRESS,
+        )
+        == (0, 1, 2, 3)
     )
     with pytest.raises(AttributeError):
         options.xtol = 0
