@@ -3,29 +3,33 @@ use strict;
 use warnings;
 use overload '""' => 'message', fallback => 1;
 
-sub throw { my ($class, %fields) = @_; die bless \%fields, $class; }
-sub status { return $_[0]->{status}; }
+sub throw       { my ( $class, %fields ) = @_; die bless \%fields, $class; }
+sub status      { return $_[0]->{status}; }
 sub status_name { return $_[0]->{status_name}; }
-sub message { return $_[0]->{message}; }
-sub lo { return $_[0]->{lo}; }
-sub hi { return $_[0]->{hi}; }
-sub f_lo { return $_[0]->{f_lo}; }
-sub f_hi { return $_[0]->{f_hi}; }
-sub x { return $_[0]->{x}; }
-sub value { return $_[0]->{value}; }
-sub reason { return $_[0]->{reason}; }
-sub best { return $_[0]->{best}; }
-sub iterations { return $_[0]->{iterations}; }
+sub message     { return $_[0]->{message}; }
+sub lo          { return $_[0]->{lo}; }
+sub hi          { return $_[0]->{hi}; }
+sub f_lo        { return $_[0]->{f_lo}; }
+sub f_hi        { return $_[0]->{f_hi}; }
+sub x           { return $_[0]->{x}; }
+sub value       { return $_[0]->{value}; }
+sub reason      { return $_[0]->{reason}; }
+sub best        { return $_[0]->{best}; }
+sub iterations  { return $_[0]->{iterations}; }
 sub evaluations { return $_[0]->{evaluations}; }
 
 package Math::RiceMath::Roots::Error::NoSignChange;
 our @ISA = qw(Math::RiceMath::Roots::Error);
+
 package Math::RiceMath::Roots::Error::NonFiniteValue;
 our @ISA = qw(Math::RiceMath::Roots::Error);
+
 package Math::RiceMath::Roots::Error::InvalidInput;
 our @ISA = qw(Math::RiceMath::Roots::Error);
+
 package Math::RiceMath::Roots::Error::IterationLimit;
 our @ISA = qw(Math::RiceMath::Roots::Error);
+
 package Math::RiceMath::Roots::Error::LibraryNotFound;
 our @ISA = qw(Math::RiceMath::Roots::Error);
 1;
