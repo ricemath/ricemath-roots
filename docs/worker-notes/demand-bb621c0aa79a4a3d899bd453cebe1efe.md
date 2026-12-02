@@ -8,3 +8,4 @@ Pyo3 fmt/clippy/build/wheel/tests passed in 49.69 s; 3 pytest cases passed in 0.
 Full gate has passed no_std, docs and scalar SIMD checks; aarch64 qemu tests are running. Verified root Cargo.toml has only the required exclude addition and the pyo3 lock contains exactly the approved extra registry packages.
 Full gate stopped at Go staticcheck: its default cache is read-only. No code check failed. Rerunning the unchanged gate with XDG_CACHE_HOME under target/ so tool caches are writable.
 Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
+Gate rerun with writable tool cache is progressing; no new failures reported. Waiting for completion.
