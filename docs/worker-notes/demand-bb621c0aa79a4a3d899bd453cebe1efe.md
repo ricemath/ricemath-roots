@@ -16,3 +16,5 @@ Focused pyo3 gate completed in 43 seconds with four passing tests. Simulated mis
 Full gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME in /tmp; no source or gate change is needed.
 
 Gate retry uses a writable cache under /tmp. Source changes remain limited to the pyo3 package and the required worker notes; the root manifest and lockfile are unchanged in this repair.
+
+The gate uses Ruff --select ALL; this exposed three required trailing commas beyond the configured check. Fixed them and reran the exact gate lint command, Pyright, and Vulture.
