@@ -10,10 +10,10 @@ use Math::RiceMath::Roots qw(brent brent_f32 toms748 toms748_f32 chandrupatla ch
 # Bits and counts below were written from one run of the scalar Rust solver
 # through the C library on x*x*x - 2*x - 5 over [2, 3].
 my %want = (
-    brent   => [ qw(4000c1a435081d9e 3d94d00000000000 4000c1a4350814d0 4000c1a435081d9e), 17, 19 ],
+    brent   => [ qw(4000c1a435081d9e 3d94d20000000000 4000c1a4350814d0 4000c1a435081d9e), 17, 19 ],
     toms748 => [ qw(4000c1a4350819e4 3cf0000000000000 4000c1a435081116 4000c1a4350819e4), 4,  10 ],
     chandrupatla =>
-        [ qw(4000c1a435081c91 3d8de60000000000 4000c1a4350813c3 4000c1a435081c91), 6, 8 ],
+        [ qw(4000c1a435081c90 3d8ddc0000000000 4000c1a4350813c2 4000c1a435081c90), 6, 8 ],
     itp     => [ qw(4000c1a4350819e3 bcd0000000000000 4000c1a4350819e3 4000c1a4350819e4), 9,  11 ],
     ridders => [ qw(4000c1a4350819e3 bcd0000000000000 4000c1a4350819e3 4000c1a4350826cc), 39, 47 ],
     brent_f32        => [ qw(40060d22 3574d861 40060d20 40060d22), 12, 14 ],

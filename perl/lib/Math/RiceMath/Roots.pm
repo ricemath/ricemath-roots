@@ -173,7 +173,7 @@ my %shapes = ( f => 1, d1 => 2, d2 => 3 );
 for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
     for my $suffix ( q{}, '_f32' ) {
         my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
-        no strict 'refs';
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs the public wrappers.
         *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
 }
@@ -232,7 +232,7 @@ sub _finish {
     return;
 }
 
-sub _solve {
+sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner takes the solver kind and the public arguments.
     my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
     my @start   = $shape eq 'f' ? () : ( shift @rest );
     my $options = _setup( $suffix, {@rest} );
