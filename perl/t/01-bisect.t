@@ -9,6 +9,16 @@ my $cubic = sub { my ($x) = @_; return $x * $x * $x - 2 * $x - 5; };
 for my $suffix ('', '_f32') {
     my $solve = Math::RiceMath::Roots->can("bisect$suffix");
     my $result = $solve->($cubic, 2, 3);
+    # Bits captured from scalar Rust bisect through the C ABI; f32 callbacks
+    # evaluate in f64 and round once, matching this Perl callback.
+    my @bits = $suffix
+        ? qw(40060d20 b693fa32 40060d20 40060d24)
+        : qw(4000c1a435082000 3da10e0000000000 4000c1a435081000 4000c1a435082000);
+    my $pack = $suffix ? 'f>' : 'd>';
+    is([map { unpack 'H*', pack $pack, $result->{$_} } qw(root value lo hi)], \@bits,
+        "scalar Rust bits $suffix");
+    is([@{$result}{qw(iterations evaluations stop)}],
+        [$suffix ? (20, 22) : (39, 41), 'tolerance'], "counts and stop $suffix");
     ok($result->{lo} <= $result->{root} && $result->{root} <= $result->{hi}, 'bracket');
     my $defaults = Math::RiceMath::Roots->can("default_options$suffix")->();
     is($defaults->{max_iter}, 100, 'default limit');
