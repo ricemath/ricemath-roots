@@ -26,6 +26,7 @@ package body Test_Errors with SPARK_Mode => Off is
       Inf : constant Real := Real (As_Float (16#7F80_0000#));
       Z   : Real := 0.0;
       Info : Error_Info;
+      function Best_Of (R : Root_Outcome) return Real is (R.Error.Best);
       Big : constant Real := Real'Fixtures.Value ("1.0e" & Integer'Image (Big_Exp));
    begin
       --  Expected texts: one run of the Rust Display of Error<f64>.
@@ -66,7 +67,7 @@ package body Test_Errors with SPARK_Mode => Off is
          end;
       end loop;
       declare
-         R : constant Root_Outcome := (Status => Ok, Root => (others => <>));
+         R : constant Root_Outcome := (Status => Ok, Root => (1.0, 1.0, 1.0, 1.0, 0, 0, Exact_Zero));
          Seen : Boolean := False;
       begin
          begin
@@ -99,6 +100,7 @@ package body Test_Errors with SPARK_Mode => Off is
       V : Long_Float;
       File : Ada.Text_IO.File_Type;
       Seen : Boolean := False;
+      Count : Natural := 0;
    begin
       Assert (Tab.Rows.Length = 204 and then Tab.Names.Length = 11,
               "204 rows of 11 columns");
@@ -118,20 +120,22 @@ package body Test_Errors with SPARK_Mode => Off is
       Assert (Present and then not (V = V), "nan");
       V := Fixtures.Value ("inf", Present);
       Assert (Present and then V > Long_Float'Last, "inf");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "../target/ada/short_row.tsv");
+      Ada.Text_IO.Create
+        (File, Ada.Text_IO.Out_File, "../target/ada/short_row.tsv");
       Ada.Text_IO.Put_Line (File, "# comment");
       Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
       Ada.Text_IO.Put_Line (File, "1" & ASCII.HT & "2");
       Ada.Text_IO.Put_Line (File, "3");
       Ada.Text_IO.Close (File);
       begin
-         V := Real_Row_Count ("../target/ada/short_row.tsv");
+         Count := Natural
+           (Fixtures.Read ("../target/ada/short_row.tsv").Rows.Length);
       exception
          when E : Fixtures.Fixture_Error =>
             Seen := Ada.Exceptions.Exception_Message (E) =
               "line 4: bad field count";
       end;
-      Assert (Seen, "short row names line 4");
+      Assert (Seen and then Count = 0, "short row names line 4");
    end Check_Reader;
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
