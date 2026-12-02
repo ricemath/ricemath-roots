@@ -11,15 +11,11 @@ package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    function Converged (O : Options; A, B, X : Real) return Boolean is
      (abs (B - A) <= Tolerance (O, X));
    function Validate (O : Options) return Validation_Result is
-   begin
-      if not (O.Xtol >= 0.0 and then O.Xtol <= Real'Last) then
-         return (Valid => False, Reason => Bad_Xtol);
+     (if not (O.Xtol >= 0.0 and then O.Xtol <= Real'Last) then
+         (Valid => False, Reason => Bad_Xtol)
       elsif not (O.Rtol >= 0.0 and then O.Rtol <= Real'Last) then
-         return (Valid => False, Reason => Bad_Rtol);
+         (Valid => False, Reason => Bad_Rtol)
       elsif O.Max_Iter = 0 then
-         return (Valid => False, Reason => Bad_Max_Iter);
-      else
-         return (Valid => True);
-      end if;
-   end Validate;
+         (Valid => False, Reason => Bad_Max_Iter)
+      else (Valid => True));
 end Ricemath_Roots.Generic_Roots;
