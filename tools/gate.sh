@@ -214,6 +214,62 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
+  [ ! -d "$d" ] || PATH="$PATH:$d"
+done
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
+ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
+have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }
+have_aunit() {
+  local d
+  local -a dirs
+  IFS=: read -r -a dirs <<< "$GPR_PROJECT_PATH"
+  dirs+=(/usr/share/gpr "$(dirname "$(command -v gprbuild)")/../share/gpr")
+  for d in "${dirs[@]}"; do
+    [ ! -f "$d/aunit.gpr" ] || return 0
+  done
+  echo "SKIPPED: aunit is not installed; $1"
+  return 1
+}
+step "Ada: gprbuild, all warnings are errors, style, assertions (ada/)"
+if have_ada "Ada build"; then
+  gprbuild -P ada/ricemath_roots.gpr "$ADA_X" -p -j2 -q
+fi
+step "Ada: gnatformat --check"
+if have_ada "Ada format check"; then
+  if have_tool gnatformat "Ada format check"; then
+    gnatformat -P ada/ricemath_roots.gpr "$ADA_X" --check
+  fi
+fi
+step "Ada: gnatcheck with ada/gnatcheck.rules"
+if have_ada "Ada lint check"; then
+  if have_tool gnatcheck "Ada lint check"; then
+    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from=ada/gnatcheck.rules 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
+  fi
+fi
+step "Ada: gnatprove --level=2 --mode=silver on SPARK units"
+if have_ada "Ada proof"; then
+  if have_tool gnatprove "Ada proof"; then
+    gnatprove -P ada/ricemath_roots.gpr "$ADA_X" --level=2 --mode=silver -j2 --checks-as-errors=on --warnings=error
+  fi
+fi
+step "Ada: AUnit tests, Float and Long_Float"
+if have_ada "Ada tests"; then
+  if have_aunit "Ada tests"; then
+    gprbuild -P ada/tests/ricemath_roots_tests.gpr "$ADA_X" -p -j2 -q && (cd ada && ../target/ada/tests/test_main)
+  fi
+fi
+step "Ada: thin C binding agreement test (ada/binding/)"
+if have_ada "Ada thin C binding test"; then
+  if [ ! -f ada/binding/tests/binding_tests.gpr ]; then
+    echo "SKIPPED: ada/binding/ does not exist yet"
+  else
+    gprbuild -P ada/binding/tests/binding_tests.gpr "$ADA_X" -p -j2 -q
+    (cd ada && ../target/ada/binding/binding_tests)
+  fi
+fi
+
 step "Python: ruff check and ruff format --check (python/)"
 if have ruff; then
   ruff check --config tools/lint/ruff.toml --select ALL python
