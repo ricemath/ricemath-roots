@@ -30,6 +30,7 @@ package body Test_Options with SPARK_Mode => Off is
       end Reject;
    begin
       Assert (E = 2.0 ** (-52) or else E = 2.0 ** (-23), "epsilon");
+      Assert (Validate (O).Valid, "valid defaults");
       Assert (O.Xtol = Real (X) and then O.Rtol = 4.0 * E
               and then O.Max_Iter = 100, "defaults");
       Assert (Tolerance (O, -2.0) = Real (X) + 8.0 * E, "tolerance");
@@ -40,8 +41,10 @@ package body Test_Options with SPARK_Mode => Off is
       O := (0.0, 0.0, 1);
       Assert (Validate (O).Valid, "zero tolerances");
       Assert (Converged (O, 1.0, 1.0, 1.0), "zero width");
-      O.Xtol := -1.0;
+      O := (-1.0, -1.0, 0);
       Reject (Bad_Xtol);
+      O.Xtol := 0.0;
+      Reject (Bad_Rtol);
       O := Default_Options;
       O.Rtol := -1.0;
       Reject (Bad_Rtol);
