@@ -155,7 +155,16 @@ fn kernel_name() {
     } else {
         "scalar"
     };
-    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    #[cfg(all(feature = "std", target_arch = "aarch64", target_feature = "neon"))]
+    let expected = if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar") {
+        "scalar"
+    } else {
+        "aarch64 neon"
+    };
+    #[cfg(not(any(
+        all(feature = "std", target_arch = "x86_64"),
+        all(feature = "std", target_arch = "aarch64", target_feature = "neon")
+    )))]
     let expected = if cfg!(all(target_arch = "x86_64", target_feature = "avx2")) {
         "x86-64-v3 avx2"
     } else {
