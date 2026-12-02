@@ -62,14 +62,14 @@ package body Test_Options with SPARK_Mode => Off is
    end Check;
    procedure Check_Float is new Check (Float, Float_Roots);
    procedure Check_Long is new Check (Long_Float, Long_Float_Roots);
-   procedure Check_Stop (S : Stop_Reason; Code : Positive);
-   procedure Check_Stop (S : Stop_Reason; Code : Positive) is
-   begin
-      Assert (Stop_Reason'Pos (S) + 1 = Code, "C stop codes");
-   end Check_Stop;
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      procedure Check_Stop (S : Stop_Reason; Code : Positive);
+      procedure Check_Stop (S : Stop_Reason; Code : Positive) is
+      begin
+         Assert (Stop_Reason'Pos (S) + 1 = Code, "C stop codes");
+      end Check_Stop;
       File : Ada.Text_IO.File_Type;
       Found : Boolean := False;
    begin
