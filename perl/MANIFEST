@@ -3,7 +3,4 @@ MANIFEST
 .perlcriticrc
 .perltidyrc
 lib/Math/RiceMath/Roots.pm
-lib/Math/RiceMath/Roots/FFI.pm
-lib/Math/RiceMath/Roots/Error.pm
 t/00-dist.t
-t/01-bisect.t

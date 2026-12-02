@@ -1,4 +1,108 @@
 package Math::RiceMath::Roots;
+## no critic (Modules::ProhibitMultiplePackages) -- Private records and error classes share the public module to keep the dist within six files.
+package Math::RiceMath::Roots::Error;
+use strict;
+use warnings;
+use Carp qw(croak);
+## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitBuiltinHomonyms, Modules::ProhibitMultiplePackages) -- Fixed ABI field names and colocated exception classes keep the distribution small.
+use overload '""' => 'message', fallback => 1;
+sub throw       { my ( $class, %fields ) = @_; croak bless \%fields, $class; }
+sub status      { return $_[0]->{status}; }
+sub status_name { return $_[0]->{status_name}; }
+sub message     { return $_[0]->{message}; }
+sub lo          { return $_[0]->{lo}; }
+sub hi          { return $_[0]->{hi}; }
+sub f_lo        { return $_[0]->{f_lo}; }
+sub f_hi        { return $_[0]->{f_hi}; }
+sub x           { return $_[0]->{x}; }
+sub value       { return $_[0]->{value}; }
+sub reason      { return $_[0]->{reason}; }
+sub best        { return $_[0]->{best}; }
+sub iterations  { return $_[0]->{iterations}; }
+sub evaluations { return $_[0]->{evaluations}; }
+
+package Math::RiceMath::Roots::Error::NoSignChange;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+
+package Math::RiceMath::Roots::Error::NonFiniteValue;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+
+package Math::RiceMath::Roots::Error::InvalidInput;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+
+package Math::RiceMath::Roots::Error::IterationLimit;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+
+package Math::RiceMath::Roots::Error::LibraryNotFound;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+package Math::RiceMath::Roots::FFI;
+use strict;
+use warnings;
+## no critic (Modules::ProhibitMultiplePackages, Subroutines::RequireArgUnpacking) -- C ABI records are private colocated packages.
+use File::Basename qw(dirname);
+use File::Spec;
+my $extension = $^O eq 'darwin' ? 'dylib' : 'so';
+my $root      = dirname( File::Spec->rel2abs(__FILE__) );
+for ( 1 .. 4 ) { $root = dirname($root); }
+my $fallback
+    = File::Spec->catfile( $root, 'target', 'release', "libricemath_roots_capi.$extension" );
+my $library = $ENV{RICEMATH_ROOTS_LIB} // $fallback;
+
+if ( !-f $library ) {
+    Math::RiceMath::Roots::Error::LibraryNotFound->throw( message =>
+            "Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB=$library; default=$fallback"
+    );
+}
+require FFI::Platypus;
+FFI::Platypus->VERSION('2.00');
+require FFI::Platypus::Record;
+my $ffi    = FFI::Platypus->new( api => 2, lib => $library );
+my $layout = \&FFI::Platypus::Record::record_layout_1;
+my @counts = ( uint32 => 'iterations', uint32 => 'evaluations', sint32 => 'stop' );
+my @d4     = map { ( 'double', $_ ) } qw(root value lo hi);
+my @f4     = map { ( 'float',  $_ ) } qw(root value lo hi);
+my @d6     = map { ( 'double', $_ ) } qw(x value lo hi f_lo f_hi);
+my @f6     = map { ( 'float',  $_ ) } qw(x value lo hi f_lo f_hi);
+{
+
+    package Math::RiceMath::Roots::FFI::Options;
+    $layout->( double => 'xtol', double => 'rtol', uint32 => 'max_iter' );
+
+    package Math::RiceMath::Roots::FFI::Options32;
+    $layout->( float => 'xtol', float => 'rtol', uint32 => 'max_iter' );
+
+    package Math::RiceMath::Roots::FFI::Result;
+    $layout->( @d4, @counts );
+
+    package Math::RiceMath::Roots::FFI::Result32;
+    $layout->( @f4, @counts );
+
+    package Math::RiceMath::Roots::FFI::Detail;
+    $layout->( sint32 => 'status', @d6, 'string(64)' => 'reason' );
+
+    package Math::RiceMath::Roots::FFI::Detail32;
+    $layout->( sint32 => 'status', @f6, 'string(64)' => 'reason' );
+}
+for my $suffix ( '', '_f32' ) {
+    my $width  = $suffix ? '32'    : q{};
+    my $number = $suffix ? 'float' : 'double';
+    for my $record (qw(Options Result Detail)) {
+        $ffi->type( "record(Math::RiceMath::Roots::FFI::$record$width)*" => "$record$suffix" );
+    }
+    $ffi->type( "($number,opaque)->$number" => "Callback$suffix" );
+    $ffi->attach( [ "rm_roots_options_default$suffix" => "defaults$suffix" ],
+        ["Options$suffix"] => 'sint32' );
+    $ffi->attach(
+        [ "rm_roots_bisect_detail$suffix" => "solve$suffix" ],
+        [   "Callback$suffix", 'opaque',        $number, $number,
+            "Options$suffix",  "Result$suffix", "Detail$suffix"
+        ] => 'sint32'
+    );
+}
+$ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
+$ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
+sub closure { return $ffi->closure( $_[0] ); }
+package Math::RiceMath::Roots;
 use strict;
 use warnings;
 use Exporter     qw(import);
@@ -9,7 +113,6 @@ use Carp         qw(croak);
 ## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32);
 our $VERSION   = '0.1.0';
-require Math::RiceMath::Roots::FFI;
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
 $VERSION = $native;
