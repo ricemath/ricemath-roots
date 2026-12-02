@@ -6,5 +6,12 @@ project Ricemath_Roots_Tests is
    for Object_Dir use Build_Root & "/tests/obj";
    for Exec_Dir use Build_Root & "/tests";
    for Main use ("test_main.adb");
+   package Naming is
+      for Body ("Test_Main") use "test_main.adb" at 1;
+      for Spec ("Test_Options") use "test_main.adb" at 2;
+      for Body ("Test_Options") use "test_main.adb" at 3;
+      for Spec ("Roots_Suite") use "test_main.adb" at 4;
+      for Body ("Roots_Suite") use "test_main.adb" at 5;
+   end Naming;
    package Compiler renames Ricemath_Roots.Compiler;
 end Ricemath_Roots_Tests;
