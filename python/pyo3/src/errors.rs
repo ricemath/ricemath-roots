@@ -1,4 +1,7 @@
-use pyo3::{exceptions::{PyException, PyValueError}, prelude::*};
+use pyo3::{
+    exceptions::{PyException, PyValueError},
+    prelude::*,
+};
 use ricemath_roots::{Error, Float};
 macro_rules! errors {
     ($($kind:ident: $base:ty),*) => { $(pyo3::create_exception!(ricemath_roots_pyo3, $kind, $base);)* };
@@ -29,8 +32,11 @@ pub(crate) fn convert<T: Float>(py: Python<'_>, error: Error<T>) -> PyErr {
         )
     };
     build().unwrap_or_else(core::convert::identity)
-}pub(crate) fn length(py: Python<'_>, a: usize, b: usize, out: usize) -> PyResult<()> {
+}
+pub(crate) fn length(py: Python<'_>, a: usize, b: usize, out: usize) -> PyResult<()> {
     let error = LengthMismatchError::new_err("batch lengths differ");
-    for (name, size) in [("a", a), ("b", b), ("out", out)] { error.value(py).setattr(name, size)?; }
+    for (name, size) in [("a", a), ("b", b), ("out", out)] {
+        error.value(py).setattr(name, size)?;
+    }
     Err(error)
 }

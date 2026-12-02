@@ -1,21 +1,35 @@
-use crate::{errors, types::{Bracket, Options, Solution}};
+use crate::{
+    errors,
+    types::{Bracket, Options, Solution},
+};
 use pyo3::prelude::*;
 use ricemath_roots::{Error, Float};
 
-fn run<T: Float, R>(f: &Bound<'_, PyAny>, count: u8, solve: impl FnOnce(&mut dyn FnMut(T) -> (T, T, T)) -> Result<R, Error<T>>) -> PyResult<R> {
+fn run<T: Float, R>(
+    f: &Bound<'_, PyAny>,
+    count: u8,
+    solve: impl FnOnce(&mut dyn FnMut(T) -> (T, T, T)) -> Result<R, Error<T>>,
+) -> PyResult<R> {
     let mut failure = None;
     let result = solve(&mut |x: T| {
-        let converted = if failure.is_some() { Ok((f64::NAN, f64::NAN, f64::NAN)) } else {
+        let converted = if failure.is_some() {
+            Ok((f64::NAN, f64::NAN, f64::NAN))
+        } else {
             f.call1((x.to_f64(),)).and_then(|v| match count {
                 1 => v.extract::<f64>().map(|v| (v, 0.0, 0.0)),
                 2 => v.extract::<(f64, f64)>().map(|(v, d)| (v, d, 0.0)),
                 _ => v.extract::<(f64, f64, f64)>(),
             })
         };
-        let (v, d, dd) = converted.unwrap_or_else(|error| { failure = Some(error); (f64::NAN, f64::NAN, f64::NAN) });
+        let (v, d, dd) = converted.unwrap_or_else(|error| {
+            failure = Some(error);
+            (f64::NAN, f64::NAN, f64::NAN)
+        });
         (T::from_f64(v), T::from_f64(d), T::from_f64(dd))
     });
-    if let Some(error) = failure { return Err(error); }
+    if let Some(error) = failure {
+        return Err(error);
+    }
     result.map_err(|error| errors::convert(f.py(), error))
 }
 macro_rules! solver {
@@ -23,7 +37,7 @@ macro_rules! solver {
         #[pyfunction(signature = (f, a, b, $($x0,)? options=None))]
         pub(crate) fn $name(f: &Bound<'_, PyAny>, a: f64, b: f64, $($x0: f64,)? options: Option<&Options>) -> PyResult<Solution> {
             let o = options.map_or_else(ricemath_roots::Options::<$float>::default, Options::core);
-            run(f, $count, |cb| ricemath_roots::$core(|x| ($select)(cb(x)), a as $float, b as $float, $($x0 as $float,)? &o)).map(Into::into)
+            run(f, $count, |cb| ricemath_roots::$core(|x| ($select)(cb(x)), <$float>::from_f64(a), <$float>::from_f64(b), $(<$float>::from_f64($x0),)? &o)).map(Into::into)
         }
     };
 }
@@ -44,8 +58,29 @@ pair!(halley, halley_f32, 3, core::convert::identity, x0);
 macro_rules! expand {
     ($name:ident, $float:ty) => {
         #[pyfunction(signature = (f, a, b, factor=2.0, max_steps=60))]
-        pub(crate) fn $name(f: &Bound<'_, PyAny>, a: f64, b: f64, factor: f64, max_steps: u32) -> PyResult<Bracket> {
-            run(f, 1, |cb| ricemath_roots::expand_bracket(|x| cb(x).0, <$float>::from_f64(a), <$float>::from_f64(b), <$float>::from_f64(factor), max_steps)).map(|r| Bracket {lo: r.lo.to_f64(), hi: r.hi.to_f64(), f_lo: r.f_lo.to_f64(), f_hi: r.f_hi.to_f64(), evaluations: r.evaluations})
+        pub(crate) fn $name(
+            f: &Bound<'_, PyAny>,
+            a: f64,
+            b: f64,
+            factor: f64,
+            max_steps: u32,
+        ) -> PyResult<Bracket> {
+            run(f, 1, |cb| {
+                ricemath_roots::expand_bracket(
+                    |x| cb(x).0,
+                    <$float>::from_f64(a),
+                    <$float>::from_f64(b),
+                    <$float>::from_f64(factor),
+                    max_steps,
+                )
+            })
+            .map(|r| Bracket {
+                lo: r.lo.to_f64(),
+                hi: r.hi.to_f64(),
+                f_lo: r.f_lo.to_f64(),
+                f_hi: r.f_hi.to_f64(),
+                evaluations: r.evaluations,
+            })
         }
     };
 }
