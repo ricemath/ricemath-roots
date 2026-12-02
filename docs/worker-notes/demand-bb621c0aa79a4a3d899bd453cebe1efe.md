@@ -18,3 +18,5 @@ Full gate stopped at Go staticcheck because its default cache is read-only in th
 Gate retry uses a writable cache under /tmp. Source changes remain limited to the pyo3 package and the required worker notes; the root manifest and lockfile are unchanged in this repair.
 
 The gate uses Ruff --select ALL; this exposed three required trailing commas beyond the configured check. Fixed them and reran the exact gate lint command, Pyright, and Vulture.
+
+Exact Ruff gate command, formatting, Pyright and explicit-stub Vulture scan all pass. Full gate has reached the aarch64 runtime tests; waiting for the remaining platform checks.
