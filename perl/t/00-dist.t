@@ -1,6 +1,7 @@
 use strict;
 use warnings;
-use Test2::V0;
+require Test2::V0;
+Test2::V0->import;
 use File::Find qw(find);
 use Cwd qw(abs_path);
 use IPC::Open3 qw(open3);
@@ -28,4 +29,4 @@ is($Math::RiceMath::Roots::VERSION, $version, 'C and distribution match Cargo ve
     like($text, qr/Math::RiceMath::Roots::Error::LibraryNotFound/, 'typed loader error');
     like($text, qr/missing-library.*target\/release/s, 'both locations named');
 }
-done_testing;
+done_testing();

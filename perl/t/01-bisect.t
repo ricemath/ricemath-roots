@@ -1,6 +1,7 @@
 use strict;
 use warnings;
-use Test2::V0;
+require Test2::V0;
+Test2::V0->import;
 use POSIX qw(nan);
 require Math::RiceMath::Roots;
 
@@ -38,4 +39,4 @@ for my $suffix ('', '_f32') {
     like($@, qr/non-numeric/, 'non-numeric callback rejected');
     is($solve->(sub { return $_[0]; }, 0, 1)->{stop}, 'exact_zero', 'endpoint zero');
 }
-done_testing;
+done_testing();
