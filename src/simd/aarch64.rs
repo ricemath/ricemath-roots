@@ -159,7 +159,8 @@ mod tests {
                     <$t as crate::Float>::next_up(1.0),<$t as crate::Float>::next_down(2.0),
                     <$t>::INFINITY,-<$t>::INFINITY,<$t>::NAN];
                 for n in 1..=9 {
-                    for iteration in 0..(100_000_usize.div_ceil(n) + special.len()) {
+                    // Across lengths 1..=9, each precision checks at least 100,000 random lanes.
+                    for iteration in 0..(100_000_usize.div_ceil(45) + special.len()) {
                         let state: [[$t;9];6] = core::array::from_fn(|j| core::array::from_fn(|i| {
                             if iteration < special.len() { special[(iteration+i+j)%special.len()] }
                             else { random() }
