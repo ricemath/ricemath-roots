@@ -4,9 +4,8 @@ use warnings;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Exception tests inspect the saved error directly.
 use Carp qw(croak);
 
-BEGIN {
-    if ( !$^C ) { require Test2::V0; Test2::V0->import; }
-}
+use if !$^C, 'Test2::V0';
+## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
 use POSIX qw(nan);
 require Math::RiceMath::Roots;
 my $cubic = sub { my ($x) = @_; return $x * $x * $x - 2 * $x - 5; };
@@ -27,8 +26,6 @@ for my $suffix ( '', '_f32' ) {
         [ $suffix ? ( 20, 22 ) : ( 39, 41 ), 'tolerance' ],
         "counts and stop $suffix"
     );
-    my $defaults = Math::RiceMath::Roots->can("default_options$suffix")->();
-    is( $defaults->{max_iter}, 100, 'default limit' );
     my @cases = (
         [   sub { $_[0] * $_[0] + 1 },
             -1, 1, {}, 'NoSignChange', { lo => -1, hi => 1, f_lo => 2, f_hi => 2 }

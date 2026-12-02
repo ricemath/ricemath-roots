@@ -3,9 +3,8 @@ use strict;
 use warnings;
 use Carp qw(croak);
 
-BEGIN {
-    if ( !$^C ) { require Test2::V0; Test2::V0->import; }
-}
+use if !$^C, 'Test2::V0';
+## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
 use File::Find qw(find);
 use Cwd        qw(abs_path);
 use IPC::Open3 qw(open3);
