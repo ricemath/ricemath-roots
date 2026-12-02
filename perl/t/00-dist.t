@@ -15,15 +15,9 @@ my @listed = <$manifest>;
 chomp @listed;
 my %listed = map { $_ => 1 } @listed;
 close $manifest or croak $!;
-find(
-    sub {
-        return if !-f;
-        ( my $name = $File::Find::name ) =~ s{\Aperl/}{}x;
-        ok( $listed{$name}, "$name in MANIFEST" );
-    },
-    'perl'
-);
-for my $name ( sort keys %listed ) { ok( -f "perl/$name", "$name exists" ); }
+my @actual;
+find( sub { push @actual, $File::Find::name if -f; }, 'perl' );
+is( [ sort @actual ], [ sort map {"perl/$_"} keys %listed ], 'MANIFEST matches every file' );
 open my $cargo, '<', 'Cargo.toml' or croak $!;
 my ($version) = map { /\Aversion \s* = \s* "([^"]+)"/x ? $1 : () } <$cargo>;
 close $cargo or croak $!;
