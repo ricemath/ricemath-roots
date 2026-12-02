@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given scalar inputs, when bindings run, then match ctypes results and errors."""
 
