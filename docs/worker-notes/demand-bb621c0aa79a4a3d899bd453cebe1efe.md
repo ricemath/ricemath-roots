@@ -8,3 +8,5 @@ Inspection recorded: reproduced both Pyright errors; existing three package case
 Typed AST and import fixes now pass Pyright; added direct record and typed error tests so Vulture can see the API uses. Checking package rebuild and the complete gate next.
 
 Rebuilt package checks in progress; all static checks pass, and the wrapper module is excluded from the public signature scan because it is packaging metadata. No lint suppression or settings file was added.
+
+Offline package rebuild succeeded through clippy and release build; wheel build is finishing. Root lockfile matches the base and all registry dependencies are authorized.
