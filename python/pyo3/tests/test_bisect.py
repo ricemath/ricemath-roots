@@ -11,7 +11,7 @@ import ricemath_roots as ctypes
 import ricemath_roots_pyo3 as native
 
 
-def _check(*, condition: bool) -> None:
+def check(*, condition: bool) -> None:
     if not condition:
         pytest.fail("Package contract mismatch")
 
@@ -29,7 +29,7 @@ def test_bisect(suffix: str) -> None:
         a, b = (getattr(result, name) for result in results)
         if name == "stop":
             a, b = int(a), int(b)
-        _check(condition=struct.pack("d", a) == struct.pack("d", b))
+        check(condition=struct.pack("d", a) == struct.pack("d", b))
     for function, end, budget in (
         (lambda x: x * x + 1, 3, 100),
         (polynomial, 3, 0),
@@ -44,14 +44,14 @@ def test_bisect(suffix: str) -> None:
             with pytest.raises(module.RootsError) as caught:
                 fn(function, 2, end, module.Options(o.xtol, o.rtol, budget))
             errors.append(caught.value)
-        _check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
-        _check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
+        check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
+        check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
         for name, v in vars(errors[0]).items():
             w = getattr(errors[1], name)
-            _check(condition=(isinstance(v, float) and math.isnan(v) and math.isnan(w)) or v == w)
+            check(condition=(isinstance(v, float) and math.isnan(v) and math.isnan(w)) or v == w)
     error = ValueError("callback failed")
     with pytest.raises(ValueError, match="callback failed") as caught:
         solve(Mock(side_effect=error), 2, 3)
-    _check(condition=caught.value is error)
+    check(condition=caught.value is error)
     with pytest.raises(TypeError):
         solve(Mock(return_value="invalid"), 2, 3)
