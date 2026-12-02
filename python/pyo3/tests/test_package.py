@@ -52,7 +52,7 @@ def test_records() -> None:
             root.iterations,
             root.evaluations,
             root.stop,
-        )
+        ),
     )
     check(condition=root.stop == native.Stop.EXACT_ZERO)
     check(condition=native.bisect_f32(lambda x: x - 1, 0, 2).root == root.root)
@@ -63,7 +63,7 @@ def test_records() -> None:
             native.Stop.TOLERANCE,
             native.Stop.NO_PROGRESS,
         )
-        == (0, 1, 2, 3)
+        == (0, 1, 2, 3),
     )
     with pytest.raises(AttributeError):
         options.xtol = 0
