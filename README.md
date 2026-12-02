@@ -101,6 +101,17 @@ Every reported error is within its replay tolerance; this is fixture coverage, n
 Bisection totals are 9492 f64 / 6156 f32 closure evaluations; the report lists each solver's counts and worst errors. These counts are not timing benchmarks.
 The gate regenerates and compares the report, and tests default and host `no_std` modes; see [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
 
+## Batch API and SIMD
+
+`batch::bisect_batch` and `batch::chandrupatla_batch` solve many brackets in one call:
+slices in, slices out, with a callback that evaluates up to 64 lanes at once.
+Different slice lengths return `BatchError::LengthMismatch`.
+Results have the same bits as the scalar solvers.
+Kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
+and in `no_std` without the target feature.
+`RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar kernel.
+See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to rerun them.
+
 ## Use C, Go, JavaScript or Python bindings
 
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
