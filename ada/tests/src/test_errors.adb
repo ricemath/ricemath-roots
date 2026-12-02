@@ -117,7 +117,7 @@ package body Test_Errors with SPARK_Mode => Off is
       Assert (Present and then not (V = V), "nan");
       V := Value ("inf", Present);
       Assert (Present and then V > Long_Float'Last, "inf");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "short_row.tsv");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "../target/ada/short_row.tsv");
       Ada.Text_IO.Put_Line (File, "# comment");
       Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
       Ada.Text_IO.Put_Line (File, "1" & ASCII.HT & "2");
@@ -125,7 +125,7 @@ package body Test_Errors with SPARK_Mode => Off is
       Ada.Text_IO.Close (File);
       begin
          V := Value ("0", Present);
-         if Read ("short_row.tsv").Rows.Length > 0 then
+         if Read ("../target/ada/short_row.tsv").Rows.Length > 0 then
             null;
          end if;
       exception
