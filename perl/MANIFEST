@@ -4,3 +4,5 @@ MANIFEST
 .perltidyrc
 lib/Math/RiceMath/Roots.pm
 t/00-dist.t
+t/02-solvers.t
+t/03-derivatives.t

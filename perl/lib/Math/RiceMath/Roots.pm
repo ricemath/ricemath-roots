@@ -35,6 +35,7 @@ use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 package Math::RiceMath::Roots::Error::LibraryNotFound;
 use parent -norequire, 'Math::RiceMath::Roots::Error';
+
 package Math::RiceMath::Roots::FFI;
 use strict;
 use warnings;
@@ -99,32 +100,44 @@ for my $suffix ( '', '_f32' ) {
     for my $record (qw(Options Result Detail)) {
         $ffi->type( "record(Math::RiceMath::Roots::FFI::$record$width)*" => "$record$suffix" );
     }
-    $ffi->type( "($number,opaque)->$number"                       => "Callback$suffix" );
-    $ffi->type( "($number,opaque,opaque,opaque)->void"          => "CallbackD1$suffix" );
-    $ffi->type( "($number,opaque,opaque,opaque,opaque)->void"   => "CallbackD2$suffix" );
+    $ffi->type( "($number,opaque)->$number"                          => "Callback$suffix" );
+    $ffi->type( "($number,opaque,opaque,opaque)->void"               => "CallbackD1$suffix" );
+    $ffi->type( "($number,opaque,opaque,opaque,opaque)->void"        => "CallbackD2$suffix" );
     $ffi->type( "record(Math::RiceMath::Roots::FFI::Bracket$width)*" => "Bracket$suffix" );
     $ffi->attach( [ "rm_roots_options_default$suffix" => "defaults$suffix" ],
         ["Options$suffix"] => 'sint32' );
-    my @tail = ( "Options$suffix", "Result$suffix", "Detail$suffix" );
+    my @tail  = ( "Options$suffix", "Result$suffix", "Detail$suffix" );
     my %shape = ( f => [ "Callback$suffix", 'opaque', $number, $number ] );
     $shape{d1} = [ "CallbackD1$suffix", 'opaque', $number, $number, $number ];
     $shape{d2} = [ "CallbackD2$suffix", 'opaque', $number, $number, $number ];
     my %kind = map { $_ => 'f' } qw(bisect brent toms748 chandrupatla itp ridders);
     @kind{qw(newton halley)} = qw(d1 d2);
+
     for my $name ( sort keys %kind ) {
-        $ffi->attach( [ "rm_roots_${name}_detail$suffix" => "solve_$name$suffix" ],
-            [ @{ $shape{ $kind{$name} } }, @tail ] => 'sint32' );
+        $ffi->attach(
+            [ "rm_roots_${name}_detail$suffix" => "solve_$name$suffix" ],
+            [ @{ $shape{ $kind{$name} } }, @tail ] => 'sint32'
+        );
     }
     $ffi->attach(
         [ "rm_roots_expand_bracket_detail$suffix" => "solve_expand_bracket$suffix" ],
-        [ "Callback$suffix", 'opaque', $number, $number, $number, 'uint32',
-            "Bracket$suffix", "Detail$suffix" ] => 'sint32'
+        [   "Callback$suffix", 'opaque', $number,          $number,
+            $number,           'uint32', "Bracket$suffix", "Detail$suffix"
+        ] => 'sint32'
     );
 }
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
-sub store { my ( $ptr, $format, $value ) = @_; my $buf = pack $format, $value; my ( $src, $size ) = scalar_to_buffer($buf); memcpy( $ptr, $src, $size ); return; }
+
+sub store {
+    my ( $ptr, $format, $value ) = @_;
+    my $buf = pack $format, $value;
+    my ( $src, $size ) = scalar_to_buffer($buf);
+    memcpy( $ptr, $src, $size );
+    return;
+}
+
 package Math::RiceMath::Roots;
 use strict;
 use warnings;
@@ -137,7 +150,7 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
-our $VERSION   = '0.1.0';
+our $VERSION = '0.1.0';
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
 $VERSION = $native;
@@ -187,14 +200,15 @@ sub _callback {
             my @v;
             my $ok = eval {
                 @v = $f->($x);
-                croak "Callback returned " . scalar(@v) . " values; expected $count\n" if @v < $count;
+                croak "Callback returned " . scalar(@v) . " values; expected $count\n"
+                    if @v < $count;
                 croak "Callback returned a non-numeric value\n"
                     if grep { !looks_like_number($_) } @v[ 0 .. $count - 1 ];
                 1;
             };
             if ( !$ok ) {
                 ( $state->{exception}, $state->{failed} ) = ( $@, 1 ) if !$state->{failed};
-                @v = (nan(0)) x $count;
+                @v = ( nan(0) ) x $count;
             }
             return $v[0] if !@ptr;
             Math::RiceMath::Roots::FFI::store( $ptr[$_], $format, $v[$_] ) for 0 .. $#ptr;
@@ -206,7 +220,7 @@ sub _callback {
 sub _finish {
     my ( $status, $state, $detail, $best ) = @_;
     die $state->{exception} if $state->{failed};
-    return if !$status;
+    return                  if !$status;
     my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
     my $class   = 'Math::RiceMath::Roots::Error';
     $class .= "::$classes[$status - 1]" if $status <= 4;
@@ -220,7 +234,7 @@ sub _finish {
 
 sub _solve {
     my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
-    my @start = $shape eq 'f' ? () : ( shift @rest );
+    my @start   = $shape eq 'f' ? () : ( shift @rest );
     my $options = _setup( $suffix, {@rest} );
     my $width   = $suffix ? '32' : q{};
     my $out     = "Math::RiceMath::Roots::FFI::Result$width"->new;
@@ -241,7 +255,9 @@ sub _expand {
     my $out    = "Math::RiceMath::Roots::FFI::Bracket$width"->new;
     my $detail = "Math::RiceMath::Roots::FFI::Detail$width"->new;
     my $state  = {};
-    for my $key ( keys %opt ) { croak "Unknown option: $key\n" if $key !~ /\A(?:factor|max_steps)\z/x; }
+    for my $key ( keys %opt ) {
+        croak "Unknown option: $key\n" if $key !~ /\A(?:factor|max_steps)\z/x;
+    }
     my $call   = _callback( $suffix, 'f', $f, $state );
     my $status = Math::RiceMath::Roots::FFI->can("solve_expand_bracket$suffix")
         ->( $call, undef, $a, $b, $opt{factor} // 2, $opt{max_steps} // 60, $out, $detail );
