@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Kevin J. Rice
 """Given the installed wheel, verify signatures and package metadata."""
 
 import ast
@@ -5,9 +7,15 @@ import inspect
 import tomllib
 from pathlib import Path
 
+import pytest
 import ricemath_roots_pyo3 as native
 
 PACKAGE = Path(__file__).resolve().parents[1]
+
+
+def _check(*, condition: bool) -> None:
+    if not condition:
+        pytest.fail("Package contract mismatch")
 
 
 def test_package() -> None:
@@ -17,12 +25,14 @@ def test_package() -> None:
     for name in dir(native):
         if name.startswith("_"):
             continue
-        assert name in declarations
+        _check(condition=name in declarations)
         node = declarations[name]
         if isinstance(node, ast.ClassDef) and name in {"Options", "Root"}:
             node = next(item for item in node.body if isinstance(item, ast.FunctionDef))
         if isinstance(node, ast.FunctionDef):
             parameters = [arg.arg for arg in node.args.args if arg.arg != "self"]
-            assert parameters == list(inspect.signature(getattr(native, name)).parameters)
+            _check(
+                condition=parameters == list(inspect.signature(getattr(native, name)).parameters),
+            )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
-    assert native.__version__ == cargo["package"]["version"]
+    _check(condition=native.__version__ == cargo["package"]["version"])

@@ -1,4 +1,4 @@
-"""Typed scalar root finding bindings."""
+# Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Callable
 from enum import Enum
@@ -63,8 +63,14 @@ class Root:
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...
 def bisect(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Root: ...
 def bisect_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Root: ...
