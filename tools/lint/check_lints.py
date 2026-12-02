@@ -171,7 +171,10 @@ def check_unsafe(root: Path, fault: Fault) -> None:
         for path in (root / "src").rglob("*.rs")
         for _ in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())
     ]
-    condition = r'(?:target_arch\s*=\s*"x86_64"|any\(\s*target_arch\s*=\s*"x86_64"\s*,\s*target_arch\s*=\s*"aarch64"\s*\))'
+    condition = (
+        r'(?:target_arch\s*=\s*"x86_64"|any\(\s*'
+        r'target_arch\s*=\s*"x86_64"\s*,\s*target_arch\s*=\s*"aarch64"\s*\))'
+    )
     simd_exception = re.search(
         rf'#\[cfg_attr\(\s*{condition},\s*expect\(\s*unsafe_code,\s*'
         r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;',
@@ -346,7 +349,10 @@ def self_test() -> list[str]:
 
         invalid_simd = [
             ("aarch64 alone", 'target_arch = "aarch64"'),
-            ("another architecture", 'any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm")'),
+            (
+                "another architecture",
+                'any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm")',
+            ),
             ("reversed order", 'any(target_arch = "aarch64", target_arch = "x86_64")'),
             ("no condition", ""),
         ]
@@ -357,7 +363,13 @@ def self_test() -> list[str]:
                 if condition
                 else '#[cfg_attr(expect(unsafe_code, reason = "probe"))]'
             )
-            updated = re.sub(r'#\[cfg_attr\(.*?\)\]\s*mod simd;', replacement + "\\nmod simd;", original, count=1, flags=re.DOTALL)
+            updated = re.sub(
+                r'#\[cfg_attr\(.*?\)\]\s*mod simd;',
+                replacement + "\nmod simd;",
+                original,
+                count=1,
+                flags=re.DOTALL,
+            )
             (root / "src/lib.rs").write_text(updated, encoding="utf-8")
             if not check(root):
                 return [f"check_lints: SIMD self-test accepted {label}"]
@@ -389,11 +401,17 @@ def self_test() -> list[str]:
             ),
             (
                 "src/lib.rs",
-                lambda text: text.replace("mod simd;", "mod simd;\n#[expect(unsafe_code, reason = \"second\")]\nmod extra;"),
+                lambda text: text.replace(
+                    "mod simd;",
+                    'mod simd;\n#[expect(unsafe_code, reason = "second")]\nmod extra;',
+                ),
             ),
             (
                 "src/lib.rs",
-                lambda text: text.replace('reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"', ""),
+                lambda text: text.replace(
+                    'reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"',
+                    "",
+                ),
             ),
             (
                 "src/lib.rs",
