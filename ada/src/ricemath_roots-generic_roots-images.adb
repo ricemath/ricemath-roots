@@ -4,23 +4,27 @@ package body Ricemath_Roots.Generic_Roots.Images with SPARK_Mode => Off is
    --  The text formatting of NaN and infinities is outside SPARK.
    package Real_IO is new Ada.Text_IO.Float_IO (Real);
 
+   function Trim (U : Interfaces.Unsigned_32) return String;
    function Trim (U : Interfaces.Unsigned_32) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_32'Image (U),
                               Ada.Strings.Both));
 
    --  Plain decimal text from the digits and the decimal exponent of a
    --  scientific form d.ddd E+xx.
+   function Plain (Digits_Text : String; Exp : Integer) return String;
    function Plain (Digits_Text : String; Exp : Integer) return String is
       N : constant Integer := Digits_Text'Length;
       Point : constant Integer := Exp + 1;  --  digits before the point
    begin
       if Point <= 0 then
-         return "0." & (1 .. -Point => '0') & Digits_Text;
+         return "0." & [1 .. -Point => '0'] & Digits_Text;
       elsif Point >= N then
-         return Digits_Text & (1 .. Point - N => '0');
+         return Digits_Text & [1 .. Point - N => '0'];
       else
-         return Digits_Text (Digits_Text'First .. Digits_Text'First + Point - 1)
-           & "." & Digits_Text (Digits_Text'First + Point .. Digits_Text'Last);
+         return Digits_Text
+             (Digits_Text'First .. Digits_Text'First + Point - 1)
+           & "."
+           & Digits_Text (Digits_Text'First + Point .. Digits_Text'Last);
       end if;
    end Plain;
 
@@ -60,7 +64,8 @@ package body Ricemath_Roots.Generic_Roots.Images with SPARK_Mode => Off is
                      Last := Last - 1;
                   end loop;
                   return Sign & Plain
-                    (Digs (1 .. Last), Integer'Value (S (E_Pos + 1 .. S'Last)));
+                    (Digs (1 .. Last),
+                     Integer'Value (S (E_Pos + 1 .. S'Last)));
                end if;
             end;
          end;
