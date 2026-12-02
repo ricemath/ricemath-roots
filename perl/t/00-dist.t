@@ -25,7 +25,7 @@ find(
 );
 for my $name ( sort keys %listed ) { ok( -f "perl/$name", "$name exists" ); }
 open my $cargo, '<', 'Cargo.toml' or croak $!;
-my ($version) = map { /\Aversion = "([^"]+)"/x ? $1 : () } <$cargo>;
+my ($version) = map { /\Aversion \s* = \s* "([^"]+)"/x ? $1 : () } <$cargo>;
 close $cargo or croak $!;
 is( $Math::RiceMath::Roots::VERSION, $version, 'C and distribution match Cargo version' );
 {

@@ -23,50 +23,32 @@ if ( !-f $library ) {
 require FFI::Platypus;
 FFI::Platypus->VERSION('2.00');
 require FFI::Platypus::Record;
-my $ffi = FFI::Platypus->new( api => 2, lib => $library );
+my $ffi    = FFI::Platypus->new( api => 2, lib => $library );
+my $layout = \&FFI::Platypus::Record::record_layout_1;
+my @counts = ( uint32 => 'iterations', uint32 => 'evaluations', sint32 => 'stop' );
+my @d4     = map { ( 'double', $_ ) } qw(root value lo hi);
+my @f4     = map { ( 'float',  $_ ) } qw(root value lo hi);
+my @d6     = map { ( 'double', $_ ) } qw(x value lo hi f_lo f_hi);
+my @f6     = map { ( 'float',  $_ ) } qw(x value lo hi f_lo f_hi);
 {
 
     package Math::RiceMath::Roots::FFI::Options;
-    FFI::Platypus::Record::record_layout_1(
-        double => 'xtol',
-        double => 'rtol',
-        uint32 => 'max_iter'
-    );
+    $layout->( double => 'xtol', double => 'rtol', uint32 => 'max_iter' );
 
     package Math::RiceMath::Roots::FFI::Options32;
-    FFI::Platypus::Record::record_layout_1(
-        float  => 'xtol',
-        float  => 'rtol',
-        uint32 => 'max_iter'
-    );
+    $layout->( float => 'xtol', float => 'rtol', uint32 => 'max_iter' );
 
     package Math::RiceMath::Roots::FFI::Result;
-    FFI::Platypus::Record::record_layout_1(
-        ( map { ( 'double', $_ ) } qw(root value lo hi) ),
-        uint32 => 'iterations',
-        uint32 => 'evaluations',
-        sint32 => 'stop'
-    );
+    $layout->( @d4, @counts );
 
     package Math::RiceMath::Roots::FFI::Result32;
-    FFI::Platypus::Record::record_layout_1(
-        ( map { ( 'float', $_ ) } qw(root value lo hi) ),
-        uint32 => 'iterations',
-        uint32 => 'evaluations',
-        sint32 => 'stop'
-    );
+    $layout->( @f4, @counts );
 
     package Math::RiceMath::Roots::FFI::Detail;
-    FFI::Platypus::Record::record_layout_1(
-        sint32 => 'status',
-        ( map { ( 'double', $_ ) } qw(x value lo hi f_lo f_hi) ), 'string(64)' => 'reason'
-    );
+    $layout->( sint32 => 'status', @d6, 'string(64)' => 'reason' );
 
     package Math::RiceMath::Roots::FFI::Detail32;
-    FFI::Platypus::Record::record_layout_1(
-        sint32 => 'status',
-        ( map { ( 'float', $_ ) } qw(x value lo hi f_lo f_hi) ), 'string(64)' => 'reason'
-    );
+    $layout->( sint32 => 'status', @f6, 'string(64)' => 'reason' );
 }
 for my $suffix ( '', '_f32' ) {
     my $width  = $suffix ? '32'    : q{};
