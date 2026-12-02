@@ -20,3 +20,7 @@ Gate retry uses a writable cache under /tmp. Source changes remain limited to th
 The gate uses Ruff --select ALL; this exposed three required trailing commas beyond the configured check. Fixed them and reran the exact gate lint command, Pyright, and Vulture.
 
 Exact Ruff gate command, formatting, Pyright and explicit-stub Vulture scan all pass. Full gate has reached the aarch64 runtime tests; waiting for the remaining platform checks.
+
+Gate retry continues with writable caches; no new source failure has appeared. Package checks are complete and no further code changes are planned.
+
+Finished: full tools/gate.sh exits 0 and ends GATE GREEN with XDG_CACHE_HOME=/tmp/roots-pyo3-cache. Four pyo3 cases pass (0.06 s); focused package step took 43 s. Pyright, explicit-stub Vulture, exact Ruff checks and git diff --check pass. Error and solver modules were consolidated into src/lib.rs; package file budget is six non-lock files.
