@@ -2,13 +2,14 @@ package main;
 use strict;
 use warnings;
 use Carp qw(croak);
-require Test2::V0;
-Test2::V0->import;
+
+BEGIN {
+    if ( !$^C ) { require Test2::V0; Test2::V0->import; }
+}
 use File::Find qw(find);
 use Cwd        qw(abs_path);
 use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);
-
 require Math::RiceMath::Roots;
 open my $manifest, '<', 'perl/MANIFEST' or croak $!;
 my @listed = <$manifest>;
