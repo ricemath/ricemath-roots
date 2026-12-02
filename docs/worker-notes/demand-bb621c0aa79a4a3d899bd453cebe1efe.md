@@ -10,3 +10,7 @@ Typed AST and import fixes now pass Pyright; added direct record and typed error
 Rebuilt package checks in progress; all static checks pass, and the wrapper module is excluded from the public signature scan because it is packaging metadata. No lint suppression or settings file was added.
 
 Offline package rebuild succeeded through clippy and release build; wheel build is finishing. Root lockfile matches the base and all registry dependencies are authorized.
+
+Focused pyo3 gate completed in 43 seconds with four passing tests. Simulated missing python3, Python.h and maturin paths each print exactly one correct SKIPPED line. Full gate is running.
+
+Full gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME in /tmp; no source or gate change is needed.
