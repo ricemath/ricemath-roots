@@ -1,6 +1,7 @@
 package Math::RiceMath::Roots::FFI;
 use strict;
 use warnings;
+## no critic (Modules::ProhibitMultiplePackages, Subroutines::RequireArgUnpacking) -- C ABI records are private colocated packages.
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Roots::Error;
@@ -15,8 +16,9 @@ my $fallback  = File::Spec->rel2abs(
 my $library = $ENV{RICEMATH_ROOTS_LIB} // $fallback;
 
 if ( !-f $library ) {
-    Math::RiceMath::Roots::Error::LibraryNotFound->throw(
-        message => "Library not found: RICEMATH_ROOTS_LIB=$library; default=$fallback" );
+    Math::RiceMath::Roots::Error::LibraryNotFound->throw( message =>
+            "Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB=$library; default=$fallback"
+    );
 }
 require FFI::Platypus;
 FFI::Platypus->VERSION('2.00');
