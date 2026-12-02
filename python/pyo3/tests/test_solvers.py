@@ -51,8 +51,8 @@ def test_solvers(name: str, suffix: str) -> None:
         errors = []
         for module in (ctypes, native):
             o = getattr(module, "default_options" + suffix)()
+            opts = module.Options(o.xtol, o.rtol, budget)
             with pytest.raises(module.RootsError) as caught:
-                opts = module.Options(o.xtol, o.rtol, budget)
                 getattr(module, name + suffix)(callback, 2, 3, *start, opts)
             errors.append(caught.value)
         check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
