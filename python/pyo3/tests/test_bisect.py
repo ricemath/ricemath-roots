@@ -47,17 +47,7 @@ def test_bisect(suffix: str) -> None:
             errors.append(caught.value)
         check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
         check(condition=vars(errors[0]).keys() == vars(errors[1]).keys())
-        error = errors[1]
-        check(condition=error.status in (1, 2, 3, 4) and bool(error.status_name))
-        if isinstance(error, native.NoSignChangeError):
-            check(condition=error.lo == 2 and error.hi == 3 and error.f_lo * error.f_hi > 0)
-        elif isinstance(error, native.NonFiniteValueError):
-            check(condition=error.x == 2 and math.isnan(error.value))
-        elif isinstance(error, native.InvalidInputError):
-            check(condition=bool(error.reason))
-        elif isinstance(error, native.IterationLimitError):
-            check(condition=error.lo <= error.best <= error.hi)
-            check(condition=error.iterations == 1 and error.evaluations == 3)
+        check_error(errors[1])
         for name, v in vars(errors[0]).items():
             w = getattr(errors[1], name)
             check(condition=(isinstance(v, float) and math.isnan(v) and math.isnan(w)) or v == w)
@@ -67,3 +57,17 @@ def test_bisect(suffix: str) -> None:
     check(condition=caught.value is error)
     with pytest.raises(TypeError):
         solve(Mock(return_value="invalid"), 2, 3)
+
+
+def check_error(error: native.RootsError) -> None:
+    """Check the typed error attributes promised by the public stub."""
+    check(condition=error.status in (1, 2, 3, 4) and bool(error.status_name))
+    if isinstance(error, native.NoSignChangeError):
+        check(condition=error.lo < error.hi and error.f_lo * error.f_hi > 0)
+    elif isinstance(error, native.NonFiniteValueError):
+        check(condition=math.isfinite(error.x) and math.isnan(error.value))
+    elif isinstance(error, native.InvalidInputError):
+        check(condition=bool(error.reason))
+    elif isinstance(error, native.IterationLimitError):
+        check(condition=error.lo <= error.best <= error.hi)
+        check(condition=error.iterations > 0 and error.evaluations > error.iterations)

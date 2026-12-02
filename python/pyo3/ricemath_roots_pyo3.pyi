@@ -4,6 +4,7 @@ from collections.abc import Callable
 from enum import Enum
 
 __version__: str
+__all__: list[str]
 
 class RootsError(Exception):
     status: int
