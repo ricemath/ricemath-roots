@@ -353,5 +353,4 @@ else
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" prove -I perl/lib -r perl/t
 fi
-
 printf '\nGATE GREEN\n'

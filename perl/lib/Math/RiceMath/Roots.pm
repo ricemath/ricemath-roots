@@ -83,12 +83,10 @@ Math::RiceMath::Roots - Bisection over the RiceMath C library
 
  use Math::RiceMath::Roots qw(bisect);
  my $root = bisect(sub { $_[0] ** 3 - 2 * $_[0] - 5 }, 2, 3);
- print $root->{root};
 
 =head1 DESCRIPTION
 
-Requires FFI::Platypus 2.x and the matching C library at C<RICEMATH_ROOTS_LIB>
-or the repository release path. Callbacks execute in Perl.
+Requires FFI::Platypus 2.x; set C<RICEMATH_ROOTS_LIB> or build the release library.
 
 =head2 default_options / default_options_f32
 
@@ -98,12 +96,11 @@ Return fresh hashes containing C<xtol>, C<rtol>, C<max_iter> for each precision.
 
 C<bisect($f, $a, $b, %options)> returns a hash containing C<root>, C<value>, C<lo>,
 C<hi>, C<iterations>, C<evaluations>, and C<stop> (C<exact_zero>, C<tolerance>, or
-C<no_progress>). The f32 variant rounds inputs and callback outputs to float.
+C<no_progress>). The f32 variant rounds inputs and outputs to float.
 
 =head1 ERRORS
 
-Throws L<Math::RiceMath::Roots::Error> subclasses NoSignChange, NonFiniteValue,
-InvalidInput, IterationLimit, or LibraryNotFound with C status and detail accessors.
+Throws L<Math::RiceMath::Roots::Error> subclasses with C status and detail accessors.
 Non-numeric callbacks throw a message; callback exceptions retain identity.
 
 =head1 LICENSE

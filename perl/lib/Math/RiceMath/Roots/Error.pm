@@ -39,6 +39,4 @@ use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 Math::RiceMath::Roots::Error - Typed root solver exceptions with C status and detail accessors
 
-Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0.
-
 =cut
