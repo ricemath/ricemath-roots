@@ -63,18 +63,8 @@ class Root:
 
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...
-def bisect(
-    f: Callable[[float], float],
-    a: float,
-    b: float,
-    options: Options | None = None,
-) -> Root: ...
-def bisect_f32(
-    f: Callable[[float], float],
-    a: float,
-    b: float,
-    options: Options | None = None,
-) -> Root: ...
+def bisect(f: _Fn, a: float, b: float, options: Options | None = None) -> Root: ...
+def bisect_f32(f: _Fn, a: float, b: float, options: Options | None = None) -> Root: ...
 
 class LengthMismatchError(ValueError):
     a: int
