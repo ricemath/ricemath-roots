@@ -26,11 +26,10 @@ def test_bisect(suffix: str) -> None:
 
     solve = getattr(native, "bisect" + suffix)
     results = [getattr(module, "bisect" + suffix)(f, 2, 3) for module in (ctypes, native)]
-    for name in ("root", "value", "lo", "hi", "iterations", "evaluations", "stop"):
+    for name in ("root", "value", "lo", "hi", "iterations", "evaluations"):
         a, b = (getattr(result, name) for result in results)
-        if name == "stop":
-            a, b = int(a), int(b)
         check(condition=struct.pack("d", a) == struct.pack("d", b))
+    check(condition=int(results[0].stop) == int(results[1].stop))
     for function, end, budget in (
         (lambda x: x * x + 1, 3, 100),
         (f, 3, 0),
