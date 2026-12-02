@@ -1,9 +1,11 @@
 package Math::RiceMath::Roots::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
+## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitBuiltinHomonyms, Modules::ProhibitMultiplePackages) -- Fixed ABI field names and colocated exception classes keep the distribution small.
 use overload '""' => 'message', fallback => 1;
 
-sub throw       { my ( $class, %fields ) = @_; die bless \%fields, $class; }
+sub throw       { my ( $class, %fields ) = @_; croak bless \%fields, $class; }
 sub status      { return $_[0]->{status}; }
 sub status_name { return $_[0]->{status_name}; }
 sub message     { return $_[0]->{message}; }
@@ -19,19 +21,19 @@ sub iterations  { return $_[0]->{iterations}; }
 sub evaluations { return $_[0]->{evaluations}; }
 
 package Math::RiceMath::Roots::Error::NoSignChange;
-our @ISA = qw(Math::RiceMath::Roots::Error);
+use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 package Math::RiceMath::Roots::Error::NonFiniteValue;
-our @ISA = qw(Math::RiceMath::Roots::Error);
+use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 package Math::RiceMath::Roots::Error::InvalidInput;
-our @ISA = qw(Math::RiceMath::Roots::Error);
+use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 package Math::RiceMath::Roots::Error::IterationLimit;
-our @ISA = qw(Math::RiceMath::Roots::Error);
+use parent -norequire, 'Math::RiceMath::Roots::Error';
 
 package Math::RiceMath::Roots::Error::LibraryNotFound;
-our @ISA = qw(Math::RiceMath::Roots::Error);
+use parent -norequire, 'Math::RiceMath::Roots::Error';
 1;
 
 =head1 NAME

@@ -4,11 +4,13 @@ use warnings;
 use Exporter     qw(import);
 use Scalar::Util qw(looks_like_number);
 use POSIX        qw(nan);
+use Carp         qw(croak);
+## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32);
 our $VERSION   = '0.1.0';
 require Math::RiceMath::Roots::FFI;
 my $native = Math::RiceMath::Roots::FFI::version();
-die "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
+croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
 $VERSION = $native;
 
 sub _options {
@@ -32,7 +34,7 @@ sub _bisect {
     my ( $suffix, $f, $a, $b, %opt ) = @_;
     my $options = _options($suffix);
     for my $key ( keys %opt ) {
-        die "Unknown option: $key\n" if $key !~ /\A(?:xtol|rtol|max_iter)\z/;
+        croak "Unknown option: $key\n" if $key !~ /\A(?:xtol|rtol|max_iter)\z/x;
         $options->$key( $opt{$key} );
     }
     my $width  = $suffix ? '32' : q{};
@@ -45,22 +47,23 @@ sub _bisect {
             my $value;
             my $ok = eval {
                 $value = $f->($x);
-                die "Callback returned a non-numeric value\n" if !looks_like_number($value);
+                croak "Callback returned a non-numeric value\n" if !looks_like_number($value);
                 1;
             };
-            if ( !$ok ) { ( $exception, $failed ) = ( $@, 1 ) if !$failed; return nan(q{}); }
+            if ( !$ok ) { ( $exception, $failed ) = ( $@, 1 ) if !$failed; return nan(0); }
             return $value;
         }
     );
     my $status = Math::RiceMath::Roots::FFI->can("solve$suffix")
         ->( $callback, undef, $a, $b, $options, $out, $detail );
-    die $exception if $failed;
+    croak $exception if $failed;
     if ($status) {
         my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
         my $class   = 'Math::RiceMath::Roots::Error';
         $class .= "::$classes[$status - 1]" if $status <= 4;
         my $name   = Math::RiceMath::Roots::FFI::status_name($status);
         my %fields = map { $_ => $detail->$_() } qw(x value lo hi f_lo f_hi reason);
+        $fields{reason} =~ s/\x00.*\z//sx;
         @fields{qw(best iterations evaluations)}
             = ( $out->root, $out->iterations, $out->evaluations )
             if $status == 4;

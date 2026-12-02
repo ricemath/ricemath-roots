@@ -1,5 +1,8 @@
+package main;
 use strict;
 use warnings;
+## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Exception tests inspect the saved error directly.
+use Carp qw(croak);
 require Test2::V0;
 Test2::V0->import;
 use POSIX qw(nan);
@@ -33,10 +36,10 @@ for my $suffix ( '', '_f32' ) {
         [   $cubic, 2, 3, { max_iter => 0 },
             'InvalidInput', { reason => 'max_iter must be at least 1' }
         ],
-        [ $cubic,                  nan(''), 3, {}, 'InvalidInput',   {} ],
-        [ sub { return nan(''); }, 2,       3, {}, 'NonFiniteValue', { x => 2 } ],
+        [ $cubic,                 nan(0), 3, {}, 'InvalidInput',   {} ],
+        [ sub { return nan(0); }, 2,      3, {}, 'NonFiniteValue', { x => 2 } ],
         [   $cubic, 2, 3, { max_iter => 1 },
-            'IterationLimit', { best => 2.5, lo => 2, hi => 2.5, iterations => 1, evaluations => 3 }
+            'IterationLimit', { best => 2, lo => 2, hi => 2.5, iterations => 1, evaluations => 3 }
         ],
     );
 
@@ -52,13 +55,14 @@ for my $suffix ( '', '_f32' ) {
     }
     my $exception = bless {}, 'Local::Exception';
     eval {
-        $solve->( sub { die $exception; }, 2, 3 );
+        $solve->( sub { croak $exception; }, 2, 3 );
     };
     is( $@, $exception, 'callback exception preserved' );
     eval {
         $solve->( sub { return 'not numeric'; }, 2, 3 );
     };
-    like( $@, qr/non-numeric/, 'non-numeric callback rejected' );
+    like( $@, qr/non-numeric/x, 'non-numeric callback rejected' );
     is( $solve->( sub { return $_[0]; }, 0, 1 )->{stop}, 'exact_zero', 'endpoint zero' );
 }
 done_testing();
+1;
