@@ -19,7 +19,10 @@ def _check(*, condition: bool) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_bisect(suffix: str) -> None:
     """When solving in either precision, then match ctypes bits and error fields."""
-    polynomial = lambda x: x * x * x - 2 * x - 5
+
+    def polynomial(x: float) -> float:
+        return x * x * x - 2 * x - 5
+
     solve = getattr(native, "bisect" + suffix)
     results = [getattr(module, "bisect" + suffix)(polynomial, 2, 3) for module in (ctypes, native)]
     for name in ("root", "value", "lo", "hi", "iterations", "evaluations", "stop"):
@@ -37,7 +40,10 @@ def test_bisect(suffix: str) -> None:
             options = getattr(module, "default_options" + suffix)()
             with pytest.raises(module.RootsError) as caught:
                 getattr(module, "bisect" + suffix)(
-                    function, 2, end, module.Options(options.xtol, options.rtol, budget)
+                    function,
+                    2,
+                    end,
+                    module.Options(options.xtol, options.rtol, budget),
                 )
             errors.append(caught.value)
         _check(condition=type(errors[0]).__name__ == type(errors[1]).__name__)
@@ -46,7 +52,7 @@ def test_bisect(suffix: str) -> None:
             other = getattr(errors[1], name)
             _check(
                 condition=(isinstance(value, float) and math.isnan(value) and math.isnan(other))
-                or value == other
+                or value == other,
             )
     error = ValueError("callback failed")
     with pytest.raises(ValueError, match="callback failed") as caught:
