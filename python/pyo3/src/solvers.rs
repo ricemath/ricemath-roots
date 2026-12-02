@@ -6,7 +6,6 @@ use pyo3::prelude::*;
 use ricemath_roots::Float;
 
 fn run<T: Float>(
-    py: Python<'_>,
     f: &Bound<'_, PyAny>,
     ends: (f64, f64),
     o: Option<&Options>,
@@ -35,19 +34,18 @@ fn run<T: Float>(
     }
     result
         .map(Solution::from_core)
-        .map_err(|error| errors::convert(py, error))
+        .map_err(|error| errors::convert(f.py(), error))
 }
 macro_rules! solver {
     ($name:ident, $float:ty) => {
         #[pyfunction(signature = (f, a, b, options=None))]
         pub(crate) fn $name(
-            py: Python<'_>,
             f: &Bound<'_, PyAny>,
             a: f64,
             b: f64,
             options: Option<&Options>,
         ) -> PyResult<Solution> {
-            run::<$float>(py, f, (a, b), options)
+            run::<$float>(f, (a, b), options)
         }
     };
 }
