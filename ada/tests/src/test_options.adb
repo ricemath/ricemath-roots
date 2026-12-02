@@ -1,0 +1,107 @@
+with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+with AUnit.Assertions; use AUnit.Assertions;
+with Interfaces;
+with Ricemath_Roots.Float_Roots;
+with Ricemath_Roots.Generic_Roots;
+with Ricemath_Roots.Long_Float_Roots;
+package body Test_Options with SPARK_Mode => Off is
+   --  Tests exercise non-finite arithmetic and AUnit I/O.
+   use Ricemath_Roots;
+   use type Interfaces.Unsigned_32;
+   type Bit_Patterns is array (Positive range <>) of
+     Interfaces.Unsigned_32;
+   function As_Float is new Ada.Unchecked_Conversion
+     (Interfaces.Unsigned_32, Float);
+   generic
+      with package Roots is new Generic_Roots (<>);
+   procedure Check;
+   procedure Check is
+      use Roots;
+      O : Options := Default_Options;
+      X : constant Long_Float := 2.0e-12;
+      E : constant Real := Real'Model_Epsilon;
+      procedure Reject (Expected : Invalid_Reason) is
+         V : constant Validation_Result := Validate (O);
+      begin
+         Assert (not V.Valid and then V.Reason = Expected, "bad field");
+      end Reject;
+   begin
+      Assert (E = 2.0 ** (-52) or else E = 2.0 ** (-23), "epsilon");
+      Assert (O.Xtol = Real (X) and then O.Rtol = 4.0 * E
+              and then O.Max_Iter = 100, "defaults");
+      Assert (Tolerance (O, -2.0) = Real (X) + 8.0 * E, "tolerance");
+      O := (0.25, 0.0, 100);
+      Assert (Converged (O, 1.0, 1.25, 1.0), "width boundary");
+      Assert (Converged (O, 1.25, 1.0, 1.0), "reverse width");
+      Assert (not Converged (O, 1.0, 1.5, 1.0), "wide bracket");
+      O := (0.0, 0.0, 1);
+      Assert (Validate (O).Valid, "zero tolerances");
+      Assert (Converged (O, 1.0, 1.0, 1.0), "zero width");
+      O.Xtol := -1.0;
+      Reject (Bad_Xtol);
+      O := Default_Options;
+      O.Rtol := -1.0;
+      Reject (Bad_Rtol);
+      O := Default_Options;
+      O.Max_Iter := 0;
+      Reject (Bad_Max_Iter);
+      for Bits of Bit_Patterns'(16#7FC0_0000#,
+                                               16#7F80_0000#,
+                                               16#FF80_0000#)
+      loop
+         O := Default_Options;
+         O.Xtol := Real (As_Float (Bits));
+         Reject (Bad_Xtol);
+         O := Default_Options;
+         O.Rtol := Real (As_Float (Bits));
+         Reject (Bad_Rtol);
+      end loop;
+   end Check;
+   procedure Check_Float is new Check (Float_Roots);
+   procedure Check_Long is new Check (Long_Float_Roots);
+   procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      File : Ada.Text_IO.File_Type;
+      Found : Boolean := False;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "../Cargo.toml");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line = "version = """ & Version & """" then
+               Found := True;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Found, "version matches Cargo.toml");
+      Check_Float;
+      Check_Long;
+      Assert (Text (Bad_Xtol) = "xtol must be finite and at least 0"
+              and then Text (Bad_Rtol) = "rtol must be finite and at least 0"
+              and then Text (Bad_Max_Iter) = "max_iter must be at least 1"
+              and then Text (Bad_Factor) =
+                "factor must be finite and greater than one"
+              and then Text (Bad_Expansion) =
+                "the expanded bracket ends must be finite"
+              and then Text (Bad_Start) =
+                "x0 must be finite and inside the bracket"
+              and then Text (Bad_Bracket) =
+                "the bracket ends must be finite", "Rust reasons");
+      Assert (Stop_Reason'Pos (Exact_Zero) + 1 = 1
+              and then Stop_Reason'Pos (Tolerance) + 1 = 2
+              and then Stop_Reason'Pos (No_Progress) + 1 = 3, "C stop codes");
+   end Check_All;
+   overriding function Name (T : Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("shared options, Float and Long_Float");
+   end Name;
+   overriding procedure Register_Tests (T : in out Test) is
+   begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Check_All'Access, "options and shared types");
+   end Register_Tests;
+end Test_Options;
