@@ -141,8 +141,6 @@ vector!(propose_f32, single, float32x4_t, uint32x4_t, f32, 4,
     vreinterpretq_u32_f32, vreinterpretq_f32_u32, vaddq_u32, vsubq_u32, vdupq_n_u32, vbicq_u32, veorq_u32);
 #[cfg(test)]
 mod tests {
-    #[cfg(not(feature = "std"))]
-    extern crate std;
     use super::*;
     macro_rules! differential {
         ($test:ident, $t:ty, $bits:ty, $vector:ident) => {
