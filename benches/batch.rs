@@ -60,7 +60,7 @@ fn measure<T: Float>(
     let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
     let mut reference = out.clone();
     scalar(interpolate, &p, &mut reference);
-    let mut solve = |out: &mut [Outcome<T>]| -> Result<(), Failure> {
+    let solve = |out: &mut [Outcome<T>]| -> Result<(), Failure> {
         if batch {
             let f = |first: usize, xs: &[T], values: &mut [T]| {
                 for ((&x, value), &p) in xs.iter().zip(values).zip(p.iter().skip(first)) {
