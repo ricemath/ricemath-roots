@@ -19,3 +19,4 @@ Full gate stopped only because staticcheck writes a read-only user cache. Rerunn
 Final lint fix added the shared helper docstring. Rerun uses only writable target caches; no protected paths or existing gate steps were edited.
 Package and gate changes total 398 lines excluding lockfile and required worker notes. Full gate rerun is proceeding with writable caches; focused tests pass in 0.05 seconds.
 Gate rerun continues through Rust and cross-target checks with cached builds; no additional source changes are needed.
+Writable-cache rerun passed Go staticcheck and golangci-lint (0 issues) and reached race tests. Measuring the final standalone pyo3 step while the remaining gate checks run.
