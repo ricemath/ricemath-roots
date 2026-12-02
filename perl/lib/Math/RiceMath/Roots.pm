@@ -56,6 +56,10 @@ if ( !-f $library ) {
 require FFI::Platypus;
 FFI::Platypus->VERSION('2.00');
 require FFI::Platypus::Record;
+require FFI::Platypus::Buffer;
+require FFI::Platypus::Memory;
+FFI::Platypus::Buffer->import('scalar_to_buffer');
+FFI::Platypus::Memory->import('memcpy');
 my $ffi    = FFI::Platypus->new( api => 2, lib => $library );
 my $layout = \&FFI::Platypus::Record::record_layout_1;
 my @counts = ( uint32 => 'iterations', uint32 => 'evaluations', sint32 => 'stop' );
@@ -77,6 +81,12 @@ my @f6     = map { ( 'float',  $_ ) } qw(x value lo hi f_lo f_hi);
     package Math::RiceMath::Roots::FFI::Result32;
     $layout->( @f4, @counts );
 
+    package Math::RiceMath::Roots::FFI::Bracket;
+    $layout->( ( map { ( double => $_ ) } qw(lo hi f_lo f_hi) ), uint32 => 'evaluations' );
+
+    package Math::RiceMath::Roots::FFI::Bracket32;
+    $layout->( ( map { ( float => $_ ) } qw(lo hi f_lo f_hi) ), uint32 => 'evaluations' );
+
     package Math::RiceMath::Roots::FFI::Detail;
     $layout->( sint32 => 'status', @d6, 'string(64)' => 'reason' );
 
@@ -89,19 +99,32 @@ for my $suffix ( '', '_f32' ) {
     for my $record (qw(Options Result Detail)) {
         $ffi->type( "record(Math::RiceMath::Roots::FFI::$record$width)*" => "$record$suffix" );
     }
-    $ffi->type( "($number,opaque)->$number" => "Callback$suffix" );
+    $ffi->type( "($number,opaque)->$number"                       => "Callback$suffix" );
+    $ffi->type( "($number,opaque,opaque,opaque)->void"          => "CallbackD1$suffix" );
+    $ffi->type( "($number,opaque,opaque,opaque,opaque)->void"   => "CallbackD2$suffix" );
+    $ffi->type( "record(Math::RiceMath::Roots::FFI::Bracket$width)*" => "Bracket$suffix" );
     $ffi->attach( [ "rm_roots_options_default$suffix" => "defaults$suffix" ],
         ["Options$suffix"] => 'sint32' );
+    my @tail = ( "Options$suffix", "Result$suffix", "Detail$suffix" );
+    my %shape = ( f => [ "Callback$suffix", 'opaque', $number, $number ] );
+    $shape{d1} = [ "CallbackD1$suffix", 'opaque', $number, $number, $number ];
+    $shape{d2} = [ "CallbackD2$suffix", 'opaque', $number, $number, $number ];
+    my %kind = map { $_ => 'f' } qw(bisect brent toms748 chandrupatla itp ridders);
+    @kind{qw(newton halley)} = qw(d1 d2);
+    for my $name ( sort keys %kind ) {
+        $ffi->attach( [ "rm_roots_${name}_detail$suffix" => "solve_$name$suffix" ],
+            [ @{ $shape{ $kind{$name} } }, @tail ] => 'sint32' );
+    }
     $ffi->attach(
-        [ "rm_roots_bisect_detail$suffix" => "solve$suffix" ],
-        [   "Callback$suffix", 'opaque',        $number, $number,
-            "Options$suffix",  "Result$suffix", "Detail$suffix"
-        ] => 'sint32'
+        [ "rm_roots_expand_bracket_detail$suffix" => "solve_expand_bracket$suffix" ],
+        [ "Callback$suffix", 'opaque', $number, $number, $number, 'uint32',
+            "Bracket$suffix", "Detail$suffix" ] => 'sint32'
     );
 }
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
+sub store { my ( $ptr, $format, $value ) = @_; my $buf = pack $format, $value; my ( $src, $size ) = scalar_to_buffer($buf); memcpy( $ptr, $src, $size ); return; }
 package Math::RiceMath::Roots;
 use strict;
 use warnings;
@@ -111,7 +134,9 @@ use POSIX        qw(nan);
 use Carp         qw(croak);
 ## no critic (ErrorHandling::RequireCarping) -- Callback rethrows must preserve exceptions unchanged.
 ## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
-our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32);
+our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
+    toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
+    newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
 our $VERSION   = '0.1.0';
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
@@ -131,51 +156,97 @@ sub _defaults {
     my $options = _options( $_[0] );
     return { map { $_ => $options->$_() } qw(xtol rtol max_iter) };
 }
-sub bisect     { return _bisect( q{},    @_ ); }
-sub bisect_f32 { return _bisect( '_f32', @_ ); }
-
-sub _bisect {
-    my ( $suffix, $f, $a, $b, %opt ) = @_;
-    my $options = _options($suffix);
-    for my $key ( keys %opt ) {
-        croak "Unknown option: $key\n" if $key !~ /\A(?:xtol|rtol|max_iter)\z/x;
-        $options->$key( $opt{$key} );
+my %shapes = ( f => 1, d1 => 2, d2 => 3 );
+for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
+    for my $suffix ( q{}, '_f32' ) {
+        my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
+        no strict 'refs';
+        *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
-    my $width  = $suffix ? '32' : q{};
-    my $out    = "Math::RiceMath::Roots::FFI::Result$width"->new;
-    my $detail = "Math::RiceMath::Roots::FFI::Detail$width"->new;
-    my ( $exception, $failed );
-    my $callback = Math::RiceMath::Roots::FFI::closure(
+}
+sub expand_bracket     { return _expand( q{},    @_ ); }
+sub expand_bracket_f32 { return _expand( '_f32', @_ ); }
+
+sub _setup {
+    my ( $suffix, $opt, $allowed ) = @_;
+    my $options = _options($suffix);
+    for my $key ( keys %{$opt} ) {
+        croak "Unknown option: $key\n" if $key !~ /\A(?:$allowed)\z/x;
+        $options->$key( $opt->{$key} ) if $allowed =~ /xtol/x;
+    }
+    return $options;
+}
+
+sub _callback {
+    my ( $suffix, $shape, $f, $state ) = @_;
+    my $count  = $shapes{$shape};
+    my $format = $suffix ? 'f' : 'd';
+    return Math::RiceMath::Roots::FFI::closure(
         sub {
-            my ($x) = @_;
-            my $value;
+            my ( $x, undef, @ptr ) = @_;
+            my @v;
             my $ok = eval {
-                $value = $f->($x);
-                croak "Callback returned a non-numeric value\n" if !looks_like_number($value);
+                @v = $f->($x);
+                croak "Callback returned $#v+1 values; expected $count\n" if @v < $count;
+                croak "Callback returned a non-numeric value\n"
+                    if grep { !looks_like_number($_) } @v[ 0 .. $count - 1 ];
                 1;
             };
-            if ( !$ok ) { ( $exception, $failed ) = ( $@, 1 ) if !$failed; return nan(0); }
-            return $value;
+            if ( !$ok ) {
+                ( $state->{exception}, $state->{failed} ) = ( $@, 1 ) if !$state->{failed};
+                @v = (nan(0)) x $count;
+            }
+            return $v[0] if !@ptr;
+            Math::RiceMath::Roots::FFI::store( $ptr[$_], $format, $v[$_] ) for 0 .. $#ptr;
+            return;
         }
     );
-    my $status = Math::RiceMath::Roots::FFI->can("solve$suffix")
-        ->( $callback, undef, $a, $b, $options, $out, $detail );
-    die $exception if $failed;
-    if ($status) {
-        my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
-        my $class   = 'Math::RiceMath::Roots::Error';
-        $class .= "::$classes[$status - 1]" if $status <= 4;
-        my $name   = Math::RiceMath::Roots::FFI::status_name($status);
-        my %fields = map { $_ => $detail->$_() } qw(x value lo hi f_lo f_hi reason);
-        $fields{reason} =~ s/\x00.*\z//sx;
-        @fields{qw(best iterations evaluations)}
-            = ( $out->root, $out->iterations, $out->evaluations )
-            if $status == 4;
-        $class->throw( %fields, status => $status, status_name => $name, message => $name );
-    }
+}
+
+sub _finish {
+    my ( $status, $state, $detail, $best ) = @_;
+    die $state->{exception} if $state->{failed};
+    return if !$status;
+    my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
+    my $class   = 'Math::RiceMath::Roots::Error';
+    $class .= "::$classes[$status - 1]" if $status <= 4;
+    my %fields = map { $_ => $detail->$_() } qw(x value lo hi f_lo f_hi reason);
+    $fields{reason} =~ s/\x00.*\z//sx;
+    @fields{qw(best iterations evaluations)} = @{$best} if $status == 4 && $best;
+    my $name = Math::RiceMath::Roots::FFI::status_name($status);
+    $class->throw( %fields, status => $status, status_name => $name, message => $name );
+    return;
+}
+
+sub _solve {
+    my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
+    my @start = $shape eq 'f' ? () : ( shift @rest );
+    my $options = _setup( $suffix, {@rest}, 'xtol|rtol|max_iter' );
+    my $width   = $suffix ? '32' : q{};
+    my $out     = "Math::RiceMath::Roots::FFI::Result$width"->new;
+    my $detail  = "Math::RiceMath::Roots::FFI::Detail$width"->new;
+    my $state   = {};
+    my $call    = _callback( $suffix, $shape, $f, $state );
+    my $status  = Math::RiceMath::Roots::FFI->can("solve_$name$suffix")
+        ->( $call, undef, $a, $b, @start, $options, $out, $detail );
+    _finish( $status, $state, $detail, [ $out->root, $out->iterations, $out->evaluations ] );
     my %result = map { $_ => $out->$_() } qw(root value lo hi iterations evaluations);
     $result{stop} = (qw(none exact_zero tolerance no_progress))[ $out->stop ];
     return \%result;
+}
+
+sub _expand {
+    my ( $suffix, $f, $a, $b, %opt ) = @_;
+    my $width  = $suffix ? '32' : q{};
+    my $out    = "Math::RiceMath::Roots::FFI::Bracket$width"->new;
+    my $detail = "Math::RiceMath::Roots::FFI::Detail$width"->new;
+    my $state  = {};
+    for my $key ( keys %opt ) { croak "Unknown option: $key\n" if $key !~ /\A(?:factor|max_steps)\z/x; }
+    my $call   = _callback( $suffix, 'f', $f, $state );
+    my $status = Math::RiceMath::Roots::FFI->can("solve_expand_bracket$suffix")
+        ->( $call, undef, $a, $b, $opt{factor} // 2, $opt{max_steps} // 60, $out, $detail );
+    _finish( $status, $state, $detail, undef );
+    return { map { $_ => $out->$_() } qw(lo hi f_lo f_hi evaluations) };
 }
 1;
 
@@ -201,6 +272,27 @@ Return fresh hashes containing C<xtol>, C<rtol>, C<max_iter> for each precision.
 C<bisect($f, $a, $b, %opt)> returns C<root>, C<value>, C<lo>, C<hi>, C<iterations>,
 C<evaluations>, C<stop> (C<exact_zero>, C<tolerance>, C<no_progress>) in a hash ref.
 The f32 variant rounds inputs and outputs to float.
+
+=head2 brent / toms748 / chandrupatla / itp / ridders (and C<_f32> twins)
+
+C<brent($f, $a, $b, %opt)> takes the options of C<bisect> and returns the same hash ref.
+Errors are those of C<bisect>. Evaluations: brent and chandrupatla use the two endpoints
+plus one per iteration; toms748 at most four per iteration after the first; itp up to two
+initial plus one per iteration; ridders two initial plus at most two per iteration.
+
+=head2 newton / halley (and C<_f32> twins)
+
+C<newton($f, $a, $b, $x0, %opt)>: C<$f> returns C<($value, $d1)>. C<halley> is the same with
+C<$f> returning C<($value, $d1, $d2)>. Result as C<bisect>. A NaN derivative makes the solver
+bisect. A callback returning too few values is an error of the caller: the wrapper saves a
+message, returns NaN, and throws after the C call. Evaluations: one callback per iteration
+plus the endpoints.
+
+=head2 expand_bracket / expand_bracket_f32
+
+C<expand_bracket($f, $a, $b, factor =E<gt> 2, max_steps =E<gt> 60)> returns C<lo>, C<hi>,
+C<f_lo>, C<f_hi>, C<evaluations> (at most 2 + 2*max_steps). Throws C<NoSignChange> or
+C<InvalidInput>.
 
 =head1 ERRORS
 
