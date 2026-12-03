@@ -1,9 +1,9 @@
 function value = callback_error(action, err)
-    % Copyright (c) 2026 Kevin J. Rice
     % CALLBACK_ERROR Keep the first callback exception for each nested solver call.
+    % Copyright (c) 2026 Kevin J. Rice
     % Usage: value = callback_error(action, err): push/pop/get/set and error to saved exception.
     % Errors: internal stack misuse propagates.
-    persistent stack;
+    persistent stack
     if isempty(stack)
         stack = {};
     end

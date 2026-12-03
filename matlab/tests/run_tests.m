@@ -1,6 +1,6 @@
 function failures = run_tests()
-    % Copyright (c) 2026 Kevin J. Rice
     % RUN_TESTS Run Octave tests and return the failure count.
+    % Copyright (c) 2026 Kevin J. Rice
     % Usage: failures = run_tests(). Inputs: none. Output: failed test count.
     % Errors: test infrastructure failures propagate to the caller.
     files = [dir('matlab/tests/test_*.m'); dir('matlab/+ricemath/+roots/*.m')];
