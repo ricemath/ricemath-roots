@@ -119,6 +119,32 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Brent'Result.Root.Lo <= Brent'Result.Root.Root
           and then Brent'Result.Root.Root <= Brent'Result.Root.Hi
           and then Brent'Result.Root.Iterations <= O.Max_Iter);
+   --  Exponential correction about the midpoint; two initial evaluations,
+   --  then at most two per iteration.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit; finite bracket ends may be in either order.
+   generic
+      with function F (X : Real) return Real;
+   function Ridders
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with Post =>
+     (if Ridders'Result.Status = Ok then
+        Ridders'Result.Root.Lo <= Ridders'Result.Root.Root
+        and then Ridders'Result.Root.Root <= Ridders'Result.Root.Hi
+        and then Ridders'Result.Root.Iterations <= O.Max_Iter);
+   --  Inverse quadratic interpolation or bisection; two initial evaluations,
+   --  then one per iteration.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit; finite bracket ends may be in either order.
+   generic
+      with function F (X : Real) return Real;
+   function Chandrupatla
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with Post =>
+     (if Chandrupatla'Result.Status = Ok then
+        Chandrupatla'Result.Root.Lo <= Chandrupatla'Result.Root.Root
+        and then Chandrupatla'Result.Root.Root <= Chandrupatla'Result.Root.Hi
+        and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
 private
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real;
@@ -143,6 +169,12 @@ is
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function Brent
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function Ridders
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function Log2_T (X : Real) return Real
