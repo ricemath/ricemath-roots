@@ -4,17 +4,17 @@ function Brent
 is
    use Ops;
    procedure Begin_Run is new Start (F);
-   Inf  : constant Real := Next_Up (Real'Last);
-   S    : Bracket_Info;
-   Done : Boolean;
+   Inf    : constant Real := Next_Up (Real'Last);
+   S      : Bracket_Info;
+   Done   : Boolean;
    Result : Root_Outcome;
    --  Xb is the best estimate, Xc the opposite-sign end, Xa the previous one.
-   Xa, Xb, Xc, Fa, Fb, Fc : Real;
-   Step, Prev_Step, Interp_Width, Lo, Hi : Real;
-   I    : Interfaces.Unsigned_32 := 0;
+   Xa, Xb, Xc, Fa, Fb, Fc, Step, Prev_Step, Interp_Width, Lo, Hi : Real;
+   I      : Interfaces.Unsigned_32 := 0;
 
    procedure Order is
-      Tx, Tf : Real;
+      Tx : constant Real := Xc;
+      Tf : constant Real := Fc;
    begin
       if not Opposite_Signs (Fb, Fc) then
          Xc := Xa;
@@ -25,8 +25,6 @@ is
       if abs Fc < abs Fb then
          Xa := Xb;
          Fa := Fb;
-         Tx := Xc;
-         Tf := Fc;
          Xc := Xb;
          Fc := Fb;
          Xb := Tx;
@@ -37,13 +35,10 @@ is
    end Order;
 
    --  Keep enough of the budget to finish by bisection.
-   function Reserve return Boolean is
-   begin
-      return
-        O.Xtol > 0.0
-        and then Real (O.Max_Iter - I)
-                 <= Real'Ceiling (Log2_T ((Hi - Lo) / O.Xtol)) + 2.0;
-   end Reserve;
+   function Reserve return Boolean
+   is (O.Xtol > 0.0
+       and then Real (O.Max_Iter - I)
+                <= Real'Ceiling (Log2_T ((Hi - Lo) / O.Xtol)) + 2.0);
 
    --  Inverse quadratic or secant proposal on scaled ordinates.
    function Proposal return Real is
@@ -62,17 +57,13 @@ is
 
    procedure Choose_Step (Half, Min_Step : Real) is
       Tried : constant Boolean :=
-        abs Prev_Step > Min_Step
-        and then not Reserve
-        and then abs Fa > abs Fb
-        and then Hi - Lo <= Interp_Width * 0.5;
+        abs Prev_Step > Min_Step and then not Reserve
+        and then abs Fa > abs Fb and then Hi - Lo <= Interp_Width * 0.5;
       Prop  : constant Real := (if Tried then Proposal else 0.0);
       Limit : constant Real :=
         Fmin (1.5 * abs Half - Min_Step * 0.5, abs Prev_Step * 0.5);
    begin
-      if Tried
-        and then Is_Finite (Prop)
-        and then abs Prop < Limit
+      if Tried and then Is_Finite (Prop) and then abs Prop < Limit
         and then Prop * Half > 0.0
       then
          Interp_Width := Hi - Lo;
@@ -94,22 +85,11 @@ is
          X := (if Xb < Xc then Next_Up (Xb) else Next_Down (Xb));
       end if;
       --  Also handles overflow in the arithmetic of an interpolation.
-      if not (Lo < X and then X < Hi) then
-         X := Midpoint (Xb, Xc);
-      end if;
-      return X;
+      return (if Lo < X and then X < Hi then X else Midpoint (Xb, Xc));
    end Next_X;
 
    function Current (Stop : Stop_Reason) return Root_Outcome
    is (Ok, (Xb, Fb, Lo, Hi, I, S.Evaluations, Stop));
-
-   procedure Advance (X : Real; Fx : Real) is
-   begin
-      Xa := Xb;
-      Fa := Fb;
-      Xb := X;
-      Fb := Fx;
-   end Advance;
 
    Half, Min_Step, X, Fx : Real;
 begin
@@ -134,8 +114,7 @@ begin
          return Current (No_Progress);
       elsif I = O.Max_Iter then
          return
-           (Iteration_Limit,
-            (Iteration_Limit, Xb, Lo, Hi, I, S.Evaluations));
+           (Iteration_Limit, (Iteration_Limit, Xb, Lo, Hi, I, S.Evaluations));
       end if;
       Half := Midpoint (Xb, Xc) - Xb;
       Min_Step := Tolerance (O, Xb) * 0.5;
@@ -149,6 +128,9 @@ begin
       elsif Fx = 0.0 then
          return (Ok, (X, Fx, Lo, Hi, I, S.Evaluations, Exact_Zero));
       end if;
-      Advance (X, Fx);
+      Xa := Xb;
+      Fa := Fb;
+      Xb := X;
+      Fb := Fx;
    end loop;
 end Brent;

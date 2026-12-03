@@ -149,8 +149,12 @@ package body Test_Brent with SPARK_Mode => Off is
 
    Called : Boolean := False;
    Fixed  : Long_Float := 0.0;
-   function Never (X : Long_Float) return Long_Float
-   is (X + Long_Float (Boolean'Pos (not (Called))) * 0.0);
+   function Never (X : Long_Float) return Long_Float;
+   function Never (X : Long_Float) return Long_Float is
+   begin
+      Called := True;
+      return X;
+   end Never;
    function Fixed_Value (X : Long_Float) return Long_Float
    is (Fixed);
    function Ends_Or_Fixed (X : Long_Float) return Long_Float
@@ -192,9 +196,11 @@ package body Test_Brent with SPARK_Mode => Off is
       end loop;
       O.Xtol := -1.0;
       Reject (Bad_Xtol, 0.0, 1.0);
-      O := (Rtol => Wide (Nan_Bits), others => <>);
+      O := LR.Default_Options;
+      O.Rtol := Wide (Nan_Bits);
       Reject (Bad_Rtol, 0.0, 1.0);
-      O := (Max_Iter => 0, others => <>);
+      O := LR.Default_Options;
+      O.Max_Iter := 0;
       Reject (Bad_Max_Iter, 0.0, 1.0);
    end Check_Invalid;
 
@@ -218,9 +224,18 @@ package body Test_Brent with SPARK_Mode => Off is
    procedure Check_Limit (T : in out T_Case);
    procedure Check_Limit (T : in out T_Case) is
       pragma Unreferenced (T);
-      R : constant LR.Root_Outcome := Solve_Sq2 (0.0, 2.0, (others => <>));
+      O : LR.Options := LR.Default_Options;
+      R : LR.Root_Outcome;
    begin
-      Assert (R.Status = Iteration_Limit, "iteration limit");
+      O.Max_Iter := 1;
+      R := Solve_Sq2 (0.0, 2.0, O);
+      Assert
+        (R.Status = Iteration_Limit and then R.Error.Iterations = 1
+         and then R.Error.Evaluations = 3
+         and then R.Error.Last_Lo <= R.Error.Best
+         and then R.Error.Best <= R.Error.Last_Hi
+         and then Sq2 (R.Error.Last_Lo) * Sq2 (R.Error.Last_Hi) < 0.0,
+         "iteration limit counts and bracket");
    end Check_Limit;
 
    procedure Check_Zeros (T : in out T_Case);
