@@ -105,7 +105,8 @@ def main() -> int:
     generated = generate()
     if args.check:
         current = OUTPUT.read_text() if OUTPUT.exists() else ""
-        print("".join(difflib.unified_diff(current.splitlines(keepends=True), generated.splitlines(keepends=True),
+        print("".join(difflib.unified_diff(
+            current.splitlines(keepends=True), generated.splitlines(keepends=True),
                                          fromfile=str(OUTPUT), tofile="regenerated")), end="")
         return int(current != generated)
     OUTPUT.write_text(generated)
