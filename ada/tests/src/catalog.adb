@@ -1,9 +1,8 @@
 with Ada.Numerics.Long_Elementary_Functions;
 package body Catalog with SPARK_Mode => Off is
-   subtype Wide is Long_Float;
-   --  Ada Exp, ** and Sin may differ from libm in the last bit. Route
-   --  tolerances (halfwidth at least 64 ulp of the function scale) cover
-   --  this; route P compares with the Ada function itself.
+   --  Exp, ** and Sin may differ from libm
+   --  in the last bit; route tolerances (halfwidth >= 64 ulp of the function
+   --  scale) cover this; P compares with the Ada function itself.
    use Ada.Numerics.Long_Elementary_Functions;
    function Sum2 (X : Wide; K : Positive) return Wide;
    function Fun (K : Family_Name; X : Wide) return Wide;
@@ -21,40 +20,6 @@ package body Catalog with SPARK_Mode => Off is
                      elsif X < 1.0 then -1.0 + 0.1 * X else 0.0),
          when F5 => (if X = 1.0 then 0.0 else 1.0 / (1.0 - X)),
          when others => raise Program_Error);
-   function Sum2 (X : Wide; K : Positive) return Wide is
-      S : Wide := 0.0;
-   begin for I in 1 .. 20 loop
-         declare
-            D : constant Wide := X - Wide (I * I); V : Wide := D;
-         begin for J in 2 .. K loop
-               V := V * D;
-         end loop;
-            S := S + Wide ((2 * I - 5) * (2 * I - 5)) / V;
-         end;
-   end loop;
-      return S;
-   end Sum2;
-   function Fun (K : Family_Name; X : Wide) return Wide is
-      D : constant Wide := X - 3.0; E : constant Wide := Exp (-X);
-      Xi : constant Wide := 0.61489;
-   begin return (case K is
-         when Fun1 => X * X * X - 2.0 * X - 5.0,
-         when Fun2 => 1.0 - 1.0 / (X * X), when Fun3 => D * D * D,
-         when Fun4 => 6.0 * Pow (X - 2.0, 5.0),
-         when Fun5 => Pow (X, 9.0), when Fun6 => Pow (X, 19.0),
-         when Fun7 => (if abs X < 3.8e-4 then 0.0
-                       else X * Exp (-1.0 / (X * X))),
-         when Fun8 => -(3062.0 * (1.0 - Xi) * E) /
-           (Xi + (1.0 - Xi) * E) - 1013.0 + 1628.0 / X,
-         when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
-           0.000002 / (X * X * X), when others => raise Program_Error);
-   end Fun;
-   function Derivative (P : Problem; X : Wide; S : Boolean;
-                        Has : out Boolean) return Wide;
-   function D1 (P : Problem; X : Wide; Has : out Boolean) return Wide is
-   begin return Derivative (P, X, False, Has); end D1;
-   function D2 (P : Problem; X : Wide; Has : out Boolean) return Wide is
-   begin return Derivative (P, X, True, Has); end D2;
    function Derivative (P : Problem; X : Wide; S : Boolean;
                         Has : out Boolean) return Wide is
       N : constant Wide := P.Params (1); M : constant Wide := P.Params (2);
@@ -131,9 +96,35 @@ package body Catalog with SPARK_Mode => Off is
                        elsif X > Aps15_Cut (N) then Ada.Numerics.e - 1.859
                        else Exp ((N + 1.0) * X / 2.0 * 1000.0) - 1.859));
    end F;
+   function Fun (K : Family_Name; X : Wide) return Wide is
+      D : constant Wide := X - 3.0; E : constant Wide := Exp (-X);
+      Xi : constant Wide := 0.61489;
+   begin return (case K is
+         when Fun1 => X * X * X - 2.0 * X - 5.0,
+         when Fun2 => 1.0 - 1.0 / (X * X), when Fun3 => D * D * D,
+         when Fun4 => 6.0 * Pow (X - 2.0, 5.0),
+         when Fun5 => Pow (X, 9.0), when Fun6 => Pow (X, 19.0),
+         when Fun7 => (if abs X < 3.8e-4 then 0.0
+                       else X * Exp (-1.0 / (X * X))),
+         when Fun8 => -(3062.0 * (1.0 - Xi) * E) /
+           (Xi + (1.0 - Xi) * E) - 1013.0 + 1628.0 / X,
+         when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
+           0.000002 / (X * X * X), when others => raise Program_Error);
+   end Fun;
    function Known (Family : String) return Boolean is
       K : constant Family_Name := Family_Name'Value (Family);
    begin return K'Valid;
    exception when Constraint_Error => return False;
    end Known;
+   function Sum2 (X : Wide; K : Positive) return Wide is
+      S : Wide := 0.0;
+   begin for I in 1 .. 20 loop
+         declare
+            D : constant Wide := X - Wide (I * I); V : Wide := D;
+         begin for J in 2 .. K loop V := V * D; end loop;
+            S := S + Wide ((2 * I - 5) * (2 * I - 5)) / V;
+         end;
+   end loop;
+      return S;
+   end Sum2;
 end Catalog;

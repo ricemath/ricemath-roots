@@ -21,9 +21,7 @@ package Generic_Replay with SPARK_Mode => Off is -- Test I/O.
       Rows, Skipped : Natural := 0; Evaluations : Long_Long_Integer := 0;
    end record;
    generic with procedure Solver (C : Case_Data; P : in out Probe;
-                             O : Roots.Options;
-                             Result : out Roots.Root_Outcome;
-                             Run : out Boolean);
+      O : Roots.Options; Result : out Roots.Root_Outcome; Run : out Boolean);
       with function Bound (C : Case_Data) return Counter;
    procedure Replay (Result : out Report);
 end Generic_Replay;
