@@ -23,10 +23,15 @@ Each family has:
 
 import math
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import mpmath
-from mpmath import mpf
+
+if TYPE_CHECKING:
+    # mpmath types `mpf` as a variable, which a type checker rejects in an annotation.
+    mpf = Any
+else:
+    from mpmath import mpf
 
 DBL_MAX = mpf(2) ** 1024 - mpf(2) ** 971
 # Set by setup(): mpmath.log(DBL_MAX) at the working precision.
