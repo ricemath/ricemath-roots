@@ -1,0 +1,173 @@
+function test_replay()
+    % TEST_REPLAY Compare core catalog bits, arithmetic callbacks, and oracle routes.
+    % Usage: test_replay(). Inputs: RICEMATH_ROOTS_CATALOG. Output: counts. Errors: differences.
+    % Copyright (c) 2026 Kevin J. Rice
+    catalog_path = getenv('RICEMATH_ROOTS_CATALOG');
+    assert(~isempty(catalog_path), 'RICEMATH_ROOTS_CATALOG must name catalog_results.tsv');
+    lines = strsplit(strtrim(fileread(catalog_path)), '\n');
+    problems = cell(204, 1);
+    differences = {};
+    count = 0;
+    public_count = 0;
+    fixtures = load_fixtures();
+    route_count = 0;
+    for line = lines
+        fields = strsplit(line{1}, '\t');
+        if strcmp(fields{1}, 'END')
+            assert(count == str2double(fields{2}));
+            continue
+        end
+        index = str2double(fields{3}) + 1;
+        if strcmp(fields{1}, 'P')
+            problems{str2double(fields{2}) + 1} = fields(3:end);
+            continue
+        end
+        p = problems{index};
+        type = 'double';
+        if strcmp(fields{2}, 'f32')
+            type = 'single';
+        end
+        [name, args, expected] = invocation(fields, p, type);
+        [status, result, ~] = ricemath_roots_mex(name, uint32(index - 1), args{:});
+        differences = compare(differences, status, result, expected, p{1}, name, type);
+        count = count + 1;
+        rows = fixtures.(type);
+        row = find(strcmp(p{1}, rows(:, 1)));
+        if strcmp(fields{1}, 'R') && ~isempty(row)
+            assert(strcmp(status, 'ok'), [p{1} ' ' name ' fixture status']);
+            differences = route_check(differences, rows(row, :), result, name, type);
+            route_count = route_count + 1;
+        end
+        callback = arithmetic(p);
+        if ~isempty(callback) && strcmp(fields{1}, 'R')
+            solver = str2func(['ricemath.roots.' name]);
+            try
+                opts = ricemath.roots.default_options(type);
+                result = solver(callback, args{1:end - 3}, opts);
+                stops = {'exact_zero', 'tolerance', 'no_progress'};
+                result.stop = find(strcmp(result.stop, stops));
+                status = 'ok';
+            catch err
+                status = err.identifier(16:end);
+            end
+            differences = compare(differences, status, result, expected, p{1}, name, type);
+            public_count = public_count + 1;
+        end
+    end
+    assert(all(~cellfun(@isempty, problems)));
+    assert(route_count == 2990);
+    fprintf('Octave replay: %d catalog lines, %d public calls, %d fixture solver runs\n', ...
+            count, public_count, route_count);
+    fprintf('%s\n', differences{1:min(10, numel(differences))});
+    assert(isempty(differences), sprintf('Octave replay: %d differences', numel(differences)));
+end
+
+function [name, args, expected] = invocation(fields, p, type)
+    opts = ricemath.roots.default_options(type);
+    name = fields{4};
+    expected = fields(5:end);
+    args = {cast(hex2num(p{3}), type), cast(hex2num(p{4}), type)};
+    if strcmp(fields{1}, 'E')
+        name = 'expand_bracket';
+        args = {hex2num(fields{4}, type), hex2num(fields{5}, type), 2, 60};
+        expected = fields(6:end);
+    elseif any(strcmp(name, {'newton', 'halley'}))
+        args{3} = cast(hex2num(p{5}), type);
+    end
+    args = [args {opts.xtol, opts.rtol, opts.max_iter}];
+end
+
+function differences = compare(differences, status, result, expected, id, name, type)
+    names = {'ok', 'no_sign_change', 'non_finite_value', 'invalid_input', 'iteration_limit'};
+    actual = repmat({'-'}, size(expected));
+    actual{1} = num2str(find(strcmp(status, names)) - 1);
+    if any(strcmp(status, {'ok', 'iteration_limit'}))
+        keys = {'root', 'value', 'lo', 'hi', 'iterations', 'evaluations', 'stop'};
+        if strcmp(name, 'expand_bracket')
+            keys = {'lo', 'hi', 'f_lo', 'f_hi', 'evaluations'};
+        end
+        for k = 1:numel(keys)
+            value = result.(keys{k});
+            if any(strcmp(keys{k}, {'iterations', 'evaluations', 'stop'}))
+                actual{k + 1} = num2str(value);
+            elseif isnan(value)
+                actual{k + 1} = 'nan';
+            else
+                actual{k + 1} = num2hex(cast(value, type));
+            end
+        end
+    end
+    if ~isequal(actual, expected)
+        differences{end + 1} = sprintf('%s %s %s: %s != %s', ...
+                                       id, name, type, strjoin(actual), strjoin(expected));
+    end
+end
+
+function callback = arithmetic(p)
+    n = 0;
+    if ~strcmp(p{6}, '-')
+        params = strsplit(p{6}, ',');
+        n = hex2num(params{1});
+    end
+    functions.f1 = @(x) [x * (x - 1), 2 * x - 1, 2];
+    functions.f2 = @(x) [x * x - 1, 2 * x, 2];
+    functions.f3 = @(x) [x * (x - 1) * (x - 2) * (x - 3), ...
+                         ((4 * x - 18) * x + 22) * x - 6, (12 * x - 36) * x + 22];
+    functions.f4 = @(x) (x > 1) * (1 + 0.1 * x) + (x < 1) * (-1 + 0.1 * x);
+    functions.f5 = @(x) (x ~= 1) / ((1 - x) + (x == 1));
+    functions.aps07 = @(x) [(1 + (1 - n) * (1 - n)) * x - (1 - n * x) * (1 - n * x), ...
+                            (1 + (1 - n) * (1 - n)) + 2 * n * (1 - n * x), -2 * n * n];
+    functions.aps11 = @(x) [(n * x - 1) / ((n - 1) * x), ...
+                            1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x)];
+    functions.fun1 = @(x) x * x * x - 2 * x - 5;
+    functions.fun2 = @(x) 1 - 1 / (x * x);
+    functions.fun3 = @(x) (x - 3) * (x - 3) * (x - 3);
+    callback = [];
+    if isfield(functions, p{2})
+        callback = @(x) outputs(functions.(p{2}), double(x));
+    end
+end
+
+function varargout = outputs(f, x)
+    values = num2cell(f(x));
+    varargout = values(1:nargout);
+end
+
+function fixtures = load_fixtures()
+    files = {'problems.tsv', 'problems_f32.tsv'};
+    types = {'double', 'single'};
+    for k = 1:2
+        lines = strsplit(strtrim(fileread(fullfile('tests', 'fixtures', files{k}))), '\n');
+        lines = lines(~cellfun(@(line) line(1) == '#', lines));
+        rows = cellfun(@(line) strsplit(line, '\t'), lines(2:end), 'UniformOutput', false);
+        fixtures.(types{k}) = vertcat(rows{:});
+        assert(numel(rows) == 204 - 11 * (k == 2));
+    end
+end
+
+function differences = route_check(differences, f, r, name, type)
+    root = str2double(f{7});
+    h = str2double(f{11});
+    s = 2 * max(abs(root), double(realmin(type))) * double(eps(cast(1, type)));
+    w = (double(r.hi) - double(r.lo)) * (r.stop ~= 1);
+    ok = abs(double(r.root) - root) <= w + h + s;
+    for col = 9:10
+        if ~strcmp(f{col}, '-')
+            y = str2double(f{col});
+            ok = ok && abs(double(r.root) - y) <= w + 2 * h + 8 * 2^-52 * abs(y) + s;
+        end
+    end
+    if ~ok
+        differences{end + 1} = sprintf('%s %s %s: routes O/X', f{1}, name, type);
+    end
+end
+
+%!test
+%! % Given core records and fixtures, when replayed, then match bits and routes O/X.
+%! test_replay();
+%!test
+%! % Given no catalog path, when replay starts, then name the required variable.
+%! original = getenv('RICEMATH_ROOTS_CATALOG');
+%! cleanup = onCleanup(@() setenv('RICEMATH_ROOTS_CATALOG', original));
+%! setenv('RICEMATH_ROOTS_CATALOG', '');
+%! fail('test_replay()', 'RICEMATH_ROOTS_CATALOG');
