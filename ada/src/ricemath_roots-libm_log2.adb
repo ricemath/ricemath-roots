@@ -63,7 +63,8 @@ package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
       Hx := Hx + (16#3FF0_0000# - 16#3FE6_A09E#);
       K := K + Integer (Shift_Right (Hx, 20)) - 16#3FF#;
       Hx := (Hx and 16#000F_FFFF#) + 16#3FE6_A09E#;
-      Xr := Value (Shift_Left (Unsigned_64 (Hx), 32) or (Ui and 16#FFFF_FFFF#));
+      Xr :=
+        Value (Shift_Left (Unsigned_64 (Hx), 32) or (Ui and 16#FFFF_FFFF#));
       declare
          F      : constant IEEE_Float_64 := Xr - 1.0;
          Hfsq   : constant IEEE_Float_64 := 0.5 * F * F;
@@ -97,7 +98,7 @@ package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
       Lg1     : constant IEEE_Float_32 := Value (16#3F2A_AAAA#);
       Lg2     : constant IEEE_Float_32 := Value (16#3ECC_CE13#);
       Lg3     : constant IEEE_Float_32 := Value (16#3E91_E9EE#);
-      Lg4     : constant IEEE_Float_32 := Value (16#3E7C_4F13#);
+      Lg4     : constant IEEE_Float_32 := Value (16#3E78_9E26#);
       X1p25   : constant IEEE_Float_32 := Value (16#4C00_0000#);
       Ix      : Unsigned_32 := Bits (X);
       K       : Integer := 0;
