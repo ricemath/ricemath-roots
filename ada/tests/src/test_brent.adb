@@ -6,7 +6,10 @@ with Ricemath_Roots.Float_Roots;
 with Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Libm_Log2;
 with Ricemath_Roots.Long_Float_Roots;
-package body Test_Brent with SPARK_Mode => Off is
+
+package body Test_Brent
+  with SPARK_Mode => Off
+is
    --  Tests exercise non-finite values, bits and stateful callbacks.
    pragma Warnings (Off, "formal parameter ""T"" is not referenced");
    use Ricemath_Roots;
@@ -24,44 +27,118 @@ package body Test_Brent with SPARK_Mode => Off is
    --  Pairs of input and result bits, made from libm 0.2.16 (the table of
    --  go/libm_test.go).
    Bits_64 : constant Table_64 :=
-     [16#0000000000000001#, 16#C090C80000000000#, 16#0000000000000002#,
-      16#C090C40000000000#, 16#0000000000000003#, 16#C090C1A8FF971811#,
-      16#000FFFFFFFFFFFFF#, 16#C08FF00000000000#, 16#0010000000000000#,
-      16#C08FF00000000000#, 16#3FF0000000000001#, 16#3CB71547652B82FD#,
-      16#3FFFFFFFFFFFFFFF#, 16#3FEFFFFFFFFFFFFF#, 16#4008000000000000#,
-      16#3FF95C01A39FBD68#, 16#4024000000000000#, 16#400A934F0979A371#,
-      16#7E37E43C8800759C#, 16#408F24A09F1A8B89#, 16#3FE6666666666666#,
-      16#BFE0776228967D13#, 16#3FE0000000000000#, 16#BFF0000000000000#,
-      16#3FF0000000000000#, 16#0000000000000000#, 16#4000000000000000#,
-      16#3FF0000000000000#, 16#7FEFFFFFFFFFFFFF#, 16#4090000000000000#,
-      16#01A56E1FC2F8F359#, 16#C08F24A09F1A8B89#, 16#3FF8000000000000#,
-      16#3FE2B803473F7AD1#, 16#3FB999999999999A#, 16#C00A934F0979A371#,
-      16#4010000000000000#, 16#4000000000000000#, 16#4020000000000000#,
-      16#4008000000000000#, 16#4030000000000000#, 16#4010000000000000#,
-      16#3FD0000000000000#, 16#C000000000000000#, 16#4090000000000001#,
-      16#4024000000000000#, 16#408FFFFFFFFFFFFE#, 16#4024000000000000#];
+     [16#0000000000000001#,
+      16#C090C80000000000#,
+      16#0000000000000002#,
+      16#C090C40000000000#,
+      16#0000000000000003#,
+      16#C090C1A8FF971811#,
+      16#000FFFFFFFFFFFFF#,
+      16#C08FF00000000000#,
+      16#0010000000000000#,
+      16#C08FF00000000000#,
+      16#3FF0000000000001#,
+      16#3CB71547652B82FD#,
+      16#3FFFFFFFFFFFFFFF#,
+      16#3FEFFFFFFFFFFFFF#,
+      16#4008000000000000#,
+      16#3FF95C01A39FBD68#,
+      16#4024000000000000#,
+      16#400A934F0979A371#,
+      16#7E37E43C8800759C#,
+      16#408F24A09F1A8B89#,
+      16#3FE6666666666666#,
+      16#BFE0776228967D13#,
+      16#3FE0000000000000#,
+      16#BFF0000000000000#,
+      16#3FF0000000000000#,
+      16#0000000000000000#,
+      16#4000000000000000#,
+      16#3FF0000000000000#,
+      16#7FEFFFFFFFFFFFFF#,
+      16#4090000000000000#,
+      16#01A56E1FC2F8F359#,
+      16#C08F24A09F1A8B89#,
+      16#3FF8000000000000#,
+      16#3FE2B803473F7AD1#,
+      16#3FB999999999999A#,
+      16#C00A934F0979A371#,
+      16#4010000000000000#,
+      16#4000000000000000#,
+      16#4020000000000000#,
+      16#4008000000000000#,
+      16#4030000000000000#,
+      16#4010000000000000#,
+      16#3FD0000000000000#,
+      16#C000000000000000#,
+      16#4090000000000001#,
+      16#4024000000000000#,
+      16#408FFFFFFFFFFFFE#,
+      16#4024000000000000#];
    Bits_32 : constant Table_32 :=
-     [16#00000001#, 16#C3150000#, 16#00000002#, 16#C3140000#, 16#00000003#,
-      16#C3136A40#, 16#007FFFFF#, 16#C2FC0000#, 16#00800000#, 16#C2FC0000#,
-      16#3F800001#, 16#3438AA3A#, 16#3FFFFFFF#, 16#3F7FFFFF#, 16#40400000#,
-      16#3FCAE00D#, 16#41200000#, 16#40549A78#, 16#7149F2CA#, 16#42C750D1#,
-      16#3F333333#, 16#BF03BB12#, 16#3F000000#, 16#BF800000#, 16#3F800000#,
-      16#00000000#, 16#40000000#, 16#3F800000#, 16#7F7FFFFF#, 16#43000000#,
-      16#0DA24260#, 16#C2C750D1#, 16#3FC00000#, 16#3F15C01A#, 16#3DCCCCCD#,
-      16#C0549A78#, 16#40800000#, 16#40000000#, 16#41000000#, 16#40400000#,
-      16#41800000#, 16#40800000#, 16#3E800000#, 16#C0000000#, 16#44800001#,
-      16#41200000#, 16#447FFFFE#, 16#41200000#];
+     [16#00000001#,
+      16#C3150000#,
+      16#00000002#,
+      16#C3140000#,
+      16#00000003#,
+      16#C3136A40#,
+      16#007FFFFF#,
+      16#C2FC0000#,
+      16#00800000#,
+      16#C2FC0000#,
+      16#3F800001#,
+      16#3438AA3A#,
+      16#3FFFFFFF#,
+      16#3F7FFFFF#,
+      16#40400000#,
+      16#3FCAE00D#,
+      16#41200000#,
+      16#40549A78#,
+      16#7149F2CA#,
+      16#42C750D1#,
+      16#3F333333#,
+      16#BF03BB12#,
+      16#3F000000#,
+      16#BF800000#,
+      16#3F800000#,
+      16#00000000#,
+      16#40000000#,
+      16#3F800000#,
+      16#7F7FFFFF#,
+      16#43000000#,
+      16#0DA24260#,
+      16#C2C750D1#,
+      16#3FC00000#,
+      16#3F15C01A#,
+      16#3DCCCCCD#,
+      16#C0549A78#,
+      16#40800000#,
+      16#40000000#,
+      16#41000000#,
+      16#40400000#,
+      16#41800000#,
+      16#40800000#,
+      16#3E800000#,
+      16#C0000000#,
+      16#44800001#,
+      16#41200000#,
+      16#447FFFFE#,
+      16#41200000#];
 
-   Called : Boolean := False;
-   Fixed  : Long_Float := 0.0;
+   Called   : Boolean := False;
+   Fixed    : Long_Float := 0.0;
    function Fixed_Value (X : Long_Float) return Long_Float;
    function Never (X : Long_Float) return Long_Float;
    function Ends_Or_Fixed (X : Long_Float) return Long_Float
    is (if X = -1.0 or else X = 1.0 then X else Fixed);
-   function Sq2 (X : Long_Float) return Long_Float is (X * X - 2.0);
-   function Sq2_Float (X : Float) return Float is (X * X - 2.0);
-   function Plus_One (X : Long_Float) return Long_Float is (X * X + 1.0);
-   function Minus_One (X : Long_Float) return Long_Float is (X - 1.0);
+   function Sq2 (X : Long_Float) return Long_Float
+   is (X * X - 2.0);
+   function Sq2_Float (X : Float) return Float
+   is (X * X - 2.0);
+   function Plus_One (X : Long_Float) return Long_Float
+   is (X * X + 1.0);
+   function Minus_One (X : Long_Float) return Long_Float
+   is (X - 1.0);
    function Solve_Never is new LR.Brent (Never);
    function Solve_Fixed is new LR.Brent (Fixed_Value);
    function Solve_Ends is new LR.Brent (Ends_Or_Fixed);
@@ -70,7 +147,8 @@ package body Test_Brent with SPARK_Mode => Off is
    function Solve_Minus is new LR.Brent (Minus_One);
    function Solve_Float is new Float_Roots.Brent (Sq2_Float);
    Specials : constant Table_64 :=
-     [16#7FF8_0000_0000_0000#, 16#7FF0_0000_0000_0000#,
+     [16#7FF8_0000_0000_0000#,
+      16#7FF0_0000_0000_0000#,
       16#FFF0_0000_0000_0000#];
 
    generic
@@ -92,8 +170,10 @@ package body Test_Brent with SPARK_Mode => Off is
       R : LR.Root_Outcome := Solve_Plus (1.0, -1.0);
    begin
       Assert
-        (R.Status = No_Sign_Change and then R.Error.Lo = -1.0
-         and then R.Error.Hi = 1.0, "no sign change");
+        (R.Status = No_Sign_Change
+         and then R.Error.Lo = -1.0
+         and then R.Error.Hi = 1.0,
+         "no sign change");
       for P of Specials loop
          Fixed := Wide (P);
          R := Solve_Fixed (-1.0, 1.0);
@@ -110,8 +190,10 @@ package body Test_Brent with SPARK_Mode => Off is
          R : constant LR.Root_Outcome := Solve_Never (A, B, O);
       begin
          Assert
-           (R.Status = Invalid_Input and then R.Error.Reason = Expected
-            and then not Called, "invalid input evaluated");
+           (R.Status = Invalid_Input
+            and then R.Error.Reason = Expected
+            and then not Called,
+            "invalid input evaluated");
       end Reject;
    begin
       for E of Specials loop
@@ -134,7 +216,8 @@ package body Test_Brent with SPARK_Mode => Off is
       O.Max_Iter := 1;
       R := Solve_Sq2 (0.0, 2.0, O);
       Assert
-        (R.Status = Iteration_Limit and then R.Error.Iterations = 1
+        (R.Status = Iteration_Limit
+         and then R.Error.Iterations = 1
          and then R.Error.Evaluations = 3
          and then R.Error.Last_Lo <= R.Error.Best
          and then R.Error.Best <= R.Error.Last_Hi
@@ -146,7 +229,8 @@ package body Test_Brent with SPARK_Mode => Off is
       R : constant LR.Root_Outcome := Solve_Sq2 (1.0, 2.0, (0.0, 0.0, 2000));
    begin
       Assert
-        (R.Status = Ok and then R.Root.Stop = No_Progress
+        (R.Status = Ok
+         and then R.Root.Stop = No_Progress
          and then R.Root.Hi = Long_Float'Succ (R.Root.Lo)
          and then R.Root.Evaluations = R.Root.Iterations + 2,
          "adjacent floats");
@@ -172,12 +256,20 @@ package body Test_Brent with SPARK_Mode => Off is
       package R is new Ricemath_Roots.Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, Path);
       procedure Solver
-        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean);
+        (C      : G.Case_Data;
+         P      : in out G.Probe;
+         O      : R.Options;
+         Result : out R.Root_Outcome;
+         Run    : out Boolean);
       procedure Solver
-        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean) is
-         function F (X : Real) return Real is (G.F (P, X));
+        (C      : G.Case_Data;
+         P      : in out G.Probe;
+         O      : R.Options;
+         Result : out R.Root_Outcome;
+         Run    : out Boolean)
+      is
+         function F (X : Real) return Real
+         is (G.F (P, X));
          function Solve is new R.Brent (F);
       begin
          Result := Solve (C.A, C.B, O);
@@ -203,13 +295,18 @@ package body Test_Brent with SPARK_Mode => Off is
       Nan_32 : constant IEEE_Float_32 := Value (16#7FC0_0001#);
    begin
       Assert
-        (Log2 (0.0) = -Inf_64 and then Log2 (Neg_0) = -Inf_64
-         and then Log2f (0.0) = -Inf_32 and then Log2f (Neg_0f) = -Inf_32
-         and then Log2 (Inf_64) = Inf_64 and then Log2f (Inf_32) = Inf_32
-         and then Log2 (1.0) = 0.0 and then Log2f (1.0) = 0.0,
+        (Log2 (0.0) = -Inf_64
+         and then Log2 (Neg_0) = -Inf_64
+         and then Log2f (0.0) = -Inf_32
+         and then Log2f (Neg_0f) = -Inf_32
+         and then Log2 (Inf_64) = Inf_64
+         and then Log2f (Inf_32) = Inf_32
+         and then Log2 (1.0) = 0.0
+         and then Log2f (1.0) = 0.0,
          "zero, infinity and one");
       Assert
-        (Log2 (-1.0) /= Log2 (-1.0) and then Log2 (-Inf_64) /= Log2 (-Inf_64)
+        (Log2 (-1.0) /= Log2 (-1.0)
+         and then Log2 (-Inf_64) /= Log2 (-Inf_64)
          and then Log2f (-1.0) /= Log2f (-1.0)
          and then Log2f (-Inf_32) /= Log2f (-Inf_32)
          and then Log2 (Nan_64) /= Log2 (Nan_64)
@@ -236,14 +333,15 @@ package body Test_Brent with SPARK_Mode => Off is
       end record;
       Rows : constant array (1 .. 4) of Case_Row :=
         [(1.0, 5.0, 1), (-2.0, 1.0, 2), (5.0, 1.0, 1), (0.0, 2.0, 3)];
-      F : constant Float_Roots.Root_Outcome := Solve_Float (2.0, 0.0);
+      F    : constant Float_Roots.Root_Outcome := Solve_Float (2.0, 0.0);
    begin
       for C of Rows loop
          declare
             R : constant LR.Root_Outcome := Solve_Minus (C.A, C.B);
          begin
             Assert
-              (R.Status = Ok and then R.Root.Root = 1.0
+              (R.Status = Ok
+               and then R.Root.Root = 1.0
                and then R.Root.Stop = Exact_Zero
                and then R.Root.Evaluations = C.Calls
                and then (C.Calls = 3 or else R.Root.Value = 0.0),
@@ -272,9 +370,11 @@ package body Test_Brent with SPARK_Mode => Off is
       return X;
    end Never;
 
-   overriding function Name (T : Test) return AUnit.Message_String is
-     (AUnit.Format ("libm log2 port and Brent"));
-   overriding procedure Register_Tests (T : in out Test) is
+   overriding
+   function Name (T : Test) return AUnit.Message_String
+   is (AUnit.Format ("libm log2 port and Brent"));
+   overriding
+   procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Check_Table'Access, "Log2_Table");
@@ -287,7 +387,6 @@ package body Test_Brent with SPARK_Mode => Off is
       Register_Routine (T, Check_Errors'Access, "Reports_Sign_And_Nonfinite");
       Register_Routine (T, Check_Limit'Access, "Reports_Iteration_Limit");
       Register_Routine (T, Check_Zeros'Access, "Reversed_Brackets_And_Zeros");
-      Register_Routine
-        (T, Check_No_Progress'Access, "Zero_Tolerances_Stop");
+      Register_Routine (T, Check_No_Progress'Access, "Zero_Tolerances_Stop");
    end Register_Tests;
 end Test_Brent;
