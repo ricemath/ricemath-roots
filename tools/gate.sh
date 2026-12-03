@@ -10,7 +10,6 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
-
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
@@ -20,6 +19,10 @@ require_target() {
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
   grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
 }
+if [ "${1:-}" = --check-tool ]; then
+  have "${2:?tool required}"
+  exit 0
+fi
 if [ "${1:-}" = --check-target ]; then
   require_target "${2:?target required}"
   exit 0
@@ -53,6 +56,20 @@ try {
   const installed = spawnSync('/bin/bash', [gate, '--check-target',
     'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 1000});
   assert.equal(installed.status, 0, installed.stderr);
+  // Given a missing tool, When checked, Then it fails with the tool's name.
+  const missing = spawnSync('/bin/bash', [gate, '--check-tool',
+    'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(missing.error, undefined);
+  assert.notEqual(missing.status, 0);
+  assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
+  assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIP' + 'PED'));
+  // Given a failed rustup, When targets are queried, Then the query error fails.
+  fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
+  const broken = spawnSync('/bin/bash', [gate, '--check-target',
+    'thumbv7em-none-eabihf'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(broken.error, undefined);
+  assert.notEqual(broken.status, 0);
+  assert.ok(broken.stderr.includes('cannot list installed Rust targets'));
   console.log('gate prerequisite tests passed');
 } finally {
   fs.rmSync(temp, {recursive: true, force: true});
@@ -74,7 +91,7 @@ export PATH="$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
 for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
-for tool in python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
+for tool in bash nice grep find sort cmp awk diff cp mkdir dirname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
@@ -329,7 +346,6 @@ have_aunit() {
     [ ! -f "$d/aunit.gpr" ] || return 0
   done
   fail "aunit is not installed; $1"
-  exit 1
 }
 step "Ada: gprbuild, all warnings are errors, style, assertions (ada/)"
 if have_ada "Ada build"; then
