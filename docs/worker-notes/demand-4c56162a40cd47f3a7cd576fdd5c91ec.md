@@ -10,3 +10,4 @@ Budget verification now reports 394 helper lines plus six retained registration 
 Gate passed MATLAB/Octave and WebAssembly checks, then failed because staticcheck used a read-only cache outside the checkout. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in target/tool-cache; no source fix is needed for that environment failure.
 Cache-adjusted gate rerun is in progress; source remains limited to declaration consolidation and all original route assertions remain intact.
 Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
+Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
