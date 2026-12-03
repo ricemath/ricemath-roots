@@ -4,11 +4,8 @@ function value = callback_error(action, err)
     % Usage: value = callback_error(action, err): push/pop/get/set and error to saved exception.
     % Errors: internal stack misuse propagates.
     persistent stack
-    if isempty(stack)
-        stack = {};
-    end
     if strcmp(action, 'push')
-        stack{end + 1} = [];
+        stack = [stack, {[]}];
     elseif strcmp(action, 'pop')
         stack(end) = [];
     elseif strcmp(action, 'set') && isempty(stack{end})

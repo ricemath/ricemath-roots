@@ -28,9 +28,6 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
     cast = "(float)" if suffix else ""
     match = re.match(r"(rm_roots_fn\w*) f", arguments)
-    if match is None:
-        message = f"Missing callback argument for solver {name}{suffix}"
-        raise ValueError(message)
     callback = match[1]
     shape = "expand" if "max_steps" in arguments else (
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
@@ -38,8 +35,8 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     typ = f"rm_roots_{'bracket' if shape == 'expand' else 'result'}{suffix}"
     cb = callback.replace("rm_roots_fn", "rm_callback")
     catalog = callback.replace("rm_roots_fn", "rm_roots_catalog_f").replace("f_d", "fd")
-    extra = f", {cast}rm_scalar(in[4])" if shape != "plain" else ""
-    extra += ", rm_integer(in[5])" if shape == "expand" else ""
+    extra = {"plain": "", "expand": f", {cast}rm_scalar(in[4]), rm_integer(in[5])"}.get(
+        shape, f", {cast}rm_scalar(in[4])")
     tail = "" if shape == "expand" else ", &options"
     start = count - 3
     code = [f"static void invoke_{name}{suffix}(int count, const mxArray **in, mxArray **out) {{",
@@ -62,7 +59,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f"    out[1] = copy_{typ}(&result);",
             f"    out[2] = copy_rm_roots_error{suffix}(&detail);\n}}"]
     if shape == "expand":
-        code = [s for s in code if "rm_roots_options" not in s and "rm_integer(in[8])" not in s]
+        del code[4:6]
     return "\n".join(code), f'    {{"{name}", "{shape}", invoke_{name}{suffix}}},'
 def generate() -> str:
     """Produce deterministic C from the declared ABI, rejecting unpaired precisions."""

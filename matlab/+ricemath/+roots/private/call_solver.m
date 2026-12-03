@@ -19,7 +19,8 @@ function result = call_solver(name, f, a, b, opts)
     if ~strcmp(status, 'ok')
         switch status
             case 'no_sign_change'
-                message = sprintf('no sign change in the bracket [%g, %g]: f(lo) = %g, f(hi) = %g', ...
+                message = sprintf(['no sign change in the bracket [%g, %g]: ' ...
+                                   'f(lo) = %g, f(hi) = %g'], ...
                                   detail.lo, detail.hi, detail.f_lo, detail.f_hi);
             case 'non_finite_value'
                 message = sprintf('the function returned %g at x = %g', detail.value, detail.x);
