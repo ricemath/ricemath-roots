@@ -89,7 +89,7 @@ def _f4s(x: mpf, _p: Params) -> mpf:
 
 def _f5(x: mpf, _p: Params) -> mpf:
     if x != 1:
-        return 1 / (1 - x)
+        return mpf(1) / (1 - x)
     return mpf(0)
 
 
