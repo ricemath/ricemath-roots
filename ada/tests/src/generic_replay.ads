@@ -2,6 +2,7 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Interfaces;
 with Catalog;
 with Ricemath_Roots.Generic_Roots;
+pragma Elaborate_All (Ricemath_Roots.Generic_Roots);
 generic
    type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);

@@ -23,15 +23,28 @@ package body Test_Replay with SPARK_Mode => Off is
       O : Ricemath_Roots.Float_Roots.Options;
       Result : out Ricemath_Roots.Float_Roots.Root_Outcome;
       Run : out Boolean);
-   procedure Ends (C : L.Case_Data) is
-   begin
-      Assert (Catalog.Known (Ada.Strings.Unbounded.To_String (C.Family))
-              and then Catalog.F (C.P, C.A) * Catalog.F (C.P, C.B) <= 0.0
-              and then (not C.Has_X0 or else C.X0 in C.A .. C.B),
-              Ada.Strings.Unbounded.To_String (C.Id) & ": bracket or x0");
-   end Ends;
    type Long_Float_Array is array (Positive range <>) of Long_Float;
    Checked : Natural;
+   procedure Read_Ends is new L.Read_Rows (Ends);
+   procedure Read_Derivatives is new L.Read_Rows (Derivatives);
+   procedure Replay_Long is new L.Replay (Solve_Long, L.Bisection_Bound);
+   procedure Replay_Short is new S.Replay (Solve_Short, S.Bisection_Bound);
+   procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      LR : L.Report;
+      SR : S.Report;
+   begin
+      Read_Ends;
+      Checked := 0;
+      Read_Derivatives;
+      Assert (Checked > 400, "derivative coverage");
+      Replay_Long (LR);
+      Replay_Short (SR);
+      Assert (LR.Rows = 204 and then LR.Skipped = 0, "Long_Float rows");
+      Assert (SR.Rows = 193 and then SR.Skipped = 0, "Float rows");
+      Ada.Text_IO.Put_Line ("Bisect Long_Float: " & LR'Image);
+      Ada.Text_IO.Put_Line ("Bisect Float: " & SR'Image);
+   end Check_Test;
    procedure Derivatives (C : L.Case_Data) is
       Has : Boolean;
       V, D, DD : Long_Float;
@@ -57,8 +70,23 @@ package body Test_Replay with SPARK_Mode => Off is
          end;
       end loop;
    end Derivatives;
-   procedure Read_Ends is new L.Read_Rows (Ends);
-   procedure Read_Derivatives is new L.Read_Rows (Derivatives);
+   procedure Ends (C : L.Case_Data) is
+   begin
+      Assert (Catalog.Known (Ada.Strings.Unbounded.To_String (C.Family))
+              and then Catalog.F (C.P, C.A) * Catalog.F (C.P, C.B) <= 0.0
+              and then (not C.Has_X0 or else C.X0 in C.A .. C.B),
+              Ada.Strings.Unbounded.To_String (C.Id) & ": bracket or x0");
+   end Ends;
+   overriding function Name (T : Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("catalog and fixture replay");
+   end Name;
+   overriding procedure Register_Tests (T : in out Test) is
+   begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Check_Test'Access, "catalog and replay");
+   end Register_Tests;
    procedure Solve_Long (C : L.Case_Data; P : in out L.Probe;
       O : Ricemath_Roots.Long_Float_Roots.Options;
       Result : out Ricemath_Roots.Long_Float_Roots.Root_Outcome;
@@ -79,32 +107,4 @@ package body Test_Replay with SPARK_Mode => Off is
       Result := Solve (C.A, C.B, O);
       Run := True;
    end Solve_Short;
-   procedure Replay_Long is new L.Replay (Solve_Long, L.Bisection_Bound);
-   procedure Replay_Short is new S.Replay (Solve_Short, S.Bisection_Bound);
-   procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      LR : L.Report;
-      SR : S.Report;
-   begin
-      Read_Ends;
-      Checked := 0;
-      Read_Derivatives;
-      Assert (Checked > 400, "derivative coverage");
-      Replay_Long (LR);
-      Replay_Short (SR);
-      Assert (LR.Rows = 204 and then LR.Skipped = 0, "Long_Float rows");
-      Assert (SR.Rows = 193 and then SR.Skipped = 0, "Float rows");
-      Ada.Text_IO.Put_Line ("Bisect Long_Float: " & LR'Image);
-      Ada.Text_IO.Put_Line ("Bisect Float: " & SR'Image);
-   end Check_Test;
-   overriding function Name (T : Test) return AUnit.Message_String is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("catalog and fixture replay");
-   end Name;
-   overriding procedure Register_Tests (T : in out Test) is
-   begin
-      AUnit.Test_Cases.Registration.Register_Routine
-        (T, Check_Test'Access, "catalog and replay");
-   end Register_Tests;
 end Test_Replay;

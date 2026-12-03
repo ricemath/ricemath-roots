@@ -10,6 +10,8 @@ package body Generic_Replay with SPARK_Mode => Off is
    function Bits is new Ada.Unchecked_Conversion
      (Long_Float, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
+   function Field (Line : String; N : Positive; Sep : Character := ASCII.HT)
+      return String;
    function Bisection_Bound (C : Case_Data) return Counter is
       use Ada.Numerics.Long_Elementary_Functions;
       W : constant Long_Float := abs (Long_Float (C.B) - Long_Float (C.A));
