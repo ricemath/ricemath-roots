@@ -10,3 +10,4 @@ The complete gate is running; looking for local Perl test and formatting tools b
 Staged the existing Perl test dependencies under /tmp (no project dependency changes), enabling focused execution; adjusted bit decoding to avoid Perl portability warnings and started formatting checks.
 Focused replay passed: 3,484 native and 418 Perl R/E records, plus 1,538 f64 and 1,452 f32 fixture solver results (204/193 rows); prove reported 0.53 CPU seconds and 1 wallclock second. Completing tidy/critic and full-gate validation.
 Formatting applied only to the assigned Perl files; replay remained under the 400-line limit. Full gate has reached cross-architecture checks; staged critic dependencies to check lint locally rather than skip it.
+All four Perl test files pass: 254 tests, 2 wallclock seconds (1.15 CPU seconds). Formatting is applied; full gate has reached Go checks, and critic setup is resolving its optional runtime modules locally.
