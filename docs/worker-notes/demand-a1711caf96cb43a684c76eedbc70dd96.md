@@ -12,3 +12,4 @@ Focused replay passed: 3,484 native and 418 Perl R/E records, plus 1,538 f64 and
 Formatting applied only to the assigned Perl files; replay remained under the 400-line limit. Full gate has reached cross-architecture checks; staged critic dependencies to check lint locally rather than skip it.
 All four Perl test files pass: 254 tests, 2 wallclock seconds (1.15 CPU seconds). Formatting is applied; full gate has reached Go checks, and critic setup is resolving its optional runtime modules locally.
 Resolved lint findings by grouping catalog tests, closing readers before parsing, and documenting the private test-entry exception. Re-running all Perl tests after formatting before the final gate.
+The first full gate stopped at Go staticcheck because its cache is outside writable roots; final run will use temporary cache directories. Perl critic now uses named test grouping to reduce main-body complexity.

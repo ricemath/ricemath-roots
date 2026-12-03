@@ -16,7 +16,8 @@ my ( $problems, $records ) = catalog();
 }
 my ( @native, @perl, %results, %calls, %families );
 my $perl_count = 0;
-subtest 'catalog callbacks' => sub {
+
+sub replay_catalog {
     for my $f ( @{$records} ) {
         my $p      = $problems->{ $f->[2] };
         my $method = $f->[0] eq 'E' ? 'expand_bracket' : $f->[3];
@@ -48,7 +49,9 @@ subtest 'catalog callbacks' => sub {
     note( join "\n", @perl[ 0 .. ( $#perl < 9 ? $#perl : 9 ) ] ) if @perl;
     note( scalar( @{$records} ) . " native R/E lines; $perl_count Perl R/E lines" );
     done_testing();
-};
+    return;
+}
+subtest 'catalog callbacks' => \&replay_catalog;
 my @route_fail;
 
 for my $type (qw(f64 f32)) {
