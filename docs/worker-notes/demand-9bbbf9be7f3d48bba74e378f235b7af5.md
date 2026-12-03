@@ -15,3 +15,4 @@ Writable cache environment fixed Go lint (zero issues), and Go race tests pass. 
 Gate passed MATLAB, WebAssembly, and all Go checks, then failed in unchanged Ada proof: installed GNAT emitted JSON rejected by gnatprove. Checking available compiler/prover versions for an environment-only resolution.
 System GNAT is 13.3; prover is FSF 16.2. Available Alire compilers include GNAT 15.3 and 16.1. Retrying the unmodified gate with a newer compiler ahead of system GNAT in PATH.
 GNAT 15 still failed; forced proof regeneration with available GNAT 16.1 succeeds (all checks proved). Running final gate with GNAT 16 and matching gprbuild first in PATH, plus writable caches.
+Final gate with GNAT 16 continues; diff whitespace check passes. Source changes remain in MATLAB files, with the required worker notes and inherited gateway/gate implementation retained.
