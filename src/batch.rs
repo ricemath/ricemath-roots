@@ -195,6 +195,7 @@ fn finish<T: Float>(
     };
     match code {
         kernel::TOLERANCE => Some(Ok(done(Stop::Tolerance))),
+        kernel::NO_PROGRESS => Some(Ok(done(Stop::NoProgress))),
         _ if iterations == max_iter => Some(Err(Error::IterationLimit {
             best: root,
             bracket,
