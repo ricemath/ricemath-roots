@@ -50,19 +50,29 @@ try {
     assert.equal(result.error, undefined);
     assert.notEqual(result.status, 0, `missing ${target} must fail`);
     assert.ok(result.stderr.includes(target), result.stderr);
-    assert.ok(!`${result.stdout}${result.stderr}`.includes('SKIP' + 'PED'));
+    assert.ok(!`${result.stdout}${result.stderr}`.includes('SKIPPED'));
   }
   // Given an installed target, When checked, Then the check passes.
   const installed = spawnSync('/bin/bash', [gate, '--check-target',
     'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 1000});
   assert.equal(installed.status, 0, installed.stderr);
+  // Given a missing cross target, When the full gate runs, Then it stops
+  // before compilation and never reports success or a skipped step.
+  fs.writeFileSync(path.join(temp, 'node'), '#!/bin/bash\nexit 0\n', {mode: 0o755});
+  const full = spawnSync('/bin/bash', [gate],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(full.error, undefined);
+  assert.notEqual(full.status, 0);
+  assert.ok(full.stderr.includes('required Rust target thumbv7em-none-eabihf'));
+  assert.ok(!`${full.stdout}${full.stderr}`.includes('SKIPPED'));
+  assert.ok(!full.stdout.includes('GATE GREEN'));
   // Given a missing tool, When checked, Then it fails with the tool's name.
   const missing = spawnSync('/bin/bash', [gate, '--check-tool',
     'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 1000});
   assert.equal(missing.error, undefined);
   assert.notEqual(missing.status, 0);
   assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
-  assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIP' + 'PED'));
+  assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIPPED'));
   // Given a failed rustup, When targets are queried, Then the query error fails.
   fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
   const broken = spawnSync('/bin/bash', [gate, '--check-target',
