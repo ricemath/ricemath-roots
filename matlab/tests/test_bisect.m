@@ -23,18 +23,15 @@
 %!   assert(strcmp(r.stop, 'tolerance'));
 %! end
 %!test
-%! try
-%!   ricemath.roots.bisect(@(x) x.^2 + 1, -1, 1);
-%!   error('test:missing', 'Expected no_sign_change');
-%! catch err
-%!   assert(strcmp(err.identifier, 'ricemath:roots:no_sign_change'));
-%! end
-%!test
-%! try
-%!   ricemath.roots.bisect(@(x) error('my:id', 'callback failed'), 2, 3);
-%!   error('test:missing', 'Expected callback exception');
-%! catch err
-%!   assert(strcmp(err.identifier, 'my:id'));
+%! functions = {@(x) x.^2 + 1, @(x) error('my:id', 'callback failed'), @(x) [1 2]};
+%! identifiers = {'ricemath:roots:no_sign_change', 'my:id', 'ricemath:roots:callback_result'};
+%! for k = 1:numel(functions)
+%!   try
+%!     ricemath.roots.bisect(functions{k}, -1, 1);
+%!     error('test:missing', 'Expected exception');
+%!   catch err
+%!     assert(strcmp(err.identifier, identifiers{k}));
+%!   end
 %! end
 %!test
 %! text = fileread('Cargo.toml');

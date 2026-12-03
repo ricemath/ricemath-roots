@@ -37,6 +37,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
     count = {"plain": 7, "d1": 8, "d2": 8, "expand": 9}[shape]
     typ = f"rm_roots_{'bracket' if shape == 'expand' else 'result'}{suffix}"
+    cb = callback.replace("rm_roots_fn", "rm_callback")
     catalog = callback.replace("rm_roots_fn", "rm_roots_catalog_f").replace("f_d", "fd")
     extra = f", {cast}rm_scalar(in[4])" if shape != "plain" else ""
     extra += ", rm_integer(in[5])" if shape == "expand" else ""
@@ -48,7 +49,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f'    rm_require(count == {count}, "Wrong solver argument count");',
             f"    rm_roots_options{suffix} options = {{{cast}rm_scalar(in[{start}]),",
             f"        {cast}rm_scalar(in[{start + 1}]), rm_integer(in[{start + 2}])}};",
-            f"    {callback} callback = {callback.replace('rm_roots_fn', 'rm_callback')};", "    void *ctx = &context;",
+            f"    {callback} callback = {cb};", "    void *ctx = &context;",
             "#ifdef RICEMATH_ROOTS_CATALOG", "    uint32_t index;", "    if (mxIsUint32(in[1])) {",
             "        index = rm_integer(in[1]); ctx = &index;", f"        callback = {catalog};",
             "    } else\n#endif",
