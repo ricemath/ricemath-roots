@@ -1,11 +1,9 @@
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
-with Interfaces;
 with Ricemath_Roots.Generic_Roots.Float_Ops;
 package body Ricemath_Roots.Generic_Roots.Test_Support
   with SPARK_Mode => Off is
    --  Test-only child can inspect private helpers without exporting them.
-   use type Interfaces.Unsigned_32;
    function As_Float is new Ada.Unchecked_Conversion
      (Interfaces.Unsigned_32, Float);
    procedure Check is
