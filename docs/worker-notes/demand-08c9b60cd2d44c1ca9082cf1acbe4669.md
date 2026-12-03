@@ -40,3 +40,4 @@ Validation remains active: polling mutation checks and the project gate; product
 Validation remains active: polling mutation checks and the project gate; production source remains unchanged.
 The repeat mutation run finished with the same totals: 54 tested, 45 caught, 8 unviable, 1 equivalent missed, no timeouts. Run the final gate again without changing the protected MATLAB file.
 Both mutation runs are complete with identical totals; the final project gate rerun is active.
+Both mutation runs are complete with identical totals; the final project gate rerun is active.
