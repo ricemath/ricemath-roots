@@ -1,4 +1,3 @@
-with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 with Generic_Replay;
@@ -90,16 +89,19 @@ package body Test_Brent with SPARK_Mode => Off is
       Nan_64 : constant IEEE_Float_64 := Value (16#7FF8_0000_0000_0001#);
       Nan_32 : constant IEEE_Float_32 := Value (16#7FC0_0001#);
    begin
-      Assert (Log2 (0.0) = -Inf_64 and then Log2 (Neg_0) = -Inf_64, "zero");
-      Assert (Log2f (0.0) = -Inf_32 and then Log2f (Neg_0f) = -Inf_32, "0f");
-      Assert (Log2 (-1.0) /= Log2 (-1.0), "negative");
-      Assert (Log2 (-Inf_64) /= Log2 (-Inf_64), "negative infinity");
-      Assert (Log2f (-1.0) /= Log2f (-1.0), "negative f");
-      Assert (Log2f (-Inf_32) /= Log2f (-Inf_32), "negative infinity f");
-      Assert (Log2 (Inf_64) = Inf_64 and then Log2f (Inf_32) = Inf_32, "inf");
-      Assert (Log2 (Nan_64) /= Log2 (Nan_64), "nan");
-      Assert (Log2f (Nan_32) /= Log2f (Nan_32), "nan f");
-      Assert (Log2 (1.0) = 0.0 and then Log2f (1.0) = 0.0, "one");
+      Assert
+        (Log2 (0.0) = -Inf_64 and then Log2 (Neg_0) = -Inf_64
+         and then Log2f (0.0) = -Inf_32 and then Log2f (Neg_0f) = -Inf_32
+         and then Log2 (Inf_64) = Inf_64 and then Log2f (Inf_32) = Inf_32
+         and then Log2 (1.0) = 0.0 and then Log2f (1.0) = 0.0,
+         "zero, infinity and one");
+      Assert
+        (Log2 (-1.0) /= Log2 (-1.0) and then Log2 (-Inf_64) /= Log2 (-Inf_64)
+         and then Log2f (-1.0) /= Log2f (-1.0)
+         and then Log2f (-Inf_32) /= Log2f (-Inf_32)
+         and then Log2 (Nan_64) /= Log2 (Nan_64)
+         and then Log2f (Nan_32) /= Log2f (Nan_32),
+         "negative and NaN");
    end Check_Special;
 
    generic
@@ -128,7 +130,6 @@ package body Test_Brent with SPARK_Mode => Off is
       Run (Report);
       Assert (Report.Rows = Want and then Report.Skipped = 0, "row counts");
       Assert (Report.Evaluations < Bisect_Total, "fewer than bisection");
-      Ada.Text_IO.Put_Line ("Brent " & Real'Digits'Image & Report'Image);
    end Check_Replay;
    procedure Replay_Long_Float is new
      Check_Replay (Long_Float, "../tests/fixtures/problems.tsv", 204, 9492);
@@ -142,18 +143,13 @@ package body Test_Brent with SPARK_Mode => Off is
       Called := True;
       return X;
    end Never;
-   function Fixed_Value (X : Long_Float) return Long_Float
-   is (Fixed);
+   function Fixed_Value (X : Long_Float) return Long_Float is (Fixed);
    function Ends_Or_Fixed (X : Long_Float) return Long_Float
    is (if X = -1.0 or else X = 1.0 then X else Fixed);
-   function Sq2 (X : Long_Float) return Long_Float
-   is (X * X - 2.0);
-   function Sq2_Float (X : Float) return Float
-   is (X * X - 2.0);
-   function Plus_One (X : Long_Float) return Long_Float
-   is (X * X + 1.0);
-   function Minus_One (X : Long_Float) return Long_Float
-   is (X - 1.0);
+   function Sq2 (X : Long_Float) return Long_Float is (X * X - 2.0);
+   function Sq2_Float (X : Float) return Float is (X * X - 2.0);
+   function Plus_One (X : Long_Float) return Long_Float is (X * X + 1.0);
+   function Minus_One (X : Long_Float) return Long_Float is (X - 1.0);
    function Solve_Never is new LR.Brent (Never);
    function Solve_Fixed is new LR.Brent (Fixed_Value);
    function Solve_Ends is new LR.Brent (Ends_Or_Fixed);
