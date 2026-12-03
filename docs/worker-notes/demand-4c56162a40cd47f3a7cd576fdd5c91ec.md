@@ -11,3 +11,5 @@ Gate passed MATLAB/Octave and WebAssembly checks, then failed because staticchec
 Cache-adjusted gate rerun is in progress; source remains limited to declaration consolidation and all original route assertions remain intact.
 Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
 Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
+Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
+Gate rerun finished; see final response for exit status and unavailable Ada checks. Budget fix preserves behavior and fits 400 implementation lines.
