@@ -115,11 +115,16 @@ try {
   fs.writeFileSync(path.join(temp, 'rustup'),
     '#!/bin/bash\nprintf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown\n');
   for (const tool of ['dirname', 'grep']) {
-    const resolved = spawnSync('/bin/bash', ['-c', 'command -v "$1"', '-', tool],
-      {encoding: 'utf8'});
-    assert.equal(resolved.status, 0, resolved.stderr);
-    fs.symlinkSync(resolved.stdout.trim(), path.join(temp, tool));
+    fs.symlinkSync(`/usr/bin/${tool}`, path.join(temp, tool));
   }
+  const missingBash = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(missingBash.error, undefined);
+  assert.notEqual(missingBash.status, 0);
+  assert.ok(missingBash.stderr.includes('required tool bash is not installed'),
+    missingBash.stderr);
+  assert.ok(!`${missingBash.stdout}${missingBash.stderr}`.includes('SKIPPED'));
+  fs.symlinkSync('/bin/bash', path.join(temp, 'bash'));
   const fullMissingTools = spawnSync('/bin/bash', [gate],
     {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
   assert.equal(fullMissingTools.error, undefined);
@@ -167,6 +172,7 @@ JS
   exit 0
 fi
 
+require_tools bash node
 step "gate prerequisite regression tests"
 bash tools/gate.sh --self-test
 
