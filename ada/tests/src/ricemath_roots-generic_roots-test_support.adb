@@ -14,6 +14,7 @@ package body Ricemath_Roots.Generic_Roots.Test_Support
       Nan : constant Real := Real (As_Float (16#7FC0_0000#));
       function F (X : Real) return Real;
       function Solve is new Bisect (F);
+      procedure Begin_Run is new Start (F);
       O : Options := Default_Options;
       R, Reverse_Root : Root_Outcome;
       procedure Check_Helpers;
@@ -50,8 +51,16 @@ package body Ricemath_Roots.Generic_Roots.Test_Support
       end Check_Helpers;
       procedure Check_Start;
       procedure Check_Start is
+         S : Bracket_Info;
+         Done : Boolean;
       begin
          Mode := 1;
+         Calls := 0;
+         Begin_Run (3.0, 0.0, Default_Options, S, Done, R);
+         Assert (not Done and then S.Lo = 0.0 and then S.Hi = 3.0
+                 and then S.F_Lo = -1.0 and then S.F_Hi = 2.0
+                 and then S.Evaluations = 2 and then Calls = 2,
+                 "start orders and checks");
          R := Solve (1.0, 3.0);
          Assert (R.Status = Ok and then R.Root.Root = 1.0 and then
                  R.Root.Lo = 1.0 and then R.Root.Hi = 1.0 and then
@@ -87,6 +96,9 @@ package body Ricemath_Roots.Generic_Roots.Test_Support
          Assert (R.Status = Invalid_Input and then
                  R.Error.Reason = Bad_Bracket and then Calls = 0,
                  "invalid bracket before evaluation");
+         R := Solve (-Next_Up (Real'Last), 2.0);
+         Assert (R.Status = Invalid_Input and then Calls = 0,
+                 "infinite endpoint before evaluation");
          O.Xtol := -1.0;
          R := Solve (Nan, 2.0, O);
          Assert (R.Status = Invalid_Input and then
