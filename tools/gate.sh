@@ -110,6 +110,27 @@ try {
   }
   assert.ok(!multiple.stderr.includes('required tool bash'));
   assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
+  // Given missing required tools, When the full gate runs, Then it fails
+  // before compilation and reports all missing tools without claiming success.
+  fs.writeFileSync(path.join(temp, 'rustup'),
+    '#!/bin/bash\nprintf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown\n');
+  for (const tool of ['dirname', 'grep']) {
+    const resolved = spawnSync('/bin/bash', ['-c', 'command -v "$1"', '-', tool],
+      {encoding: 'utf8'});
+    assert.equal(resolved.status, 0, resolved.stderr);
+    fs.symlinkSync(resolved.stdout.trim(), path.join(temp, tool));
+  }
+  const fullMissingTools = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(fullMissingTools.error, undefined);
+  assert.notEqual(fullMissingTools.status, 0);
+  for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
+                      'gnatprove', 'perlcritic', 'perltidy']) {
+    assert.ok(fullMissingTools.stderr.includes(`required tool ${tool} is not installed`),
+      fullMissingTools.stderr);
+  }
+  assert.ok(!`${fullMissingTools.stdout}${fullMissingTools.stderr}`.includes('SKIPPED'));
+  assert.ok(!fullMissingTools.stdout.includes('GATE GREEN'));
   // Given installed tools, When preflight runs, Then it succeeds silently.
   const tools = spawnSync('/bin/bash', [gate, '--check-tools', 'bash', 'node'],
     {env, encoding: 'utf8', timeout: 1000});
