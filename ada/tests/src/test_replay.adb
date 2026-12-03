@@ -12,6 +12,17 @@ package body Test_Replay with SPARK_Mode => Off is
       "../tests/fixtures/problems.tsv");
    package S is new Generic_Replay
      (Float, Ricemath_Roots.Float_Roots, "../tests/fixtures/problems_f32.tsv");
+   procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Derivatives (C : L.Case_Data);
+   procedure Ends (C : L.Case_Data);
+   procedure Solve_Long (C : L.Case_Data; P : in out L.Probe;
+      O : Ricemath_Roots.Long_Float_Roots.Options;
+      Result : out Ricemath_Roots.Long_Float_Roots.Root_Outcome;
+      Run : out Boolean);
+   procedure Solve_Short (C : S.Case_Data; P : in out S.Probe;
+      O : Ricemath_Roots.Float_Roots.Options;
+      Result : out Ricemath_Roots.Float_Roots.Root_Outcome;
+      Run : out Boolean);
    procedure Ends (C : L.Case_Data) is
    begin
       Assert (Catalog.Known (Ada.Strings.Unbounded.To_String (C.Family))
@@ -19,13 +30,14 @@ package body Test_Replay with SPARK_Mode => Off is
               and then (not C.Has_X0 or else C.X0 in C.A .. C.B),
               Ada.Strings.Unbounded.To_String (C.Id) & ": bracket or x0");
    end Ends;
+   type Long_Float_Array is array (Positive range <>) of Long_Float;
    Checked : Natural;
    procedure Derivatives (C : L.Case_Data) is
       Has : Boolean;
       V, D, DD : Long_Float;
       P : L.Probe := (C.P, 0);
    begin
-      for T of [0.3, 0.5, 0.7] loop
+      for T of Long_Float_Array'(0.3, 0.5, 0.7) loop
          declare
             X : constant Long_Float := C.A + T * (C.B - C.A);
             H : constant Long_Float := 1.0e-6 * Long_Float'Max (abs X, 1.0);
@@ -69,7 +81,6 @@ package body Test_Replay with SPARK_Mode => Off is
    end Solve_Short;
    procedure Replay_Long is new L.Replay (Solve_Long, L.Bisection_Bound);
    procedure Replay_Short is new S.Replay (Solve_Short, S.Bisection_Bound);
-   procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       LR : L.Report;

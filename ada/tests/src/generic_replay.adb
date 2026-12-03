@@ -49,6 +49,7 @@ package body Generic_Replay with SPARK_Mode => Off is
         (abs C.Oracle * Long_Float (Real'Model_Epsilon),
          Long_Float (Real'Scaling (1.0, Real'Model_Emin - 1)) *
            Long_Float (Real'Model_Epsilon));
+      type References is array (1 .. 2) of Unbounded_String;
       Sign : Boolean;
    begin
       if not (Finite (R.Root) and then Finite (R.Lo) and then Finite (R.Hi)
@@ -73,7 +74,7 @@ package body Generic_Replay with SPARK_Mode => Off is
       if abs (X - C.Oracle) > W + H + S then
          return "O: oracle distance";
       end if;
-      for Ref of [C.Brentq, C.Toms748] loop
+      for Ref of References'(C.Brentq, C.Toms748) loop
          if Ref /= "-" then
             declare
                Y : constant Long_Float := Long_Float'Value (To_String (Ref));
@@ -159,10 +160,12 @@ package body Generic_Replay with SPARK_Mode => Off is
    procedure Replay (Result : out Report) is
       Failures : Unbounded_String;
       O : constant Roots.Options := Roots.Default_Options;
+      procedure Visit (C : Case_Data);
       procedure Visit (C : Case_Data) is
          P : Probe := (C.P, 0);
          R : Roots.Root_Outcome;
          Run : Boolean;
+         procedure Fail (Message : String);
          procedure Fail (Message : String) is
          begin
             Append (Failures, To_String (C.Id) & ": " & Message & ASCII.LF);
@@ -195,7 +198,7 @@ package body Generic_Replay with SPARK_Mode => Off is
       end Visit;
       procedure Read_All is new Read_Rows (Visit);
    begin
-      Result := (others => 0);
+      Result := (0, 0, 0);
       Read_All;
       Assert (Result.Rows > 0 and then Length (Failures) = 0,
               "replay: " & To_String (Failures) & " (all rows skipped if zero)");
