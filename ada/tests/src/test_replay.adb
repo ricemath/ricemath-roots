@@ -3,25 +3,27 @@ with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with Catalog;
 with Generic_Replay;
-with Ricemath_Roots.Float_Roots;
-with Ricemath_Roots.Long_Float_Roots;
+with Ricemath_Roots.Generic_Roots;
+
 package body Test_Replay with SPARK_Mode => Off is
    --  Fixture checks use file I/O and AUnit reporting.
+   package LR is new Ricemath_Roots.Generic_Roots (Long_Float);
+   package SR is new Ricemath_Roots.Generic_Roots (Float);
    package L is new Generic_Replay
-     (Long_Float, Ricemath_Roots.Long_Float_Roots,
+     (Long_Float, LR,
       "../tests/fixtures/problems.tsv");
    package S is new Generic_Replay
-     (Float, Ricemath_Roots.Float_Roots, "../tests/fixtures/problems_f32.tsv");
+     (Float, SR, "../tests/fixtures/problems_f32.tsv");
    procedure Check_Test (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Derivatives (C : L.Case_Data);
    procedure Ends (C : L.Case_Data);
    procedure Solve_Long (C : L.Case_Data; P : in out L.Probe;
-      O : Ricemath_Roots.Long_Float_Roots.Options;
-      Result : out Ricemath_Roots.Long_Float_Roots.Root_Outcome;
+      O : LR.Options;
+      Result : out LR.Root_Outcome;
       Run : out Boolean);
    procedure Solve_Short (C : S.Case_Data; P : in out S.Probe;
-      O : Ricemath_Roots.Float_Roots.Options;
-      Result : out Ricemath_Roots.Float_Roots.Root_Outcome;
+      O : SR.Options;
+      Result : out SR.Root_Outcome;
       Run : out Boolean);
    type Long_Float_Array is array (Positive range <>) of Long_Float;
    Checked : Natural;
@@ -88,21 +90,21 @@ package body Test_Replay with SPARK_Mode => Off is
         (T, Check_Test'Access, "catalog and replay");
    end Register_Tests;
    procedure Solve_Long (C : L.Case_Data; P : in out L.Probe;
-      O : Ricemath_Roots.Long_Float_Roots.Options;
-      Result : out Ricemath_Roots.Long_Float_Roots.Root_Outcome;
+      O : LR.Options;
+      Result : out LR.Root_Outcome;
       Run : out Boolean) is
       function F (X : Long_Float) return Long_Float is (L.F (P, X));
-      function Solve is new Ricemath_Roots.Long_Float_Roots.Bisect (F);
+      function Solve is new LR.Bisect (F);
    begin
       Result := Solve (C.A, C.B, O);
       Run := True;
    end Solve_Long;
    procedure Solve_Short (C : S.Case_Data; P : in out S.Probe;
-      O : Ricemath_Roots.Float_Roots.Options;
-      Result : out Ricemath_Roots.Float_Roots.Root_Outcome;
+      O : SR.Options;
+      Result : out SR.Root_Outcome;
       Run : out Boolean) is
       function F (X : Float) return Float is (S.F (P, X));
-      function Solve is new Ricemath_Roots.Float_Roots.Bisect (F);
+      function Solve is new SR.Bisect (F);
    begin
       Result := Solve (C.A, C.B, O);
       Run := True;

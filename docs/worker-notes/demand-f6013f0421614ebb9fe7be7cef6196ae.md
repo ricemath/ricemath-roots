@@ -6,3 +6,4 @@ Run focused Ada tests, exercise the requested mutation, and finish with tools/ga
 Started with the registered catalog test; focused build fails because AUnit is not on the project search path. Catalog formulas are now written; locating the installed AUnit project before compiling.
 Implemented catalog and reusable replay, preserving route O/X constants and bitwise value checks. AUnit is installed in the Alire cache; next compile using its project path and complete all four tests.
 Focused build exposed alphabetical-body style requirements and an indexed-unit generic body lookup error. Fixing style and checking whether the lookup is caused by the new generic replay instantiation.
+Catalog and generic helper now compile under strict style. Instantiating replay still hits GNAT's indexed generic body lookup; testing a local instantiation workaround within scoped test code.
