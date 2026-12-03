@@ -9,3 +9,4 @@ Budget verification now reports 394 helper lines plus six retained registration 
 - 2026-12-03T14:55:43Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: ada/tests/src/generic_replay.adb, ada/tests/src/generic_replay.ads, docs/mutants/6-ridders.md, docs/worker-notes/demand-4c56162a40cd47f3a7cd576fdd5c91ec.md, matlab/src/mex_core.c, tests/mutants_6_ridders.rs.
 Gate passed MATLAB/Octave and WebAssembly checks, then failed because staticcheck used a read-only cache outside the checkout. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in target/tool-cache; no source fix is needed for that environment failure.
 Cache-adjusted gate rerun is in progress; source remains limited to declaration consolidation and all original route assertions remain intact.
+Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
