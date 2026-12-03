@@ -24,7 +24,7 @@ package body Test_Brent with SPARK_Mode => Off is
    --  Pairs of input and result bits, made from libm 0.2.16 (the table of
    --  go/libm_test.go).
    Bits_64 : constant Table_64 :=
-     (16#0000000000000001#, 16#C090C80000000000#, 16#0000000000000002#,
+     [16#0000000000000001#, 16#C090C80000000000#, 16#0000000000000002#,
       16#C090C40000000000#, 16#0000000000000003#, 16#C090C1A8FF971811#,
       16#000FFFFFFFFFFFFF#, 16#C08FF00000000000#, 16#0010000000000000#,
       16#C08FF00000000000#, 16#3FF0000000000001#, 16#3CB71547652B82FD#,
@@ -39,9 +39,9 @@ package body Test_Brent with SPARK_Mode => Off is
       16#4010000000000000#, 16#4000000000000000#, 16#4020000000000000#,
       16#4008000000000000#, 16#4030000000000000#, 16#4010000000000000#,
       16#3FD0000000000000#, 16#C000000000000000#, 16#4090000000000001#,
-      16#4024000000000000#, 16#408FFFFFFFFFFFFE#, 16#4024000000000000#);
+      16#4024000000000000#, 16#408FFFFFFFFFFFFE#, 16#4024000000000000#];
    Bits_32 : constant Table_32 :=
-     (16#00000001#, 16#C3150000#, 16#00000002#, 16#C3140000#, 16#00000003#,
+     [16#00000001#, 16#C3150000#, 16#00000002#, 16#C3140000#, 16#00000003#,
       16#C3136A40#, 16#007FFFFF#, 16#C2FC0000#, 16#00800000#, 16#C2FC0000#,
       16#3F800001#, 16#3438AA3A#, 16#3FFFFFFF#, 16#3F7FFFFF#, 16#40400000#,
       16#3FCAE00D#, 16#41200000#, 16#40549A78#, 16#7149F2CA#, 16#42C750D1#,
@@ -50,19 +50,117 @@ package body Test_Brent with SPARK_Mode => Off is
       16#0DA24260#, 16#C2C750D1#, 16#3FC00000#, 16#3F15C01A#, 16#3DCCCCCD#,
       16#C0549A78#, 16#40800000#, 16#40000000#, 16#41000000#, 16#40400000#,
       16#41800000#, 16#40800000#, 16#3E800000#, 16#C0000000#, 16#44800001#,
-      16#41200000#, 16#447FFFFE#, 16#41200000#);
+      16#41200000#, 16#447FFFFE#, 16#41200000#];
 
-   procedure Check_Table (T : in out T_Case) is
+   Called : Boolean := False;
+   Fixed  : Long_Float := 0.0;
+   function Fixed_Value (X : Long_Float) return Long_Float;
+   function Fixed_Value (X : Long_Float) return Long_Float is
+      pragma Unreferenced (X);
    begin
-      for J in 1 .. Bits_64'Length / 2 loop
-         Assert
-           (Bits (Libm_Log2.Log2 (Value (Bits_64 (2 * J - 1))))
-            = Bits_64 (2 * J)
-            and then Bits (Libm_Log2.Log2f (Value (Bits_32 (2 * J - 1))))
-                     = Bits_32 (2 * J),
-            "Log2 row" & J'Image);
+      return Fixed;
+   end Fixed_Value;
+   function Never (X : Long_Float) return Long_Float;
+   function Never (X : Long_Float) return Long_Float is
+   begin
+      Called := True;
+      return X;
+   end Never;
+   function Ends_Or_Fixed (X : Long_Float) return Long_Float
+   is (if X = -1.0 or else X = 1.0 then X else Fixed);
+   function Sq2 (X : Long_Float) return Long_Float is (X * X - 2.0);
+   function Sq2_Float (X : Float) return Float is (X * X - 2.0);
+   function Plus_One (X : Long_Float) return Long_Float is (X * X + 1.0);
+   function Minus_One (X : Long_Float) return Long_Float is (X - 1.0);
+   function Solve_Never is new LR.Brent (Never);
+   function Solve_Fixed is new LR.Brent (Fixed_Value);
+   function Solve_Ends is new LR.Brent (Ends_Or_Fixed);
+   function Solve_Sq2 is new LR.Brent (Sq2);
+   function Solve_Plus is new LR.Brent (Plus_One);
+   function Solve_Minus is new LR.Brent (Minus_One);
+   function Solve_Float is new Float_Roots.Brent (Sq2_Float);
+   Specials : constant Table_64 :=
+     [16#7FF8_0000_0000_0000#, 16#7FF0_0000_0000_0000#,
+      16#FFF0_0000_0000_0000#];
+
+   generic
+      type Real is digits <>;
+      Path : String;
+      Want : Positive;
+      Bisect_Total : Long_Long_Integer;
+   procedure Check_Replay (T : in out T_Case);
+   procedure Check_Errors (T : in out T_Case);
+   procedure Check_Invalid (T : in out T_Case);
+   procedure Check_Limit (T : in out T_Case);
+   procedure Check_No_Progress (T : in out T_Case);
+   procedure Check_Powers (T : in out T_Case);
+   procedure Check_Special (T : in out T_Case);
+   procedure Check_Table (T : in out T_Case);
+   procedure Check_Zeros (T : in out T_Case);
+
+   procedure Check_Errors (T : in out T_Case) is
+      R : LR.Root_Outcome := Solve_Plus (1.0, -1.0);
+   begin
+      Assert
+        (R.Status = No_Sign_Change and then R.Error.Lo = -1.0
+         and then R.Error.Hi = 1.0, "no sign change");
+      for P of Specials loop
+         Fixed := Wide (P);
+         R := Solve_Fixed (-1.0, 1.0);
+         Assert (R.Status = Non_Finite_Value and then R.Error.X = -1.0, "end");
+         R := Solve_Ends (-1.0, 1.0);
+         Assert (R.Status = Non_Finite_Value and then R.Error.X = 0.0, "mid");
       end loop;
-   end Check_Table;
+   end Check_Errors;
+
+   procedure Check_Invalid (T : in out T_Case) is
+      O : LR.Options := LR.Default_Options;
+      procedure Reject (Expected : Invalid_Reason; A, B : Long_Float);
+      procedure Reject (Expected : Invalid_Reason; A, B : Long_Float) is
+         R : constant LR.Root_Outcome := Solve_Never (A, B, O);
+      begin
+         Assert
+           (R.Status = Invalid_Input and then R.Error.Reason = Expected
+            and then not Called, "invalid input evaluated");
+      end Reject;
+   begin
+      for E of Specials loop
+         Reject (Bad_Bracket, Wide (E), 1.0);
+      end loop;
+      O.Xtol := -1.0;
+      Reject (Bad_Xtol, 0.0, 1.0);
+      O := LR.Default_Options;
+      O.Rtol := Wide (Specials (1));
+      Reject (Bad_Rtol, 0.0, 1.0);
+      O := LR.Default_Options;
+      O.Max_Iter := 0;
+      Reject (Bad_Max_Iter, 0.0, 1.0);
+   end Check_Invalid;
+
+   procedure Check_Limit (T : in out T_Case) is
+      O : LR.Options := LR.Default_Options;
+      R : LR.Root_Outcome;
+   begin
+      O.Max_Iter := 1;
+      R := Solve_Sq2 (0.0, 2.0, O);
+      Assert
+        (R.Status = Iteration_Limit and then R.Error.Iterations = 1
+         and then R.Error.Evaluations = 3
+         and then R.Error.Last_Lo <= R.Error.Best
+         and then R.Error.Best <= R.Error.Last_Hi
+         and then Sq2 (R.Error.Last_Lo) * Sq2 (R.Error.Last_Hi) < 0.0,
+         "iteration limit counts and bracket");
+   end Check_Limit;
+
+   procedure Check_No_Progress (T : in out T_Case) is
+      R : constant LR.Root_Outcome := Solve_Sq2 (1.0, 2.0, (0.0, 0.0, 2000));
+   begin
+      Assert
+        (R.Status = Ok and then R.Root.Stop = No_Progress
+         and then R.Root.Hi = Long_Float'Succ (R.Root.Lo)
+         and then R.Root.Evaluations = R.Root.Iterations + 2,
+         "adjacent floats");
+   end Check_No_Progress;
 
    procedure Check_Powers (T : in out T_Case) is
    begin
@@ -79,6 +177,31 @@ package body Test_Brent with SPARK_Mode => Off is
             "Log2f power" & K'Image);
       end loop;
    end Check_Powers;
+
+   procedure Check_Replay (T : in out T_Case) is
+      package R is new Ricemath_Roots.Generic_Roots (Real);
+      package G is new Generic_Replay (Real, R, Path);
+      procedure Solver
+        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
+         Result : out R.Root_Outcome; Run : out Boolean);
+      procedure Solver
+        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
+         Result : out R.Root_Outcome; Run : out Boolean) is
+         function F (X : Real) return Real is (G.F (P, X));
+         function Solve is new R.Brent (F);
+      begin
+         Result := Solve (C.A, C.B, O);
+         Run := True;
+      end Solver;
+      function Bound (C : G.Case_Data) return G.Counter
+      is (3 * G.Bisection_Bound (C));
+      procedure Run is new G.Replay (Solver, Bound);
+      Report : G.Report;
+   begin
+      Run (Report);
+      Assert (Report.Rows = Want and then Report.Skipped = 0, "row counts");
+      Assert (Report.Evaluations < Bisect_Total, "fewer than bisection");
+   end Check_Replay;
 
    procedure Check_Special (T : in out T_Case) is
       use Libm_Log2;
@@ -104,114 +227,17 @@ package body Test_Brent with SPARK_Mode => Off is
          "negative and NaN");
    end Check_Special;
 
-   generic
-      type Real is digits <>;
-      Path : String;
-      Want : Positive;
-      Bisect_Total : Long_Long_Integer;
-   procedure Check_Replay (T : in out T_Case);
-   procedure Check_Replay (T : in out T_Case) is
-      package R is new Ricemath_Roots.Generic_Roots (Real);
-      package G is new Generic_Replay (Real, R, Path);
-      procedure Solver
-        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean) is
-         function F (X : Real) return Real is (G.F (P, X));
-         function Solve is new R.Brent (F);
-      begin
-         Result := Solve (C.A, C.B, O);
-         Run := True;
-      end Solver;
-      function Bound (C : G.Case_Data) return G.Counter
-      is (3 * G.Bisection_Bound (C));
-      procedure Run is new G.Replay (Solver, Bound);
-      Report : G.Report;
+   procedure Check_Table (T : in out T_Case) is
    begin
-      Run (Report);
-      Assert (Report.Rows = Want and then Report.Skipped = 0, "row counts");
-      Assert (Report.Evaluations < Bisect_Total, "fewer than bisection");
-   end Check_Replay;
-   procedure Replay_Long_Float is new
-     Check_Replay (Long_Float, "../tests/fixtures/problems.tsv", 204, 9492);
-   procedure Replay_Float is new
-     Check_Replay (Float, "../tests/fixtures/problems_f32.tsv", 193, 6156);
-
-   Called : Boolean := False;
-   Fixed  : Long_Float := 0.0;
-   function Never (X : Long_Float) return Long_Float is
-   begin
-      Called := True;
-      return X;
-   end Never;
-   function Fixed_Value (X : Long_Float) return Long_Float is (Fixed);
-   function Ends_Or_Fixed (X : Long_Float) return Long_Float
-   is (if X = -1.0 or else X = 1.0 then X else Fixed);
-   function Sq2 (X : Long_Float) return Long_Float is (X * X - 2.0);
-   function Sq2_Float (X : Float) return Float is (X * X - 2.0);
-   function Plus_One (X : Long_Float) return Long_Float is (X * X + 1.0);
-   function Minus_One (X : Long_Float) return Long_Float is (X - 1.0);
-   function Solve_Never is new LR.Brent (Never);
-   function Solve_Fixed is new LR.Brent (Fixed_Value);
-   function Solve_Ends is new LR.Brent (Ends_Or_Fixed);
-   function Solve_Sq2 is new LR.Brent (Sq2);
-   function Solve_Plus is new LR.Brent (Plus_One);
-   function Solve_Minus is new LR.Brent (Minus_One);
-   function Solve_Float is new Float_Roots.Brent (Sq2_Float);
-   Specials : constant Table_64 :=
-     (16#7FF8_0000_0000_0000#, 16#7FF0_0000_0000_0000#, 16#FFF0_0000_0000_0000#);
-
-   procedure Check_Invalid (T : in out T_Case) is
-      O : LR.Options := LR.Default_Options;
-      procedure Reject (Expected : Invalid_Reason; A, B : Long_Float) is
-         R : constant LR.Root_Outcome := Solve_Never (A, B, O);
-      begin
+      for J in 1 .. Bits_64'Length / 2 loop
          Assert
-           (R.Status = Invalid_Input and then R.Error.Reason = Expected
-            and then not Called, "invalid input evaluated");
-      end Reject;
-   begin
-      for E of Specials loop
-         Reject (Bad_Bracket, Wide (E), 1.0);
+           (Bits (Libm_Log2.Log2 (Value (Bits_64 (2 * J - 1))))
+            = Bits_64 (2 * J)
+            and then Bits (Libm_Log2.Log2f (Value (Bits_32 (2 * J - 1))))
+                     = Bits_32 (2 * J),
+            "Log2 row" & J'Image);
       end loop;
-      O.Xtol := -1.0;
-      Reject (Bad_Xtol, 0.0, 1.0);
-      O := LR.Default_Options;
-      O.Rtol := Wide (Specials (1));
-      Reject (Bad_Rtol, 0.0, 1.0);
-      O := LR.Default_Options;
-      O.Max_Iter := 0;
-      Reject (Bad_Max_Iter, 0.0, 1.0);
-   end Check_Invalid;
-
-   procedure Check_Errors (T : in out T_Case) is
-      R : LR.Root_Outcome := Solve_Plus (1.0, -1.0);
-   begin
-      Assert
-        (R.Status = No_Sign_Change and then R.Error.Lo = -1.0
-         and then R.Error.Hi = 1.0, "no sign change");
-      for P of Specials loop
-         Fixed := Wide (P);
-         R := Solve_Fixed (-1.0, 1.0);
-         Assert (R.Status = Non_Finite_Value and then R.Error.X = -1.0, "end");
-         R := Solve_Ends (-1.0, 1.0);
-         Assert (R.Status = Non_Finite_Value and then R.Error.X = 0.0, "mid");
-      end loop;
-   end Check_Errors;
-
-   procedure Check_Limit (T : in out T_Case) is
-      O : LR.Options := LR.Default_Options;
-      R : LR.Root_Outcome;
-   begin
-      O.Max_Iter := 1;
-      R := Solve_Sq2 (0.0, 2.0, O);
-      Assert
-        (R.Status = Iteration_Limit and then R.Error.Iterations = 1
-         and then R.Error.Evaluations = 3
-         and then R.Error.Last_Lo <= R.Error.Best
-         and then R.Error.Best <= R.Error.Last_Hi
-         and then Sq2 (R.Error.Last_Lo) * Sq2 (R.Error.Last_Hi) < 0.0,
-         "iteration limit counts and bracket");
-   end Check_Limit;
+   end Check_Table;
 
    procedure Check_Zeros (T : in out T_Case) is
       type Case_Row is record
@@ -219,7 +245,7 @@ package body Test_Brent with SPARK_Mode => Off is
          Calls : Unsigned_32;
       end record;
       Rows : constant array (1 .. 4) of Case_Row :=
-        ((1.0, 5.0, 1), (-2.0, 1.0, 2), (5.0, 1.0, 1), (0.0, 2.0, 3));
+        [(1.0, 5.0, 1), (-2.0, 1.0, 2), (5.0, 1.0, 1), (0.0, 2.0, 3)];
       F : constant Float_Roots.Root_Outcome := Solve_Float (2.0, 0.0);
    begin
       for C of Rows loop
@@ -240,15 +266,10 @@ package body Test_Brent with SPARK_Mode => Off is
          "reversed Float");
    end Check_Zeros;
 
-   procedure Check_No_Progress (T : in out T_Case) is
-      R : constant LR.Root_Outcome := Solve_Sq2 (1.0, 2.0, (0.0, 0.0, 2000));
-   begin
-      Assert
-        (R.Status = Ok and then R.Root.Stop = No_Progress
-         and then R.Root.Hi = Long_Float'Succ (R.Root.Lo)
-         and then R.Root.Evaluations = R.Root.Iterations + 2,
-         "adjacent floats");
-   end Check_No_Progress;
+   procedure Replay_Long_Float is new
+     Check_Replay (Long_Float, "../tests/fixtures/problems.tsv", 204, 9492);
+   procedure Replay_Float is new
+     Check_Replay (Float, "../tests/fixtures/problems_f32.tsv", 193, 6156);
 
    overriding function Name (T : Test) return AUnit.Message_String is
      (AUnit.Format ("libm log2 port and Brent"));
@@ -258,12 +279,14 @@ package body Test_Brent with SPARK_Mode => Off is
       Register_Routine (T, Check_Table'Access, "Log2_Table");
       Register_Routine (T, Check_Powers'Access, "Log2_Powers");
       Register_Routine (T, Check_Special'Access, "Log2_Special_Cases");
-      Register_Routine (T, Replay_Long_Float'Access, "Brent_Replay_Long_Float");
+      Register_Routine
+        (T, Replay_Long_Float'Access, "Brent_Replay_Long_Float");
       Register_Routine (T, Replay_Float'Access, "Brent_Replay_Float");
       Register_Routine (T, Check_Invalid'Access, "Rejects_Invalid_Inputs");
       Register_Routine (T, Check_Errors'Access, "Reports_Sign_And_Nonfinite");
       Register_Routine (T, Check_Limit'Access, "Reports_Iteration_Limit");
       Register_Routine (T, Check_Zeros'Access, "Reversed_Brackets_And_Zeros");
-      Register_Routine (T, Check_No_Progress'Access, "Zero_Tolerances_Stop");
+      Register_Routine
+        (T, Check_No_Progress'Access, "Zero_Tolerances_Stop");
    end Register_Tests;
 end Test_Brent;
