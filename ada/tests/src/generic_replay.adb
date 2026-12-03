@@ -1,3 +1,4 @@
+with Ada.Strings.Fixed;
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Unchecked_Conversion;
@@ -9,25 +10,6 @@ package body Generic_Replay with SPARK_Mode => Off is
    function Bits is new Ada.Unchecked_Conversion
      (Long_Float, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
-   function F (P : in out Probe; X : Real) return Real is
-   begin
-      P.Calls := P.Calls + 1;
-      return Real (Catalog.F (P.P, Long_Float (X)));
-   end F;
-   procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
-      Has : Boolean;
-   begin
-      V := F (P, X);
-      D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
-      Assert (Has, "family has no derivatives");
-   end D1;
-   procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
-      Has : Boolean;
-   begin
-      D1 (P, X, V, D);
-      DD := Real (Catalog.D2 (P.P, Long_Float (X), Has));
-      Assert (Has, "family has no derivatives");
-   end D2;
    function Bisection_Bound (C : Case_Data) return Counter is
       use Ada.Numerics.Long_Elementary_Functions;
       W : constant Long_Float := abs (Long_Float (C.B) - Long_Float (C.A));
@@ -53,7 +35,8 @@ package body Generic_Replay with SPARK_Mode => Off is
       Sign : Boolean;
    begin
       if not (Finite (R.Root) and then Finite (R.Lo) and then Finite (R.Hi)
-              and then R.Lo <= R.Root and then R.Root <= R.Hi) then
+              and then R.Lo <= R.Root and then R.Root <= R.Hi)
+      then
          return "P: root outside finite bracket";
       end if;
       if Bits (Long_Float (R.Value)) /= Bits (Long_Float (Value (R.Root)))
@@ -88,6 +71,41 @@ package body Generic_Replay with SPARK_Mode => Off is
       end loop;
       return "";
    end Check;
+   procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
+      Has : Boolean;
+   begin
+      V := F (P, X);
+      D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
+      Assert (Has, "family has no derivatives");
+   end D1;
+   procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
+      Has : Boolean;
+   begin
+      D1 (P, X, V, D);
+      DD := Real (Catalog.D2 (P.P, Long_Float (X), Has));
+      Assert (Has, "family has no derivatives");
+   end D2;
+   function F (P : in out Probe; X : Real) return Real is
+   begin
+      P.Calls := P.Calls + 1;
+      return Real (Catalog.F (P.P, Long_Float (X)));
+   end F;
+   function Field (Line : String; N : Positive; Sep : Character := ASCII.HT)
+      return String is
+      First : Positive := Line'First;
+      Count : Positive := 1;
+   begin
+      for I in Line'First .. Line'Last + 1 loop
+         if I > Line'Last or else Line (I) = Sep then
+            if Count = N then
+               return Line (First .. I - 1);
+            end if;
+            Count := Count + 1;
+            First := I + 1;
+         end if;
+      end loop;
+      raise Constraint_Error with "missing fixture field";
+   end Field;
    procedure Read_Rows is
       File : File_Type;
       Header : Boolean := False;
@@ -96,60 +114,40 @@ package body Generic_Replay with SPARK_Mode => Off is
       while not End_Of_File (File) loop
          declare
             Line : constant String := Get_Line (File);
-            Fields : array (1 .. 11) of Unbounded_String;
             C : Case_Data;
-            Start : Positive := Line'First;
-            N : Positive := 1;
+            function Col (N : Positive) return String is (Field (Line, N));
+            function Num (N : Positive) return Long_Float is
+              (Long_Float'Value (Col (N)));
          begin
             if Line'Length > 0 and then Line (Line'First) /= '#' then
-               for I in Line'Range loop
-                  if Line (I) = ASCII.HT then
-                     Fields (N) := To_Unbounded_String (Line (Start .. I - 1));
-                     N := N + 1;
-                     Start := I + 1;
-                  end if;
-               end loop;
-               Fields (N) := To_Unbounded_String (Line (Start .. Line'Last));
-               Assert (N = 11, "fixture column count: " & Line);
                if not Header then
-                  Assert (Line = "id" & ASCII.HT & "family" & ASCII.HT &
-                    "params" & ASCII.HT & "a" & ASCII.HT & "b" & ASCII.HT &
-                    "x0" & ASCII.HT & "root" & ASCII.HT & "root_dec" &
-                    ASCII.HT & "x_brentq" & ASCII.HT & "x_toms748" &
-                    ASCII.HT & "halfwidth", "fixture columns");
+                  Assert (Col (1) = "id" and then Col (11) = "halfwidth",
+                          "fixture columns");
                   Header := True;
                else
-                  C.Id := Fields (1);
-                  C.Family := Fields (2);
-                  Assert (Catalog.Known (To_String (C.Family)),
-                          To_String (C.Id) & ": unknown family");
-                  C.P.Family := Catalog.Family_Name'Value
-                    (To_String (C.Family));
-                  if Fields (3) /= "-" then
-                     declare
-                        Params : constant String := To_String (Fields (3));
-                        First : Positive := Params'First;
-                     begin
-                        for I in Params'First .. Params'Last + 1 loop
-                           if I > Params'Last or else Params (I) = ',' then
-                              C.P.Count := C.P.Count + 1;
-                              C.P.Params (C.P.Count) := Long_Float'Value
-                                (Params (First .. I - 1));
-                              First := I + 1;
-                           end if;
-                        end loop;
-                     end;
+                  C.Id := To_Unbounded_String (Col (1));
+                  C.Family := To_Unbounded_String (Col (2));
+                  if Catalog.Known (Col (2)) then
+                     C.P.Family := Catalog.Family_Name'Value (Col (2));
                   end if;
-                  C.A := Real'Value (To_String (Fields (4)));
-                  C.B := Real'Value (To_String (Fields (5)));
-                  C.Has_X0 := Fields (6) /= "-";
+                  if Col (3) /= "-" then
+                     C.P.Count := (if Ada.Strings.Fixed.Index
+                       (Col (3), ",") = 0 then 1 else 2);
+                     for I in 1 .. C.P.Count loop
+                        C.P.Params (I) := Long_Float'Value
+                          (Field (Col (3), I, ','));
+                     end loop;
+                  end if;
+                  C.A := Real (Num (4));
+                  C.B := Real (Num (5));
+                  C.Has_X0 := Col (6) /= "-";
                   if C.Has_X0 then
-                     C.X0 := Real'Value (To_String (Fields (6)));
+                     C.X0 := Real (Num (6));
                   end if;
-                  C.Oracle := Long_Float'Value (To_String (Fields (7)));
-                  C.Brentq := Fields (9);
-                  C.Toms748 := Fields (10);
-                  C.Halfwidth := Long_Float'Value (To_String (Fields (11)));
+                  C.Oracle := Num (7);
+                  C.Brentq := To_Unbounded_String (Col (9));
+                  C.Toms748 := To_Unbounded_String (Col (10));
+                  C.Halfwidth := Num (11);
                   Visit (C);
                end if;
             end if;
@@ -171,6 +169,10 @@ package body Generic_Replay with SPARK_Mode => Off is
             Append (Failures, To_String (C.Id) & ": " & Message & ASCII.LF);
          end Fail;
       begin
+         if not Catalog.Known (To_String (C.Family)) then
+            Fail ("unknown family " & To_String (C.Family));
+            return;
+         end if;
          Solver (C, P, O, R, Run);
          if not Run then
             Result.Skipped := Result.Skipped + 1;
@@ -201,6 +203,6 @@ package body Generic_Replay with SPARK_Mode => Off is
       Result := (0, 0, 0);
       Read_All;
       Assert (Result.Rows > 0 and then Length (Failures) = 0,
-              "replay: " & To_String (Failures) & " (all rows skipped if zero)");
+              "replay (fails if all skipped): " & To_String (Failures));
    end Replay;
 end Generic_Replay;

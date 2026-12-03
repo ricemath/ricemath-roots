@@ -4,19 +4,23 @@ package body Catalog with SPARK_Mode => Off is
    --  tolerances (halfwidth at least 64 ulp of the function scale) cover
    --  this; route P compares with the Ada function itself.
    use Ada.Numerics.Long_Elementary_Functions;
-   function Known (Family : String) return Boolean is
-   begin
-      for K in Family_Name loop
-         if Family_Name'Value (Family) = K then
-            return True;
-         end if;
-      end loop;
-      return False;
-   exception
-      when Constraint_Error => return False;
-   end Known;
+   function Aps02_Sum (X : Long_Float; K : Positive) return Long_Float;
+   function Chandrupatla (K : Family_Name; X : Long_Float)
+      return Long_Float;
    function Pow (X, N : Long_Float) return Long_Float is
      (if N = Long_Float'Truncation (N) then X ** Integer (N) else X ** N);
+   function Aps13_Y (X : Long_Float) return Long_Float is
+     (if X = 0.0 then Long_Float'Last else 1.0 / (X * X));
+   function Aps15_Cut (N : Long_Float) return Long_Float is
+     (2.0 * 1.0e-3 / (1.0 + N));
+   function Original (K : Family_Name; X : Long_Float) return Long_Float is
+     (case K is
+         when F1 => X * (X - 1.0), when F2 => X * X - 1.0,
+         when F3 => X * (X - 1.0) * (X - 2.0) * (X - 3.0),
+         when F4 => (if X > 1.0 then 1.0 + 0.1 * X
+                     elsif X < 1.0 then -1.0 + 0.1 * X else 0.0),
+         when F5 => (if X = 1.0 then 0.0 else 1.0 / (1.0 - X)),
+         when others => raise Program_Error);
    function Aps02_Sum (X : Long_Float; K : Positive) return Long_Float is
       S : Long_Float := 0.0;
    begin
@@ -33,18 +37,6 @@ package body Catalog with SPARK_Mode => Off is
       end loop;
       return S;
    end Aps02_Sum;
-   function Aps13_Y (X : Long_Float) return Long_Float is
-     (if X = 0.0 then Long_Float'Last else 1.0 / (X * X));
-   function Aps15_Cut (N : Long_Float) return Long_Float is
-     (2.0 * 1.0e-3 / (1.0 + N));
-   function Original (K : Family_Name; X : Long_Float) return Long_Float is
-     (case K is
-         when F1 => X * (X - 1.0), when F2 => X * X - 1.0,
-         when F3 => X * (X - 1.0) * (X - 2.0) * (X - 3.0),
-         when F4 => (if X > 1.0 then 1.0 + 0.1 * X
-                     elsif X < 1.0 then -1.0 + 0.1 * X else 0.0),
-         when F5 => (if X = 1.0 then 0.0 else 1.0 / (1.0 - X)),
-         when others => raise Program_Error);
    function Chandrupatla (K : Family_Name; X : Long_Float)
       return Long_Float is
       D : constant Long_Float := X - 3.0;
@@ -63,35 +55,6 @@ package body Catalog with SPARK_Mode => Off is
          when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
            0.000002 / (X * X * X), when others => raise Program_Error);
    end Chandrupatla;
-   function F (P : Problem; X : Long_Float) return Long_Float is
-      N : constant Long_Float := P.Params (1);
-      Y : constant Long_Float := Aps13_Y (X);
-   begin
-      return (case P.Family is
-         when F1 .. F5 => Original (P.Family, X),
-         when Fun1 .. Fun9 => Chandrupatla (P.Family, X),
-         when Aps01 => Sin (X) - X / 2.0,
-         when Aps02 => -2.0 * Aps02_Sum (X, 3),
-         when Aps03 => N * X * Exp (P.Params (2) * X),
-         when Aps04 => Pow (X, N) - P.Params (2),
-         when Aps05 => Sin (X) - 0.5,
-         when Aps06 => 2.0 * X * Exp (-N) - 2.0 * Exp (-N * X) + 1.0,
-         when Aps07 => (1.0 + (1.0 - N) * (1.0 - N)) * X -
-           (1.0 - N * X) * (1.0 - N * X),
-         when Aps08 => X * X - Pow (1.0 - X, N),
-         when Aps09 => (1.0 + Pow (1.0 - N, 4.0)) * X -
-           Pow (1.0 - N * X, 4.0),
-         when Aps10 => Exp (-N * X) * (X - 1.0) + Pow (X, N),
-         when Aps11 => (N * X - 1.0) / ((N - 1.0) * X),
-         when Aps12 => Pow (X, 1.0 / N) - Pow (N, 1.0 / N),
-         when Aps13 => (if Y > Log (Long_Float'Last) then 0.0
-                       else X / Exp (Y)),
-         when Aps14 => (if X <= 0.0 then -N / 20.0
-                       else N / 20.0 * (X / 1.5 + Sin (X) - 1.0)),
-         when Aps15 => (if X < 0.0 then -0.859
-                       elsif X > Aps15_Cut (N) then Ada.Numerics.e - 1.859
-                       else Exp ((N + 1.0) * X / 2.0 * 1000.0) - 1.859));
-   end F;
    function D1 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
       N : constant Long_Float := P.Params (1);
@@ -153,4 +116,44 @@ package body Catalog with SPARK_Mode => Off is
                        then K * K * Exp (K * X) else 0.0),
          when others => 0.0);
    end D2;
+   function F (P : Problem; X : Long_Float) return Long_Float is
+      N : constant Long_Float := P.Params (1);
+      Y : constant Long_Float := Aps13_Y (X);
+   begin
+      return (case P.Family is
+         when F1 .. F5 => Original (P.Family, X),
+         when Fun1 .. Fun9 => Chandrupatla (P.Family, X),
+         when Aps01 => Sin (X) - X / 2.0,
+         when Aps02 => -2.0 * Aps02_Sum (X, 3),
+         when Aps03 => N * X * Exp (P.Params (2) * X),
+         when Aps04 => Pow (X, N) - P.Params (2),
+         when Aps05 => Sin (X) - 0.5,
+         when Aps06 => 2.0 * X * Exp (-N) - 2.0 * Exp (-N * X) + 1.0,
+         when Aps07 => (1.0 + (1.0 - N) * (1.0 - N)) * X -
+           (1.0 - N * X) * (1.0 - N * X),
+         when Aps08 => X * X - Pow (1.0 - X, N),
+         when Aps09 => (1.0 + Pow (1.0 - N, 4.0)) * X -
+           Pow (1.0 - N * X, 4.0),
+         when Aps10 => Exp (-N * X) * (X - 1.0) + Pow (X, N),
+         when Aps11 => (N * X - 1.0) / ((N - 1.0) * X),
+         when Aps12 => Pow (X, 1.0 / N) - Pow (N, 1.0 / N),
+         when Aps13 => (if Y > Log (Long_Float'Last) then 0.0
+                       else X / Exp (Y)),
+         when Aps14 => (if X <= 0.0 then -N / 20.0
+                       else N / 20.0 * (X / 1.5 + Sin (X) - 1.0)),
+         when Aps15 => (if X < 0.0 then -0.859
+                       elsif X > Aps15_Cut (N) then Ada.Numerics.e - 1.859
+                       else Exp ((N + 1.0) * X / 2.0 * 1000.0) - 1.859));
+   end F;
+   function Known (Family : String) return Boolean is
+   begin
+      for K in Family_Name loop
+         if Family_Name'Value (Family) = K then
+            return True;
+         end if;
+      end loop;
+      return False;
+   exception
+      when Constraint_Error => return False;
+   end Known;
 end Catalog;
