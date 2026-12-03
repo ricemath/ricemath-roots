@@ -1,5 +1,4 @@
 """Generate the MEX dispatch and record conversion from the public C header."""
-
 import argparse
 import difflib
 import re
@@ -7,8 +6,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "matlab/generated/ricemath_roots_mex.c"
-
-
 def records(header: str) -> str:
     """Copy every ABI record field using its declared scalar type."""
     output = []
@@ -27,8 +24,6 @@ def records(header: str) -> str:
             output.append(f"    mxSetFieldByNumber(result, 0, {index}, {expression});")
         output += ["    return result;", "}"]
     return "\n".join(output)
-
-
 def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
     cast = "(float)" if suffix else ""
@@ -65,8 +60,6 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     if shape == "expand":
         code = [s for s in code if "rm_roots_options" not in s and "rm_integer(in[8])" not in s]
     return "\n".join(code), f'    {{"{name}", "{shape}", invoke_{name}{suffix}}},'
-
-
 def generate() -> str:
     """Produce deterministic C from the declared ABI, rejecting unpaired precisions."""
     header = (ROOT / "capi/include/ricemath_roots.h").read_text()
@@ -88,8 +81,6 @@ def generate() -> str:
         output += [f"const rm_entry rm_table{suffix}[] = {{", *entries,
                    "    {NULL, NULL, NULL}", "};"]
     return "\n".join(output) + "\n"
-
-
 def main() -> int:
     """Write the gateway or compare it with the checked-in generation."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -103,7 +94,5 @@ def main() -> int:
         return int(current != generated)
     OUTPUT.write_text(generated)
     return 0
-
-
 if __name__ == "__main__":
     raise SystemExit(main())
