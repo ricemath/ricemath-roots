@@ -1,5 +1,9 @@
 //! Checks of the shared test catalog itself: it matches the fixture files, and its
 //! derivatives match finite differences of its functions.
+//!
+//! These checks use the committed base fixtures for the fixed 204-problem catalog
+//! (PLAN R8). Oracle `--density` output belongs in a separate directory, as described
+//! in tools/oracle/README.md: its extra IDs are outside this catalog contract.
 
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
@@ -9,6 +13,8 @@ use common::replay::read_fixture;
 
 #[test]
 fn catalog_ids_match_the_f64_fixture() {
+    // Keep exact equality: a stress ID such as original.01.00.dense1 is an extra
+    // problem, not a numerical tolerance failure or a missing base-catalog row.
     let ids: Vec<String> = catalog().into_iter().map(|p| p.id).collect();
     let rows: Vec<String> = read_fixture("problems.tsv")
         .into_iter()
@@ -19,6 +25,8 @@ fn catalog_ids_match_the_f64_fixture() {
 
 #[test]
 fn f32_fixture_is_a_subset_of_the_catalog() {
+    // The subset accounts for the f32 exclusions in PLAN R9. Dense stress rows
+    // are outside the base catalog in both precisions.
     let ids: Vec<String> = catalog().into_iter().map(|p| p.id).collect();
     let rows = read_fixture("problems_f32.tsv");
     assert_ne!(rows, <[common::replay::Row; 0]>::default());
