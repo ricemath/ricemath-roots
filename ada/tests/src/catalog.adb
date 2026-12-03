@@ -50,13 +50,13 @@ package body Catalog with SPARK_Mode => Off is
          when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
            0.000002 / (X * X * X), when others => raise Program_Error);
    end Chandrupatla;
-   function Derivative (P : Problem; X : Wide; Second : Boolean;
+   function Derivative (P : Problem; X : Wide; S : Boolean;
                         Has : out Boolean) return Wide;
    function D1 (P : Problem; X : Wide; Has : out Boolean) return Wide is
    begin return Derivative (P, X, False, Has); end D1;
    function D2 (P : Problem; X : Wide; Has : out Boolean) return Wide is
    begin return Derivative (P, X, True, Has); end D2;
-   function Derivative (P : Problem; X : Wide; Second : Boolean;
+   function Derivative (P : Problem; X : Wide; S : Boolean;
                         Has : out Boolean) return Wide is
       N : constant Wide := P.Params (1);
       M : constant Wide := P.Params (2);
@@ -64,49 +64,49 @@ package body Catalog with SPARK_Mode => Off is
       K : constant Wide := (N + 1.0) / 2.0 * 1000.0;
    begin Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
       return (case P.Family is
-         when F1 => (if Second then 2.0 else 2.0 * X - 1.0),
-         when F2 => (if Second then 2.0 else 2.0 * X),
-         when F3 => (if Second then (12.0 * X - 36.0) * X + 22.0
+         when F1 => (if S then 2.0 else 2.0 * X - 1.0),
+         when F2 => (if S then 2.0 else 2.0 * X),
+         when F3 => (if S then (12.0 * X - 36.0) * X + 22.0
                      else ((4.0 * X - 18.0) * X + 22.0) * X - 6.0),
-         when Aps01 => (if Second then -Sin (X) else Cos (X) - 0.5),
-         when Aps02 => (if Second then -24.0 * Aps02_Sum (X, 5)
+         when Aps01 => (if S then -Sin (X) else Cos (X) - 0.5),
+         when Aps02 => (if S then -24.0 * Aps02_Sum (X, 5)
                        else 6.0 * Aps02_Sum (X, 4)),
-         when Aps03 => (if Second then N * M * (2.0 + M * X) * Exp (M * X)
+         when Aps03 => (if S then N * M * (2.0 + M * X) * Exp (M * X)
                        else N * (1.0 + M * X) * Exp (M * X)),
-         when Aps04 => (if Second then N * (N - 1.0) * Pow (X, N - 2.0)
+         when Aps04 => (if S then N * (N - 1.0) * Pow (X, N - 2.0)
                        else N * Pow (X, N - 1.0)),
-         when Aps05 => (if Second then -Sin (X) else Cos (X)),
-         when Aps06 => (if Second then -2.0 * N * N * Exp (-N * X)
+         when Aps05 => (if S then -Sin (X) else Cos (X)),
+         when Aps06 => (if S then -2.0 * N * N * Exp (-N * X)
                        else 2.0 * Exp (-N) + 2.0 * N * Exp (-N * X)),
-         when Aps07 => (if Second then -2.0 * N * N else
+         when Aps07 => (if S then -2.0 * N * N else
                        (1.0 + (1.0 - N) * (1.0 - N)) +
                          2.0 * N * (1.0 - N * X)),
-         when Aps08 => (if Second then
+         when Aps08 => (if S then
                        2.0 - N * (N - 1.0) * Pow (1.0 - X, N - 2.0)
                        else 2.0 * X + N * Pow (1.0 - X, N - 1.0)),
-         when Aps09 => (if Second then
+         when Aps09 => (if S then
                        -12.0 * N * N * (1.0 - N * X) * (1.0 - N * X)
                        else (1.0 + Pow (1.0 - N, 4.0)) +
                          4.0 * N * Pow (1.0 - N * X, 3.0)),
-         when Aps10 => (if Second then
+         when Aps10 => (if S then
                        Exp (-N * X) * (N * N * (X - 1.0) - 2.0 * N) +
                          N * (N - 1.0) * Pow (X, N - 2.0)
                        else Exp (-N * X) * (1.0 - N * (X - 1.0)) +
                          N * Pow (X, N - 1.0)),
-         when Aps11 => (if Second then -2.0 / ((N - 1.0) * X * X * X)
+         when Aps11 => (if S then -2.0 / ((N - 1.0) * X * X * X)
                        else 1.0 / ((N - 1.0) * X * X)),
-         when Aps12 => (if Second then
+         when Aps12 => (if S then
                        (1.0 / N) * (1.0 / N - 1.0) * Pow (X, 1.0 / N - 2.0)
                        else (1.0 / N) * Pow (X, 1.0 / N - 1.0)),
          when Aps13 => (if Y > Log (Wide'Last) then 0.0
-                       elsif Second then
+                       elsif S then
                        2.0 * (2.0 - X * X) / Pow (X, 5.0) / Exp (Y)
                        else (1.0 + 2.0 * Y) / Exp (Y)),
          when Aps14 => (if X <= 0.0 then 0.0
-                       elsif Second then -N / 20.0 * Sin (X)
+                       elsif S then -N / 20.0 * Sin (X)
                        else N / 20.0 * (1.0 / 1.5 + Cos (X))),
          when Aps15 => (if X < 0.0 or else X > Aps15_Cut (N) then 0.0
-                       elsif Second then K * K * Exp (K * X)
+                       elsif S then K * K * Exp (K * X)
                        else K * Exp (K * X)), when others => 0.0);
    end Derivative;
    function F (P : Problem; X : Wide) return Wide is

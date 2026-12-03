@@ -10,8 +10,7 @@ package Generic_Replay with SPARK_Mode => Off is
    type Case_Data is record
       Row : Fixtures.Row; P : Catalog.Problem; A, B, X0 : Real := 0.0;
    end record;
-   type Probe is record
-      P : Catalog.Problem; Calls : Counter := 0;
+   type Probe is record P : Catalog.Problem; Calls : Counter := 0;
    end record;
    function F (P : in out Probe; X : Real) return Real;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real);
@@ -24,8 +23,7 @@ package Generic_Replay with SPARK_Mode => Off is
    type Report is record
       Rows, Skipped : Natural := 0; Evaluations : Long_Long_Integer := 0;
    end record;
-   generic
-      with procedure Solver (C : Case_Data; P : in out Probe;
+   generic with procedure Solver (C : Case_Data; P : in out Probe;
                              O : Roots.Options;
                              Result : out Roots.Root_Outcome;
                              Run : out Boolean);
