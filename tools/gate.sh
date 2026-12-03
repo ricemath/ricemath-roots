@@ -12,12 +12,20 @@ step() { printf '\n== %s\n' "$*"; }
 
 
 # These entry points exercise the same prerequisite checks used by the full gate.
-require_target() { :; }
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_target() {
+  have rustup
+  local installed
+  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
+  grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
+}
 if [ "${1:-}" = --check-target ]; then
   require_target "${2:?target required}"
   exit 0
 fi
 if [ "${1:-}" = --self-test ]; then
+  have node
   node - "$PWD/tools/gate.sh" <<'JS'
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -53,6 +61,27 @@ JS
   exit 0
 fi
 
+step "gate prerequisite regression tests"
+bash tools/gate.sh --self-test
+
+step "required Rust targets"
+for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
+  require_target "$target"
+done
+
+step "required tools"
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
+  [ ! -d "$d" ] || PATH="$PATH:$d"
+done
+for tool in python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
+            mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
+            staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
+            gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
+            perltidy prove; do
+  have "$tool"
+done
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -65,13 +94,12 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then fail "no C files"
 elif have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -106,33 +134,33 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+if require_target thumbv7em-none-eabihf; then
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+  fail "rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
 step "SIMD: batch tests with the scalar kernel forced"
 RICEMATH_ROOTS_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-roots --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
-if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
+if require_target aarch64-unknown-linux-gnu; then
   cargo clippy --offline --locked $J -p ricemath-roots --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
   cargo build --offline --locked $J -p ricemath-roots --lib --no-default-features --target aarch64-unknown-linux-gnu
 else
-  echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed"
+  fail "rust target aarch64-unknown-linux-gnu is not installed"
 fi
 
 step "SIMD: aarch64 batch tests under qemu-user"
 QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)
-if ! rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
-  echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed; aarch64 tests under qemu-user"
+if ! require_target aarch64-unknown-linux-gnu; then
+  fail "rust target aarch64-unknown-linux-gnu is not installed; aarch64 tests under qemu-user"
 elif [ -z "$QEMU" ]; then
-  echo "SKIPPED: qemu-aarch64 is not installed; aarch64 tests under qemu-user"
+  fail "qemu-aarch64 is not installed; aarch64 tests under qemu-user"
 elif ! have aarch64-linux-gnu-gcc >/dev/null; then
-  echo "SKIPPED: aarch64-linux-gnu-gcc is not installed; aarch64 tests under qemu-user"
+  fail "aarch64-linux-gnu-gcc is not installed; aarch64 tests under qemu-user"
 elif [ ! -d /usr/aarch64-linux-gnu ]; then
-  echo "SKIPPED: sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
+  fail "sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
 else
   CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-roots --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
 fi
@@ -146,14 +174,14 @@ if command -v cc >/dev/null 2>&1; then
   cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/capi/smoke
   target/capi/smoke
 else
-  echo "SKIPPED: cc is not installed; C library smoke test"
+  fail "cc is not installed; C library smoke test"
 fi
 
 step "C library: header is valid C++11"
 if command -v c++ >/dev/null 2>&1; then
   printf '#include "ricemath_roots.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 else
-  echo "SKIPPED: c++ is not installed; C library header check"
+  fail "c++ is not installed; C library header check"
 fi
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
@@ -172,13 +200,13 @@ if command -v cc >/dev/null 2>&1; then
   LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
   diff -u target/capi/example.expected target/capi/example-shared.actual
 else
-  echo "SKIPPED: cc is not installed; C library example"
+  fail "cc is not installed; C library example"
 fi
 
 step "MATLAB: generated MEX gateway matches the C header"; python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 for tool in mh_style mh_lint mh_metric; do
-  have "$tool" || continue; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
+  have "$tool"; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
 done
 python3 -I - <<'PY'
 from pathlib import Path
@@ -206,9 +234,9 @@ step "MATLAB: mkoctfile --mex build and Octave tests"; if have octave && have mk
 fi
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly checks"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
+  fail "node is not installed; WebAssembly checks"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
 else
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
   mkdir -p target/wasm
@@ -219,9 +247,9 @@ fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly catalog replay"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
+  fail "node is not installed; WebAssembly catalog replay"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
 else
   cargo clippy --offline --locked $J -p ricemath-roots-wasm --features catalog --all-targets -- -D warnings
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm --features catalog
@@ -232,9 +260,9 @@ fi
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly example"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly example"
+  fail "node is not installed; WebAssembly example"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly example"
 else
   node wasm/js/example.mjs target/wasm/ricemath_roots_wasm.wasm > target/wasm/example.actual
   awk '
@@ -249,7 +277,7 @@ fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_tool() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed${2:+; $2}"; return 1; }; }
+have_tool() { have "$1"; }
 have_go() { have_tool go "$1"; }
 
 step "Go: build, vet, standard library only (go/)"
@@ -261,7 +289,7 @@ fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "Go format checks"; then
   for tool in gofumpt goimports; do
-    have_tool "$tool" || continue
+    have_tool "$tool"
     out=$("$tool" -l go)
     [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
   done
@@ -274,7 +302,7 @@ fi
 step "Go: tests with the race detector, benchmarks once"
 if have_go "Go tests and benchmarks"; then
   cgo=1 race=-race
-  have_tool cc "Go race detector and cgo package" || { cgo=0 race=; }
+  have_tool cc "Go race detector and cgo package"
   (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
   (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
 fi
@@ -300,8 +328,8 @@ have_aunit() {
   for d in "${dirs[@]}"; do
     [ ! -f "$d/aunit.gpr" ] || return 0
   done
-  echo "SKIPPED: aunit is not installed; $1"
-  return 1
+  fail "aunit is not installed; $1"
+  exit 1
 }
 step "Ada: gprbuild, all warnings are errors, style, assertions (ada/)"
 if have_ada "Ada build"; then
@@ -335,7 +363,7 @@ fi
 step "Ada: thin C binding agreement test (ada/binding/)"
 if have_ada "Ada thin C binding test"; then
   if [ ! -f ada/binding/tests/binding_tests.gpr ]; then
-    echo "SKIPPED: ada/binding/ does not exist yet"
+    fail "ada/binding/ does not exist yet"
   else
     gprbuild -P ada/binding/tests/binding_tests.gpr "$ADA_X" -p -j2 -q
     (cd ada && ../target/ada/binding/binding_tests)
@@ -354,7 +382,7 @@ if python3 -c 'import pytest' 2>/dev/null; then
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
   PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 else
-  echo "SKIPPED: pytest is not installed; Python package tests"
+  fail "pytest is not installed; Python package tests"
 fi
 
 step "Python: example of docs/python.md, output as in the document"
@@ -370,16 +398,16 @@ if command -v python3 >/dev/null 2>&1; then
   test -s target/python/example.expected
   diff -u target/python/example.expected target/python/example.actual
 else
-  echo "SKIPPED: python3 is not installed; Python example"
+  fail "python3 is not installed; Python example"
 fi
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 if ! have python3 >/dev/null; then
-  echo "SKIPPED: python3 is not installed; pyo3 package"
+  fail "python3 is not installed; pyo3 package"
 elif PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])'); [ ! -f "$PY_INC/Python.h" ]; then
-  echo "SKIPPED: Python.h is missing; pyo3 package"
+  fail "Python.h is missing; pyo3 package"
 elif ! have maturin >/dev/null; then
-  echo "SKIPPED: maturin is not installed; pyo3 package"
+  fail "maturin is not installed; pyo3 package"
 else
   (
     export CARGO_TARGET_DIR="$PWD/target/pyo3"
@@ -392,7 +420,7 @@ else
     if python3 -c 'import pytest' 2>/dev/null; then
       PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
     else
-      echo "SKIPPED: pytest is not installed; pyo3 package tests"
+      fail "pytest is not installed; pyo3 package tests"
     fi
   )
 fi
@@ -417,9 +445,9 @@ step "Perl: perltidy -st shows no change"
 if have perltidy; then for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done; fi
 step "Perl: tests under prove (FFI::Platypus over the C library)"
 if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
-  echo "SKIPPED: FFI::Platypus 2.00 is not installed; Perl tests"
+  fail "FFI::Platypus 2.00 is not installed; Perl tests"
 elif ! perl -MTest2::V0 -e1 2>/dev/null; then
-  echo "SKIPPED: Test2::V0 is not installed; Perl tests"
+  fail "Test2::V0 is not installed; Perl tests"
 else
   cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
