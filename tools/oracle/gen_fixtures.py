@@ -23,8 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 # Normalize dot segments without resolving symlinks, matching os.path.abspath.
-SOURCE = Path(os.path.normpath(Path(__file__).absolute()))
-sys.path.insert(0, str(SOURCE.parent))
+sys.path.insert(0, str(Path(os.path.normpath(Path(__file__).absolute())).parent))
 
 import problems
 
@@ -371,7 +370,7 @@ def main() -> None:
     args = ap.parse_args()
     if args.density < 1:
         ap.error("--density must be a positive integer")
-    here = SOURCE.parent
+    here = Path(os.path.normpath(Path(__file__).absolute())).parent
     root = here.parent.parent
     if args.density > 1:
         if args.out is None:
@@ -401,7 +400,7 @@ def main() -> None:
         write(path, rows, dropped, FixtureHeader(kind, args.date, args.density))
         files.append((path, len(rows)))
         print(f"{path}: {len(rows)} rows, {len(dropped)} dropped")
-    tracked = [*files, (here / "problems.py", 0), (SOURCE, 0)]
+    tracked = [*files, (here / "problems.py", 0), (here / Path(__file__).name, 0)]
     with (Path(args.out) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
             "# sha256 of each fixture file and of the generator sources; rows = data rows "
