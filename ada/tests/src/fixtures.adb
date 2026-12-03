@@ -19,20 +19,6 @@ package body Fixtures with SPARK_Mode => Off is
    end Column;
 
    function Split (Line : String) return Text_Vectors.Vector;
-   function Split (Line : String) return Text_Vectors.Vector is
-      Result : Text_Vectors.Vector;
-      Start  : Positive := Line'First;
-   begin
-      for I in Line'Range loop
-         if Line (I) = ASCII.HT then
-            Result.Append (Text.To_Bounded_String (Line (Start .. I - 1)));
-            Start := I + 1;
-         end if;
-      end loop;
-      Result.Append (Text.To_Bounded_String (Line (Start .. Line'Last)));
-      return Result;
-   end Split;
-
    function Read (Path : String) return Table is
       File   : Ada.Text_IO.File_Type;
       Result : Table;
@@ -114,6 +100,20 @@ package body Fixtures with SPARK_Mode => Off is
       end loop;
       return Result;
    end Rows;
+   function Split (Line : String) return Text_Vectors.Vector is
+      Result : Text_Vectors.Vector;
+      Start  : Positive := Line'First;
+   begin
+      for I in Line'Range loop
+         if Line (I) = ASCII.HT then
+            Result.Append (Text.To_Bounded_String (Line (Start .. I - 1)));
+            Start := I + 1;
+         end if;
+      end loop;
+      Result.Append (Text.To_Bounded_String (Line (Start .. Line'Last)));
+      return Result;
+   end Split;
+
    function Value (Field : String; Present : out Boolean) return Long_Float is
    begin
       Present := Field /= "-";
