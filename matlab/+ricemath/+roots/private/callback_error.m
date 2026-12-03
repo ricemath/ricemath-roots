@@ -12,7 +12,7 @@ function value = callback_error(action, err)
         stack{end} = err;
     end
     value = [];
-    if ~isempty(stack)
+    if ~strcmp(action, 'pop')
         value = stack{end};
     end
 end
