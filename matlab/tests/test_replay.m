@@ -9,6 +9,8 @@ function test_replay()
     differences = {};
     count = 0;
     public_count = 0;
+    fixtures = load_fixtures();
+    route_count = 0;
     for line = lines
         fields = strsplit(line{1}, '\t');
         if strcmp(fields{1}, 'END')
@@ -29,7 +31,14 @@ function test_replay()
         [status, result, ~] = ricemath_roots_mex(name, uint32(index - 1), args{:});
         differences = compare(differences, status, result, expected, p{1}, name, type);
         count = count + 1;
-        callback = arithmetic(p, name);
+        rows = fixtures.(type);
+        row = find(strcmp(p{1}, rows(:, 1)));
+        if strcmp(fields{1}, 'R') && ~isempty(row)
+            assert(strcmp(status, 'ok'), [p{1} ' ' name ' fixture status']);
+            differences = route_check(differences, rows(row, :), result, name, type);
+            route_count = route_count + 1;
+        end
+        callback = arithmetic(p);
         if ~isempty(callback)
             solver = str2func(['ricemath.roots.' name]);
             try
@@ -50,8 +59,7 @@ function test_replay()
         end
     end
     assert(all(~cellfun(@isempty, problems)));
-    [route_count, failures] = routes(problems);
-    differences = [differences failures];
+    assert(route_count == 2990);
     fprintf('Octave replay: %d catalog lines, %d public calls, %d fixture solver runs\n', ...
             count, public_count, route_count);
     fprintf('%s\n', differences{1:min(10, numel(differences))});
@@ -101,7 +109,7 @@ function differences = compare(differences, status, result, expected, id, name, 
     end
 end
 
-function callback = arithmetic(p, name)
+function callback = arithmetic(p)
     n = 0;
     if ~strcmp(p{6}, '-')
         params = strsplit(p{6}, ',');
@@ -130,61 +138,32 @@ function varargout = outputs(f, x)
     varargout = values(1:nargout);
 end
 
-function [count, differences] = routes(problems)
-    differences = {};
-    count = 0;
-    ids = cellfun(@(p) p{1}, problems, 'UniformOutput', false);
-    for precision = 1:2
-        type = 'double';
-        file = 'problems.tsv';
-        wanted = 204;
-        if precision == 2
-            type = 'single';
-            file = 'problems_f32.tsv';
-            wanted = 193;
+function fixtures = load_fixtures()
+    files = {'problems.tsv', 'problems_f32.tsv'};
+    types = {'double', 'single'};
+    for k = 1:2
+        lines = strsplit(strtrim(fileread(fullfile('tests', 'fixtures', files{k}))), '\n');
+        lines = lines(~cellfun(@(line) line(1) == '#', lines));
+        rows = cellfun(@(line) strsplit(line, '\t'), lines(2:end), 'UniformOutput', false);
+        fixtures.(types{k}) = vertcat(rows{:});
+        assert(numel(rows) == 204 - 11 * (k == 2));
+    end
+end
+
+function differences = route_check(differences, f, r, name, type)
+    root = str2double(f{7});
+    h = str2double(f{11});
+    s = 2 * max(abs(root), double(realmin(type))) * double(eps(cast(1, type)));
+    w = (double(r.hi) - double(r.lo)) * (r.stop ~= 1);
+    ok = abs(double(r.root) - root) <= w + h + s;
+    for col = 9:10
+        if ~strcmp(f{col}, '-')
+            y = str2double(f{col});
+            ok = ok && abs(double(r.root) - y) <= w + 2 * h + 8 * 2^-52 * abs(y) + s;
         end
-        lines = strsplit(strtrim(fileread(fullfile('tests', 'fixtures', file))), '\n');
-        rows = 0;
-        for line = lines
-            f = strsplit(line{1}, '\t');
-            if line{1}(1) == '#' || strcmp(f{1}, 'id')
-                continue
-            end
-            rows = rows + 1;
-            index = find(strcmp(f{1}, ids));
-            assert(isscalar(index));
-            p = problems{index};
-            methods = {'bisect', 'brent', 'toms748', 'chandrupatla', 'itp', 'ridders'};
-            if any(strcmp(p{2}, {'f1', 'f2', 'f3'})) || strncmp(p{2}, 'aps', 3)
-                methods = [methods {'newton', 'halley'}];
-            end
-            for method = methods
-                opts = ricemath.roots.default_options(type);
-                args = {cast(str2double(f{4}), type), cast(str2double(f{5}), type)};
-                if any(strcmp(method{1}, {'newton', 'halley'}))
-                    args{3} = cast(str2double(f{6}), type);
-                end
-                [status, r, ~] = ricemath_roots_mex(method{1}, uint32(index - 1), ...
-                                                    args{:}, opts.xtol, opts.rtol, opts.max_iter);
-                root = str2double(f{7});
-                h = str2double(f{11});
-                s = 2 * max(abs(root) * double(eps(cast(1, type))), ...
-                          double(realmin(type)) * double(eps(cast(1, type))));
-                w = (double(r.hi) - double(r.lo)) * (r.stop ~= 1);
-                ok = strcmp(status, 'ok') && abs(double(r.root) - root) <= w + h + s;
-                for col = 9:10
-                    if ~strcmp(f{col}, '-')
-                        y = str2double(f{col});
-                        ok = ok && abs(double(r.root) - y) <= w + 2 * h + 8 * 2^-52 * abs(y) + s;
-                    end
-                end
-                if ~ok
-                    differences{end + 1} = sprintf('%s %s %s: routes O/X', f{1}, method{1}, type);
-                end
-                count = count + 1;
-            end
-        end
-        assert(rows == wanted);
+    end
+    if ~ok
+        differences{end + 1} = sprintf('%s %s %s: routes O/X', f{1}, name, type);
     end
 end
 
