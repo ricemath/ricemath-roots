@@ -54,7 +54,7 @@ pub(crate) fn chandrupatla_propose<T: Float>(
         let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
         let xi = (a - b) / (c - b);
         let phi = (ya - yb) / (yc - yb);
-        if xi > T::ZERO && xi < T::ONE && phi >= T::ONE - (T::ONE - xi).sqrt() && phi <= xi.sqrt() {
+        if xi > T::ZERO && xi < T::ONE && phi > T::ONE - (T::ONE - xi).sqrt() && phi < xi.sqrt() {
             let candidate = ya / (ya - yb) * (yc / (yc - yb))
                 + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc));
             if candidate.is_finite() && candidate > T::ZERO && candidate < T::ONE {
