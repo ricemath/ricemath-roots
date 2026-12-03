@@ -1,6 +1,5 @@
 function varargout = ridders(f, a, b, varargin)
-    % RIDDERS Find a bracketed zero or expanded interval.
-    % Usage: [r, err] = ricemath.roots.ridders(f, a, b, opts).
+    % RIDDERS Usage: [r, err] = ricemath.roots.ridders(f, a, b, opts).
     % Output: result, optional error struct. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
     if exist('OCTAVE_VERSION', 'builtin')
