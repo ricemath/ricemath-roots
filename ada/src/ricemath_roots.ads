@@ -107,7 +107,21 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Bisect'Result.Root.Lo <= Bisect'Result.Root.Root
           and then Bisect'Result.Root.Root <= Bisect'Result.Root.Hi
           and then Bisect'Result.Root.Iterations <= O.Max_Iter);
+   --  Brent's safeguarded interpolation; same errors and ends as Bisect.
+   generic
+      with function F (X : Real) return Real;
+   function Brent
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with
+     Post =>
+       (if Brent'Result.Status = Ok
+        then
+          Brent'Result.Root.Lo <= Brent'Result.Root.Root
+          and then Brent'Result.Root.Root <= Brent'Result.Root.Hi
+          and then Brent'Result.Root.Iterations <= O.Max_Iter);
 private
+   --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
+   function Log2_T (X : Real) return Real;
    generic
       with function F (X : Real) return Real;
    procedure Start
@@ -118,6 +132,7 @@ private
       Result : out Root_Outcome);
 end Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Generic_Roots.Float_Ops;
+with Ricemath_Roots.Libm_Log2;
 
 package body Ricemath_Roots.Generic_Roots
   with SPARK_Mode => Off
@@ -127,6 +142,13 @@ is
    function Bisect
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   function Brent
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function Log2_T (X : Real) return Real
+   is (if Real'Digits <= 6
+       then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
+       else Real (Libm_Log2.Log2 (Interfaces.IEEE_Float_64 (X))));
    function Default_Options return Options is
       Xtol_64 : constant Long_Float := 2.0e-12;
    begin
