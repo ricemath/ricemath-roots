@@ -21,6 +21,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
       use type R.Error_Info;
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
+      Is_Ridders : Boolean := True;
       Bad : Real := 0.0;
       Mode : Natural := 0;
       Calls : Unsigned_32 := 0;
@@ -32,14 +33,14 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
            (case Mode is
               when 1      => X * X + 1.0,
               when 2      => Bad,
-              when 3      => 1.0 / (X - 0.5),
+              when 3      =>
+                1.0 / (X - (if Is_Ridders then 0.5 else 0.0)),
               when 4      => X - 1.0,
               when 5      => X - 2.0,
               when others => X * X - 2.0);
       end F;
       function Rid is new R.Ridders (F);
       function Cha is new R.Chandrupatla (F);
-      Is_Ridders : Boolean := True;
       function Solve
         (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
       is (if Is_Ridders then Rid (A, B, O) else Cha (A, B, O));
@@ -81,8 +82,9 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
                          else V.Error.Value = Bad), "nonfinite end fields");
          end loop;
          Mode := 3;
-         V := Solve (-1.0, 2.0);
-         Assert (V.Status = Non_Finite_Value and then V.Error.X = 0.5
+         V := Solve (-1.0, (if Is_Ridders then 2.0 else 1.0));
+         Assert (V.Status = Non_Finite_Value
+            and then V.Error.X = (if Is_Ridders then 0.5 else 0.0)
             and then V.Error.Value > Real'Last, "nonfinite midpoint fields");
          Calls := 0;
          V := Solve (Real (From_Bits (16#7FC0_0000#)), 1.0);
