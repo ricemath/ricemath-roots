@@ -17,6 +17,25 @@ FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
 
 
+def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
+    """Check the header, catalog density and row count of one fixture."""
+    text = data.decode("utf-8").splitlines()
+    if not text or not text[0].startswith(HEADER):
+        errors.append(f"{rel}: first line is not the generator header")
+    if any(
+        (t.startswith("# density:") and t != "# density: 1")
+        or (not t.startswith("#") and ".dense" in t.partition("\t")[0])
+        for t in text
+    ):
+        errors.append(
+            f"{rel}: dense stress output is outside the fixed base catalog; "
+            "regenerate it in a separate --out directory"
+        )
+    body = [t for t in text if not t.startswith("#")]
+    if len(body) - 1 != int(rows):
+        errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
+
+
 def main():
     errors, listed = [], set()
     lines = (FIX / "MANIFEST").read_text(encoding="utf-8").splitlines()
@@ -33,21 +52,7 @@ def main():
         if hashlib.sha256(data).hexdigest() != digest:
             errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
         if path.parent == FIX:
-            text = data.decode("utf-8").splitlines()
-            if not text or not text[0].startswith(HEADER):
-                errors.append(f"{rel}: first line is not the generator header")
-            if any(
-                (t.startswith("# density:") and t != "# density: 1")
-                or (not t.startswith("#") and ".dense" in t.partition("\t")[0])
-                for t in text
-            ):
-                errors.append(
-                    f"{rel}: dense stress output is outside the fixed base catalog; "
-                    "regenerate it in a separate --out directory"
-                )
-            body = [t for t in text if not t.startswith("#")]
-            if len(body) - 1 != int(rows):
-                errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
+            check_fixture(data, rows, rel, errors)
     for path in sorted(FIX.iterdir()):
         if path.name != "MANIFEST" and path not in listed:
             errors.append(f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST")
