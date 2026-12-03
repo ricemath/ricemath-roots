@@ -11,11 +11,10 @@ extern void rm_roots_catalog_fd2_f32(float x, void *ctx, float *value, float *d1
 mxArray *rm_number(double value, mxClassID kind) {
     mxArray *result = mxCreateNumericMatrix(1, 1, kind, mxREAL);
     switch (kind) {
-        case mxDOUBLE_CLASS: *(double *)mxGetData(result) = (double)value; break;
         case mxSINGLE_CLASS: *(float *)mxGetData(result) = (float)value; break;
         case mxUINT32_CLASS: *(uint32_t *)mxGetData(result) = (uint32_t)value; break;
         case mxINT32_CLASS: *(int32_t *)mxGetData(result) = (int32_t)value; break;
-        default: break;
+        default: *(double *)mxGetData(result) = value; break;
     }
     return result;
 }
