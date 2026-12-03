@@ -28,8 +28,8 @@ my $actual = do { local $/ = undef; <$output> };
 close $output or croak $!;
 waitpid $pid, 0;
 is( $?, 0, 'example exits successfully' );
-my @actual   = split /\n/x, $actual;
-my @expected = split /\n/x, $expected // q{};
+my @actual   = split /\n/x, $actual, -1;
+my @expected = split /\n/x, $expected // q{}, -1;
 is( scalar @actual, scalar @expected, 'example output line count' );
 
 for my $index ( 0 .. $#expected ) {
