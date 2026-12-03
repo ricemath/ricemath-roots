@@ -12,7 +12,7 @@ function test_docs(document)
     marker = '<!-- expected output of matlab/examples/example.m -->';
     output = regexp(document, [marker '\s*```text\n(.*?)```'], 'tokens', 'once');
     assert(~isempty(output), 'Missing expected output block');
-    actual = evalc("run('matlab/examples/example.m')");
+    actual = evalc(script);
     compare_lines(output{1}, actual, 'output');
     functions = dir('matlab/+ricemath/+roots/*.m');
     for k = 1:numel(functions)
