@@ -7,3 +7,4 @@ Started with the registered catalog test; focused build fails because AUnit is n
 Implemented catalog and reusable replay, preserving route O/X constants and bitwise value checks. AUnit is installed in the Alire cache; next compile using its project path and complete all four tests.
 Focused build exposed alphabetical-body style requirements and an indexed-unit generic body lookup error. Fixing style and checking whether the lookup is caused by the new generic replay instantiation.
 Catalog and generic helper now compile under strict style. Instantiating replay still hits GNAT's indexed generic body lookup; testing a local instantiation workaround within scoped test code.
+Local Generic_Roots instances resolve the indexed-body lookup without library edits. Focused AUnit run passes both fixture replays: 204/193 rows, zero skipped, 9492/6156 evaluations. Next split the four named tests and exercise adversarial outcomes.
