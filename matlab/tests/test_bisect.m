@@ -1,13 +1,26 @@
 % Tests for the MATLAB/Octave bisection binding.
 %!test
-%! for precision = {'double', 'single'}
-%!   cast_end = str2func(precision{1});
-%!   r = ricemath.roots.bisect(@(x) x.^3 - 2*x - 5, cast_end(2), cast_end(3));
-%!   assert(isa(r.root, precision{1}));
-%!   assert(r.lo <= r.root && r.root <= r.hi);
-%!   assert(abs(double(r.root) - 2.0945514815423265) < 2e-6);
-%!   assert(r.evaluations == r.iterations + 2);
-%!   assert(any(strcmp(r.stop, {'exact_zero', 'tolerance', 'no_progress'})));
+%! % Expected bits from one scalar bisect run through the C ABI; f64 evaluation (R9).
+%! expected = { ...
+%!   {'4000c1a435082000', '3da10e0000000000', '4000c1a435081000', '4000c1a435082000'}, ...
+%!   {'40060d20', 'b693fa32', '40060d20', '40060d24'}};
+%! counts = [39, 41; 20, 22];
+%! types = {'double', 'single'};
+%! for k = 1:2
+%!   cast_end = str2func(types{k});
+%!   f = @(x) double(x).^3 - 2*double(x) - 5;
+%!   r = ricemath.roots.bisect(f, cast_end(2), cast_end(3));
+%!   bit_type = 'uint64';
+%!   want = hex2num(char(expected{k}));
+%!   if k == 2
+%!     bit_type = 'uint32';
+%!     want = typecast(uint32(hex2dec(char(expected{k}))), 'single');
+%!   end
+%!   assert(isa(r.root, types{k}));
+%!   assert(isequal(typecast([r.root r.value r.lo r.hi], bit_type), ...
+%!                  typecast(want(:)', bit_type)));
+%!   assert(isequal(double([r.iterations r.evaluations]), counts(k, :)));
+%!   assert(strcmp(r.stop, 'tolerance'));
 %! end
 %!test
 %! try
