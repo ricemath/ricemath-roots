@@ -1,4 +1,3 @@
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Interfaces;
 with Catalog;
 with Fixtures;

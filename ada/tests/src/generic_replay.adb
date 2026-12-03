@@ -1,3 +1,4 @@
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -112,7 +113,8 @@ package body Generic_Replay with SPARK_Mode => Off is
          procedure Fail (Message : String);
          procedure Fail (Message : String) is
          begin
-            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " & Message & ASCII.LF);
+            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
+                    Message & ASCII.LF);
          end Fail;
       begin
          if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
