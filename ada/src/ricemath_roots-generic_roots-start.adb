@@ -1,7 +1,7 @@
 separate (Ricemath_Roots.Generic_Roots)
 procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
                  Done : out Boolean; Result : out Root_Outcome) is
-   use Float_Ops;
+   use Ops;
    V : constant Validation_Result := Validate (O);
    procedure Evaluate (X : Real; Value : out Real);
    procedure Evaluate (X : Real; Value : out Real) is
