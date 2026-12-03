@@ -1,6 +1,11 @@
 separate (Ricemath_Roots.Generic_Roots)
-procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
-                 Done : out Boolean; Result : out Root_Outcome) is
+procedure Start
+  (A, B   : Real;
+   O      : Options;
+   State  : out Bracket_Info;
+   Done   : out Boolean;
+   Result : out Root_Outcome)
+is
    use Ops;
    V : constant Validation_Result := Validate (O);
    procedure Evaluate (X : Real; Value : out Real);
@@ -44,7 +49,8 @@ begin
    end if;
    if not Opposite_Signs (State.F_Lo, State.F_Hi) then
       Done := True;
-      Result := (No_Sign_Change,
-                 (No_Sign_Change, State.Lo, State.Hi, State.F_Lo, State.F_Hi));
+      Result :=
+        (No_Sign_Change,
+         (No_Sign_Change, State.Lo, State.Hi, State.F_Lo, State.F_Hi));
    end if;
 end Start;
