@@ -1,3 +1,10 @@
+function test_bisect()
+% TEST_BISECT Exercise the bisection wrapper with Octave test blocks.
+% Usage: test this file with the Octave test function.
+% Inputs: none. Outputs: none. Errors: assertion failures from the tests below.
+% Copyright (c) 2026 Kevin J. Rice
+end
+
 %!test
 %! % Expected bits from one scalar bisect run through the C ABI; f64 evaluation (R9).
 %! expected = { ...
