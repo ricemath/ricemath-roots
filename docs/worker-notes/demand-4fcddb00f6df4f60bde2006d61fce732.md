@@ -9,3 +9,4 @@ Gate passed workspace clippy, lint-standard checks, Rust/C fixture replays, no_s
 MATLAB/Octave completed with 8 tests and zero failures, including 2990 fixture solver runs. Gate explicitly skipped WebAssembly checks for the missing wasm32 target and is now running Go checks; no additional code changes were needed.
 The first gate stopped at Go staticcheck because its default cache directory is read-only. This is an environment issue; rerun with XDG_CACHE_HOME under writable /tmp, keeping repository configuration unchanged.
 The gate rerun uses only a temporary writable cache override. Repeated clippy, lint and syntax checks pass; Rust and binding checks are rerunning unchanged before the Go stage.
+Cache-adjusted gate again passed the core checks and is rerunning MATLAB/Octave before Go. The implementation remains limited to type annotations in roots.js; all executable AST nodes still match the original base.
