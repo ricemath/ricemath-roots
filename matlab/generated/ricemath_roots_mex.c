@@ -3,10 +3,10 @@
 #ifdef RICEMATH_ROOTS_CATALOG
 extern double rm_roots_catalog_f(double x, void *ctx);
 extern float rm_roots_catalog_f_f32(float x, void *ctx);
-extern void rm_roots_catalog_f_d1(double x, void *ctx, double *value, double *d1);
-extern void rm_roots_catalog_f_d1_f32(float x, void *ctx, float *value, float *d1);
-extern void rm_roots_catalog_f_d2(double x, void *ctx, double *value, double *d1, double *d2);
-extern void rm_roots_catalog_f_d2_f32(float x, void *ctx, float *value, float *d1, float *d2);
+extern void rm_roots_catalog_fd1(double x, void *ctx, double *value, double *d1);
+extern void rm_roots_catalog_fd1_f32(float x, void *ctx, float *value, float *d1);
+extern void rm_roots_catalog_fd2(double x, void *ctx, double *value, double *d1, double *d2);
+extern void rm_roots_catalog_fd2_f32(float x, void *ctx, float *value, float *d1, float *d2);
 #endif
 mxArray *copy_rm_roots_options(const rm_roots_options *value) {
     const char *names[] = {"xtol", "rtol", "max_iter"};
@@ -24,7 +24,7 @@ mxArray *copy_rm_roots_options_f32(const rm_roots_options_f32 *value) {
     mxSetFieldByNumber(result, 0, 2, rm_number((double)value->max_iter, mxUINT32_CLASS));
     return result;
 }
-mxArray *copy_rm_roots_result(const rm_roots_result *value) {
+static mxArray *copy_rm_roots_result(const rm_roots_result *value) {
     const char *names[] = {"root", "value", "lo", "hi", "iterations", "evaluations", "stop"};
     mxArray *result = mxCreateStructMatrix(1, 1, 7, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->root, mxDOUBLE_CLASS));
@@ -36,7 +36,7 @@ mxArray *copy_rm_roots_result(const rm_roots_result *value) {
     mxSetFieldByNumber(result, 0, 6, rm_number((double)value->stop, mxINT32_CLASS));
     return result;
 }
-mxArray *copy_rm_roots_result_f32(const rm_roots_result_f32 *value) {
+static mxArray *copy_rm_roots_result_f32(const rm_roots_result_f32 *value) {
     const char *names[] = {"root", "value", "lo", "hi", "iterations", "evaluations", "stop"};
     mxArray *result = mxCreateStructMatrix(1, 1, 7, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->root, mxSINGLE_CLASS));
@@ -48,7 +48,7 @@ mxArray *copy_rm_roots_result_f32(const rm_roots_result_f32 *value) {
     mxSetFieldByNumber(result, 0, 6, rm_number((double)value->stop, mxINT32_CLASS));
     return result;
 }
-mxArray *copy_rm_roots_bracket(const rm_roots_bracket *value) {
+static mxArray *copy_rm_roots_bracket(const rm_roots_bracket *value) {
     const char *names[] = {"lo", "hi", "f_lo", "f_hi", "evaluations"};
     mxArray *result = mxCreateStructMatrix(1, 1, 5, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->lo, mxDOUBLE_CLASS));
@@ -58,7 +58,7 @@ mxArray *copy_rm_roots_bracket(const rm_roots_bracket *value) {
     mxSetFieldByNumber(result, 0, 4, rm_number((double)value->evaluations, mxUINT32_CLASS));
     return result;
 }
-mxArray *copy_rm_roots_bracket_f32(const rm_roots_bracket_f32 *value) {
+static mxArray *copy_rm_roots_bracket_f32(const rm_roots_bracket_f32 *value) {
     const char *names[] = {"lo", "hi", "f_lo", "f_hi", "evaluations"};
     mxArray *result = mxCreateStructMatrix(1, 1, 5, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->lo, mxSINGLE_CLASS));
@@ -68,7 +68,7 @@ mxArray *copy_rm_roots_bracket_f32(const rm_roots_bracket_f32 *value) {
     mxSetFieldByNumber(result, 0, 4, rm_number((double)value->evaluations, mxUINT32_CLASS));
     return result;
 }
-mxArray *copy_rm_roots_error(const rm_roots_error *value) {
+static mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -81,7 +81,7 @@ mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
     return result;
 }
-mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
+static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -256,7 +256,7 @@ static void invoke_newton(int count, const mxArray **in, mxArray **out) {
     uint32_t index = 0;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
-        callback = rm_roots_catalog_f_d1;
+        callback = rm_roots_catalog_fd1;
     } else
 #endif
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
@@ -281,7 +281,7 @@ static void invoke_halley(int count, const mxArray **in, mxArray **out) {
     uint32_t index = 0;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
-        callback = rm_roots_catalog_f_d2;
+        callback = rm_roots_catalog_fd2;
     } else
 #endif
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
@@ -491,7 +491,7 @@ static void invoke_newton_f32(int count, const mxArray **in, mxArray **out) {
     uint32_t index = 0;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
-        callback = rm_roots_catalog_f_d1_f32;
+        callback = rm_roots_catalog_fd1_f32;
     } else
 #endif
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
@@ -516,7 +516,7 @@ static void invoke_halley_f32(int count, const mxArray **in, mxArray **out) {
     uint32_t index = 0;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
-        callback = rm_roots_catalog_f_d2_f32;
+        callback = rm_roots_catalog_fd2_f32;
     } else
 #endif
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
