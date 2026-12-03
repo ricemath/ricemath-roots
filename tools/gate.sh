@@ -132,6 +132,35 @@ else
   echo "SKIPPED: cc is not installed; C library example"
 fi
 
+step "MATLAB: generated MEX gateway matches the C header"; python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for tool in mh_style mh_lint mh_metric; do
+  have "$tool" || continue; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
+done
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+checks = {'mh:ignore_style': r'mh:ignore_style\s+--\s+\S',
+          'pragma Justify': r'Justify\([^,]+,\s*"[^"]+",\s*"[^"\s][^"]*"\)'}
+for path in Path('matlab').rglob('*.m'):
+    for line in path.read_text().splitlines():
+        if any(tag in line and not re.search(pattern, line) for tag, pattern in checks.items()):
+            raise SystemExit(f'{path}: lint exception requires a reason')
+PY
+step "MATLAB: MEX gateway C lint"; if have mkoctfile; then
+  MATLAB_INC=$(mkoctfile -p OCTINCLUDEDIR); MATLAB_C="matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c"
+  for f in $MATLAB_C; do gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Imatlab/src -isystem "$MATLAB_INC" -c "$f" -o /dev/null; done
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $MATLAB_C -- -std=c99 -Icapi/include -Imatlab/src -isystem "$MATLAB_INC"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -I "$MATLAB_INC" $MATLAB_C; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"; if have octave && have mkoctfile; then
+  mkdir -p target/matlab/test target/python
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_roots_mex.mex
+  cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -DRICEMATH_ROOTS_CATALOG -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/python/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/test/ricemath_roots_mex.mex
+  RICEMATH_ROOTS_CATALOG=target/python/catalog_results.tsv octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab', 'target/matlab/test', 'matlab/tests'); exit(run_tests())"
+fi
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 if ! command -v node >/dev/null 2>&1; then
   echo "SKIPPED: node is not installed; WebAssembly checks"
