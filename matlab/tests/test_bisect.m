@@ -12,6 +12,7 @@ end
 %!   {'40060d20', 'b693fa32', '40060d20', '40060d24'}};
 %! counts = [39, 41; 20, 22];
 %! types = {'double', 'single'};
+%! original_path = path();
 %! for k = 1:2
 %!   cast_end = str2func(types{k});
 %!   f = @(x) double(x).^3 - 2*double(x) - 5;
@@ -27,16 +28,19 @@ end
 %!                  typecast(want(:)', bit_type)));
 %!   assert(isequal(double([r.iterations r.evaluations]), counts(k, :)));
 %!   assert(strcmp(r.stop, 'tolerance'));
+%!   assert(strcmp(path(), original_path));
 %! end
 %!test
 %! functions = {@(x) x.^2 + 1, @(x) error('my:id', 'callback failed'), @(x) [1 2]};
 %! identifiers = {'ricemath:roots:no_sign_change', 'my:id', 'ricemath:roots:callback_result'};
+%! original_path = path();
 %! for k = 1:numel(functions)
 %!   try
 %!     ricemath.roots.bisect(functions{k}, -1, 1);
 %!     error('test:missing', 'Expected exception');
 %!   catch err
 %!     assert(strcmp(err.identifier, identifiers{k}));
+%!     assert(strcmp(path(), original_path));
 %!   end
 %! end
 %!test

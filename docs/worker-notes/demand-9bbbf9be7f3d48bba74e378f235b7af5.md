@@ -7,3 +7,4 @@ Focused MATLAB C lint passes; its build needs the C static library produced earl
 Full gate has passed baseline lint, Rust workspace tests, and validation report; waiting for no_std and MATLAB build/test stages.
 Gate also passed no_std host tests, docs, microcontroller build, scalar SIMD checks, and aarch64 clippy/build; cross-target tests are running.
 Full gate reached MATLAB: generator, MISS_HIT, and C lint pass (0.05s, 0.54s, 1.90s). Octave reports two failing blocks; running verbose tests to identify the remaining runtime defects.
+Octave could not resolve package private/call_solver. Added a scoped Octave-only private search path in bisect with automatic restoration; all three Octave blocks now pass. Added path-restoration assertions for success and callback/core errors.
