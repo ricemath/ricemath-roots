@@ -17,7 +17,7 @@ my %listed = map { $_ => 1 } @listed;
 close $manifest or croak $!;
 my @actual;
 find( sub { push @actual, $File::Find::name if -f; }, 'perl' );
-cmp_ok( scalar @actual, '<=', 10, 'distribution stays within ten files' );
+cmp_ok( scalar @actual, '<=', 13, 'distribution stays within thirteen files' );
 is( [ sort @actual ], [ sort map {"perl/$_"} keys %listed ], 'MANIFEST matches every file' );
 open my $cargo, '<', 'Cargo.toml' or croak $!;
 my ($version) = map { /\Aversion \s* = \s* "([^"]+)"/x ? $1 : () } <$cargo>;

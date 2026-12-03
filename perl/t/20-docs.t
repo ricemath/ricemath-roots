@@ -19,8 +19,8 @@ sub read_text {
 my $doc = read_text('docs/perl.md');
 my ($program) = $doc =~ /```perl\n(.*?)```/sx;
 is( $program, read_text('perl/examples/example.pl'), 'document contains the complete script' );
-my ($expected)
-    = $doc =~ /<!--\ expected\ output\ of\ perl\/examples\/example[.]pl\ -->\s*```text\n(.*?)```/sx;
+my $marker = '<!-- expected output of perl/examples/example.pl -->';
+my ($expected) = $doc =~ /\Q$marker\E\s*```text\n(.*?)```/sx;
 ok( defined $expected, 'document has marked expected output' );
 my $output = gensym;
 my $pid    = open3( undef, $output, $output, $^X, '-Iperl/lib', 'perl/examples/example.pl' );
@@ -43,7 +43,7 @@ for my $section (
     'Errors', 'Bits',              'Lint and tests', 'Example'
     )
 {
-    like( $doc, qr/^\#\#\ \Q$section\E$/mx, "section: $section" );
+    like( $doc, qr/^\Q## $section\E$/mx, "section: $section" );
 }
 unlike( $doc, qr/\bTODO\b/x, 'document has no unfinished markers' );
 done_testing();
