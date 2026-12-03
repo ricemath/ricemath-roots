@@ -147,6 +147,7 @@ package Roots_Suite with SPARK_Mode => Off is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 end Roots_Suite;
 
+with Test_Bisect;
 with Test_Errors;
 with Test_Options;
 package body Roots_Suite with SPARK_Mode => Off is
@@ -156,6 +157,7 @@ package body Roots_Suite with SPARK_Mode => Off is
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (new Test_Options.Test);
+      Result.Add_Test (new Test_Bisect.Test);
       Result.Add_Test (new Test_Errors.Test);
       return Result;
    end Suite;
