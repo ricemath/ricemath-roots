@@ -7,3 +7,5 @@ Read the C catalog ABI, Rust record emitter, route checks, and Python/Node repla
 Implemented the internal opaque-pointer runner and replay helper with catalog parsing, arithmetic callbacks, error signatures, and O/X checks; native build is ready for focused tests.
 Added the full replay test and authorized ten-file distribution cap; focused prove is blocked because FFI::Platypus is absent in the default Perl installation, so checking available local tooling before the gate.
 The complete gate is running; looking for local Perl test and formatting tools because the declared dependencies are missing. Replay tests now cover every catalog line, ten arithmetic families, fixture counts, and the missing-variable failure.
+Staged the existing Perl test dependencies under /tmp (no project dependency changes), enabling focused execution; adjusted bit decoding to avoid Perl portability warnings and started formatting checks.
+Focused replay passed: 3,484 native and 418 Perl R/E records, plus 1,538 f64 and 1,452 f32 fixture solver results (204/193 rows); prove reported 0.53 CPU seconds and 1 wallclock second. Completing tidy/critic and full-gate validation.
