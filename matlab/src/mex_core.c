@@ -28,10 +28,9 @@ mxArray *rm_number(double value, mxClassID kind) {
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
     mxArray *inputs[] = {ctx->handle, x};
     mxArray *outputs[3] = {NULL, NULL, NULL};
-    int index;
-    for (index = 0; index < count; ++index) { values[index] = NAN; }
+    for (int index = 0; index < count; ++index) { values[index] = NAN; }
     if (!ctx->failed) { ctx->failed = mexCallMATLAB(count, outputs, 2, inputs, "feval"); }
-    for (index = 0; index < count; ++index) {
+    for (int index = 0; index < count; ++index) {
         if (outputs[index] != NULL) {
             if (mxIsNumeric(outputs[index]) && !mxIsComplex(outputs[index]) &&
                 mxGetNumberOfElements(outputs[index]) == 1) {
@@ -43,13 +42,12 @@ static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
     mxDestroyArray(x);
 }
 #define RM_CALLBACKS(S, T, K) \
-typedef T rm_value##S; \
 T rm_callback##S(T x, void *ctx) { \
     double v[3]; evaluate(ctx, rm_number((double)x, K), 1, v); return (T)v[0]; } \
-void rm_callback_d1##S(T x, void *ctx, rm_value##S *value, rm_value##S *d1) { \
+void rm_callback_d1##S(T x, void *ctx, T *value, T *d1) { \
     double v[3]; evaluate(ctx, rm_number((double)x, K), 2, v); \
     *value = (T)v[0]; *d1 = (T)v[1]; } \
-void rm_callback_d2##S(T x, void *ctx, rm_value##S *value, rm_value##S *d1, rm_value##S *d2) { \
+void rm_callback_d2##S(T x, void *ctx, T *value, T *d1, T *d2) { \
     double v[3]; evaluate(ctx, rm_number((double)x, K), 3, v); \
     *value = (T)v[0]; *d1 = (T)v[1]; *d2 = (T)v[2]; }
 RM_CALLBACKS(, double, mxDOUBLE_CLASS)

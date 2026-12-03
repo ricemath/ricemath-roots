@@ -76,9 +76,8 @@ def generate() -> str:
     output += ["#endif", records(header)]
     for suffix in ("", "_f32"):
         entries = []
-        prototypes = re.findall(
-            rf"int32_t rm_roots_(\w+)_detail{suffix}\((.*?)\);", header, re.DOTALL)
-        for name, arguments in prototypes:
+        for name, arguments in re.findall(
+                rf"int32_t rm_roots_(\w+)_detail{suffix}\((.*?)\);", header, re.DOTALL):
             body, entry = solver(name, arguments, suffix)
             output.append(body)
             entries.append(entry)
