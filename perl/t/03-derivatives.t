@@ -1,8 +1,9 @@
 package main;
 use strict;
 use warnings;
-use Test2::V0;
-use Math::RiceMath::Roots qw(newton newton_f32 halley halley_f32);
+use if !$^C, 'Test2::V0';
+## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
+require Math::RiceMath::Roots;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping) -- Exception tests inspect the saved error directly.
 
 # Bits written from one run of the scalar Rust solver through the C library.
