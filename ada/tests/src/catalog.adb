@@ -1,8 +1,7 @@
 with Ada.Numerics.Long_Elementary_Functions;
 package body Catalog with SPARK_Mode => Off is
-   --  Exp, ** and Sin may differ from libm
-   --  in the last bit; route tolerances (halfwidth >= 64 ulp of the function
-   --  scale) cover this; P compares with the Ada function itself.
+   --  Exp, ** and Sin may differ from libm in the last bit; route tolerances
+   --  (halfwidth >= 64 ulp of function scale) cover this. P uses Ada itself.
    use Ada.Numerics.Long_Elementary_Functions;
    function Sum2 (X : Wide; K : Positive) return Wide;
    function Fun (K : Family_Name; X : Wide) return Wide;
