@@ -54,7 +54,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f"    {callback} callback = {cb};",
             "    void *ctx = &context;",
             "#ifdef RICEMATH_ROOTS_CATALOG",
-            "    uint32_t index = 0;",
+            "    uint32_t index;",
             "    if (mxIsUint32(in[1])) {",
             "        index = rm_integer(in[1]); ctx = &index;",
             f"        callback = {catalog};",

@@ -103,7 +103,7 @@ static void invoke_bisect(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -128,7 +128,7 @@ static void invoke_brent(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -153,7 +153,7 @@ static void invoke_toms748(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -178,7 +178,7 @@ static void invoke_chandrupatla(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -203,7 +203,7 @@ static void invoke_itp(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -228,7 +228,7 @@ static void invoke_ridders(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -253,7 +253,7 @@ static void invoke_newton(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_d1 callback = rm_callback_d1;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_fd1;
@@ -278,7 +278,7 @@ static void invoke_halley(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_d2 callback = rm_callback_d2;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_fd2;
@@ -301,7 +301,7 @@ static void invoke_expand_bracket(int count, const mxArray **in, mxArray **out) 
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f;
@@ -338,7 +338,7 @@ static void invoke_bisect_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -363,7 +363,7 @@ static void invoke_brent_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -388,7 +388,7 @@ static void invoke_toms748_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -413,7 +413,7 @@ static void invoke_chandrupatla_f32(int count, const mxArray **in, mxArray **out
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -438,7 +438,7 @@ static void invoke_itp_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -463,7 +463,7 @@ static void invoke_ridders_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
@@ -488,7 +488,7 @@ static void invoke_newton_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_d1_f32 callback = rm_callback_d1_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_fd1_f32;
@@ -513,7 +513,7 @@ static void invoke_halley_f32(int count, const mxArray **in, mxArray **out) {
     rm_roots_fn_d2_f32 callback = rm_callback_d2_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_fd2_f32;
@@ -536,7 +536,7 @@ static void invoke_expand_bracket_f32(int count, const mxArray **in, mxArray **o
     rm_roots_fn_f32 callback = rm_callback_f32;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
-    uint32_t index = 0;
+    uint32_t index;
     if (mxIsUint32(in[1])) {
         index = rm_integer(in[1]); ctx = &index;
         callback = rm_roots_catalog_f_f32;
