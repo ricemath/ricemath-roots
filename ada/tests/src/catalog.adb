@@ -23,17 +23,13 @@ package body Catalog with SPARK_Mode => Off is
          when others => raise Program_Error);
    function Aps02_Sum (X : Long_Float; K : Positive) return Long_Float is
       S : Long_Float := 0.0;
-   begin
-      for I in 1 .. 20 loop
+   begin for I in 1 .. 20 loop
          declare
             D : constant Long_Float := X - Long_Float (I * I);
             V : Long_Float := D;
-         begin
-            for J in 2 .. K loop
-               V := V * D;
-            end loop;
-            S := S + Long_Float ((2 * I - 5) * (2 * I - 5)) / V;
-         end;
+         begin for J in 2 .. K loop
+               V := V * D; end loop;
+            S := S + Long_Float ((2 * I - 5) * (2 * I - 5)) / V; end;
       end loop;
       return S;
    end Aps02_Sum;
@@ -41,8 +37,7 @@ package body Catalog with SPARK_Mode => Off is
       return Long_Float is
       D : constant Long_Float := X - 3.0; E : constant Long_Float := Exp (-X);
       Xi : constant Long_Float := 0.61489;
-   begin
-      return (case K is
+   begin return (case K is
          when Fun1 => X * X * X - 2.0 * X - 5.0,
          when Fun2 => 1.0 - 1.0 / (X * X), when Fun3 => D * D * D,
          when Fun4 => 6.0 * Pow (X - 2.0, 5.0),
@@ -68,8 +63,7 @@ package body Catalog with SPARK_Mode => Off is
       M : constant Long_Float := P.Params (2);
       Y : constant Long_Float := Aps13_Y (X);
       K : constant Long_Float := (N + 1.0) / 2.0 * 1000.0;
-   begin
-      Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
+   begin Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
       return (case P.Family is
          when F1 => (if Second then 2.0 else 2.0 * X - 1.0),
          when F2 => (if Second then 2.0 else 2.0 * X),
@@ -119,8 +113,7 @@ package body Catalog with SPARK_Mode => Off is
    function F (P : Problem; X : Long_Float) return Long_Float is
       N : constant Long_Float := P.Params (1);
       Y : constant Long_Float := Aps13_Y (X);
-   begin
-      return (case P.Family is
+   begin return (case P.Family is
          when F1 .. F5 => Original (P.Family, X),
          when Fun1 .. Fun9 => Chandrupatla (P.Family, X),
          when Aps01 => Sin (X) - X / 2.0,
@@ -146,8 +139,8 @@ package body Catalog with SPARK_Mode => Off is
                        else Exp ((N + 1.0) * X / 2.0 * 1000.0) - 1.859));
    end F;
    function Known (Family : String) return Boolean is
-   begin
-      return Family_Name'Value (Family) in F1 .. Fun9;
+      K : constant Family_Name := Family_Name'Value (Family);
+   begin return K'Valid;
    exception
       when Constraint_Error => return False;
    end Known;

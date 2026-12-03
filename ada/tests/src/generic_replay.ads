@@ -1,7 +1,5 @@
-with Interfaces;
-with Catalog;
-with Fixtures;
-with Ricemath_Roots.Generic_Roots;
+with Interfaces; with Catalog;
+with Fixtures; with Ricemath_Roots.Generic_Roots;
 generic
    type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);
@@ -10,8 +8,7 @@ package Generic_Replay with SPARK_Mode => Off is
    --  Test helpers use fixture I/O, mutable probes and failure messages.
    subtype Counter is Interfaces.Unsigned_32;
    type Case_Data is record
-      Row : Fixtures.Row; P : Catalog.Problem;
-      A, B, X0 : Real := 0.0;
+      Row : Fixtures.Row; P : Catalog.Problem; A, B, X0 : Real := 0.0;
    end record;
    type Probe is record
       P : Catalog.Problem; Calls : Counter := 0;
