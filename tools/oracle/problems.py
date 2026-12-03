@@ -84,7 +84,7 @@ def _f4(x: mpf, _p: Params) -> mpf:
 
 
 def _f4s(x: mpf, _p: Params) -> mpf:
-    return 1 + abs(m(0.1) * x)
+    return mpf(1) + abs(m(0.1) * x)
 
 
 def _f5(x: mpf, _p: Params) -> mpf:
@@ -143,7 +143,7 @@ def _aps06_terms(x: mpf, n: float) -> list[mpf]:
 
 def _aps07_terms(x: mpf, n: float) -> list[mpf]:
     n = m(n)
-    return [(1 + (1 - n) ** 2) * x, -((1 - n * x) ** 2)]
+    return [(mpf(1) + (1 - n) ** 2) * x, -((1 - n * x) ** 2)]
 
 
 def _aps08_terms(x: mpf, n: float) -> list[mpf]:
@@ -152,7 +152,7 @@ def _aps08_terms(x: mpf, n: float) -> list[mpf]:
 
 def _aps09_terms(x: mpf, n: float) -> list[mpf]:
     n = m(n)
-    return [(1 + (1 - n) ** 4) * x, -((1 - n * x) ** 4)]
+    return [(mpf(1) + (1 - n) ** 4) * x, -((1 - n * x) ** 4)]
 
 
 def _aps10_terms(x: mpf, n: float) -> list[mpf]:
