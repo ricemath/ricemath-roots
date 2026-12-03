@@ -63,8 +63,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f"    out[1] = copy_{typ}(&result);",
             f"    out[2] = copy_rm_roots_error{suffix}(&detail);\n}}"]
     if shape == "expand":
-        code = [line for line in code if "rm_roots_options" not in line
-                and "rm_integer(in[8])" not in line]
+        code = [s for s in code if "rm_roots_options" not in s and "rm_integer(in[8])" not in s]
     return "\n".join(code), f'    {{"{name}", "{shape}", invoke_{name}{suffix}}},'
 
 
@@ -84,8 +83,8 @@ def generate() -> str:
             rf"int32_t rm_roots_(\w+)_detail{suffix}\((.*?)\);", header, re.DOTALL)
         for name, arguments in prototypes:
             body, entry = solver(name, arguments, suffix)
-            output += [body]
-            entries += [entry]
+            output.append(body)
+            entries.append(entry)
         output += [f"const rm_entry rm_table{suffix}[] = {{", *entries,
                    "    {NULL, NULL, NULL}", "};"]
     return "\n".join(output) + "\n"
