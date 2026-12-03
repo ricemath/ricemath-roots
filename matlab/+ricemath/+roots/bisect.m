@@ -7,5 +7,11 @@ function result = bisect(f, a, b, opts)
     if nargin < 4
         opts = ricemath.roots.default_options(class(a));
     end
+    % Octave does not resolve private functions inside package directories.
+    if exist('OCTAVE_VERSION', 'builtin')
+        saved_path = path();
+        cleanup = onCleanup(@() path(saved_path));
+        addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
+    end
     result = call_solver('bisect', f, a, b, opts);
 end
