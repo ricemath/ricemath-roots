@@ -22,6 +22,10 @@ package body Test_Bisect with SPARK_Mode => Off is
       Calls : Natural := 0;
       Mode : Natural := 0;
       Nan : constant Real := Real (As_Float (16#7FC0_0000#));
+      function F (X : Real) return Real;
+      function Solve is new Bisect (F);
+      O : Options := Default_Options;
+      R, Reverse_Root : Root_Outcome;
       procedure Check_Helpers;
       procedure Check_Helpers is
          Tiny : constant Real := Real'Scaling
@@ -99,7 +103,6 @@ package body Test_Bisect with SPARK_Mode => Off is
                  R.Error.Reason = Bad_Xtol and then Calls = 0,
                  "options checked first");
       end Check_Start;
-      function F (X : Real) return Real;
       function F (X : Real) return Real is
       begin
          Calls := Calls + 1;
@@ -112,9 +115,6 @@ package body Test_Bisect with SPARK_Mode => Off is
            when 5 => (if X = 1.0 then Nan else X - 1.0),
            when others => X * X * X - 2.0 * X - 5.0);
       end F;
-      function Solve is new Bisect (F);
-      O : Options := Default_Options;
-      R, Reverse_Root : Root_Outcome;
    begin
       Check_Helpers;
       R := Solve (0.0, 2.0);
