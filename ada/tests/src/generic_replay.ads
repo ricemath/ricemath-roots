@@ -1,8 +1,8 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Interfaces;
 with Catalog;
+with Fixtures;
 with Ricemath_Roots.Generic_Roots;
-pragma Elaborate_All (Ricemath_Roots.Generic_Roots);
 generic
    type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);
@@ -11,12 +11,9 @@ package Generic_Replay with SPARK_Mode => Off is
    --  Test helpers use fixture I/O, mutable probes and failure messages.
    subtype Counter is Interfaces.Unsigned_32;
    type Case_Data is record
-      Id, Family : Unbounded_String;
+      Row : Fixtures.Row;
       P : Catalog.Problem;
       A, B, X0 : Real := 0.0;
-      Has_X0 : Boolean;
-      Oracle, Halfwidth : Long_Float;
-      Brentq, Toms748 : Unbounded_String;
    end record;
    type Probe is record
       P : Catalog.Problem;
