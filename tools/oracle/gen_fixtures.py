@@ -20,7 +20,7 @@ import sys
 from functools import partial
 from importlib import import_module
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 
@@ -29,8 +29,7 @@ import problems
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from problems import Family, Params, Row
-    from problems import mpf as Mpf
+    from problems import Family, Mpf, Params, Row
 
 # Oracle dependencies are loaded at runtime; the offline gate does not need them.
 mpmath = import_module("mpmath")
@@ -60,10 +59,28 @@ COLUMNS = [
 ]
 HEADER_RULE = (
     "halfwidth h: the largest d such that every x within d of the oracle root (inside the bracket) "
-    "satisfies flat(x) or |f(x)| <= max(K * 2^-52 * scale(x), U), with K = 64, U = 2^-1074 (f64 file) "
+    "satisfies flat(x) or |f(x)| <= max(K * 2^-52 * scale(x), U), with K = 64, "
+    "U = 2^-1074 (f64 file) "
     "or 2^-150 (f32 file: the f64 value is rounded to f32); found by a search on powers of two and "
     "10 bisection steps, then times 1.0001; scale and flat are defined in tools/oracle/problems.py"
 )
+
+
+class HalfwidthProblem(NamedTuple):
+    """Family, parameters, root and underflow threshold for a halfwidth search."""
+
+    family: Family
+    params: Params
+    root: Mpf
+    under: Mpf
+
+
+class FixtureHeader(NamedTuple):
+    """Precision, date and sampling density written in the fixture header."""
+
+    kind: str
+    date: str
+    density: int = 1
 
 
 def fmt(v: float | Mpf) -> str:
@@ -105,8 +122,9 @@ def check_sign_change(f: Callable[[Mpf], Mpf], r: Mpf) -> None:
     assert mid == 0 or sign(lo) * sign(hi) <= 0, f"no sign change around {r}"
 
 
-def halfwidth(fam: Family, p: Params, r: Mpf, side: int, limit: Mpf, *, under: Mpf) -> Mpf:
+def halfwidth(problem: HalfwidthProblem, side: int, limit: Mpf) -> Mpf:
     """Search one side of the root for the rounding-noise halfwidth."""
+    fam, p, r, under = problem
 
     def cond(d: Mpf) -> bool:
         x = r + side * d
@@ -278,10 +296,8 @@ def make_rows(
             continue
         r = bisect_mp(f, mpf(a), mpf(b))
         check_sign_change(f, r)
-        h = max(
-            halfwidth(fam, p, r, -1, r - a, under=under),
-            halfwidth(fam, p, r, 1, b - r, under=under),
-        )
+        problem = HalfwidthProblem(fam, p, r, under)
+        h = max(halfwidth(problem, -1, r - a), halfwidth(problem, 1, b - r))
         h = h * mpf("1.0001")
         xb, xt = route_x(sc, a, b)
         for xs in (xb, xt):
@@ -310,21 +326,22 @@ def make_rows(
     return out, dropped
 
 
-def write(
-    path: Path, kind: str, rows: list[list[str]], dropped: list[str], date: str, *, density: int = 1
-) -> None:
+def write(path: Path, rows: list[list[str]], dropped: list[str], header: FixtureHeader) -> None:
     """Write fixture metadata and rows with stable text formatting."""
+    kind, date, density = header
     with path.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
             f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; python "
-            f"{sys.version.split()[0]}; mpmath {mpmath.__version__}; scipy {scipy.__version__}; "
+            f"{sys.version.split()[0]}; mpmath {mpmath.__version__}; "
+            f"scipy {scipy.__version__}; "
             f"numpy {numpy.__version__}; date {date}\n"
         )
         fh.write(f"# file: {kind} problems; {len(rows)} rows; dropped {len(dropped)}\n")
         if density > 1:
             fh.write(f"# density: {density}\n")
         fh.write(
-            f"# route O: bisection in mpmath at {DPS} digits, sign change checked at that precision; "
+            f"# route O: bisection in mpmath at {DPS} digits, "
+            "sign change checked at that precision; "
             "root is the nearest binary64 value, root_dec 30 digits\n"
         )
         fh.write(
@@ -379,7 +396,7 @@ def main() -> None:
     for kind, name in (("f64", "problems.tsv"), ("f32", "problems_f32.tsv")):
         rows, dropped = make_rows(kind, cases, args.density)
         path = Path(args.out) / name
-        write(path, kind, rows, dropped, args.date, density=args.density)
+        write(path, rows, dropped, FixtureHeader(kind, args.date, args.density))
         files.append((path, len(rows)))
         print(f"{path}: {len(rows)} rows, {len(dropped)} dropped")
     tracked = [*files, (here / "problems.py", 0), (Path(__file__).absolute(), 0)]
