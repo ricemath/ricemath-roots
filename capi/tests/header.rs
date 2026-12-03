@@ -33,8 +33,16 @@ fn compare_header(header: &str) -> Result<(), String> {
     } else {
         Err(format!(
             "missing from header: {}\nheader-only declarations: {}",
-            exports.difference(&declarations).cloned().collect::<Vec<_>>().join(", "),
-            declarations.difference(&exports).cloned().collect::<Vec<_>>().join(", ")
+            exports
+                .difference(&declarations)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", "),
+            declarations
+                .difference(&exports)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
         ))
     }
 }
@@ -48,7 +56,9 @@ fn tokens(text: &str) -> Vec<String> {
         match (c, chars.peek().copied()) {
             ('/', Some('/')) => {
                 for c in chars.by_ref() {
-                    if c == '\n' { break; }
+                    if c == '\n' {
+                        break;
+                    }
                 }
             }
             ('/', Some('*')) => {
@@ -56,11 +66,19 @@ fn tokens(text: &str) -> Vec<String> {
                 let mut depth = 1;
                 while let Some(c) = chars.next() {
                     match (c, chars.peek().copied()) {
-                        ('/', Some('*')) => { chars.next(); depth += 1; }
-                        ('*', Some('/')) => { chars.next(); depth -= 1; }
+                        ('/', Some('*')) => {
+                            chars.next();
+                            depth += 1;
+                        }
+                        ('*', Some('/')) => {
+                            chars.next();
+                            depth -= 1;
+                        }
                         _ => {}
                     }
-                    if depth == 0 { break; }
+                    if depth == 0 {
+                        break;
+                    }
                 }
                 assert_eq!(depth, 0, "unterminated comment");
             }
@@ -70,13 +88,18 @@ fn tokens(text: &str) -> Vec<String> {
                     token.push(c);
                     if c == '\\' {
                         token.push(chars.next().unwrap());
-                    } else if c == '"' { break; }
+                    } else if c == '"' {
+                        break;
+                    }
                 }
                 result.push(token);
             }
             _ if c.is_ascii_alphabetic() || c == '_' => {
                 let mut token = String::from(c);
-                while chars.peek().is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_') {
+                while chars
+                    .peek()
+                    .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_')
+                {
                     token.push(chars.next().unwrap());
                 }
                 result.push(token);
@@ -92,9 +115,15 @@ fn closing(tokens: &[String], start: usize, open: &str, close: &str) -> usize {
     assert_eq!(tokens[start], open);
     let mut depth = 0;
     for (i, token) in tokens.iter().enumerate().skip(start) {
-        if token == open { depth += 1; }
-        if token == close { depth -= 1; }
-        if depth == 0 { return i; }
+        if token == open {
+            depth += 1;
+        }
+        if token == close {
+            depth -= 1;
+        }
+        if depth == 0 {
+            return i;
+        }
     }
     panic!("unclosed {open}");
 }
@@ -102,9 +131,13 @@ fn closing(tokens: &[String], start: usize, open: &str, close: &str) -> usize {
 fn function_names(tokens: &[String]) -> Names {
     let mut result = Names::new();
     for (i, token) in tokens.iter().enumerate() {
-        if token != "pub" { continue; }
+        if token != "pub" {
+            continue;
+        }
         let mut tail = &tokens[i + 1..];
-        if tail.first().is_some_and(|t| t == "unsafe") { tail = &tail[1..]; }
+        if tail.first().is_some_and(|t| t == "unsafe") {
+            tail = &tail[1..];
+        }
         if tail.starts_with(&["extern".into(), "\"C\"".into(), "fn".into()]) {
             let name = &tail[3];
             if name == "$" {
@@ -132,7 +165,9 @@ fn export_macro(body: &[String]) -> ExportMacro {
     let mut parameters = Vec::new();
     let mut repeat_from = None;
     for (i, token) in pattern.iter().enumerate() {
-        if token != "$" { continue; }
+        if token != "$" {
+            continue;
+        }
         if pattern[i + 1] == "(" {
             repeat_from = Some(parameters.len());
         } else {
@@ -140,7 +175,11 @@ fn export_macro(body: &[String]) -> ExportMacro {
             parameters.push(pattern[i + 1].clone());
         }
     }
-    ExportMacro { parameters, repeat_from, functions: function_names(&body[end + 1..]) }
+    ExportMacro {
+        parameters,
+        repeat_from,
+        functions: function_names(&body[end + 1..]),
+    }
 }
 
 fn rust_exports(source: &str) -> Names {
@@ -151,7 +190,9 @@ fn rust_exports(source: &str) -> Names {
     let mut i = 0;
     while i < source.len() {
         // The remaining source is the unit-test module, not library exports.
-        if source[i..].starts_with(&tokens("#[cfg(test)]")) { break; }
+        if source[i..].starts_with(&tokens("#[cfg(test)]")) {
+            break;
+        }
         if source[i] == "macro_rules" {
             let name = source[i + 2].clone();
             let end = closing(&source, i + 3, "{", "}");
@@ -167,31 +208,89 @@ fn rust_exports(source: &str) -> Names {
     }
     let mut result = function_names(&production);
     for (i, token) in production.iter().enumerate() {
-        let Some(definition) = macros.get(token) else { continue; };
+        let Some(definition) = macros.get(token) else {
+            continue;
+        };
         assert_eq!(production[i + 1], "!");
         let end = closing(&production, i + 2, "(", ")");
-        let arguments: Vec<_> = production[i + 3..end].iter()
+        let arguments: Vec<_> = production[i + 3..end]
+            .iter()
             .filter(|t| !matches!(t.as_str(), "," | ";" | "=" | ">"))
             .collect();
         let mut parameter = 0;
         for argument in arguments {
-            assert!(argument.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+            assert!(
+                argument
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            );
             let variable = format!("${}", definition.parameters[parameter]);
-            if definition.functions.contains(&variable) { result.insert(argument.clone()); }
+            if definition.functions.contains(&variable) {
+                result.insert(argument.clone());
+            }
             parameter += 1;
             if parameter == definition.parameters.len() {
                 parameter = definition.repeat_from.unwrap_or(parameter);
             }
         }
-        assert!(parameter == definition.parameters.len() || definition.repeat_from == Some(parameter));
+        assert!(
+            parameter == definition.parameters.len() || definition.repeat_from == Some(parameter)
+        );
     }
     result
 }
 
 fn header_declarations(header: &str) -> Names {
     let tokens = tokens(header);
-    tokens.windows(2)
+    tokens
+        .windows(2)
         .filter(|pair| pair[0].starts_with("rm_roots_") && pair[1] == "(")
         .map(|pair| pair[0].clone())
         .collect()
+}
+
+#[test]
+fn extra_declaration_is_reported() {
+    // Given an extra declaration, when checked, then the diff reports the header-only name.
+    let edited = format!("{HEADER}\nvoid rm_roots_extra(void);");
+    assert_eq!(
+        compare_header(&edited),
+        Err("missing from header: \nheader-only declarations: rm_roots_extra".into())
+    );
+}
+
+#[test]
+fn scanners_distinguish_functions_from_comments_callbacks_and_macro_arguments() {
+    // Given mixed syntax, when names are extracted, then only public C functions count.
+    let source = r#"
+        // pub extern "C" fn rm_roots_comment() {}
+        /* nested /* pub extern "C" fn rm_roots_nested() {} */ comment */
+        const TEXT: &str = "pub extern \"C\" fn rm_roots_string() {}";
+        pub type Callback = unsafe extern "C" fn();
+        extern "C" fn rm_roots_private() {}
+        pub fn rm_roots_rust() {}
+        pub extern "C" fn rm_roots_direct() {}
+        macro_rules! wrappers {
+            ($t:ty; $($name:ident, $helper:ident),+) => {$(
+                pub unsafe extern "C" fn $name() { $helper(); }
+            )+};
+        }
+        wrappers!(f64; rm_roots_first, rm_roots_helper, rm_roots_second, other_helper);
+        #[cfg(test)]
+        mod tests { pub extern "C" fn rm_roots_test() {} }
+    "#;
+    let expected: Names = ["rm_roots_direct", "rm_roots_first", "rm_roots_second"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    assert_eq!(rust_exports(source), expected);
+    let header = r#"
+        /* void rm_roots_comment(void); */
+        typedef double (*rm_roots_callback)(double);
+        const char *rm_roots_direct(void);
+        int rm_roots_first(
+            rm_roots_callback f);
+        int rm_roots_second(void);
+    "#;
+    assert_eq!(header_declarations(header), expected);
 }
