@@ -1,7 +1,6 @@
 function test_bisect()
     % TEST_BISECT Exercise bisection with Octave test blocks.
-    % Usage: test this file with Octave test(). Inputs: none. Outputs: none.
-    % Errors: assertion failures.
+    % Usage: test this file with Octave test(). No inputs or outputs. Errors: assertion failures.
     % Copyright (c) 2026 Kevin J. Rice
 end
 
@@ -18,11 +17,10 @@ end
 %!   cast_end = str2func(types{k});
 %!   f = @(x) double(x).^3 - 2*double(x) - 5;
 %!   r = ricemath.roots.bisect(f, cast_end(2), cast_end(3));
-%!   bit_type = bit_types{k};
 %!   want = hex2num(char(expected{k}), types{k});
 %!   assert(isa(r.root, types{k}));
-%!   assert(isequal(typecast([r.root r.value r.lo r.hi], bit_type), ...
-%!                  typecast(want(:)', bit_type)));
+%!   assert(isequal(typecast([r.root r.value r.lo r.hi], bit_types{k}), ...
+%!                  typecast(want(:)', bit_types{k})));
 %!   assert(isequal(double([r.iterations r.evaluations]), counts(k, :)));
 %!   assert(strcmp(r.stop, 'tolerance'));
 %!   assert(strcmp(path(), original_path));
