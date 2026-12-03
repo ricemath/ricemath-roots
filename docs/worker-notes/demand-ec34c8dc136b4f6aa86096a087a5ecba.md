@@ -12,3 +12,6 @@ Fixture manifest and clippy checks pass. The full gate is running; solver code, 
 The gate has passed formatting, lint checks, and fixture integrity; it is compiling and running workspace tests.
 - 2026-12-03T14:29:08Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-ec34c8dc136b4f6aa86096a087a5ecba.md, src/simd/aarch64.rs, src/simd/mod.rs, src/simd/x86_64.rs.
 Workspace tests, fixture replay, the unchanged validation report, no_std host tests, and scalar-forced batch tests pass. Cross-platform gate steps are running.
+The gate passed aarch64 NEON tests under qemu, C smoke tests (202 checks), and MATLAB style/lint/metrics.
+The gate stopped at an existing cppcheck variableScope warning in unchanged matlab/src/mex_core.c:21; git diff confirms this file has no changes.
+Final: the reported release failure is fixed, exact-input regression passes on x86 and aarch64, and production arithmetic and oracle fixtures are unchanged. Full gate completion remains blocked by unrelated MATLAB lint.
