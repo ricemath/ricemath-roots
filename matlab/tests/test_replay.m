@@ -61,6 +61,7 @@ function test_replay()
     fprintf('%s\n', differences{1:min(10, numel(differences))});
     assert(isempty(differences), sprintf('Octave replay: %d differences', numel(differences)));
 end
+
 function [name, args, expected] = invocation(fields, p, type)
     a = cast(hex2num(p{3}), type);
     b = cast(hex2num(p{4}), type);
@@ -77,6 +78,7 @@ function [name, args, expected] = invocation(fields, p, type)
     end
     args = [args {opts.xtol, opts.rtol, opts.max_iter}];
 end
+
 function differences = compare(differences, status, result, expected, id, name, type)
     names = {'ok', 'no_sign_change', 'non_finite_value', 'invalid_input', 'iteration_limit'};
     actual = repmat({'-'}, size(expected));
@@ -102,6 +104,7 @@ function differences = compare(differences, status, result, expected, id, name, 
                                        id, name, type, strjoin(actual), strjoin(expected));
     end
 end
+
 function callback = arithmetic(p)
     n = 0;
     if ~strcmp(p{6}, '-')
@@ -126,10 +129,12 @@ function callback = arithmetic(p)
         callback = @(x) outputs(functions.(p{2}), double(x));
     end
 end
+
 function varargout = outputs(f, x)
     values = num2cell(f(x));
     varargout = values(1:nargout);
 end
+
 function fixtures = load_fixtures()
     files = {'problems.tsv', 'problems_f32.tsv'};
     types = {'double', 'single'};
@@ -141,6 +146,7 @@ function fixtures = load_fixtures()
         assert(numel(rows) == 204 - 11 * (k == 2));
     end
 end
+
 function differences = route_check(differences, f, r, name, type)
     root = str2double(f{7});
     h = str2double(f{11});
@@ -157,6 +163,7 @@ function differences = route_check(differences, f, r, name, type)
         differences{end + 1} = sprintf('%s %s %s: routes O/X', f{1}, name, type);
     end
 end
+
 %!test
 %! % Given core records and fixtures, when replayed, then match bits and routes O/X.
 %! test_replay();
