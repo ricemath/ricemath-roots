@@ -1,7 +1,7 @@
 function test_bisect()
-    % TEST_BISECT Exercise the bisection wrapper with Octave test blocks.
-    % Usage: test this file with the Octave test function.
-    % Inputs: none. Outputs: none. Errors: assertion failures from the tests below.
+    % TEST_BISECT Exercise bisection with Octave test blocks.
+    % Usage: test this file with Octave test(). Inputs: none. Outputs: none.
+    % Errors: assertion failures.
     % Copyright (c) 2026 Kevin J. Rice
 end
 
