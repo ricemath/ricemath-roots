@@ -1,19 +1,16 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Ada.Numerics.Long_Elementary_Functions;
-with Ada.Unchecked_Conversion;
+with Ada.Numerics.Long_Elementary_Functions; with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 package body Generic_Replay with SPARK_Mode => Off is
    --  File reading and AUnit reporting require external state.
-   use Ricemath_Roots;
-   use type Counter;
+   use Ricemath_Roots; use type Counter;
    function Bits is new Ada.Unchecked_Conversion
      (Long_Float, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
    function Bisection_Bound (C : Case_Data) return Counter is
       use Ada.Numerics.Long_Elementary_Functions;
       W : constant Long_Float := abs (Long_Float (C.B) - Long_Float (C.A));
-   begin
-      return 2 + Counter (Long_Float'Max (0.0, Long_Float'Ceiling
+   begin return 2 + Counter (Long_Float'Max (0.0, Long_Float'Ceiling
         (Log (W / Long_Float (Roots.Default_Options.Xtol), 2.0))));
    end Bisection_Bound;
    function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
@@ -35,8 +32,7 @@ package body Generic_Replay with SPARK_Mode => Off is
          ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0)));
       function Cross_OK (Y : Long_Float) return Boolean is
         (abs (X - Y) <= W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S);
-   begin
-      return (if not (Finite (R.Root) and then Finite (R.Lo) and then
+   begin return (if not (Finite (R.Root) and then Finite (R.Lo) and then
         Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
         then "P: root outside finite bracket"
         elsif Bits (Long_Float (R.Value)) /=
@@ -56,39 +52,31 @@ package body Generic_Replay with SPARK_Mode => Off is
    end Check;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
       Has : Boolean;
-   begin
-      V := F (P, X); D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
+   begin V := F (P, X); D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
       Assert (Has, "family has no derivatives");
    end D1;
    procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
       Has : Boolean;
-   begin
-      D1 (P, X, V, D);
+   begin D1 (P, X, V, D);
       DD := Real (Catalog.D2 (P.P, Long_Float (X), Has));
       Assert (Has, "family has no derivatives");
    end D2;
    function F (P : in out Probe; X : Real) return Real is
-   begin
-      P.Calls := P.Calls + 1;
+   begin P.Calls := P.Calls + 1;
       return Real (Catalog.F (P.P, Long_Float (X)));
    end F;
    procedure Read_Rows is
-   begin
-      for Row of Fixtures.Rows (Fixture_Path) loop
+   begin for Row of Fixtures.Rows (Fixture_Path) loop
          declare
             C : Case_Data := (Row, (Catalog.F1, [others => 0.0], 0),
                               Real (Row.A), Real (Row.B), Real (Row.X0));
-         begin
-            if Catalog.Known (Fixtures.Text.To_String (Row.Family)) then
+         begin if Catalog.Known (Fixtures.Text.To_String (Row.Family)) then
                C.P.Family := Catalog.Family_Name'Value
-                 (Fixtures.Text.To_String (Row.Family));
-            end if;
+                 (Fixtures.Text.To_String (Row.Family)); end if;
             C.P.Count := Natural (Row.Params.Length);
             for I in 1 .. C.P.Count loop
-               C.P.Params (I) := Row.Params (I);
-            end loop;
-            Visit (C);
-         end;
+               C.P.Params (I) := Row.Params (I); end loop;
+            Visit (C); end;
       end loop;
    end Read_Rows;
    procedure Replay (Result : out Report) is
@@ -98,14 +86,12 @@ package body Generic_Replay with SPARK_Mode => Off is
       procedure Visit (C : Case_Data) is
          P : Probe := (C.P, 0); R : Roots.Root_Outcome;
          Run : Boolean; Message : Unbounded_String;
-      begin
-         if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
+      begin if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
             Message := To_Unbounded_String ("unknown family");
          else
             Solver (C, P, O, R, Run);
             if not Run then
-               Result.Skipped := Result.Skipped + 1;
-               return;
+               Result.Skipped := Result.Skipped + 1; return;
             end if;
             Result.Rows := Result.Rows + 1;
             if R.Status /= Ok then
@@ -116,20 +102,16 @@ package body Generic_Replay with SPARK_Mode => Off is
                  R.Root.Evaluations /= P.Calls or else
                  R.Root.Evaluations > Bound (C)
                then
-                  Append (Message, " iteration or evaluation count");
-               end if;
+                  Append (Message, " iteration or evaluation count"); end if;
                Result.Evaluations := Result.Evaluations +
-                 Long_Long_Integer (R.Root.Evaluations);
-            end if;
+                 Long_Long_Integer (R.Root.Evaluations); end if;
          end if;
          if Length (Message) > 0 then
             Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
-                    To_String (Message) & ASCII.LF);
-         end if;
+                    To_String (Message) & ASCII.LF); end if;
       end Visit;
       procedure Read_All is new Read_Rows (Visit);
-   begin
-      Result := (0, 0, 0);
+   begin Result := (0, 0, 0);
       Read_All;
       Assert (Result.Rows > 0 and then Length (Failures) = 0,
               "replay (fails if all skipped): " & To_String (Failures));

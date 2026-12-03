@@ -9,3 +9,4 @@ Focused build exposed alphabetical-body style requirements and an indexed-unit g
 Catalog and generic helper now compile under strict style. Instantiating replay still hits GNAT's indexed generic body lookup; testing a local instantiation workaround within scoped test code.
 Local Generic_Roots instances resolve the indexed-body lookup without library edits. Focused AUnit run passes both fixture replays: 204/193 rows, zero skipped, 9492/6156 evaluations. Next split the four named tests and exercise adversarial outcomes.
 Reused the existing Fixtures reader to avoid duplicate parsing. Added separate named AUnit registrations and adversarial route P checks for out-of-bracket roots and incorrect function values; tightening the implementation to the row line budget.
+All fixture formulas pass; the new negative P checks are in place. Consolidating short blocks to meet the 400-line cap while preserving GNAT style and all route checks.
