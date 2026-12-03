@@ -9,9 +9,9 @@ package body Generic_Replay with SPARK_Mode => Off is -- Test I/O.
    use type Interfaces.Unsigned_64;
    use Ada.Numerics.Long_Elementary_Functions;
    function Bisection_Bound (C : Case_Data) return Counter is
-     (2 + Counter (Wide'Max (0.0, Wide'Ceiling (Log
-       (abs (Wide (C.B) - Wide (C.A)) /
-        Wide (Roots.Default_Options.Xtol), 2.0)))));
+     (2 + Counter (Wide'Ceiling (Log (Wide'Max (1.0,
+       abs (Wide (C.B) - Wide (C.A)) /
+        Wide (Roots.Default_Options.Xtol)), 2.0))));
    function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
       return String is
       X : constant Wide := Wide (R.Root);
