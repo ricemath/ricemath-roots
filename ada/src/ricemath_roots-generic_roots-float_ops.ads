@@ -1,3 +1,4 @@
+generic
 private package Ricemath_Roots.Generic_Roots.Float_Ops
   with SPARK_Mode => Off is
    --  NaN and infinity follow IEEE arithmetic rather than SPARK rules.

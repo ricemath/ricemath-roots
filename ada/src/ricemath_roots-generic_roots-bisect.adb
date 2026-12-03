@@ -1,7 +1,7 @@
 separate (Ricemath_Roots.Generic_Roots)
 function Bisect (A, B : Real; O : Options := Default_Options)
    return Root_Outcome is
-   use Float_Ops;
+   use Ops;
    procedure Begin_Run is new Start (F);
    S : Bracket_Info;
    Done : Boolean;

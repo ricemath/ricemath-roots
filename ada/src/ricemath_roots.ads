@@ -22,6 +22,7 @@ with Interfaces;
 generic
    type Real is digits <>;
 package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
+   use type Interfaces.Unsigned_32;
    --  Free floating inputs include NaN and infinities, as in Rust.
    type Options is record
       Xtol, Rtol : Real;
@@ -90,7 +91,6 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
        Bisect'Result.Root.Root <= Bisect'Result.Root.Hi and then
        Bisect'Result.Root.Iterations <= O.Max_Iter);
 private
-   use type Interfaces.Unsigned_32;
    generic
       with function F (X : Real) return Real;
    procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
@@ -99,7 +99,7 @@ end Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Generic_Roots.Float_Ops;
 package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    --  Free floating inputs include NaN and infinities, as in Rust.
-   use type Interfaces.Unsigned_32;
+   package Ops is new Ricemath_Roots.Generic_Roots.Float_Ops;
    function Default_Options return Options is
       Xtol_64 : constant Long_Float := 2.0e-12;
    begin
@@ -129,7 +129,6 @@ package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
        Bisect'Result.Root.Root <= Bisect'Result.Root.Hi and then
        Bisect'Result.Root.Iterations <= O.Max_Iter);
 private
-   use type Interfaces.Unsigned_32;
    generic
       with function F (X : Real) return Real;
    procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
