@@ -77,3 +77,49 @@ pub(crate) fn chandrupatla_propose<T: Float>(
         *next = point;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bisect(x: [f64; 4], o: &Options<f64>) -> (u8, f64) {
+        let (mut next, mut code) = ([f64::NAN], [9_u8]);
+        bisect_propose(x.map(|v| &[v][..]), o, &mut next, &mut code);
+        (code[0], next[0])
+    }
+
+    fn chandrupatla(x: [f64; 6]) -> (u8, f64) {
+        let (mut next, mut code) = ([f64::NAN], [9_u8]);
+        let o = Options::<f64>::default();
+        chandrupatla_propose(x.map(|v| &[v][..]), &o, &mut next, &mut code);
+        (code[0], next[0])
+    }
+
+    #[test]
+    fn bisect_tolerance_uses_the_end_with_the_smaller_or_equal_residual() {
+        // Given xtol 0 and rtol 2 on [0, 1], the tolerance is 0 at the end 0 and 2 at the end 1.
+        let mut o = Options::<f64>::default();
+        o.xtol = 0.0;
+        o.rtol = 2.0;
+        // When the residuals are equal or smaller at the low end, then the low end decides.
+        assert_eq!(bisect([0.0, 1.0, -1.0, 1.0], &o), (CONTINUE, 0.5));
+        assert_eq!(bisect([0.0, 1.0, -1.0, 2.0], &o), (CONTINUE, 0.5));
+        // When the high end has the smaller residual, then it decides and the lane has converged.
+        assert_eq!(bisect([0.0, 1.0, -2.0, 1.0], &o).0, TOLERANCE);
+    }
+
+    #[test]
+    fn chandrupatla_interpolation_bounds_are_strict_at_exact_values() {
+        // Given ordinates 1/4, -1/2, 1 (scale 1) the ratio phi is exactly 1/2.
+        // When xi = 1/4, phi equals sqrt(xi): no interpolation, so the proposal is the midpoint.
+        assert_eq!(
+            chandrupatla([1.0, 0.0, 4.0, 0.25, -0.5, 1.0]),
+            (CONTINUE, 0.5)
+        );
+        // When xi = 3/4, phi equals 1 - sqrt(1 - xi): again the midpoint.
+        assert_eq!(
+            chandrupatla([3.0, 0.0, 4.0, 0.25, -0.5, 1.0]),
+            (CONTINUE, 1.5)
+        );
+    }
+}
