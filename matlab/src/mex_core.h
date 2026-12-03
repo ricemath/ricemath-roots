@@ -1,0 +1,23 @@
+#ifndef RICEMATH_MEX_CORE_H
+#define RICEMATH_MEX_CORE_H
+#include <mex.h>
+#include "ricemath_roots.h"
+typedef struct { mxArray *handle; int failed; } rm_context;
+typedef struct {
+    const char *name; const char *shape;
+    void (*invoke)(int count, const mxArray **in, mxArray **out);
+} rm_entry;
+extern const rm_entry rm_table[], rm_table_f32[];
+void rm_require(int condition, const char *message);
+double rm_scalar(const mxArray *value);
+uint32_t rm_integer(const mxArray *value);
+mxArray *rm_number(double value, mxClassID kind);
+mxArray *copy_rm_roots_options(const rm_roots_options *value);
+mxArray *copy_rm_roots_options_f32(const rm_roots_options_f32 *value);
+#define RM_DECLARE(S, T) \
+T rm_callback##S(T x, void *ctx); \
+void rm_callback_d1##S(T x, void *ctx, T *value, T *d1); \
+void rm_callback_d2##S(T x, void *ctx, T *value, T *d1, T *d2);
+RM_DECLARE(, double)
+RM_DECLARE(_f32, float)
+#endif
