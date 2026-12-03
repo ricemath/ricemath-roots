@@ -7,7 +7,7 @@ package Catalog with SPARK_Mode => Off is
    type Param_Array is array (Positive range 1 .. 2) of Long_Float;
    type Problem is record
       Family : Family_Name;
-      Params : Param_Array := (others => 0.0);
+      Params : Param_Array := [others => 0.0];
       Count : Natural := 0;
    end record;
    function Known (Family : String) return Boolean;
