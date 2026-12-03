@@ -27,7 +27,11 @@ def records(header: str) -> str:
 def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
     cast = "(float)" if suffix else ""
-    callback = re.match(r"(rm_roots_fn\w*) f", arguments)[1]
+    match = re.match(r"(rm_roots_fn\w*) f", arguments)
+    if match is None:
+        message = f"Missing callback argument for solver {name}{suffix}"
+        raise ValueError(message)
+    callback = match[1]
     shape = "expand" if "max_steps" in arguments else (
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
     count = {"plain": 7, "d1": 8, "d2": 8, "expand": 9}[shape]
