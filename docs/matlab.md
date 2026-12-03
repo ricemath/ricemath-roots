@@ -2,14 +2,12 @@
 
 ## Status
 
-Parts 1 to 3 are done: the MEX gateway, every solver in both precisions,
-fixture and catalog replay, this guide, a checked example, and a tested Octave
-package. Nothing is published. The namespace is `ricemath.roots`.
+Parts 1 to 3 are done: all solvers, both precisions, fixture and catalog replay,
+a checked example, and a tested package. Nothing is published. Namespace: `ricemath.roots`.
 
 ## Build with Octave
 
-Run from the repository root, with Octave 8 or newer and `mkoctfile` installed.
-These Linux commands link the C library statically into the gateway:
+From the repository root with Octave 8+ and `mkoctfile`, link statically on Linux:
 
 ```sh
 cargo build --release -p ricemath-roots-capi
@@ -35,14 +33,11 @@ pkg('load', 'ricemath-roots');
 r = ricemath.roots.brent(@(x) x.^2 - 2, 0, 2);
 ```
 
-`build_pkg(out_dir, mex_file)` requires an existing output parent and rejects
-output directories inside the repository. It copies the namespace, the supplied
-MEX, metadata, and both licenses into temporary staging under `out_dir`, writes
-`ricemath-roots-0.1.0.tar.gz` there, and removes staging. `COPYING` is a copy of
-the MIT license, as required by Octave. The metadata version must match
-`Cargo.toml`. The binary archive is specific to the platform and Octave ABI used
-to build the MEX; rebuild for another platform. Installation uses no network.
-Use `pkg uninstall -local ricemath-roots` to remove the package.
+`build_pkg(out_dir, mex_file)` requires an existing output parent outside the repository.
+It stages the namespace, supplied MEX, metadata, and both licenses under `out_dir`,
+writes `ricemath-roots-0.1.0.tar.gz`, then removes staging. Octave requires `COPYING`
+(a copy of the MIT license). The version must match `Cargo.toml`. Rebuild for each
+platform and Octave ABI. Installation is offline; remove with `pkg uninstall -local ricemath-roots`.
 
 ## Build with MATLAB
 
@@ -56,19 +51,17 @@ mex('-R2018a', '-Icapi/include', '-Imatlab/src', ...
 addpath(fullfile(pwd, 'matlab'), fullfile(pwd, 'target/matlab'));
 ```
 
-The MATLAB `mex` build and `checkcode` are not run by the gate: the build hosts
-have no MATLAB licence. Run `checkcode` on the `.m` files as an owner-side check.
-The command above is unverified with MATLAB. Library names and system link
-flags need adjustment on macOS and Windows; see [the C library guide](c-api.md).
-The Octave package builder runs under Octave, rather than MATLAB.
+The MATLAB `mex` build and `checkcode` are not run by the gate: no MATLAB licence
+is available. The owner should run `checkcode` on the `.m` files and verify `mex`.
+Adjust library names and link flags on macOS and Windows; see [the C guide](c-api.md).
+The package builder requires Octave.
 
 ## API
 
-Call every function below with the prefix `ricemath.roots.`. The C entries
-listed use f64; each solver entry also has an `_f32` suffix. Pass `double`
-endpoints for f64 or `single` endpoints for f32. Both endpoints must have the
-same type; result floats retain that type. There are no separate MATLAB
-`_f32` names. Newton and Halley also take a starting point inside the bracket.
+Use the prefix `ricemath.roots.` for every MATLAB function. The C entries use f64;
+each solver also has an `_f32` twin. Use matching `double` (f64) or `single` (f32)
+endpoints; result floats retain that type. MATLAB names have no `_f32` suffix.
+Newton and Halley require a starting point inside the bracket.
 
 | C function (and `_f32` twin) | MATLAB function | Arguments | Result struct fields |
 |---|---|---|---|
@@ -119,27 +112,23 @@ Wrong callback output shapes use `ricemath:roots:callback_result`.
 
 ## Callbacks
 
-A scalar callback returns a real numeric scalar. Newton needs two outputs,
-`[value, d1]`; Halley needs three, `[value, d1, d2]`. For anonymous callbacks,
-use `deal`, as the example does. One callback invocation counts as one
-evaluation even when it returns derivatives. Nonfinite function values are
-errors; nonfinite derivatives cause a safeguarded bisection step.
+Callbacks return a real numeric scalar, with `[value, d1]` for Newton or
+`[value, d1, d2]` for Halley; use `deal` for anonymous callbacks. Each invocation
+counts as one evaluation. Nonfinite function values are errors; nonfinite
+derivatives cause a safeguarded bisection step.
 
-The MATLAB guard catches a user error, supplies NaN to the library, and saves
-the first exception for that call. After the library returns, it rethrows the
-saved error with its identifier. User exceptions never unwind through the
-library. Nested calls have separate exception state. Ctrl-C during a long
-callback is a known limit: an asynchronous interruption is outside this guard's
-ordinary exception contract.
+The callback guard saves the first user exception and supplies NaN to the library.
+After the library returns, it rethrows the error with its identifier; user exceptions
+never unwind through the library. Nested calls have separate exception state.
+Ctrl-C during a long callback is a known limit outside this exception contract.
 
 ## Bits
 
-Results are the Rust bits: the MEX gateway only converts C structs to MATLAB
-structs. The user's function is the user's: MATLAB or Octave transcendental
-functions and arithmetic order can differ from Rust's `libm`. This can change
-callback values and consequently roots or counts. With `single` endpoints,
-callback results are rounded to f32; calculating a callback in double and then
-rounding can differ from calculating entirely in single.
+Results are the Rust bits: the gateway converts C structs to MATLAB structs.
+The user's function is the user's: transcendental functions and arithmetic order
+can differ from Rust's `libm`, changing roots or counts. With `single` endpoints,
+callback results round to f32; computing in double then rounding can differ
+from computing entirely in single.
 
 The gate replays the native catalog through the test MEX, checking equal bits,
 counts, stop reasons and statuses for every solver in both precisions. It also
@@ -152,23 +141,18 @@ The gate runs `mh_style`, `mh_lint`, and `mh_metric --ci` on `matlab/`, using
 `%| pragma Justify(mh_metric, "metric", "reason");` or
 `% mh:ignore_style -- reason`.
 
-The generated gateway check is `python3 -I tools/matlab/gen_mex.py --check`;
-never edit the generated C file by hand. The gate runs the gateway C lint,
-builds the MEX, then runs `matlab/tests/run_tests.m` under Octave. Its `%!test`
-blocks cover all test files, including the fixture and catalog replay.
-`test_docs.m` compares this guide's script and output exactly, and names the
-first differing line. It also tests a deliberate output mismatch.
-`test_pkg.m` builds, installs, loads and calls the package from temporary
-prefixes and registry files in an isolated Octave process. It removes source
-paths before calling the installed solver, uninstalls the package, and cleans
-up with `onCleanup`. The new tests take less than one minute.
+Check generated C with `python3 -I tools/matlab/gen_mex.py --check`; never edit it by hand.
+The gate lints gateway C, builds the MEX, and runs `matlab/tests/run_tests.m` under Octave,
+including all `%!test` blocks and fixture/catalog replay. `test_docs.m` compares script
+and output exactly, naming the first differing line, and tests a deliberate mismatch.
+`test_pkg.m` builds, installs, loads and calls the package in an isolated Octave process
+with temporary prefixes and registries. It removes source paths, uninstalls, and uses
+`onCleanup` for cleanup. The new tests take less than one minute.
 
 ## Example
 
-The complete script is [matlab/examples/example.m](../matlab/examples/example.m).
-Its two-output error case uses Brent. The error fields use the same text and
-format as the Python example where the two show the same information; roots
-here use `%.12g` and stop reasons are names.
+The complete [script](../matlab/examples/example.m) uses Brent for the two-output error case.
+Shared fields follow the Python example's format; roots use `%.12g` and stops use names.
 
 ```matlab
 % EXAMPLE Solve a bracketed equation and inspect an error.
