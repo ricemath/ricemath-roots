@@ -5,9 +5,14 @@ function test_solvers()
 end
 
 %!test
-%! % Given each wrapper and precision, when solving, then match a scalar Rust run.
+%! % Expected root bits from one scalar Rust solver run through the C ABI (R9 callbacks).
+%! expected = {'4000c1a435081d9e', '4000c1a4350819e4', '4000c1a435081c91', ...
+%!             '4000c1a4350819e3', '4000c1a4350819e3', '3ff6a09e667f3bcc', '3ff6a09e667f3bcc'; ...
+%!             '40060d22', '40060d21', '40060d22', '40060d22', '40060d22', '3fb504f3', '3fb504f3'};
+%! precision = 0;
 %! methods = {'brent', 'toms748', 'chandrupatla', 'itp', 'ridders', 'newton', 'halley'};
 %! for type = {'double', 'single'}
+%!   precision = precision + 1;
 %!   cast_end = str2func(type{1});
 %!   for k = 1:numel(methods)
 %!     solver = str2func(['ricemath.roots.' methods{k}]);
@@ -23,8 +28,7 @@ end
 %!     [r, err] = solver(args{:});
 %!     assert(isempty(err));
 %!     assert(isa(r.root, type{1}));
-%!     assert(abs(double(r.root) - (2.0945514815423265*(k <= 5) + sqrt(2)*(k > 5))) < ...
-%!            8*double(eps(cast_end(2))) + 2e-12);
+%!     assert(num2hex(r.root), expected{precision, k});
 %!   end
 %! end
 %!test
