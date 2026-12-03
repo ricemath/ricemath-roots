@@ -1,0 +1,116 @@
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Numerics.Long_Elementary_Functions; with Ada.Unchecked_Conversion;
+with AUnit.Assertions; use AUnit.Assertions;
+package body Generic_Replay with SPARK_Mode => Off is -- Test I/O.
+   subtype Wide is Long_Float; use type Interfaces.Unsigned_64;
+   use Ricemath_Roots; use type Counter; use Fixtures.Text;
+   function Bits is new Ada.Unchecked_Conversion
+     (Wide, Interfaces.Unsigned_64);
+   use Ada.Numerics.Long_Elementary_Functions;
+   function Bisection_Bound (C : Case_Data) return Counter is
+     (2 + Counter (Wide'Ceiling (Log (Wide'Max (1.0,
+       abs (Wide (C.B) - Wide (C.A)) /
+        Wide (Roots.Default_Options.Xtol)), 2.0))));
+   function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
+      return String is
+      X : constant Wide := Wide (R.Root);
+      function Value (V : Real) return Real is
+        (Real (Catalog.F (C.P, Wide (V))));
+      function Finite (V : Real) return Boolean is
+        (V >= -Real'Last and then V <= Real'Last);
+      W : constant Wide := (if R.Stop = Exact_Zero then 0.0 else
+                                  Wide (R.Hi) - Wide (R.Lo));
+      H : constant Wide := C.Row.Halfwidth;
+      S : constant Wide := 2.0 * Wide'Max
+        (abs C.Row.Root * Wide (Real'Model_Epsilon),
+         Wide'Scaling (1.0, Real'Model_Emin - Real'Machine_Mantissa));
+      function Sign_OK return Boolean is
+        (Value (R.Lo) = 0.0 or else Value (R.Hi) = 0.0 or else
+         ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0)));
+      function Cross_OK (Y : Wide) return Boolean is
+        (abs (X - Y) <= W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S);
+   begin return (if not (Finite (R.Root) and then Finite (R.Lo) and then
+        Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
+        then "P: bracket"
+        elsif Bits (Wide (R.Value)) /= Bits (Wide (Value (R.Root)))
+          then "P: value"
+        elsif (case R.Stop is
+          when Exact_Zero => Value (R.Root) /= 0.0,
+          when Tolerance => not Sign_OK or else
+            not Roots.Converged (O, R.Lo, R.Hi, R.Root),
+          when No_Progress => not Sign_OK or else not
+            (R.Hi = R.Lo or else R.Hi = Real'Adjacent (R.Lo, Real'Last)))
+          then "P: stop rule"
+        elsif abs (X - C.Row.Root) > W + H + S then "O: oracle distance"
+        elsif (C.Row.Has_Brentq and then not Cross_OK (C.Row.X_Brentq)) or else
+          (C.Row.Has_Toms748 and then not Cross_OK (C.Row.X_Toms748))
+          then "X: scipy distance" else "");
+   end Check;
+   procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
+      Has : Boolean;
+   begin V := F (P, X); D := Real (Catalog.D1 (P.P, Wide (X), Has));
+      Assert (Has, "family has no derivatives");
+   end D1;
+   procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
+      Has : Boolean;
+   begin D1 (P, X, V, D);
+      DD := Real (Catalog.D2 (P.P, Wide (X), Has));
+      Assert (Has, "family has no derivatives");
+   end D2;
+   function F (P : in out Probe; X : Real) return Real is
+   begin P.Calls := P.Calls + 1;
+      return Real (Catalog.F (P.P, Wide (X)));
+   end F;
+   procedure Read_Rows is
+   begin for Row of Fixtures.Rows (Fixture_Path) loop
+         declare
+            C : Case_Data := (Row, (Catalog.F1, [others => 0.0], 0),
+                              Real (Row.A), Real (Row.B), Real (Row.X0));
+         begin if Catalog.Known (To_String (Row.Family)) then
+               C.P.Family := Catalog.Family_Name'Value
+                 (To_String (Row.Family));
+         end if;
+            C.P.Count := Natural (Row.Params.Length);
+            for I in 1 .. C.P.Count loop
+               C.P.Params (I) := Row.Params (I);
+            end loop;
+            Visit (C);
+         end;
+   end loop;
+   end Read_Rows;
+   procedure Replay (Result : out Report) is
+      Failures : Unbounded_String;
+      O : constant Roots.Options := Roots.Default_Options;
+      procedure Visit (C : Case_Data);
+      procedure Visit (C : Case_Data) is
+         P : Probe := (C.P, 0); R : Roots.Root_Outcome;
+         Run : Boolean; Message : Unbounded_String;
+      begin if not Catalog.Known (To_String (C.Row.Family)) then
+            Message := To_Unbounded_String ("unknown family");
+      else
+            Solver (C, P, O, R, Run);
+            if not Run then
+               Result.Skipped := Result.Skipped + 1; return;
+            end if;
+            Result.Rows := Result.Rows + 1;
+            if R.Status /= Ok then
+               Message := To_Unbounded_String ("solver error");
+            else
+               Message := To_Unbounded_String (Check (C, O, R.Root));
+               Append (Message, (if R.Root.Iterations > O.Max_Iter or else
+                 R.Root.Evaluations /= P.Calls or else
+                 R.Root.Evaluations > Bound (C) then " counts" else ""));
+               Result.Evaluations := Result.Evaluations +
+                 Long_Long_Integer (R.Root.Evaluations);
+            end if;
+      end if;
+         Append (Failures, (if Length (Message) = 0 then "" else
+           To_String (C.Row.Id) & ": " & To_String (Message) & ASCII.LF));
+      end Visit;
+      procedure Read_All is new Read_Rows (Visit);
+   begin Result := (0, 0, 0);
+      Read_All;
+      Assert (Result.Rows > 0 and then Length (Failures) = 0,
+              "replay (fails if all skipped): " & To_String (Failures));
+   end Replay;
+end Generic_Replay;
