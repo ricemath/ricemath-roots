@@ -53,10 +53,9 @@ package body Test_Replay with SPARK_Mode => Off is
                end if;
             end;
          end loop;
-         Assert (Natural (P.Calls) = 3 or else P.Calls = 0, Id & ": probe");
+         Assert (Natural (P.Calls) = 3 or else Natural (P.Calls) = 0, Id & ": probe");
       end Visit;
       procedure Read_All is new G.Read_Rows (Visit);
-      use type G.Counter;
    begin
       Read_All;
       Assert (not Derivatives or else Checked > 400, "derivative coverage");
@@ -65,6 +64,7 @@ package body Test_Replay with SPARK_Mode => Off is
       pragma Unreferenced (T);
       package R is new Ricemath_Roots.Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, Path);
+      use type Ricemath_Roots.Status_Kind;
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
                         Result : out R.Root_Outcome; Run : out Boolean);
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
@@ -88,11 +88,11 @@ package body Test_Replay with SPARK_Mode => Off is
       end Solver;
       procedure Run is new G.Replay (Solver, G.Bisection_Bound);
       Report : G.Report;
-      use type Ricemath_Roots.Status_Kind;
    begin
       Run (Report);
       Assert (Report.Rows = Want and then Report.Skipped = 0, "row counts");
-      Ada.Text_IO.Put_Line ("Bisect " & Real'Digits'Image & ": " & Report'Image);
+      Ada.Text_IO.Put_Line
+        ("Bisect " & Real'Digits'Image & ": " & Report'Image);
    end Check_Replay;
    procedure Catalog_Derivatives is new Check_Catalog (True);
    procedure Catalog_Values_At_Bracket_Ends is new Check_Catalog (False);
