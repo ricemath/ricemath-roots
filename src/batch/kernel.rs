@@ -54,7 +54,7 @@ pub(crate) fn chandrupatla_propose<T: Float>(
         let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
         let xi = (a - b) / (c - b);
         let phi = (ya - yb) / (yc - yb);
-        if xi > T::ZERO && xi < T::ONE && phi > T::ONE - (T::ONE - xi).sqrt() && phi < xi.sqrt() {
+        if xi > T::ZERO && xi < T::ONE && phi >= T::ONE - (T::ONE - xi).sqrt() && phi <= xi.sqrt() {
             let candidate = ya / (ya - yb) * (yc / (yc - yb))
                 + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc));
             if candidate.is_finite() && candidate > T::ZERO && candidate < T::ONE {
@@ -84,14 +84,16 @@ mod tests {
 
     fn bisect(x: [f64; 4], o: &Options<f64>) -> (u8, f64) {
         let (mut next, mut code) = ([f64::NAN], [9_u8]);
-        bisect_propose(x.map(|v| &[v][..]), o, &mut next, &mut code);
+        let s = x.each_ref().map(core::slice::from_ref);
+        bisect_propose(s, o, &mut next, &mut code);
         (code[0], next[0])
     }
 
     fn chandrupatla(x: [f64; 6]) -> (u8, f64) {
         let (mut next, mut code) = ([f64::NAN], [9_u8]);
         let o = Options::<f64>::default();
-        chandrupatla_propose(x.map(|v| &[v][..]), &o, &mut next, &mut code);
+        let s = x.each_ref().map(core::slice::from_ref);
+        chandrupatla_propose(s, &o, &mut next, &mut code);
         (code[0], next[0])
     }
 
