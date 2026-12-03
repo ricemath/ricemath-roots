@@ -43,7 +43,8 @@ for my $section (
     'Errors', 'Bits',              'Lint and tests', 'Example'
     )
 {
-    like( $doc, qr/^\Q## $section\E$/mx, "section: $section" );
+    my $heading = "## $section";
+    like( $doc, qr/^\Q$heading\E$/mx, "section: $section" );
 }
 unlike( $doc, qr/\bTODO\b/x, 'document has no unfinished markers' );
 done_testing();
