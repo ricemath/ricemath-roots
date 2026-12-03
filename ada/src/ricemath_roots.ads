@@ -78,7 +78,25 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
             Error : Error_Info (Status);
       end case;
    end record;
+   --  Halve a sign-changing bracket; accept either order of finite ends.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit. F may retain local state in its enclosing scope.
+   generic
+      with function F (X : Real) return Real;
+   function Bisect (A, B : Real; O : Options := Default_Options)
+      return Root_Outcome
+     with Post => (if Bisect'Result.Status = Ok then
+       Bisect'Result.Root.Lo <= Bisect'Result.Root.Root and then
+       Bisect'Result.Root.Root <= Bisect'Result.Root.Hi and then
+       Bisect'Result.Root.Iterations <= O.Max_Iter);
+private
+   use type Interfaces.Unsigned_32;
+   generic
+      with function F (X : Real) return Real;
+   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
+                    Done : out Boolean; Result : out Root_Outcome);
 end Ricemath_Roots.Generic_Roots;
+with Ricemath_Roots.Generic_Roots.Float_Ops;
 package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    --  Free floating inputs include NaN and infinities, as in Rust.
    use type Interfaces.Unsigned_32;
@@ -99,6 +117,27 @@ package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       elsif O.Max_Iter = 0 then
          (Valid => False, Reason => Bad_Max_Iter)
       else (Valid => True));
+   --  Halve a sign-changing bracket; accept either order of finite ends.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit. F may retain local state in its enclosing scope.
+   generic
+      with function F (X : Real) return Real;
+   function Bisect (A, B : Real; O : Options := Default_Options)
+      return Root_Outcome
+     with Post => (if Bisect'Result.Status = Ok then
+       Bisect'Result.Root.Lo <= Bisect'Result.Root.Root and then
+       Bisect'Result.Root.Root <= Bisect'Result.Root.Hi and then
+       Bisect'Result.Root.Iterations <= O.Max_Iter);
+private
+   use type Interfaces.Unsigned_32;
+   generic
+      with function F (X : Real) return Real;
+   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
+                    Done : out Boolean; Result : out Root_Outcome);
+   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
+                    Done : out Boolean; Result : out Root_Outcome) is separate;
+   function Bisect (A, B : Real; O : Options := Default_Options)
+      return Root_Outcome is separate;
 end Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Generic_Roots;
 --  SPARK_Mode => Off is inherited from the generic for free float inputs.
