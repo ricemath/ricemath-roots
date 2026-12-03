@@ -13,8 +13,7 @@ is
    I      : Interfaces.Unsigned_32 := 0;
 
    procedure Order is
-      Tx : constant Real := Xc;
-      Tf : constant Real := Fc;
+      Tx, Tf : Real;
    begin
       if not Opposite_Signs (Fb, Fc) then
          Xc := Xa;
@@ -23,6 +22,8 @@ is
          Prev_Step := Step;
       end if;
       if abs Fc < abs Fb then
+         Tx := Xc;
+         Tf := Fc;
          Xa := Xb;
          Fa := Fb;
          Xc := Xb;
