@@ -12,6 +12,11 @@ is
    Xa, Xb, Xc, Fa, Fb, Fc, Step, Prev_Step, Interp_Width, Lo, Hi : Real;
    I      : Interfaces.Unsigned_32 := 0;
 
+   procedure Choose_Step (Half, Min_Step : Real);
+   function Next_X (Half, Min_Step : Real) return Real;
+   procedure Order;
+   function Proposal return Real;
+
    procedure Order is
    begin
       if not Opposite_Signs (Fb, Fc) then
@@ -76,7 +81,8 @@ is
 
    function Next_X (Half, Min_Step : Real) return Real is
       X : Real :=
-        Xb + (if abs Step < Min_Step then Copy_Sign (Min_Step, Half) else Step);
+        Xb
+        + (if abs Step < Min_Step then Copy_Sign (Min_Step, Half) else Step);
    begin
       if X = Xb then
          X := (if Xb < Xc then Next_Up (Xb) else Next_Down (Xb));
