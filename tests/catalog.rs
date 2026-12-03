@@ -72,3 +72,63 @@ fn derivatives_match_central_differences() {
     }
     assert!(checked > 400);
 }
+
+#[test]
+fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
+    // Given a regenerated dense manifest, the gate must explain the catalog mismatch.
+    let output = std::process::Command::new("python3")
+        .args(["-I", "-c", r#"
+import contextlib
+import hashlib
+import io
+from pathlib import Path
+import runpy
+import tempfile
+
+root = Path.cwd()
+checker = runpy.run_path(str(root / "tools/check_fixtures.py"))
+main = checker["main"]
+with tempfile.TemporaryDirectory(dir=root / "target") as directory:
+    sandbox = Path(directory)
+    fixtures = sandbox / "tests/fixtures"
+    fixtures.mkdir(parents=True)
+    manifest = (root / "tests/fixtures/MANIFEST").read_text().splitlines()
+    for precision in ("problems.tsv", "problems_f32.tsv"):
+        for density in (2, 10):
+            entries = []
+            for line in manifest:
+                if line.startswith("#") or not line.strip():
+                    continue
+                _, rows, rel = line.split(None, 2)
+                data = (root / rel).read_bytes()
+                if rel == "tests/fixtures/" + precision:
+                    header, body = data.split(b"\n", 1)
+                    data = header + f"\n# density: {density}\n".encode() + body
+                destination = sandbox / rel
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(data)
+                entries.append(f"{hashlib.sha256(data).hexdigest()}  {rows}  {rel}")
+            (fixtures / "MANIFEST").write_text("\n".join(entries) + "\n")
+            main.__globals__.update(ROOT=sandbox, FIX=fixtures)
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error):
+                try:
+                    main()
+                except SystemExit as result:
+                    assert result.code == 1
+                else:
+                    raise AssertionError("dense catalog accepted with a matching manifest")
+            message = error.getvalue()
+            assert precision in message, message
+            assert "dense stress output" in message, message
+            assert "separate --out directory" in message, message
+"#])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
