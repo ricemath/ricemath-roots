@@ -4,17 +4,20 @@ function test_pkg(worker)
     % Copyright (c) 2026 Kevin J. Rice
     if nargin == 0
         previous = getenv('RICEMATH_ROOTS_PACKAGE_TEST');
+        previous_mex = getenv('RICEMATH_ROOTS_PACKAGE_MEX');
+        mex_environment = onCleanup(@() setenv('RICEMATH_ROOTS_PACKAGE_MEX', previous_mex));
+        setenv('RICEMATH_ROOTS_PACKAGE_MEX', which('ricemath_roots_mex'));
         environment = onCleanup(@() setenv('RICEMATH_ROOTS_PACKAGE_TEST', previous));
         setenv('RICEMATH_ROOTS_PACKAGE_TEST', pwd());
         command = ['octave --no-gui --no-window-system --norc --quiet --eval "' ...
                    'cd(getenv(''RICEMATH_ROOTS_PACKAGE_TEST'')); ' ...
-                   'addpath(''matlab/tests''); test_pkg(true)"'];
+                   'addpath(fullfile(pwd(), ''matlab/tests'')); test_pkg(true)"'];
         [status, output] = system(command);
         assert(status == 0, output);
         return
     end
     assert(worker);
-    addpath(fullfile(pwd(), 'matlab'), fullfile(pwd(), 'target/matlab/test'));
+    addpath(fullfile(pwd(), 'matlab'), fileparts(getenv('RICEMATH_ROOTS_PACKAGE_MEX')));
     saved.path = path();
     saved.folder = tempname();
     mkdir(saved.folder);
