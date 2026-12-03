@@ -4,11 +4,23 @@ function Ridders
 is
    use Ops;
    procedure Begin_Run is new Start (F);
-   S : Bracket_Info;
-   Done : Boolean;
-   Result : Root_Outcome;
-   I : Interfaces.Unsigned_32 := 0;
+   S                                    : Bracket_Info;
+   Done                                 : Boolean;
+   Result                               : Root_Outcome;
+   I                                    : Interfaces.Unsigned_32 := 0;
    X, Fx, M, Fm, Candidate, Denominator : Real;
+   procedure Fit;
+   procedure Fit is
+      Scale     : constant Real :=
+        Fmax (abs Fm, Fmax (abs S.F_Lo, abs S.F_Hi));
+      U         : constant Real := Fm / Scale;
+      V         : constant Real := S.F_Lo / Scale;
+      W         : constant Real := S.F_Hi / Scale;
+      Direction : constant Real := (if S.F_Lo > S.F_Hi then 1.0 else -1.0);
+   begin
+      Denominator := Sqrt (U * U - V * W);
+      Candidate := M + (M - S.Lo) * (Direction * (U / Denominator));
+   end Fit;
    procedure Retain (Point, Value : Real);
    procedure Retain (Point, Value : Real) is
    begin
@@ -20,17 +32,6 @@ is
          S.F_Lo := Value;
       end if;
    end Retain;
-   procedure Fit;
-   procedure Fit is
-      Scale : constant Real := Fmax (abs Fm, Fmax (abs S.F_Lo, abs S.F_Hi));
-      U : constant Real := Fm / Scale;
-      V : constant Real := S.F_Lo / Scale;
-      W : constant Real := S.F_Hi / Scale;
-      Direction : constant Real := (if S.F_Lo > S.F_Hi then 1.0 else -1.0);
-   begin
-      Denominator := Sqrt (U * U - V * W);
-      Candidate := M + (M - S.Lo) * (Direction * (U / Denominator));
-   end Fit;
 begin
    Begin_Run (A, B, O, S, Done, Result);
    if Done then
@@ -52,8 +53,9 @@ begin
          Result.Root.Stop := No_Progress;
          return Result;
       elsif I = O.Max_Iter then
-         return (Iteration_Limit,
-           (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
+         return
+           (Iteration_Limit,
+            (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
       end if;
       I := I + 1;
       S.Evaluations := S.Evaluations + 1;
@@ -65,16 +67,15 @@ begin
       end if;
       Fit;
       Retain (M, Fm);
-      if Denominator /= 0.0 and then S.Lo < Candidate
-        and then Candidate < S.Hi
+      if Denominator /= 0.0 and then S.Lo < Candidate and then Candidate < S.Hi
       then
          S.Evaluations := S.Evaluations + 1;
          Fx := F (Candidate);
          if not Is_Finite (Fx) then
             return (Non_Finite_Value, (Non_Finite_Value, Candidate, Fx));
          elsif Fx = 0.0 then
-            return (Ok, (Candidate, Fx, S.Lo, S.Hi, I,
-              S.Evaluations, Exact_Zero));
+            return
+              (Ok, (Candidate, Fx, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
          end if;
          Retain (Candidate, Fx);
       end if;

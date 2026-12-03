@@ -4,39 +4,50 @@ function Chandrupatla
 is
    use Ops;
    procedure Begin_Run is new Start (F);
-   S : Bracket_Info;
-   Done : Boolean;
-   Result : Root_Outcome;
-   I : Interfaces.Unsigned_32 := 0;
+   S                                                  : Bracket_Info;
+   Done                                               : Boolean;
+   Result                                             : Root_Outcome;
+   I                                                  :
+     Interfaces.Unsigned_32 := 0;
    Xa, Xb, Xc, Fa, Fb, Fc, Lo, Hi, X, Fx, Next, Value : Real;
    function Next_X return Real;
    function Next_X return Real is
-      Scale : constant Real := Fmax (abs Fa, Fmax (abs Fb, abs Fc));
-      Ya : constant Real := Fa / Scale;
-      Yb : constant Real := Fb / Scale;
-      Yc : constant Real := Fc / Scale;
-      Xi : constant Real := (Xa - Xb) / (Xc - Xb);
-      Phi : constant Real := (Ya - Yb) / (Yc - Yb);
-      Margin : constant Real := (Tolerance (O, X) / (Hi - Lo)) * 0.5;
-      T : Real := 0.5;
+      Scale            : constant Real := Fmax (abs Fa, Fmax (abs Fb, abs Fc));
+      Ya               : constant Real := Fa / Scale;
+      Yb               : constant Real := Fb / Scale;
+      Yc               : constant Real := Fc / Scale;
+      Xi               : constant Real := (Xa - Xb) / (Xc - Xb);
+      Phi              : constant Real := (Ya - Yb) / (Yc - Yb);
+      Margin           : constant Real := (Tolerance (O, X) / (Hi - Lo)) * 0.5;
+      T                : Real := 0.5;
       Candidate, Point : Real;
    begin
-      if Xi > 0.0 and then Xi < 1.0
-        and then Phi > 1.0 - Sqrt (1.0 - Xi) and then Phi < Sqrt (Xi)
+      if Xi > 0.0
+        and then Xi < 1.0
+        and then Phi > 1.0 - Sqrt (1.0 - Xi)
+        and then Phi < Sqrt (Xi)
       then
-         Candidate := Ya / (Ya - Yb) * (Yc / (Yc - Yb))
+         Candidate :=
+           Ya
+           / (Ya - Yb)
+           * (Yc / (Yc - Yb))
            + (Xc - Xa) / (Xb - Xa) * (Ya / (Ya - Yc)) * (Yb / (Yb - Yc));
-         if Is_Finite (Candidate) and then Candidate > 0.0
+         if Is_Finite (Candidate)
+           and then Candidate > 0.0
            and then Candidate < 1.0
          then
             T := Candidate;
          end if;
       end if;
       T := Fmin (Fmax (T, Margin), 1.0 - Margin);
-      Point := (if T = 0.5 then Midpoint (Xa, Xb)
-                else Xa * (1.0 - T) + Xb * T);
-      return (if Point <= Lo then Next_Up (Lo)
-              elsif Point >= Hi then Next_Down (Hi) else Point);
+      Point :=
+        (if T = 0.5 then Midpoint (Xa, Xb) else Xa * (1.0 - T) + Xb * T);
+      return
+        (if Point <= Lo
+         then Next_Up (Lo)
+         elsif Point >= Hi
+         then Next_Down (Hi)
+         else Point);
    end Next_X;
 begin
    Begin_Run (A, B, O, S, Done, Result);
@@ -61,8 +72,8 @@ begin
          Result.Root.Stop := No_Progress;
          return Result;
       elsif I = O.Max_Iter then
-         return (Iteration_Limit,
-           (Iteration_Limit, X, Lo, Hi, I, S.Evaluations));
+         return
+           (Iteration_Limit, (Iteration_Limit, X, Lo, Hi, I, S.Evaluations));
       end if;
       Next := Next_X;
       I := I + 1;
