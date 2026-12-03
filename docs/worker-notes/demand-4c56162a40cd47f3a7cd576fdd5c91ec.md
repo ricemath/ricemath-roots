@@ -13,3 +13,4 @@ Continued monitoring cache-adjusted gate; no further source edits, and the two-l
 Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
 Continued monitoring cache-adjusted gate; no further source edits, and the two-line budget reduction is complete.
 Gate rerun finished; see final response for exit status and unavailable Ada checks. Budget fix preserves behavior and fits 400 implementation lines.
+Final: cache-adjusted tools/gate.sh exited 0 and ended GATE GREEN; git diff --check passed. Ada library build passed, but the AUnit project could not resolve aunit; Catalog_Values_At_Bracket_Ends, Catalog_Derivatives, Bisect_Replay_Long_Float and Bisect_Replay_Float remain unexecuted here. gnatformat and gnatcheck were unavailable. Implementation budget reduced from 402 to 400 lines without changing behavior; no library or fixture edits.
