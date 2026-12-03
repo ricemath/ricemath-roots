@@ -136,7 +136,6 @@ package body Catalog with SPARK_Mode => Off is
    function Known (Family : String) return Boolean is
       K : constant Family_Name := Family_Name'Value (Family);
    begin return K'Valid;
-   exception
-      when Constraint_Error => return False;
+   exception when Constraint_Error => return False;
    end Known;
 end Catalog;

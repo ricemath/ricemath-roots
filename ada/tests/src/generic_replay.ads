@@ -4,8 +4,7 @@ generic
    type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);
    Fixture_Path : String;
-package Generic_Replay with SPARK_Mode => Off is
-   --  Test helpers use fixture I/O, mutable probes and failure messages.
+package Generic_Replay with SPARK_Mode => Off is -- Test I/O.
    subtype Counter is Interfaces.Unsigned_32;
    type Case_Data is record
       Row : Fixtures.Row; P : Catalog.Problem; A, B, X0 : Real := 0.0;

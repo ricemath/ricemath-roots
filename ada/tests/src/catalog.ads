@@ -1,5 +1,4 @@
-package Catalog with SPARK_Mode => Off is
-   --  Test formulas use elementary functions and free floating arithmetic.
+package Catalog with SPARK_Mode => Off is -- Test arithmetic.
    type Family_Name is
      (F1, F2, F3, F4, F5, Aps01, Aps02, Aps03, Aps04, Aps05,
       Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13,

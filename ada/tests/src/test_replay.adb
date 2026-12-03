@@ -66,7 +66,7 @@ package body Test_Replay with SPARK_Mode => Off is
               Real'Adjacent (Result.Root.Hi, Real'Last))) =
               "P: bracket" and then G.Check (C, O,
               (Result.Root with delta Value =>
-                (if Result.Root.Value = 0.0 then 1.0 else -Result.Root.Value)))
+                Real'Adjacent (Result.Root.Value, Real'Last)))
               = "P: value", "invalid result accepted");
          end if;
       end Solver;
