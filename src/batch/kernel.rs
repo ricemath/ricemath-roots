@@ -100,9 +100,11 @@ mod tests {
     #[test]
     fn bisect_tolerance_uses_the_end_with_the_smaller_or_equal_residual() {
         // Given xtol 0 and rtol 2 on [0, 1], the tolerance is 0 at the end 0 and 2 at the end 1.
-        let mut o = Options::<f64>::default();
-        o.xtol = 0.0;
-        o.rtol = 2.0;
+        let o = Options::<f64> {
+            xtol: 0.0,
+            rtol: 2.0,
+            ..Options::default()
+        };
         // When the residuals are equal or smaller at the low end, then the low end decides.
         assert_eq!(bisect([0.0, 1.0, -1.0, 1.0], &o), (CONTINUE, 0.5));
         assert_eq!(bisect([0.0, 1.0, -1.0, 2.0], &o), (CONTINUE, 0.5));
