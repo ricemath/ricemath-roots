@@ -2,3 +2,5 @@ Inspect the Ridders equality comparison and the existing project rules.
 Reproduce the reported mutation, then add a public regression test if observable.
 Document killed or equivalent mutants without changing production code.
 Run focused tests, mutation checks when available, and the project gate.
+cargo-mutants 27.1.0 is available; the checkout index reports no Rust symbols, so inspect source after the required graph query.
+The reported comparison differs only for equal endpoint values; trace initialization and bracket updates to prove whether equality is reachable.
