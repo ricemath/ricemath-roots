@@ -8,5 +8,5 @@ function varargout = brent(f, a, b, varargin)
         cleanup = onCleanup(@() path(saved_path));
         addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
     end
-    [varargout{1:nargout}] = call_solver('brent', f, a, b, varargin);
+    [varargout{1:nargout}] = call_solver('brent', f, a, b, varargin{:});
 end
