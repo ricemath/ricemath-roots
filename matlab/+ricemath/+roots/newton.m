@@ -1,6 +1,5 @@
 function varargout = newton(f, a, b, x_start, varargin)
-    % NEWTON Find a bracketed zero and derivatives.
-    % Usage: [r, err] = ricemath.roots.newton(f, a, b, x_start, opts).
+    % NEWTON Usage: [r, err] = ricemath.roots.newton(f, a, b, x_start, opts).
     % Output: result, optional error struct. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
     if exist('OCTAVE_VERSION', 'builtin')

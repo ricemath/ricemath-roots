@@ -1,6 +1,5 @@
 function varargout = itp(f, a, b, varargin)
-    % ITP Find a bracketed zero or expanded interval.
-    % Usage: [r, err] = ricemath.roots.itp(f, a, b, opts).
+    % ITP Usage: [r, err] = ricemath.roots.itp(f, a, b, opts).
     % Output: result, optional error struct. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
     if exist('OCTAVE_VERSION', 'builtin')
