@@ -4,3 +4,4 @@ I will run focused Ada tests and the declared gate, including the permitted cppc
 I will record validation and any remaining limits here; the launcher handles commits.
 The retained six Ada files and suite registration are present; routes O/X match Rust constants. The standalone cppcheck command passed here; applied the explicitly authorized declaration-scope fix to prevent the retained finding without changing behavior. Focused Ada build is running.
 Focused AUnit execution could not start: the imported aunit.gpr is absent from the configured project path. The full gate has passed fixture/spec checks, formatting, clippy and lint baseline so far; checking local AUnit availability without network access.
+Found local AUnit under /usr/share/gpr; retrying focused build with that explicit project path. The C declaration-scope fix passes cppcheck. Existing commit history records successful replay mutation checks, and I will verify them locally if the Ada build works.
