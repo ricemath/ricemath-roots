@@ -19,8 +19,7 @@ package Generic_Replay with SPARK_Mode => Off is
    function Bisection_Bound (C : Case_Data) return Counter;
    function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
       return String;
-   generic
-      with procedure Visit (C : Case_Data);
+   generic with procedure Visit (C : Case_Data);
    procedure Read_Rows;
    type Report is record
       Rows, Skipped : Natural := 0; Evaluations : Long_Long_Integer := 0;

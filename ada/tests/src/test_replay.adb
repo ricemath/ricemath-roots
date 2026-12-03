@@ -59,16 +59,15 @@ package body Test_Replay with SPARK_Mode => Off is
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
                         Result : out R.Root_Outcome; Run : out Boolean) is
          function F (X : Real) return Real is (G.F (P, X));
-         function Solve is new R.Bisect (F); Bad : R.Root_Info;
+         function Solve is new R.Bisect (F);
       begin Result := Solve (C.A, C.B, O); Run := True;
          if Result.Status = Ricemath_Roots.Ok then
-            Bad := Result.Root; Bad.Root := Real'Adjacent (Bad.Hi, Real'Last);
-            Assert (G.Check (C, O, Bad) = "P: root outside finite bracket",
-                    "outside bracket accepted");
-            Bad := Result.Root;
-            Bad.Value := (if Bad.Value = 0.0 then 1.0 else -Bad.Value);
-            Assert (G.Check (C, O, Bad) = "P: value differs from f(root)",
-                    "wrong value accepted");
+            Assert (G.Check (C, O, (Result.Root with delta Root =>
+              Real'Adjacent (Result.Root.Hi, Real'Last))) =
+              "P: root outside finite bracket" and then G.Check (C, O,
+              (Result.Root with delta Value =>
+                (if Result.Root.Value = 0.0 then 1.0 else -Result.Root.Value)))
+              = "P: value differs from f(root)", "invalid result accepted");
          end if;
       end Solver;
       procedure Run is new G.Replay (Solver, G.Bisection_Bound);

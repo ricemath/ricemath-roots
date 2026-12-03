@@ -78,8 +78,9 @@ package body Generic_Replay with SPARK_Mode => Off is
             for I in 1 .. C.P.Count loop
                C.P.Params (I) := Row.Params (I);
             end loop;
-            Visit (C); end;
-      end loop;
+            Visit (C);
+         end;
+   end loop;
    end Read_Rows;
    procedure Replay (Result : out Report) is
       Failures : Unbounded_String;
@@ -90,7 +91,7 @@ package body Generic_Replay with SPARK_Mode => Off is
          Run : Boolean; Message : Unbounded_String;
       begin if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
             Message := To_Unbounded_String ("unknown family");
-         else
+      else
             Solver (C, P, O, R, Run);
             if not Run then
                Result.Skipped := Result.Skipped + 1; return;
@@ -102,13 +103,14 @@ package body Generic_Replay with SPARK_Mode => Off is
                Message := To_Unbounded_String (Check (C, O, R.Root));
                if R.Root.Iterations > O.Max_Iter or else
                  R.Root.Evaluations /= P.Calls or else
-                 R.Root.Evaluations > Bound (C) then
+                 R.Root.Evaluations > Bound (C)
+               then
                   Append (Message, " iteration or evaluation count");
                end if;
                Result.Evaluations := Result.Evaluations +
                  Long_Long_Integer (R.Root.Evaluations);
             end if;
-         end if;
+      end if;
          if Length (Message) > 0 then
             Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
                     To_String (Message) & ASCII.LF);
