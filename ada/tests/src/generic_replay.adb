@@ -75,7 +75,6 @@ package body Generic_Replay with SPARK_Mode => Off is -- Test I/O.
             for I in 1 .. C.P.Count loop
                C.P.Params (I) := Row.Params (I);
             end loop;
-            C.Row.Family := To_Bounded_String ("unknown");
             Visit (C);
          end;
    end loop;
