@@ -16,47 +16,7 @@ is
    function Next_X (Half, Min_Step : Real) return Real;
    procedure Order;
    function Proposal return Real;
-
-   procedure Order is
-   begin
-      if not Opposite_Signs (Fb, Fc) then
-         Xc := Xa;
-         Fc := Fa;
-         Step := Xb - Xa;
-         Prev_Step := Step;
-      end if;
-      if abs Fc < abs Fb then
-         Xa := Xb;
-         Fa := Fb;
-         Xb := Xc;
-         Fb := Fc;
-         Xc := Xa;
-         Fc := Fa;
-      end if;
-      Lo := (if Xb < Xc then Xb else Xc);
-      Hi := (if Xb < Xc then Xc else Xb);
-   end Order;
-
-   --  Keep enough of the budget to finish by bisection.
-   function Reserve return Boolean
-   is (O.Xtol > 0.0
-       and then Real (O.Max_Iter - I)
-                <= Real'Ceiling (Log2_T ((Hi - Lo) / O.Xtol)) + 2.0);
-
-   --  Inverse quadratic or secant proposal on scaled ordinates.
-   function Proposal return Real is
-      Scale : constant Real := Fmax (Fmax (abs Fa, abs Fb), abs Fc);
-      Ya    : constant Real := Fa / Scale;
-      Yb    : constant Real := Fb / Scale;
-      Yc    : constant Real := Fc / Scale;
-   begin
-      if Xa = Xc then
-         return (Xc - Xb) * (Yb / (Yb - Yc));
-      end if;
-      return
-        (Xa - Xb) * (Yb / (Yb - Ya)) * (Yc / (Yc - Ya))
-        + (Xc - Xb) * (Yb / (Yb - Yc)) * (Ya / (Ya - Yc));
-   end Proposal;
+   function Reserve return Boolean;
 
    procedure Choose_Step (Half, Min_Step : Real) is
       Tried : constant Boolean :=
@@ -79,6 +39,8 @@ is
       end if;
    end Choose_Step;
 
+   function Current (Stop : Stop_Reason) return Root_Outcome
+   is (Ok, (Xb, Fb, Lo, Hi, I, S.Evaluations, Stop));
    function Next_X (Half, Min_Step : Real) return Real is
       X : Real :=
         Xb
@@ -91,8 +53,47 @@ is
       return (if Lo < X and then X < Hi then X else Midpoint (Xb, Xc));
    end Next_X;
 
-   function Current (Stop : Stop_Reason) return Root_Outcome
-   is (Ok, (Xb, Fb, Lo, Hi, I, S.Evaluations, Stop));
+   procedure Order is
+   begin
+      if not Opposite_Signs (Fb, Fc) then
+         Xc := Xa;
+         Fc := Fa;
+         Step := Xb - Xa;
+         Prev_Step := Step;
+      end if;
+      if abs Fc < abs Fb then
+         Xa := Xb;
+         Fa := Fb;
+         Xb := Xc;
+         Fb := Fc;
+         Xc := Xa;
+         Fc := Fa;
+      end if;
+      Lo := (if Xb < Xc then Xb else Xc);
+      Hi := (if Xb < Xc then Xc else Xb);
+   end Order;
+
+   --  Inverse quadratic or secant proposal on scaled ordinates.
+   function Proposal return Real is
+      Scale : constant Real := Fmax (Fmax (abs Fa, abs Fb), abs Fc);
+      Ya    : constant Real := Fa / Scale;
+      Yb    : constant Real := Fb / Scale;
+      Yc    : constant Real := Fc / Scale;
+   begin
+      if Xa = Xc then
+         return (Xc - Xb) * (Yb / (Yb - Yc));
+      end if;
+      return
+        (Xa - Xb) * (Yb / (Yb - Ya)) * (Yc / (Yc - Ya))
+        + (Xc - Xb) * (Yb / (Yb - Yc)) * (Ya / (Ya - Yc));
+   end Proposal;
+
+   --  Keep enough of the budget to finish by bisection.
+   function Reserve return Boolean
+   is (O.Xtol > 0.0
+       and then Real (O.Max_Iter - I)
+                <= Real'Ceiling (Log2_T ((Hi - Lo) / O.Xtol)) + 2.0);
+
    Half, Min_Step, X, Fx : Real;
 begin
    Begin_Run (A, B, O, S, Done, Result);
