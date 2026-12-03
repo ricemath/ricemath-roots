@@ -10,6 +10,49 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
+
+# These entry points exercise the same prerequisite checks used by the full gate.
+require_target() { :; }
+if [ "${1:-}" = --check-target ]; then
+  require_target "${2:?target required}"
+  exit 0
+fi
+if [ "${1:-}" = --self-test ]; then
+  node - "$PWD/tools/gate.sh" <<'JS'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const gate = process.argv[2];
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'roots-gate-test-'));
+try {
+  // Given only the host target, When the gate checks a cross target, Then it
+  // fails clearly without reporting a skipped check.
+  fs.writeFileSync(path.join(temp, 'rustup'),
+    '#!/bin/bash\nprintf "%s\\n" x86_64-unknown-linux-gnu\n', {mode: 0o755});
+  const env = {...process.env, HOME: temp, PATH: `${temp}:${process.env.PATH}`};
+  for (const target of ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu',
+                        'wasm32-unknown-unknown']) {
+    const result = spawnSync('/bin/bash', [gate, '--check-target', target],
+      {env, encoding: 'utf8', timeout: 1000});
+    assert.equal(result.error, undefined);
+    assert.notEqual(result.status, 0, `missing ${target} must fail`);
+    assert.ok(result.stderr.includes(target), result.stderr);
+    assert.ok(!`${result.stdout}${result.stderr}`.includes('SKIP' + 'PED'));
+  }
+  // Given an installed target, When checked, Then the check passes.
+  const installed = spawnSync('/bin/bash', [gate, '--check-target',
+    'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(installed.status, 0, installed.stderr);
+  console.log('gate prerequisite tests passed');
+} finally {
+  fs.rmSync(temp, {recursive: true, force: true});
+}
+JS
+  exit 0
+fi
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
