@@ -8,7 +8,7 @@ function test_pkg()
     saved.global_list = pkg('global_list');
     saved.folder = tempname();
     mkdir(saved.folder);
-    cleanup = onCleanup(@() restore_package(saved));
+    folder_cleanup = onCleanup(@() rmdir(saved.folder, 's'));
     mex_file = which('ricemath_roots_mex');
     assert(~isempty(mex_file));
     addpath('matlab/pkg');
@@ -17,6 +17,7 @@ function test_pkg()
     pkg('prefix', fullfile(saved.folder, 'prefix'), fullfile(saved.folder, 'arch'));
     pkg('local_list', fullfile(saved.folder, 'local_list'));
     pkg('global_list', fullfile(saved.folder, 'global_list'));
+    cleanup = onCleanup(@() restore_package(saved));
     pkg('install', '-local', archive);
     installed = pkg('list');
     assert(numel(installed) == 1);
@@ -46,7 +47,6 @@ function restore_package(saved)
     pkg('local_list', saved.local_list);
     pkg('global_list', saved.global_list);
     path(saved.path);
-    rmdir(saved.folder, 's');
 end
 
 %!test
