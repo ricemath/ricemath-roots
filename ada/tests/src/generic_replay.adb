@@ -2,41 +2,41 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Numerics.Long_Elementary_Functions; with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 package body Generic_Replay with SPARK_Mode => Off is
+   subtype Wide is Long_Float;
    --  File reading and AUnit reporting require external state.
    use Ricemath_Roots; use type Counter;
    function Bits is new Ada.Unchecked_Conversion
-     (Long_Float, Interfaces.Unsigned_64);
+     (Wide, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
    function Bisection_Bound (C : Case_Data) return Counter is
       use Ada.Numerics.Long_Elementary_Functions;
-      W : constant Long_Float := abs (Long_Float (C.B) - Long_Float (C.A));
-   begin return 2 + Counter (Long_Float'Max (0.0, Long_Float'Ceiling
-        (Log (W / Long_Float (Roots.Default_Options.Xtol), 2.0))));
+      W : constant Wide := abs (Wide (C.B) - Wide (C.A));
+   begin return 2 + Counter (Wide'Max (0.0, Wide'Ceiling
+        (Log (W / Wide (Roots.Default_Options.Xtol), 2.0))));
    end Bisection_Bound;
    function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
       return String is
-      X : constant Long_Float := Long_Float (R.Root);
+      X : constant Wide := Wide (R.Root);
       function Value (V : Real) return Real is
-        (Real (Catalog.F (C.P, Long_Float (V))));
+        (Real (Catalog.F (C.P, Wide (V))));
       function Finite (V : Real) return Boolean is
         (V >= -Real'Last and then V <= Real'Last);
-      W : constant Long_Float := (if R.Stop = Exact_Zero then 0.0 else
-                                  Long_Float (R.Hi) - Long_Float (R.Lo));
-      H : constant Long_Float := C.Row.Halfwidth;
-      S : constant Long_Float := 2.0 * Long_Float'Max
-        (abs C.Row.Root * Long_Float (Real'Model_Epsilon),
-         Long_Float (Real'Scaling (1.0, Real'Model_Emin - 1)) *
-           Long_Float (Real'Model_Epsilon));
+      W : constant Wide := (if R.Stop = Exact_Zero then 0.0 else
+                                  Wide (R.Hi) - Wide (R.Lo));
+      H : constant Wide := C.Row.Halfwidth;
+      S : constant Wide := 2.0 * Wide'Max
+        (abs C.Row.Root * Wide (Real'Model_Epsilon),
+         Wide (Real'Scaling (1.0, Real'Model_Emin - 1)) *
+           Wide (Real'Model_Epsilon));
       function Sign_OK return Boolean is
         (Value (R.Lo) = 0.0 or else Value (R.Hi) = 0.0 or else
          ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0)));
-      function Cross_OK (Y : Long_Float) return Boolean is
+      function Cross_OK (Y : Wide) return Boolean is
         (abs (X - Y) <= W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S);
    begin return (if not (Finite (R.Root) and then Finite (R.Lo) and then
         Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
         then "P: root outside finite bracket"
-        elsif Bits (Long_Float (R.Value)) /=
-          Bits (Long_Float (Value (R.Root)))
+        elsif Bits (Wide (R.Value)) /= Bits (Wide (Value (R.Root)))
           then "P: value differs from f(root)"
         elsif (case R.Stop is
           when Exact_Zero => Value (R.Root) /= 0.0,
@@ -52,18 +52,18 @@ package body Generic_Replay with SPARK_Mode => Off is
    end Check;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
       Has : Boolean;
-   begin V := F (P, X); D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
+   begin V := F (P, X); D := Real (Catalog.D1 (P.P, Wide (X), Has));
       Assert (Has, "family has no derivatives");
    end D1;
    procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
       Has : Boolean;
    begin D1 (P, X, V, D);
-      DD := Real (Catalog.D2 (P.P, Long_Float (X), Has));
+      DD := Real (Catalog.D2 (P.P, Wide (X), Has));
       Assert (Has, "family has no derivatives");
    end D2;
    function F (P : in out Probe; X : Real) return Real is
    begin P.Calls := P.Calls + 1;
-      return Real (Catalog.F (P.P, Long_Float (X)));
+      return Real (Catalog.F (P.P, Wide (X)));
    end F;
    procedure Read_Rows is
    begin for Row of Fixtures.Rows (Fixture_Path) loop
@@ -72,10 +72,12 @@ package body Generic_Replay with SPARK_Mode => Off is
                               Real (Row.A), Real (Row.B), Real (Row.X0));
          begin if Catalog.Known (Fixtures.Text.To_String (Row.Family)) then
                C.P.Family := Catalog.Family_Name'Value
-                 (Fixtures.Text.To_String (Row.Family)); end if;
+                 (Fixtures.Text.To_String (Row.Family));
+         end if;
             C.P.Count := Natural (Row.Params.Length);
             for I in 1 .. C.P.Count loop
-               C.P.Params (I) := Row.Params (I); end loop;
+               C.P.Params (I) := Row.Params (I);
+            end loop;
             Visit (C); end;
       end loop;
    end Read_Rows;
@@ -100,15 +102,17 @@ package body Generic_Replay with SPARK_Mode => Off is
                Message := To_Unbounded_String (Check (C, O, R.Root));
                if R.Root.Iterations > O.Max_Iter or else
                  R.Root.Evaluations /= P.Calls or else
-                 R.Root.Evaluations > Bound (C)
-               then
-                  Append (Message, " iteration or evaluation count"); end if;
+                 R.Root.Evaluations > Bound (C) then
+                  Append (Message, " iteration or evaluation count");
+               end if;
                Result.Evaluations := Result.Evaluations +
-                 Long_Long_Integer (R.Root.Evaluations); end if;
+                 Long_Long_Integer (R.Root.Evaluations);
+            end if;
          end if;
          if Length (Message) > 0 then
             Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
-                    To_String (Message) & ASCII.LF); end if;
+                    To_String (Message) & ASCII.LF);
+         end if;
       end Visit;
       procedure Read_All is new Read_Rows (Visit);
    begin Result := (0, 0, 0);
