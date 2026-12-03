@@ -119,8 +119,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Brent'Result.Root.Lo <= Brent'Result.Root.Root
           and then Brent'Result.Root.Root <= Brent'Result.Root.Hi
           and then Brent'Result.Root.Iterations <= O.Max_Iter);
-   --  Exponential correction about the midpoint; two initial evaluations,
-   --  then at most two per iteration.
+   --  Midpoint exponential fit: two initial calls, at most two per iteration.
    --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
    --  or Iteration_Limit; finite bracket ends may be in either order.
    generic
@@ -134,8 +133,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Ridders'Result.Root.Lo <= Ridders'Result.Root.Root
           and then Ridders'Result.Root.Root <= Ridders'Result.Root.Hi
           and then Ridders'Result.Root.Iterations <= O.Max_Iter);
-   --  Inverse quadratic interpolation or bisection; two initial evaluations,
-   --  then one per iteration.
+   --  Quadratic interpolation or bisection: two end calls, one per iteration.
    --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
    --  or Iteration_Limit; finite bracket ends may be in either order.
    generic

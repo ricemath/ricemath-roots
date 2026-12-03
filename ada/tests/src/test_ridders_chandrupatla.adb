@@ -1,7 +1,7 @@
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 with Generic_Replay;
-with Interfaces;       use Interfaces;
+with Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots;
 
 package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
@@ -71,8 +71,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
          Mode := 1;
          V := Solve (-1.0, 1.0);
          Assert (V.Status = No_Sign_Change
-            and then V.Error = (No_Sign_Change, -1.0, 1.0, 2.0, 2.0),
-            "no sign change fields");
+            and then V.Error = (No_Sign_Change, -1.0, 1.0, 2.0, 2.0), "sign");
          for Bits of Unsigned_32_Array'(16#7FC0_0000#, 16#7F80_0000#) loop
             Bad := Real (From_Bits (Bits));
             Mode := 2;
@@ -88,8 +87,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
          Calls := 0;
          V := Solve (Real (From_Bits (16#7FC0_0000#)), 1.0);
          Assert (V.Status = Invalid_Input and then Calls = 0
-            and then V.Error = (Invalid_Input, Bad_Bracket),
-            "invalid bracket");
+            and then V.Error = (Invalid_Input, Bad_Bracket), "bracket");
          O.Xtol := -1.0;
          V := Solve (-1.0, 1.0, O);
          Assert (V.Status = Invalid_Input and then Calls = 0
@@ -98,8 +96,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
          O.Max_Iter := 0;
          V := Solve (-1.0, 1.0, O);
          Assert (V.Status = Invalid_Input and then Calls = 0
-            and then V.Error = (Invalid_Input, Bad_Max_Iter),
-            "invalid budget");
+            and then V.Error = (Invalid_Input, Bad_Max_Iter), "budget");
          O.Max_Iter := 1;
          Mode := 0;
          V := Solve (0.0, 2.0, O);
@@ -141,8 +138,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
       for Kind in Boolean loop
          Is_Ridders := Kind;
          Replay (Report);
-         Assert
-           (Report.Rows = Want and then Report.Skipped = 0, "replay rows");
+         Assert (Report.Rows = Want and then Report.Skipped = 0, "rows");
          Assert (Report.Evaluations < Bisect_Total,
             "total_evaluations_beat_bisection");
          Verify_Errors;
