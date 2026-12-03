@@ -1,0 +1,3 @@
+ROOTS-CI-RUNS-THE-GATE-SCRIPT: worker notes, no gate change
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
