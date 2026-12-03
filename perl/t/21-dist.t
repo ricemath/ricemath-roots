@@ -42,9 +42,11 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $executable, 'distcheck' ], [ $execu
     waitpid $pid, 0;
     is( $?, 0, "@{$command} succeeds" ) or diag $text;
     if ( $command->[-1] eq 'distcheck' ) {
+        my $unlisted = qr/Not \s in \s MANIFEST/ix;
+        my $missing  = qr/No \s such \s file | not \s found/ix;
         unlike(
             $text,
-            qr/(?:Not\ in\ MANIFEST|No\ such\ file|not\ found|missing|extra)/ix,
+            qr/$unlisted|$missing|missing|extra/ix,
             'distcheck reports no missing or extra files'
         ) or diag $text;
     }
