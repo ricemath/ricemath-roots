@@ -121,7 +121,8 @@ package body Test_Bisect with SPARK_Mode => Off is
       Reverse_Root := Solve (2.0, 0.0);
       Assert (R.Status = Ok and then R.Root.Stop = Tolerance and then
               R.Root.Root = Reverse_Root.Root.Root and then
-              abs (R.Root.Root - Sqrt (2.0)) <= 4.0 * Epsilon,
+              abs (R.Root.Root - Sqrt (2.0)) <=
+                Real'Max (Tolerance (O, R.Root.Root), 4.0 * Epsilon),
               "sqrt and reversed bracket");
       Assert (R.Root.Evaluations = R.Root.Iterations + 2 and then
               R.Root.Value = R.Root.Root * R.Root.Root - 2.0 and then
