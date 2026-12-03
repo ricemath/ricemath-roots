@@ -22,3 +22,4 @@ Second gate is repeating Octave replay after successful ARM/C/MEX checks. All re
 Repeated Octave replay passed 12 tests with zero failures, and WebAssembly replay passed again. The gate has returned to Go staticcheck with the writable cache override; the previous read-only-cache blocker should now be avoided.
 Writable-cache rerun cleared Go lint (0 issues) and race-detector tests. Cross-build checks are running before the Ada gate steps; focused Ada tests and both restored mutation checks remain green.
 Full gate Ada steps passed: strict build, SPARK proof (all checks proved), and all 8 AUnit tests with 204/193 replay rows and zero skipped. gnatformat and gnatcheck are unavailable and explicitly skipped by the gate; Python binding checks are running next.
+Python ctypes validation passed 89 tests. The gate is building the local PyO3 package and wheel for its remaining checks; nothing has been published or pushed.
