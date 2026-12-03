@@ -1,7 +1,0 @@
-ROOTS-ADA-5-LIBM-LOG2-PORT-AND-BRENT: Ada libm log2 port, Brent and tests
-
-Port libm 0.2.16 log2 and log2f to Ada, add the Brent subunit with the
-Log2_T reserve rule, and AUnit tests (table, powers, special cases, fixture
-replay, ports of the Rust API tests). Not compiled: the gate was not run.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
