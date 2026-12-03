@@ -9,3 +9,4 @@ I corrected only differential-test comparisons to canonicalize NaNs, keeping eve
 I added the exact six input bit patterns from failing lane 1, exercising vector lengths and the scalar tail through safe dispatch.
 Optimized SIMD tests now pass: all three tests, including exact-input regression, finish in 0.46 seconds.
 Fixture manifest and clippy checks pass. The full gate is running; solver code, tolerances, and generated fixtures remain unchanged.
+The gate has passed formatting, lint checks, and fixture integrity; it is compiling and running workspace tests.
