@@ -141,18 +141,16 @@ def _aps06_terms(x: mpf, n: float) -> list[mpf]:
     return [2 * x * mpmath.exp(-n), -2 * mpmath.exp(-n * x), mpf(1)]
 
 
-def _aps07_terms(x: mpf, n: float) -> list[mpf]:
+def _power_pair_terms(x: mpf, n: float, k: int) -> list[mpf]:
+    """Return the terms of the aps07 and aps09 families for the power k."""
     n = m(n)
-    return [(mpf(1) + (1 - n) ** 2) * x, -((1 - n * x) ** 2)]
+    return [(mpf(1) + (1 - n) ** k) * x, -((1 - n * x) ** k)]
 
 
 def _aps08_terms(x: mpf, n: float) -> list[mpf]:
     return [x * x, -((1 - x) ** int(n))]
 
 
-def _aps09_terms(x: mpf, n: float) -> list[mpf]:
-    n = m(n)
-    return [(mpf(1) + (1 - n) ** 4) * x, -((1 - n * x) ** 4)]
 
 
 def _aps10_terms(x: mpf, n: float) -> list[mpf]:
@@ -308,9 +306,9 @@ FAMILIES = {
     "aps04": Family(_aps04, _aps04s),
     "aps05": Family(_aps05, _aps05s),
     "aps06": _fam_sum(_aps06_terms),
-    "aps07": _fam_sum(_aps07_terms),
+    "aps07": _fam_sum(lambda x, n: _power_pair_terms(x, n, 2)),
     "aps08": _fam_sum(_aps08_terms),
-    "aps09": _fam_sum(_aps09_terms),
+    "aps09": _fam_sum(lambda x, n: _power_pair_terms(x, n, 4)),
     "aps10": _fam_sum(_aps10_terms),
     "aps11": Family(_aps11, _aps11s),
     "aps12": _fam_sum(_aps12_terms),
