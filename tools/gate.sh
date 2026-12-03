@@ -13,6 +13,16 @@ step() { printf '\n== %s\n' "$*"; }
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_tools() {
+  local tool missing=0
+  for tool in "$@"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      printf 'ERROR: required tool %s is not installed\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  [ "$missing" -eq 0 ] || fail "install the missing tools and put them on PATH before running the gate"
+}
 require_target() {
   have rustup
   local installed
@@ -21,6 +31,11 @@ require_target() {
 }
 if [ "${1:-}" = --check-tool ]; then
   have "${2:?tool required}"
+  exit 0
+fi
+if [ "${1:-}" = --check-tools ]; then
+  shift
+  require_tools "$@"
   exit 0
 fi
 if [ "${1:-}" = --check-target ]; then
@@ -73,6 +88,24 @@ try {
   assert.notEqual(missing.status, 0);
   assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
   assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIPPED'));
+  // Given multiple missing tools, When preflight runs, Then it reports every
+  // missing tool in one failure so provisioning can address them together.
+  const multiple = spawnSync('/bin/bash', [gate, '--check-tools', 'bash',
+    'roots-gate-missing-first', 'roots-gate-missing-second'],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(multiple.error, undefined);
+  assert.notEqual(multiple.status, 0);
+  for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
+    assert.ok(multiple.stderr.includes(`required tool ${tool} is not installed`));
+  }
+  assert.ok(!multiple.stderr.includes('required tool bash'));
+  assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
+  // Given installed tools, When preflight runs, Then it succeeds silently.
+  const tools = spawnSync('/bin/bash', [gate, '--check-tools', 'bash', 'node'],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(tools.error, undefined);
+  assert.equal(tools.status, 0, tools.stderr);
+  assert.equal(tools.stdout + tools.stderr, '');
   // Given a failed rustup, When targets are queried, Then the query error fails.
   fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
   const broken = spawnSync('/bin/bash', [gate, '--check-target',
@@ -101,13 +134,11 @@ export PATH="$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
 for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
-for tool in bash nice grep find sort cmp awk diff cp mkdir dirname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
+require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove; do
-  have "$tool"
-done
+            perltidy prove
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
