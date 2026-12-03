@@ -54,8 +54,6 @@ package body Test_Replay with SPARK_Mode => Off is -- AUnit I/O.
       package G is new Generic_Replay (Real, R, Path);
       use type Ricemath_Roots.Status_Kind;
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-                        Result : out R.Root_Outcome; Run : out Boolean);
-      procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
                         Result : out R.Root_Outcome; Run : out Boolean) is
          function F (X : Real) return Real is (G.F (P, X));
          function Solve is new R.Bisect (F);
