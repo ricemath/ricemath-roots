@@ -1,3 +1,4 @@
+% mh:ignore_style -- The documented example.m entry point requires this script name.
 % EXAMPLE Solve a bracketed equation and inspect an error.
 % Run after adding matlab/ and the built MEX directory to the path.
 % Copyright (c) 2026 Kevin J. Rice
