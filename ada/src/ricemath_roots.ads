@@ -102,13 +102,13 @@ package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    package Ops is new Ricemath_Roots.Generic_Roots.Float_Ops;
    function Bisect (A, B : Real; O : Options := Default_Options)
       return Root_Outcome is separate;
-   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
-                    Done : out Boolean; Result : out Root_Outcome) is separate;
    function Default_Options return Options is
       Xtol_64 : constant Long_Float := 2.0e-12;
    begin
       return (Real (Xtol_64), 4.0 * Real'Model_Epsilon, 100);
    end Default_Options;
+   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
+                    Done : out Boolean; Result : out Root_Outcome) is separate;
    function Tolerance (O : Options; X : Real) return Real is
      (O.Xtol + O.Rtol * abs X);
    function Converged (O : Options; A, B, X : Real) return Boolean is
