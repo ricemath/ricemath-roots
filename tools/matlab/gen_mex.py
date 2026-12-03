@@ -8,9 +8,14 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "matlab/generated/ricemath_roots_mex.c"
 def records(header: str) -> str:
     """Copy every ABI record field using its declared scalar type."""
-    output = []
     classes = {"double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS",
                "uint32_t": "mxUINT32_CLASS", "int32_t": "mxINT32_CLASS"}
+    output = ["mxArray *rm_number(double value, mxClassID kind) {",
+              "    mxArray *result = mxCreateNumericMatrix(1, 1, kind, mxREAL);",
+              "    switch (kind) {"]
+    output += [f"        case {kind}: *({typ} *)mxGetData(result) = ({typ})value; break;"
+               for typ, kind in classes.items()]
+    output += ["        default: break;", "    }", "    return result;", "}"]
     for name, body in re.findall(r"typedef struct (rm_roots_\w+) \{(.*?)\}", header, re.DOTALL):
         fields = re.findall(r"(double|float|uint32_t|int32_t|char) (\w+)(?:\[64\])?;", body)
         names = ", ".join(f'"{field}"' for _, field in fields)
@@ -27,8 +32,7 @@ def records(header: str) -> str:
 def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
     cast = "(float)" if suffix else ""
-    match = re.match(r"(rm_roots_fn\w*) f", arguments)
-    callback = match[1]
+    callback = arguments.split()[0]
     shape = "expand" if "max_steps" in arguments else (
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
     count = {"plain": 7, "d1": 8, "d2": 8, "expand": 9}[shape]

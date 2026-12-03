@@ -8,6 +8,17 @@ extern void rm_roots_catalog_fd1_f32(float x, void *ctx, float *value, float *d1
 extern void rm_roots_catalog_fd2(double x, void *ctx, double *value, double *d1, double *d2);
 extern void rm_roots_catalog_fd2_f32(float x, void *ctx, float *value, float *d1, float *d2);
 #endif
+mxArray *rm_number(double value, mxClassID kind) {
+    mxArray *result = mxCreateNumericMatrix(1, 1, kind, mxREAL);
+    switch (kind) {
+        case mxDOUBLE_CLASS: *(double *)mxGetData(result) = (double)value; break;
+        case mxSINGLE_CLASS: *(float *)mxGetData(result) = (float)value; break;
+        case mxUINT32_CLASS: *(uint32_t *)mxGetData(result) = (uint32_t)value; break;
+        case mxINT32_CLASS: *(int32_t *)mxGetData(result) = (int32_t)value; break;
+        default: break;
+    }
+    return result;
+}
 mxArray *copy_rm_roots_options(const rm_roots_options *value) {
     const char *names[] = {"xtol", "rtol", "max_iter"};
     mxArray *result = mxCreateStructMatrix(1, 1, 3, names);

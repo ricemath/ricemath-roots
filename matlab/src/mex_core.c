@@ -15,16 +15,6 @@ uint32_t rm_integer(const mxArray *value) {
                floor(number) == number, "Expected uint32 count");
     return (uint32_t)number;
 }
-mxArray *rm_number(double value, mxClassID kind) {
-    mxArray *result = mxCreateNumericMatrix(1, 1, kind, mxREAL);
-    void *data = mxGetData(result); switch (kind) {
-        case mxSINGLE_CLASS: *(float *)data = (float)value; break;
-        case mxUINT32_CLASS: *(uint32_t *)data = (uint32_t)value; break;
-        case mxINT32_CLASS: *(int32_t *)data = (int32_t)value; break;
-        default: *(double *)data = value; break;
-    }
-    return result;
-}
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
     mxArray *outputs[3] = {NULL, NULL, NULL};
     for (int index = 0; index < count; ++index) { values[index] = NAN; }

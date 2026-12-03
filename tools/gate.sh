@@ -141,12 +141,12 @@ done
 python3 -I - <<'PY'
 from pathlib import Path
 import re
+checks = {'mh:ignore_style': r'mh:ignore_style\s+--\s+\S',
+          'pragma Justify': r'Justify\([^,]+,\s*"[^"]+",\s*"[^"\s][^"]*"\)'}
 for path in Path('matlab').rglob('*.m'):
     for line in path.read_text().splitlines():
-        if 'mh:ignore_style' in line and not re.search(r'mh:ignore_style\s+--\s+\S', line):
-            raise SystemExit(f'{path}: style exception requires a reason')
-        if 'pragma Justify' in line and not re.search(r'Justify\([^,]+,\s*"[^"]+",\s*"[^"\s][^"]*"\)', line):
-            raise SystemExit(f'{path}: metric exception requires a reason')
+        if any(tag in line and not re.search(pattern, line) for tag, pattern in checks.items()):
+            raise SystemExit(f'{path}: lint exception requires a reason')
 PY
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
