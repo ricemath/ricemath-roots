@@ -26,7 +26,8 @@ mxArray *rm_number(double value, mxClassID kind) {
     return result;
 }
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
-    mxArray *inputs[] = {ctx->handle, x}, *outputs[3] = {NULL, NULL, NULL};
+    mxArray *inputs[] = {ctx->handle, x};
+    mxArray *outputs[3] = {NULL, NULL, NULL};
     int index;
     for (index = 0; index < count; ++index) { values[index] = NAN; }
     if (!ctx->failed) { ctx->failed = mexCallMATLAB(count, outputs, 2, inputs, "feval"); }
