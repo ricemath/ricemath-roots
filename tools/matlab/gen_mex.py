@@ -39,8 +39,8 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     typ = f"rm_roots_{'bracket' if shape == 'expand' else 'result'}{suffix}"
     cb = callback.replace("rm_roots_fn", "rm_callback")
     catalog = callback.replace("rm_roots_fn", "rm_roots_catalog_f").replace("f_d", "fd")
-    extra = {"plain": "", "expand": f", {cast}rm_scalar(in[4]), rm_integer(in[5])"}.get(
-        shape, f", {cast}rm_scalar(in[4])")
+    extra = f", {cast}rm_scalar(in[4])" if shape != "plain" else ""
+    extra += ", rm_integer(in[5])" if shape == "expand" else ""
     tail = "" if shape == "expand" else ", &options"
     start = count - 3
     code = [f"static void invoke_{name}{suffix}(int count, const mxArray **in, mxArray **out) {{",
@@ -91,9 +91,8 @@ def main() -> int:
     generated = generate()
     if parser.parse_args().check:
         current = OUTPUT.read_text() if OUTPUT.exists() else ""
-        print("".join(difflib.unified_diff(
-            current.splitlines(keepends=True), generated.splitlines(keepends=True),
-                                         fromfile=str(OUTPUT), tofile="regenerated")), end="")
+        lines = [text.splitlines(keepends=True) for text in (current, generated)]
+        print("".join(difflib.unified_diff(*lines, fromfile=str(OUTPUT), tofile="fresh")), end="")
         return int(current != generated)
     OUTPUT.write_text(generated)
     return 0

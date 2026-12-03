@@ -12,17 +12,14 @@ end
 %!   {'40060d20', 'b693fa32', '40060d20', '40060d24'}};
 %! counts = [39, 41; 20, 22];
 %! types = {'double', 'single'};
+%! bit_types = {'uint64', 'uint32'};
 %! original_path = path();
 %! for k = 1:2
 %!   cast_end = str2func(types{k});
 %!   f = @(x) double(x).^3 - 2*double(x) - 5;
 %!   r = ricemath.roots.bisect(f, cast_end(2), cast_end(3));
-%!   bit_type = 'uint64';
-%!   want = hex2num(char(expected{k}));
-%!   if k == 2
-%!     bit_type = 'uint32';
-%!     want = typecast(uint32(hex2dec(char(expected{k}))), 'single');
-%!   end
+%!   bit_type = bit_types{k};
+%!   want = hex2num(char(expected{k}), types{k});
 %!   assert(isa(r.root, types{k}));
 %!   assert(isequal(typecast([r.root r.value r.lo r.hi], bit_type), ...
 %!                  typecast(want(:)', bit_type)));
