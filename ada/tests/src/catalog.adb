@@ -111,8 +111,8 @@ package body Catalog with SPARK_Mode => Off is
            0.000002 / (X * X * X), when others => raise Program_Error);
    end Fun;
    function Known (Family : String) return Boolean is
-      K : constant Family_Name := Family_Name'Value (Family);
-   begin return K'Valid;
+      K : Family_Name;
+   begin K := Family_Name'Value (Family); return K'Valid;
    exception when Constraint_Error => return False;
    end Known;
    function Sum2 (X : Wide; K : Positive) return Wide is
