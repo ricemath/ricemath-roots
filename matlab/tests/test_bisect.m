@@ -1,4 +1,3 @@
-% Tests for the MATLAB/Octave bisection binding.
 %!test
 %! % Expected bits from one scalar bisect run through the C ABI; f64 evaluation (R9).
 %! expected = { ...
