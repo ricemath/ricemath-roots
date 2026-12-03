@@ -55,17 +55,7 @@ package body Test_Brent with SPARK_Mode => Off is
    Called : Boolean := False;
    Fixed  : Long_Float := 0.0;
    function Fixed_Value (X : Long_Float) return Long_Float;
-   function Fixed_Value (X : Long_Float) return Long_Float is
-      pragma Unreferenced (X);
-   begin
-      return Fixed;
-   end Fixed_Value;
    function Never (X : Long_Float) return Long_Float;
-   function Never (X : Long_Float) return Long_Float is
-   begin
-      Called := True;
-      return X;
-   end Never;
    function Ends_Or_Fixed (X : Long_Float) return Long_Float
    is (if X = -1.0 or else X = 1.0 then X else Fixed);
    function Sq2 (X : Long_Float) return Long_Float is (X * X - 2.0);
@@ -270,6 +260,17 @@ package body Test_Brent with SPARK_Mode => Off is
      Check_Replay (Long_Float, "../tests/fixtures/problems.tsv", 204, 9492);
    procedure Replay_Float is new
      Check_Replay (Float, "../tests/fixtures/problems_f32.tsv", 193, 6156);
+
+   function Fixed_Value (X : Long_Float) return Long_Float is
+      pragma Unreferenced (X);
+   begin
+      return Fixed;
+   end Fixed_Value;
+   function Never (X : Long_Float) return Long_Float is
+   begin
+      Called := True;
+      return X;
+   end Never;
 
    overriding function Name (T : Test) return AUnit.Message_String is
      (AUnit.Format ("libm log2 port and Brent"));
