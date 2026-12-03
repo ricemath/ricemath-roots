@@ -14,3 +14,4 @@ Cache-adjusted gate again passed the core checks and is rerunning MATLAB/Octave 
 The writable cache override resolved the Go static-analysis failure: zero issues. MATLAB/Octave passed again, and Go race tests and benchmarks are running. TypeScript and wasm32 prerequisites remain the only task-specific verification limits.
 Go race tests and single-run benchmarks passed. The gate is compiling cross targets next. Final diff whitespace check passes; no changes beyond roots.js annotations and this required progress note.
 Go cross-platform builds are still running with the temporary cache. No test failures or further source changes; waiting for the declared gate to finish rather than changing its required checks.
+Go cross builds passed. Ada SPARK proof passed; Ada AUnit could not build because its imported aunit project is absent (the gate continued). Python ctypes tests passed all 89 tests. The gate is building/testing its pyo3 package next.
