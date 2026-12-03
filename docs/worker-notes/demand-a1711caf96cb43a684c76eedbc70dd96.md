@@ -5,3 +5,5 @@ Leave commits to the launcher and record replay counts and prove timing here.
 Read the C catalog ABI, Rust record emitter, route checks, and Python/Node replays; added the initial failing native-runner test.
 - 2026-12-03T03:53:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-a1711caf96cb43a684c76eedbc70dd96.md, perl/t/10-replay.t.
 Implemented the internal opaque-pointer runner and replay helper with catalog parsing, arithmetic callbacks, error signatures, and O/X checks; native build is ready for focused tests.
+Added the full replay test and authorized ten-file distribution cap; focused prove is blocked because FFI::Platypus is absent in the default Perl installation, so checking available local tooling before the gate.
+The complete gate is running; looking for local Perl test and formatting tools because the declared dependencies are missing. Replay tests now cover every catalog line, ten arithmetic families, fixture counts, and the missing-variable failure.
