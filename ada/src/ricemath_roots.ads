@@ -107,7 +107,21 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Bisect'Result.Root.Lo <= Bisect'Result.Root.Root
           and then Bisect'Result.Root.Root <= Bisect'Result.Root.Hi
           and then Bisect'Result.Root.Iterations <= O.Max_Iter);
+   --  Brent's safeguarded interpolation; same errors and ends as Bisect.
+   generic
+      with function F (X : Real) return Real;
+   function Brent
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with
+     Post =>
+       (if Brent'Result.Status = Ok
+        then
+          Brent'Result.Root.Lo <= Brent'Result.Root.Root
+          and then Brent'Result.Root.Root <= Brent'Result.Root.Hi
+          and then Brent'Result.Root.Iterations <= O.Max_Iter);
 private
+   --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
+   function Log2_T (X : Real) return Real;
    generic
       with function F (X : Real) return Real;
    procedure Start
