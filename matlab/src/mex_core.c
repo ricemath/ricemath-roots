@@ -18,8 +18,10 @@ uint32_t rm_integer(const mxArray *value) {
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
     mxArray *outputs[3] = {NULL, NULL, NULL};
     for (int index = 0; index < count; ++index) { values[index] = NAN; }
-    mxArray *inputs[] = {ctx->handle, x};
-    if (!ctx->failed) { ctx->failed = mexCallMATLAB(count, outputs, 2, inputs, "feval"); }
+    if (!ctx->failed) {
+        mxArray *inputs[] = {ctx->handle, x};
+        ctx->failed = mexCallMATLAB(count, outputs, 2, inputs, "feval");
+    }
     for (int index = 0; index < count; ++index) {
         if (outputs[index] != NULL) {
             if (mxIsNumeric(outputs[index]) && !mxIsComplex(outputs[index]) &&
