@@ -1,10 +1,10 @@
 package main;
 use strict;
 use warnings;
-use Test2::V0;
-use POSIX                 qw(nan);
-use Math::RiceMath::Roots qw(brent brent_f32 toms748 toms748_f32 chandrupatla chandrupatla_f32
-    itp itp_f32 ridders ridders_f32 expand_bracket expand_bracket_f32);
+use if !$^C, 'Test2::V0';
+## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
+use POSIX qw(nan);
+require Math::RiceMath::Roots;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping, References::ProhibitDoubleSigils) -- Exception tests inspect the saved error directly.
 
 # Bits and counts below were written from one run of the scalar Rust solver

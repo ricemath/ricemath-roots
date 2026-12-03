@@ -249,6 +249,39 @@ sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner ta
     return \%result;
 }
 
+sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
+    my ( $method, $type, $fn_pointer, $ctx_pointer, $a, $b, @args ) = @_;
+    my $suffix      = $type eq 'f32' ? '_f32'  : q{};
+    my $width       = $suffix        ? '32'    : q{};
+    my $number      = $suffix        ? 'float' : 'double';
+    my $expansion   = $method eq 'expand_bracket';
+    my @start       = $method eq 'newton' || $method eq 'halley' ? ( shift @args ) : ();
+    my $record_type = $expansion                                 ? 'Bracket'       : 'Result';
+    my $out         = "Math::RiceMath::Roots::FFI::$record_type$width"->new;
+    my $detail      = "Math::RiceMath::Roots::FFI::Detail$width"->new;
+    my @types       = ( 'opaque', 'opaque', $number, $number );
+    my @tail;
+
+    if ($expansion) {
+        push @types, $number, 'uint32';
+        @tail = @args;
+    }
+    else {
+        push @types, $number if @start;
+        push @types, "Options$suffix";
+        @tail = ( @start, _setup( $suffix, {@args} ) );
+    }
+    push @types, "$record_type$suffix", "Detail$suffix";
+    my $call   = $ffi->function( "rm_roots_${method}_detail$suffix", \@types, 'sint32' );
+    my $status = $call->call( $fn_pointer, $ctx_pointer, $a, $b, @tail, $out, $detail );
+    _finish( $status, {}, $detail,
+        $expansion ? undef : [ $out->root, $out->iterations, $out->evaluations ] );
+    return { map { $_ => $out->$_() } qw(lo hi f_lo f_hi evaluations) } if $expansion;
+    my %result = map { $_ => $out->$_() } qw(root value lo hi iterations evaluations);
+    $result{stop} = (qw(none exact_zero tolerance no_progress))[ $out->stop ];
+    return \%result;
+}
+
 sub _expand {
     my ( $suffix, $f, $a, $b, %opt ) = @_;
     my $width  = $suffix ? '32' : q{};
