@@ -51,7 +51,7 @@ sub replay_catalog {
     done_testing();
     return;
 }
-subtest 'catalog callbacks' => \&replay_catalog;
+subtest( 'catalog callbacks', \&replay_catalog );
 my @route_fail;
 
 for my $type (qw(f64 f32)) {
