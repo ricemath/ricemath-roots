@@ -7,3 +7,5 @@ The named random_f32 test passes in debug (7.46 seconds). I am checking release 
 Release reproduces iteration 5640: only lane 1 differs, with two NaN payloads (2146753481 vs 2147328867). Finite results and status codes agree.
 I corrected only differential-test comparisons to canonicalize NaNs, keeping every non-NaN bit exact on AVX2 and NEON.
 I added the exact six input bit patterns from failing lane 1, exercising vector lengths and the scalar tail through safe dispatch.
+Optimized SIMD tests now pass: all three tests, including exact-input regression, finish in 0.46 seconds.
+Fixture manifest and clippy checks pass. The full gate is running; solver code, tolerances, and generated fixtures remain unchanged.
