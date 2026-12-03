@@ -6,3 +6,4 @@ cargo-mutants 27.1.0 is available; the checkout index reports no Rust symbols, s
 The reported comparison differs only for equal endpoint values; trace initialization and bracket updates to prove whether equality is reachable.
 Added f32/f64 public boundary tests and documented the comparison as equivalent: strictly opposite nonzero signs exclude equality.
 Initial focused compile rejected redundant numeric casts; replaced them with typed bindings, with no lint exceptions.
+All four new tests pass in 0.00 seconds; the complete mutation run continues and the declared project gate has started.
