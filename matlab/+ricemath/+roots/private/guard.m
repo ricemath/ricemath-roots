@@ -9,11 +9,8 @@ function varargout = guard(f, x)
     end
     try
         [varargout{1:nargout}] = f(x);
-        for k = 1:nargout
-            if ~isnumeric(varargout{k}) || ~isreal(varargout{k}) || ~isscalar(varargout{k})
-                error('ricemath:roots:callback_result', ...
-                      'Callback must return real numeric scalars');
-            end
+        if any(~cellfun(@(v) isnumeric(v) && isreal(v) && isscalar(v), varargout))
+            error('ricemath:roots:callback_result', 'Callback must return real numeric scalars');
         end
     catch err
         callback_error('set', err);

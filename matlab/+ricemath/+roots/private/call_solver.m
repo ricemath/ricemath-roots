@@ -16,23 +16,24 @@ function result = call_solver(name, f, a, b, opts)
     if ~isempty(err)
         rethrow(err);
     end
-    if ~strcmp(status, 'ok')
-        switch status
-            case 'no_sign_change'
-                message = sprintf(['no sign change in the bracket [%g, %g]: ' ...
-                                   'f(lo) = %g, f(hi) = %g'], ...
-                                  detail.lo, detail.hi, detail.f_lo, detail.f_hi);
-            case 'non_finite_value'
-                message = sprintf('the function returned %g at x = %g', detail.value, detail.x);
-            case 'invalid_input'
-                message = ['invalid input: ' detail.reason];
-            case 'iteration_limit'
-                message = sprintf(['iteration limit reached after %d iterations: ' ...
-                                   'best estimate %g in [%g, %g]'], ...
-                                  result.iterations, detail.x, detail.lo, detail.hi);
-            otherwise
-                message = status;
-        end
+    switch status
+        case 'ok'
+            message = '';
+        case 'no_sign_change'
+            message = sprintf('no sign change in the bracket [%g, %g]: f(lo) = %g, f(hi) = %g', ...
+                              detail.lo, detail.hi, detail.f_lo, detail.f_hi);
+        case 'non_finite_value'
+            message = sprintf('the function returned %g at x = %g', detail.value, detail.x);
+        case 'invalid_input'
+            message = ['invalid input: ' detail.reason];
+        case 'iteration_limit'
+            message = sprintf(['iteration limit reached after %d iterations: ' ...
+                               'best estimate %g in [%g, %g]'], ...
+                              result.iterations, detail.x, detail.lo, detail.hi);
+        otherwise
+            message = status;
+    end
+    if ~isempty(message)
         error(['ricemath:roots:' status], '%s', message);
     end
     stops = {'exact_zero', 'tolerance', 'no_progress'};
