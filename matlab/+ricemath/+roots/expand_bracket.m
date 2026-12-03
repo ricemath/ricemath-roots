@@ -5,7 +5,8 @@ function varargout = expand_bracket(f, a, b, factor, max_steps)
     % Copyright (c) 2026 Kevin J. Rice
     opts = ricemath.roots.default_options(class(a));
     if exist('OCTAVE_VERSION', 'builtin')
-        saved_path = path(); cleanup = onCleanup(@() path(saved_path));
+        saved_path = path();
+        cleanup = onCleanup(@() path(saved_path));
         addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
     end
     [varargout{1:nargout}] = call_solver('expand_bracket', f, a, b, opts, factor, max_steps);

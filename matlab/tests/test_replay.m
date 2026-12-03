@@ -37,7 +37,7 @@ function test_replay()
                     result = solver(callback, args{1:4});
                 else
                     opts = ricemath.roots.default_options(type);
-                    result = solver(callback, args{1:end-3}, opts);
+                    result = solver(callback, args{1:end - 3}, opts);
                     stops = {'exact_zero', 'tolerance', 'no_progress'};
                     result.stop = find(strcmp(result.stop, stops));
                 end
@@ -97,7 +97,7 @@ function differences = compare(differences, status, result, expected, id, name, 
     end
     if ~isequal(actual, expected)
         differences{end + 1} = sprintf('%s %s %s: %s != %s', ...
-                                      id, name, type, strjoin(actual), strjoin(expected));
+                                       id, name, type, strjoin(actual), strjoin(expected));
     end
 end
 
@@ -107,18 +107,18 @@ function callback = arithmetic(p, name)
         params = strsplit(p{6}, ',');
         n = hex2num(params{1});
     end
-    functions.f1 = @(x) [x*(x - 1), 2*x - 1, 2];
-    functions.f2 = @(x) [x*x - 1, 2*x, 2];
-    functions.f3 = @(x) [x*(x - 1)*(x - 2)*(x - 3), ...
-                         ((4*x - 18)*x + 22)*x - 6, (12*x - 36)*x + 22];
-    functions.f4 = @(x) (x > 1)*(1 + 0.1*x) + (x < 1)*(-1 + 0.1*x);
-    functions.f5 = @(x) (x ~= 1)/((1 - x) + (x == 1));
-    functions.aps07 = @(x) [(1 + (1 - n)*(1 - n))*x - (1 - n*x)*(1 - n*x), ...
-                            (1 + (1 - n)*(1 - n)) + 2*n*(1 - n*x), -2*n*n];
-    functions.aps11 = @(x) [(n*x - 1)/((n - 1)*x), 1/((n - 1)*x*x), -2/((n - 1)*x*x*x)];
-    functions.fun1 = @(x) x*x*x - 2*x - 5;
-    functions.fun2 = @(x) 1 - 1/(x*x);
-    functions.fun3 = @(x) (x - 3)*(x - 3)*(x - 3);
+    functions.f1 = @(x) [x * (x - 1), 2 * x - 1, 2];
+    functions.f2 = @(x) [x * x - 1, 2 * x, 2];
+    functions.f3 = @(x) [x * (x - 1) * (x - 2) * (x - 3), ...
+                         ((4 * x - 18) * x + 22) * x - 6, (12 * x - 36) * x + 22];
+    functions.f4 = @(x) (x > 1) * (1 + 0.1 * x) + (x < 1) * (-1 + 0.1 * x);
+    functions.f5 = @(x) (x ~= 1) / ((1 - x) + (x == 1));
+    functions.aps07 = @(x) [(1 + (1 - n) * (1 - n)) * x - (1 - n * x) * (1 - n * x), ...
+                            (1 + (1 - n) * (1 - n)) + 2 * n * (1 - n * x), -2 * n * n];
+    functions.aps11 = @(x) [(n * x - 1) / ((n - 1) * x), 1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x)];
+    functions.fun1 = @(x) x * x * x - 2 * x - 5;
+    functions.fun2 = @(x) 1 - 1 / (x * x);
+    functions.fun3 = @(x) (x - 3) * (x - 3) * (x - 3);
     callback = [];
     if isfield(functions, p{2})
         callback = @(x) outputs(functions.(p{2}), double(x));
@@ -135,9 +135,13 @@ function [count, differences] = routes(problems)
     count = 0;
     ids = cellfun(@(p) p{1}, problems, 'UniformOutput', false);
     for precision = 1:2
-        type = 'double'; file = 'problems.tsv'; wanted = 204;
+        type = 'double';
+        file = 'problems.tsv';
+        wanted = 204;
         if precision == 2
-            type = 'single'; file = 'problems_f32.tsv'; wanted = 193;
+            type = 'single';
+            file = 'problems_f32.tsv';
+            wanted = 193;
         end
         lines = strsplit(strtrim(fileread(fullfile('tests', 'fixtures', file))), '\n');
         rows = 0;
@@ -161,16 +165,17 @@ function [count, differences] = routes(problems)
                     args{3} = cast(str2double(f{6}), type);
                 end
                 [status, r, ~] = ricemath_roots_mex(method{1}, uint32(index - 1), ...
-                                                  args{:}, opts.xtol, opts.rtol, opts.max_iter);
-                root = str2double(f{7}); h = str2double(f{11});
-                s = 2*max(abs(root)*double(eps(cast(1, type))), ...
-                          double(realmin(type))*double(eps(cast(1, type))));
-                w = (double(r.hi) - double(r.lo))*(r.stop ~= 1);
+                                                    args{:}, opts.xtol, opts.rtol, opts.max_iter);
+                root = str2double(f{7});
+                h = str2double(f{11});
+                s = 2 * max(abs(root) * double(eps(cast(1, type))), ...
+                          double(realmin(type)) * double(eps(cast(1, type))));
+                w = (double(r.hi) - double(r.lo)) * (r.stop ~= 1);
                 ok = strcmp(status, 'ok') && abs(double(r.root) - root) <= w + h + s;
                 for col = 9:10
                     if ~strcmp(f{col}, '-')
                         y = str2double(f{col});
-                        ok = ok && abs(double(r.root) - y) <= w + 2*h + 8*2^-52*abs(y) + s;
+                        ok = ok && abs(double(r.root) - y) <= w + 2 * h + 8 * 2^-52 * abs(y) + s;
                     end
                 end
                 if ~ok
