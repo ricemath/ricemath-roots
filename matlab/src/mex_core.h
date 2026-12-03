@@ -8,6 +8,7 @@ typedef struct {
     void (*invoke)(int count, const mxArray **in, mxArray **out);
 } rm_entry;
 extern const rm_entry rm_table[], rm_table_f32[];
+void mexFunction(int outputs, mxArray **out, int count, const mxArray **in);
 void rm_require(int condition, const char *message);
 double rm_scalar(const mxArray *value);
 uint32_t rm_integer(const mxArray *value);
