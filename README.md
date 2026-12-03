@@ -140,6 +140,7 @@ See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to r
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
 - [Python bindings](python/ricemath_roots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
+- [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
 - [Perl binding](docs/perl.md): `perl/` (dist `Math::RiceMath::Roots`) binds every solver for both precisions through FFI::Platypus and the C library.
 
 ## Trace methods and citations
