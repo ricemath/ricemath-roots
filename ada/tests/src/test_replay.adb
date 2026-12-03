@@ -1,4 +1,4 @@
-with Ada.Strings.Unbounded;
+with Fixtures;
 with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with Catalog;
@@ -74,10 +74,10 @@ package body Test_Replay with SPARK_Mode => Off is
    end Derivatives;
    procedure Ends (C : L.Case_Data) is
    begin
-      Assert (Catalog.Known (Ada.Strings.Unbounded.To_String (C.Family))
+      Assert (Catalog.Known (Fixtures.Text.To_String (C.Row.Family))
               and then Catalog.F (C.P, C.A) * Catalog.F (C.P, C.B) <= 0.0
-              and then (not C.Has_X0 or else C.X0 in C.A .. C.B),
-              Ada.Strings.Unbounded.To_String (C.Id) & ": bracket or x0");
+              and then (not C.Row.Has_X0 or else C.X0 in C.A .. C.B),
+              Fixtures.Text.To_String (C.Row.Id) & ": bracket or x0");
    end Ends;
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);

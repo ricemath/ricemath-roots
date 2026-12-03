@@ -1,5 +1,3 @@
-with Ada.Strings.Fixed;
-with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -10,8 +8,6 @@ package body Generic_Replay with SPARK_Mode => Off is
    function Bits is new Ada.Unchecked_Conversion
      (Long_Float, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
-   function Field (Line : String; N : Positive; Sep : Character := ASCII.HT)
-      return String;
    function Bisection_Bound (C : Case_Data) return Counter is
       use Ada.Numerics.Long_Elementary_Functions;
       W : constant Long_Float := abs (Long_Float (C.B) - Long_Float (C.A));
@@ -28,12 +24,11 @@ package body Generic_Replay with SPARK_Mode => Off is
         (V >= -Real'Last and then V <= Real'Last);
       W : constant Long_Float := (if R.Stop = Exact_Zero then 0.0 else
                                   Long_Float (R.Hi) - Long_Float (R.Lo));
-      H : constant Long_Float := C.Halfwidth;
+      H : constant Long_Float := C.Row.Halfwidth;
       S : constant Long_Float := 2.0 * Long_Float'Max
-        (abs C.Oracle * Long_Float (Real'Model_Epsilon),
+        (abs C.Row.Root * Long_Float (Real'Model_Epsilon),
          Long_Float (Real'Scaling (1.0, Real'Model_Emin - 1)) *
            Long_Float (Real'Model_Epsilon));
-      type References is array (1 .. 2) of Unbounded_String;
       Sign : Boolean;
    begin
       if not (Finite (R.Root) and then Finite (R.Lo) and then Finite (R.Hi)
@@ -56,21 +51,16 @@ package body Generic_Replay with SPARK_Mode => Off is
       then
          return "P: stop rule";
       end if;
-      if abs (X - C.Oracle) > W + H + S then
+      if abs (X - C.Row.Root) > W + H + S then
          return "O: oracle distance";
       end if;
-      for Ref of References'(C.Brentq, C.Toms748) loop
-         if Ref /= "-" then
-            declare
-               Y : constant Long_Float := Long_Float'Value (To_String (Ref));
-            begin
-               if abs (X - Y) > W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S
-               then
-                  return "X: scipy distance";
-               end if;
-            end;
-         end if;
-      end loop;
+      if (C.Row.Has_Brentq and then abs (X - C.Row.X_Brentq) >
+          W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs C.Row.X_Brentq + S)
+        or else (C.Row.Has_Toms748 and then abs (X - C.Row.X_Toms748) >
+          W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs C.Row.X_Toms748 + S)
+      then
+         return "X: scipy distance";
+      end if;
       return "";
    end Check;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
@@ -92,70 +82,24 @@ package body Generic_Replay with SPARK_Mode => Off is
       P.Calls := P.Calls + 1;
       return Real (Catalog.F (P.P, Long_Float (X)));
    end F;
-   function Field (Line : String; N : Positive; Sep : Character := ASCII.HT)
-      return String is
-      First : Positive := Line'First;
-      Count : Positive := 1;
-   begin
-      for I in Line'First .. Line'Last + 1 loop
-         if I > Line'Last or else Line (I) = Sep then
-            if Count = N then
-               return Line (First .. I - 1);
-            end if;
-            Count := Count + 1;
-            First := I + 1;
-         end if;
-      end loop;
-      raise Constraint_Error with "missing fixture field";
-   end Field;
    procedure Read_Rows is
-      File : File_Type;
-      Header : Boolean := False;
    begin
-      Open (File, In_File, Fixture_Path);
-      while not End_Of_File (File) loop
+      for Row of Fixtures.Rows (Fixture_Path) loop
          declare
-            Line : constant String := Get_Line (File);
-            C : Case_Data;
-            function Col (N : Positive) return String is (Field (Line, N));
-            function Num (N : Positive) return Long_Float is
-              (Long_Float'Value (Col (N)));
+            C : Case_Data := (Row, (Catalog.F1, [others => 0.0], 0),
+                              Real (Row.A), Real (Row.B), Real (Row.X0));
          begin
-            if Line'Length > 0 and then Line (Line'First) /= '#' then
-               if not Header then
-                  Assert (Col (1) = "id" and then Col (11) = "halfwidth",
-                          "fixture columns");
-                  Header := True;
-               else
-                  C.Id := To_Unbounded_String (Col (1));
-                  C.Family := To_Unbounded_String (Col (2));
-                  if Catalog.Known (Col (2)) then
-                     C.P.Family := Catalog.Family_Name'Value (Col (2));
-                  end if;
-                  if Col (3) /= "-" then
-                     C.P.Count := (if Ada.Strings.Fixed.Index
-                       (Col (3), ",") = 0 then 1 else 2);
-                     for I in 1 .. C.P.Count loop
-                        C.P.Params (I) := Long_Float'Value
-                          (Field (Col (3), I, ','));
-                     end loop;
-                  end if;
-                  C.A := Real (Num (4));
-                  C.B := Real (Num (5));
-                  C.Has_X0 := Col (6) /= "-";
-                  if C.Has_X0 then
-                     C.X0 := Real (Num (6));
-                  end if;
-                  C.Oracle := Num (7);
-                  C.Brentq := To_Unbounded_String (Col (9));
-                  C.Toms748 := To_Unbounded_String (Col (10));
-                  C.Halfwidth := Num (11);
-                  Visit (C);
-               end if;
+            if Catalog.Known (Fixtures.Text.To_String (Row.Family)) then
+               C.P.Family := Catalog.Family_Name'Value
+                 (Fixtures.Text.To_String (Row.Family));
             end if;
+            C.P.Count := Natural (Row.Params.Length);
+            for I in 1 .. C.P.Count loop
+               C.P.Params (I) := Row.Params (I);
+            end loop;
+            Visit (C);
          end;
       end loop;
-      Close (File);
    end Read_Rows;
    procedure Replay (Result : out Report) is
       Failures : Unbounded_String;
@@ -168,11 +112,11 @@ package body Generic_Replay with SPARK_Mode => Off is
          procedure Fail (Message : String);
          procedure Fail (Message : String) is
          begin
-            Append (Failures, To_String (C.Id) & ": " & Message & ASCII.LF);
+            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " & Message & ASCII.LF);
          end Fail;
       begin
-         if not Catalog.Known (To_String (C.Family)) then
-            Fail ("unknown family " & To_String (C.Family));
+         if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
+            Fail ("unknown family " & Fixtures.Text.To_String (C.Row.Family));
             return;
          end if;
          Solver (C, P, O, R, Run);
