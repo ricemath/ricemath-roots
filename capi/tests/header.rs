@@ -6,7 +6,6 @@ mod tests {
 
     type Names = BTreeSet<String>;
     const HEADER: &str = include_str!("../include/ricemath_roots.h");
-    const SOURCE: &str = include_str!("../src/lib.rs");
 
     #[test]
     fn current_header_matches_exports() {
@@ -27,7 +26,7 @@ mod tests {
     }
 
     fn compare_header(header: &str) -> Result<(), String> {
-        let exports = rust_exports(SOURCE);
+        let exports = source_exports(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
         let declarations = header_declarations(header);
         assert!(!exports.is_empty(), "no Rust exports found");
         if exports == declarations {
@@ -47,6 +46,24 @@ mod tests {
                     .join(", ")
             ))
         }
+    }
+
+    fn source_exports(directory: &std::path::Path) -> Names {
+        let mut exports = Names::new();
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                exports.extend(source_exports(&path));
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                // This feature-only module explicitly documents that its callbacks
+                // are binding-test support, outside the public C API and header.
+                if path.file_name().is_some_and(|name| name == "catalog.rs") {
+                    continue;
+                }
+                exports.extend(rust_exports(&std::fs::read_to_string(&path).unwrap()));
+            }
+        }
+        exports
     }
 
     // Tokenize only the syntax needed here, retaining strings as single tokens so that
@@ -246,8 +263,16 @@ mod tests {
     fn header_declarations(header: &str) -> Names {
         let tokens = tokens(header);
         tokens
-            .windows(2)
-            .filter(|pair| pair[0].starts_with("rm_roots_") && pair[1] == "(")
+            .split(|token| token == ";")
+            .filter(|statement| !statement.iter().any(|token| token == "typedef"))
+            .flat_map(|statement| statement.windows(2))
+            .filter(|pair| {
+                pair[0]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                    && pair[1] == "("
+            })
             .map(|pair| pair[0].clone())
             .collect()
     }
@@ -255,10 +280,10 @@ mod tests {
     #[test]
     fn extra_declaration_is_reported() {
         // Given an extra declaration, when checked, then the diff reports the header-only name.
-        let edited = format!("{HEADER}\nvoid rm_roots_extra(void);");
+        let edited = format!("{HEADER}\nvoid extra_function(void);");
         assert_eq!(
             compare_header(&edited),
-            Err("missing from header: \nheader-only declarations: rm_roots_extra".into())
+            Err("missing from header: \nheader-only declarations: extra_function".into())
         );
     }
 
