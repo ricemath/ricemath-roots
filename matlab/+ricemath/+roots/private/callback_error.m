@@ -3,6 +3,9 @@ function value = callback_error(action, err)
 % Usage: value = callback_error(action, err). Inputs: push, pop, get, or set and error.
 % Output: saved exception or empty. Errors: internal stack misuse propagates.
     persistent stack;
+    if isempty(stack)
+        stack = {};
+    end
     if strcmp(action, 'push')
         stack{end + 1} = [];
     elseif strcmp(action, 'pop')

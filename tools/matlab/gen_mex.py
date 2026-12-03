@@ -31,7 +31,6 @@ def records(header: str) -> str:
 
 def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
-    scalar = "float" if suffix else "double"
     cast = "(float)" if suffix else ""
     callback = re.match(r"(rm_roots_fn\w*) f", arguments)[1]
     shape = "expand" if "max_steps" in arguments else (
