@@ -1,7 +1,8 @@
 function result = call_solver(name, f, a, b, opts)
-% CALL_SOLVER Validate options, guard callbacks, and translate the C result.
-% Usage: result = call_solver(name, f, a, b, opts). Inputs: solver, callback, ends, options.
-% Output: root result struct. Errors: core status identifier or saved callback exception.
+    % Copyright (c) 2026 Kevin J. Rice
+    % CALL_SOLVER Validate options, guard callbacks, and translate the C result.
+    % Usage: result = call_solver(name, f, a, b, opts). Inputs: solver, callback, ends, options.
+    % Output: root result struct. Errors: core status identifier or saved callback exception.
     fields = {'xtol', 'rtol', 'max_iter'};
     if ~isa(f, 'function_handle') || ~isstruct(opts) || ~isscalar(opts) || ...
             ~isequal(sort(fieldnames(opts)), sort(fields'))
