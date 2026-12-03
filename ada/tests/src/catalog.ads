@@ -6,8 +6,7 @@ package Catalog with SPARK_Mode => Off is
       Aps14, Aps15, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9);
    type Param_Array is array (Positive range 1 .. 2) of Long_Float;
    type Problem is record
-      Family : Family_Name;
-      Params : Param_Array := [others => 0.0];
+      Family : Family_Name; Params : Param_Array := [others => 0.0];
       Count : Natural := 0;
    end record;
    function Known (Family : String) return Boolean;

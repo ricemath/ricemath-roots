@@ -39,8 +39,7 @@ package body Catalog with SPARK_Mode => Off is
    end Aps02_Sum;
    function Chandrupatla (K : Family_Name; X : Long_Float)
       return Long_Float is
-      D : constant Long_Float := X - 3.0;
-      E : constant Long_Float := Exp (-X);
+      D : constant Long_Float := X - 3.0; E : constant Long_Float := Exp (-X);
       Xi : constant Long_Float := 0.61489;
    begin
       return (case K is
@@ -62,9 +61,7 @@ package body Catalog with SPARK_Mode => Off is
    begin return Derivative (P, X, False, Has); end D1;
    function D2 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
-   begin
-      return Derivative (P, X, True, Has);
-   end D2;
+   begin return Derivative (P, X, True, Has); end D2;
    function Derivative (P : Problem; X : Long_Float; Second : Boolean;
                         Has : out Boolean) return Long_Float is
       N : constant Long_Float := P.Params (1);
@@ -150,12 +147,7 @@ package body Catalog with SPARK_Mode => Off is
    end F;
    function Known (Family : String) return Boolean is
    begin
-      for K in Family_Name loop
-         if Family_Name'Value (Family) = K then
-            return True;
-         end if;
-      end loop;
-      return False;
+      return Family_Name'Value (Family) in F1 .. Fun9;
    exception
       when Constraint_Error => return False;
    end Known;
