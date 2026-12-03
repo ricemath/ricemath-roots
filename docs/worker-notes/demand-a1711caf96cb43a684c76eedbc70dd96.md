@@ -15,3 +15,4 @@ Resolved lint findings by grouping catalog tests, closing readers before parsing
 The first full gate stopped at Go staticcheck because its cache is outside writable roots; final run will use temporary cache directories. Perl critic now uses named test grouping to reduce main-body complexity.
 Final Perl prove passed in 2 wallclock seconds (0.86 CPU seconds): 234 top-level assertions including the catalog subtest. Full gate rerun uses writable temporary Go caches; all new Perl lint findings have been addressed.
 Perl critic passes every distribution source; explicit execution with RICEMATH_ROOTS_CATALOG unset fails and names the variable. Scope review shows only the assigned Perl changes and required worker notes (AGENTS differs from dependency head before this work).
+Full gate passed Go staticcheck/golangci-lint with zero issues using temporary caches; waiting for race tests and remaining language checks. No implementation changes remain.
