@@ -1,0 +1,17 @@
+function value = callback_error(action, err)
+% CALLBACK_ERROR Keep the first callback exception for each nested solver call.
+% Usage: value = callback_error(action, err). Inputs: push, pop, get, or set and error.
+% Output: saved exception or empty. Errors: internal stack misuse propagates.
+    persistent stack;
+    if strcmp(action, 'push')
+        stack{end + 1} = [];
+    elseif strcmp(action, 'pop')
+        stack(end) = [];
+    elseif strcmp(action, 'set') && isempty(stack{end})
+        stack{end} = err;
+    end
+    value = [];
+    if ~isempty(stack)
+        value = stack{end};
+    end
+end
