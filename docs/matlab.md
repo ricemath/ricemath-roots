@@ -78,25 +78,22 @@ Newton and Halley require a starting point inside the bracket.
 | `rm_roots_version` (no f32 twin) | `version` | none | core version string |
 
 Root fields are `root, value, lo, hi, iterations, evaluations, stop`.
-`value` is the function value computed during the run; counts are `uint32`.
-`stop` is text: `exact_zero`, `tolerance`, or `no_progress` (adjacent floats).
-Options are optional, with defaults `xtol=2e-12`, `rtol=4*eps` of the type and
-`max_iter=100`. Change fields of the struct from `default_options` to override
-them. Tolerance tests bracket width against `xtol + rtol * abs(root)`.
-`max_iter` must be positive and fit uint32. Expansion requires both `factor > 1`
-and a uint32-compatible `max_steps`; it expands about the centre.
-Endpoints may be reversed. Solvers require a sign change or an endpoint zero.
-Continuity and the absence of poles are the caller's responsibility.
+`value` is the computed function value; counts are `uint32`.
+Stops: `exact_zero`, `tolerance`, or `no_progress` (adjacent floats).
+Optional options default to `xtol=2e-12`, `rtol=4*eps` of the type, `max_iter=100`;
+override fields from `default_options`. Tolerance compares bracket width with
+`xtol + rtol * abs(root)`. `max_iter` must be positive and fit uint32. Expansion
+requires `factor > 1` and uint32-compatible `max_steps`; it expands about the centre.
+Endpoints may be reversed; require a sign change or endpoint zero. The caller
+is responsible for continuity and absence of poles.
 
-In the one-output form, `r = ricemath.roots.brent(...)` returns a result or
-throws an error. In the two-output form, `[r, err] = ricemath.roots.brent(...)`,
-success returns the result and `err=[]`; a core failure returns `r=[]` and an
-error struct. This form applies to every solver except `bisect`, whose current
-wrapper accepts only one output. Callback exceptions and wrapper input checks
-still throw with two outputs.
+One output, `r = ricemath.roots.brent(...)`, returns a result or throws.
+Two outputs, `[r, err] = ricemath.roots.brent(...)`, return the result and `err=[]`
+on success, or `r=[]` and an error struct on core failure. Every solver supports
+this except `bisect` (one output only). Callback and wrapper input errors still throw.
 
-Core errors have identifiers `ricemath:roots:<status_name>`. Error structs have
-`status`, `status_name`, and `message`, plus fields according to the status:
+Core errors use `ricemath:roots:<status_name>`; structs have `status`, `status_name`,
+and `message`, plus these fields:
 
 | Status name | Code | Additional fields |
 |---|---|---|
@@ -106,9 +103,8 @@ Core errors have identifiers `ricemath:roots:<status_name>`. Error structs have
 | `iteration_limit` | 4 | `best, lo, hi, iterations, evaluations` |
 | `null_pointer`, `panic`, `unknown_error` | 5, 6, 7 | none |
 
-Iteration-limit data describes a partial estimate, not a successful root.
-Malformed gateway inputs also use `ricemath:roots:invalid_input`.
-Wrong callback output shapes use `ricemath:roots:callback_result`.
+Iteration-limit data is a partial estimate. Malformed gateway inputs use
+`ricemath:roots:invalid_input`; wrong callback shapes use `ricemath:roots:callback_result`.
 
 ## Callbacks
 
@@ -130,9 +126,8 @@ can differ from Rust's `libm`, changing roots or counts. With `single` endpoints
 callback results round to f32; computing in double then rounding can differ
 from computing entirely in single.
 
-The gate replays the native catalog through the test MEX, checking equal bits,
-counts, stop reasons and statuses for every solver in both precisions. It also
-checks public arithmetic callbacks and the independent fixture routes.
+The gate checks catalog bits, counts, stops and statuses for all solvers and precisions,
+plus public arithmetic callbacks and independent fixture routes.
 
 ## Lint and tests
 
