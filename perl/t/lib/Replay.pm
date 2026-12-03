@@ -15,7 +15,7 @@ sub bits32 { my ($x) = @_; return sprintf '%08x',  unpack 'L<', pack 'f<', $x; }
 
 sub from_bits {
     my ( $bits, $type ) = @_;
-    return undef if $bits eq '-';
+    return if $bits eq '-';
     my $single = $type && $type eq 'f32';
     my $integer
         = $single ? hex($bits) : ( hex( substr $bits, 0, 8 ) << 32 ) | hex( substr $bits, 8, 8 );
@@ -27,7 +27,9 @@ sub catalog {
         or croak 'RICEMATH_ROOTS_CATALOG must name catalog_results.tsv';
     open my $fh, '<', $path or croak "$path: $!";
     my ( %problems, @records, $end );
-    while ( my $line = <$fh> ) {
+    my @lines = <$fh>;
+    close $fh or croak $!;
+    for my $line (@lines) {
         chomp $line;
         my @f = split /\t/x, $line;
         croak 'record after END' if defined $end;
@@ -48,7 +50,6 @@ sub catalog {
             push @records, \@f;
         }
     }
-    close $fh or croak $!;
     croak 'catalog count mismatch'
         if keys(%problems) != 204
         || !defined $end
@@ -60,7 +61,9 @@ sub fixtures {
     my ($name) = @_;
     open my $fh, '<', "tests/fixtures/$name" or croak $!;
     my @rows;
-    while ( my $line = <$fh> ) {
+    my @lines = <$fh>;
+    close $fh or croak $!;
+    for my $line (@lines) {
         next if $line =~ /\A\#/x;
         chomp $line;
         my @f = split /\t/x, $line;
@@ -68,7 +71,6 @@ sub fixtures {
         croak 'invalid fixture row' if @f != 11;
         push @rows, \@f;
     }
-    close $fh or croak $!;
     return \@rows;
 }
 my %arithmetic = (
@@ -117,7 +119,7 @@ sub _divide {
 sub callback {
     my ( $p, $method ) = @_;
     my $family = $p->[1];
-    return undef if !exists $arithmetic{$family};
+    return if !exists $arithmetic{$family};
     my $n = $p->[5] eq '-' ? 0 : from_bits( ( split /,/x, $p->[5] )[0] );
     return sub {
         my ($x) = @_;
@@ -152,7 +154,8 @@ sub run_record {
             my $name   = "rm_roots_catalog_$symbol$suffix";
             my $ptr    = $symbols{$name} //= $ffi->find_symbol($name) or croak "missing $name";
             my $ctx    = pack 'L', $index;
-            @args   = ( 2.0, 60 ) if $tag eq 'E';
+            @args = ( 2.0, 60 ) if $tag eq 'E';
+            ## no critic (Subroutines::ProtectPrivateSubs) -- Catalog replay needs native pointers through the internal test entry.
             $result = Math::RiceMath::Roots::_run_native( $method, $type, $ptr,
                 scalar_to_pointer($ctx), @ends, @args );
         }

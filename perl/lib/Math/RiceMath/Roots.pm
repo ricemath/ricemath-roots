@@ -249,17 +249,17 @@ sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner ta
     return \%result;
 }
 
-sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs) -- Internal runner accepts a native callback and context with solver arguments.
+sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
     my ( $method, $type, $fn_pointer, $ctx_pointer, $a, $b, @args ) = @_;
-    my $suffix    = $type eq 'f32' ? '_f32'  : q{};
-    my $width     = $suffix        ? '32'    : q{};
-    my $number    = $suffix        ? 'float' : 'double';
-    my $expansion = $method eq 'expand_bracket';
-    my @start     = $method eq 'newton' || $method eq 'halley' ? ( shift @args ) : ();
-    my $record    = $expansion                                 ? 'Bracket'       : 'Result';
-    my $out       = "Math::RiceMath::Roots::FFI::$record$width"->new;
-    my $detail    = "Math::RiceMath::Roots::FFI::Detail$width"->new;
-    my @types     = ( 'opaque', 'opaque', $number, $number );
+    my $suffix      = $type eq 'f32' ? '_f32'  : q{};
+    my $width       = $suffix        ? '32'    : q{};
+    my $number      = $suffix        ? 'float' : 'double';
+    my $expansion   = $method eq 'expand_bracket';
+    my @start       = $method eq 'newton' || $method eq 'halley' ? ( shift @args ) : ();
+    my $record_type = $expansion                                 ? 'Bracket'       : 'Result';
+    my $out         = "Math::RiceMath::Roots::FFI::$record_type$width"->new;
+    my $detail      = "Math::RiceMath::Roots::FFI::Detail$width"->new;
+    my @types       = ( 'opaque', 'opaque', $number, $number );
     my @tail;
 
     if ($expansion) {
@@ -271,7 +271,7 @@ sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs) -- Internal ru
         push @types, "Options$suffix";
         @tail = ( @start, _setup( $suffix, {@args} ) );
     }
-    push @types, "$record$suffix", "Detail$suffix";
+    push @types, "$record_type$suffix", "Detail$suffix";
     my $call   = $ffi->function( "rm_roots_${method}_detail$suffix", \@types, 'sint32' );
     my $status = $call->call( $fn_pointer, $ctx_pointer, $a, $b, @tail, $out, $detail );
     _finish( $status, {}, $detail,
