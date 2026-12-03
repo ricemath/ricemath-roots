@@ -1,8 +1,4 @@
 //! Public regression tests for the batch finish step and the kernel selection.
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
 use ricemath_roots::{Error, Options, Root, Stop};
 
