@@ -28,3 +28,4 @@ First mutation run completed: 54 tested, 45 caught, 8 unviable, 1 equivalent mis
 The full gate exited 1 at the existing cppcheck variableScope finding in protected matlab/src/mex_core.c:21; Rust workspace, no_std, and AArch64 tests passed.
 Validation remains active: polling mutation checks and the project gate; production source remains unchanged.
 Validation remains active: polling mutation checks and the project gate; production source remains unchanged.
+Validation remains active: polling mutation checks and the project gate; production source remains unchanged.
