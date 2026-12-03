@@ -45,7 +45,7 @@ package body Test_Replay with SPARK_Mode => Off is -- AUnit I/O.
          Assert (Natural (P.Calls) in 0 | 3, Id & ": probe");
       end Visit;
       procedure Read_All is new G.Read_Rows (Visit);
-   begin Read_All;
+   begin Read_All; Assert (not Catalog.Known ("unknown"), "unknown family");
       Assert (not Derivatives or else Checked > 400, "derivative coverage");
    end Check_Catalog;
    procedure Check_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
