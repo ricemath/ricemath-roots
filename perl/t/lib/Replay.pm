@@ -15,8 +15,9 @@ sub bits32 { my ($x) = @_; return sprintf '%08x', unpack 'L<', pack 'f<', $x; }
 sub from_bits {
     my ( $bits, $type ) = @_;
     return undef if $bits eq '-';
-    return unpack $type && $type eq 'f32' ? 'f<' : 'd<',
-        pack $type && $type eq 'f32' ? 'L<' : 'Q<', hex $bits;
+    my $single = $type && $type eq 'f32';
+    my $integer = $single ? hex($bits) : ( hex( substr $bits, 0, 8 ) << 32 ) | hex( substr $bits, 8, 8 );
+    return unpack $single ? 'f<' : 'd<', pack $single ? 'L<' : 'Q<', $integer;
 }
 sub catalog {
     my $path = $ENV{RICEMATH_ROOTS_CATALOG}
