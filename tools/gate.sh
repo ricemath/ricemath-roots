@@ -136,6 +136,16 @@ try {
   }
   assert.ok(!`${fullMissingTools.stdout}${fullMissingTools.stderr}`.includes('SKIPPED'));
   assert.ok(!fullMissingTools.stdout.includes('GATE GREEN'));
+  // Given no Node executable, When the full gate starts, Then bootstrap fails clearly.
+  fs.renameSync(path.join(temp, 'node'), path.join(temp, 'saved-node'));
+  const missingNode = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(missingNode.error, undefined);
+  assert.notEqual(missingNode.status, 0);
+  assert.ok(missingNode.stderr.includes('required tool node is not installed'),
+    missingNode.stderr);
+  assert.ok(!`${missingNode.stdout}${missingNode.stderr}`.includes('SKIPPED'));
+  fs.renameSync(path.join(temp, 'saved-node'), path.join(temp, 'node'));
   // Given installed tools, When preflight runs, Then it succeeds silently.
   const tools = spawnSync('/bin/bash', [gate, '--check-tools', 'bash', 'node'],
     {env, encoding: 'utf8', timeout: 1000});
