@@ -30,8 +30,9 @@ package body Catalog with SPARK_Mode => Off is
          begin for J in 2 .. K loop
                V := V * D;
          end loop;
-            S := S + Wide ((2 * I - 5) * (2 * I - 5)) / V; end;
-      end loop;
+            S := S + Wide ((2 * I - 5) * (2 * I - 5)) / V;
+         end;
+   end loop;
       return S;
    end Aps02_Sum;
    function Chandrupatla (K : Family_Name; X : Wide) return Wide is
