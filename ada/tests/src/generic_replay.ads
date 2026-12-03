@@ -1,7 +1,6 @@
-with Interfaces; with Catalog;
-with Fixtures; with Ricemath_Roots.Generic_Roots;
-generic
-   type Real is digits <>;
+with Interfaces; with Catalog; with Fixtures;
+with Ricemath_Roots.Generic_Roots;
+generic type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);
    Fixture_Path : String;
 package Generic_Replay with SPARK_Mode => Off is -- Test I/O.
@@ -9,8 +8,7 @@ package Generic_Replay with SPARK_Mode => Off is -- Test I/O.
    type Case_Data is record
       Row : Fixtures.Row; P : Catalog.Problem; A, B, X0 : Real := 0.0;
    end record;
-   type Probe is record P : Catalog.Problem; Calls : Counter := 0;
-   end record;
+   type Probe is record P : Catalog.Problem; Calls : Counter := 0; end record;
    function F (P : in out Probe; X : Real) return Real;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real);
    procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real);
