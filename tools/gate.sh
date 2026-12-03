@@ -4,6 +4,16 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+# Discover installed user tools before both prerequisite probes and the full gate.
+# Keep caller-provided tools ahead of these fallback installation prefixes.
+for d in "$HOME/.local/go/bin" "$HOME/go/bin" "$HOME/perl5/bin" \
+         "$HOME/.local/share/miss_hit/bin" \
+         "$HOME/.local/lib/node_modules/typescript/bin" \
+         "$HOME/.local/share/ricemath-js-tools/node_modules/.bin" \
+         "$HOME"/.local/share/alire/toolchains/*/bin \
+         "$HOME/.alire/bin" "$HOME/.local/ada/bin"; do
+  [ ! -d "$d" ] || PATH="$PATH:$d"
+done
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -106,6 +116,21 @@ try {
   assert.equal(tools.error, undefined);
   assert.equal(tools.status, 0, tools.stderr);
   assert.equal(tools.stdout + tools.stderr, '');
+  // Given a tool in a supported user prefix, When checked through the public
+  // entry point, Then discovery matches the full gate's tool discovery.
+  for (const [prefix, tool] of [
+    ['.local/ada/bin', 'roots-gate-ada-tool'],
+    ['.local/share/miss_hit/bin', 'roots-gate-matlab-tool'],
+    ['.local/lib/node_modules/typescript/bin', 'roots-gate-typescript-tool'],
+  ]) {
+    const bin = path.join(temp, prefix);
+    fs.mkdirSync(bin, {recursive: true});
+    fs.writeFileSync(path.join(bin, tool), '#!/bin/bash\nexit 0\n', {mode: 0o755});
+    const discovered = spawnSync('/bin/bash', [gate, '--check-tool', tool],
+      {env, encoding: 'utf8', timeout: 1000});
+    assert.equal(discovered.error, undefined);
+    assert.equal(discovered.status, 0, discovered.stderr);
+  }
   // Given a failed rustup, When targets are queried, Then the query error fails.
   fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
   const broken = spawnSync('/bin/bash', [gate, '--check-target',
@@ -130,10 +155,6 @@ for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unk
 done
 
 step "required tools"
-export PATH="$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
-for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
-  [ ! -d "$d" ] || PATH="$PATH:$d"
-done
 require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
@@ -333,7 +354,6 @@ else
   diff -u target/wasm/example.expected target/wasm/example.actual
 fi
 
-export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 have_tool() { have "$1"; }
 have_go() { have_tool go "$1"; }
@@ -372,9 +392,6 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
-for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
-  [ ! -d "$d" ] || PATH="$PATH:$d"
-done
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
 ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
 have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }
@@ -482,7 +499,6 @@ else
   )
 fi
 
-PATH="$PATH:$HOME/perl5/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name Makefile.PL \) | sort)
 step "Perl: perl -c and podchecker (perl/)"
