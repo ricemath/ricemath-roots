@@ -178,9 +178,6 @@ is
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Ridders
-     (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   is separate;
    function Log2_T (X : Real) return Real
    is (if Real'Digits <= 6
        then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
@@ -190,6 +187,9 @@ is
    begin
       return (Real (Xtol_64), 4.0 * Real'Model_Epsilon, 100);
    end Default_Options;
+   function Ridders
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
    procedure Start
      (A, B   : Real;
       O      : Options;
