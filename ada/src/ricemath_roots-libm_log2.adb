@@ -15,17 +15,16 @@
 --  is preserved.
 --  ====================================================
 with Ada.Unchecked_Conversion;
-package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
+
+package body Ricemath_Roots.Libm_Log2
+  with SPARK_Mode => Off
+is
    --  Bit access to floating-point values.
    use Interfaces;
-   function Bits is new
-     Ada.Unchecked_Conversion (IEEE_Float_64, Unsigned_64);
-   function Value is new
-     Ada.Unchecked_Conversion (Unsigned_64, IEEE_Float_64);
-   function Bits is new
-     Ada.Unchecked_Conversion (IEEE_Float_32, Unsigned_32);
-   function Value is new
-     Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
+   function Bits is new Ada.Unchecked_Conversion (IEEE_Float_64, Unsigned_64);
+   function Value is new Ada.Unchecked_Conversion (Unsigned_64, IEEE_Float_64);
+   function Bits is new Ada.Unchecked_Conversion (IEEE_Float_32, Unsigned_32);
+   function Value is new Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
 
    --  Log2 follows src/math/log2.rs (origin FreeBSD e_log2.c) of libm 0.2.16.
    function Log2 (X : IEEE_Float_64) return IEEE_Float_64 is
@@ -70,8 +69,7 @@ package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
          S      : constant IEEE_Float_64 := F / (2.0 + F);
          Z      : constant IEEE_Float_64 := S * S;
          W      : constant IEEE_Float_64 := Z * Z;
-         T1     : constant IEEE_Float_64 :=
-           W * (Lg2 + W * (Lg4 + W * Lg6));
+         T1     : constant IEEE_Float_64 := W * (Lg2 + W * (Lg4 + W * Lg6));
          T2     : constant IEEE_Float_64 :=
            Z * (Lg1 + W * (Lg3 + W * (Lg5 + W * Lg7)));
          R      : constant IEEE_Float_64 := T2 + T1;
@@ -133,7 +131,10 @@ package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
          Lo   : constant IEEE_Float_32 := F - Hi - Hfsq + S * (Hfsq + R);
       begin
          return
-           (Lo + Hi) * Ivln2lo + Lo * Ivln2hi + Hi * Ivln2hi
+           (Lo + Hi)
+           * Ivln2lo
+           + Lo * Ivln2hi
+           + Hi * Ivln2hi
            + IEEE_Float_32 (K);
       end;
    end Log2f;

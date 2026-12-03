@@ -4,13 +4,17 @@ function Brent
 is
    use Ops;
    procedure Begin_Run is new Start (F);
-   Inf    : constant Real := Next_Up (Real'Last);
-   S      : Bracket_Info;
-   Done   : Boolean;
-   Result : Root_Outcome;
+   Inf                                                           :
+     constant Real := Next_Up (Real'Last);
+   S                                                             :
+     Bracket_Info;
+   Done                                                          : Boolean;
+   Result                                                        :
+     Root_Outcome;
    --  Xb is the best estimate, Xc the opposite-sign end, Xa the previous one.
    Xa, Xb, Xc, Fa, Fb, Fc, Step, Prev_Step, Interp_Width, Lo, Hi : Real;
-   I      : Interfaces.Unsigned_32 := 0;
+   I                                                             :
+     Interfaces.Unsigned_32 := 0;
 
    procedure Choose_Step (Half, Min_Step : Real);
    function Next_X (Half, Min_Step : Real) return Real;
@@ -20,11 +24,14 @@ is
 
    procedure Choose_Step (Half, Min_Step : Real) is
       Tried : constant Boolean :=
-        abs Prev_Step > Min_Step and then not Reserve
-        and then abs Fa > abs Fb and then Hi - Lo <= Interp_Width * 0.5;
+        abs Prev_Step > Min_Step
+        and then not Reserve
+        and then abs Fa > abs Fb
+        and then Hi - Lo <= Interp_Width * 0.5;
       Prop  : constant Real := (if Tried then Proposal else 0.0);
    begin
-      if Tried and then Is_Finite (Prop)
+      if Tried
+        and then Is_Finite (Prop)
         and then abs Prop
                  < Fmin (1.5 * abs Half - Min_Step * 0.5, abs Prev_Step * 0.5)
         and then Prop * Half > 0.0
@@ -84,7 +91,9 @@ is
          return (Xc - Xb) * (Yb / (Yb - Yc));
       end if;
       return
-        (Xa - Xb) * (Yb / (Yb - Ya)) * (Yc / (Yc - Ya))
+        (Xa - Xb)
+        * (Yb / (Yb - Ya))
+        * (Yc / (Yc - Ya))
         + (Xc - Xb) * (Yb / (Yb - Yc)) * (Ya / (Ya - Yc));
    end Proposal;
 
