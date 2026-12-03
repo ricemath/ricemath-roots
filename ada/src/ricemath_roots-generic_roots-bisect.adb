@@ -1,12 +1,13 @@
 separate (Ricemath_Roots.Generic_Roots)
-function Bisect (A, B : Real; O : Options := Default_Options)
-   return Root_Outcome is
+function Bisect
+  (A, B : Real; O : Options := Default_Options) return Root_Outcome
+is
    use Ops;
    procedure Begin_Run is new Start (F);
-   S : Bracket_Info;
-   Done : Boolean;
-   Result : Root_Outcome;
-   I : Interfaces.Unsigned_32 := 0;
+   S            : Bracket_Info;
+   Done         : Boolean;
+   Result       : Root_Outcome;
+   I            : Interfaces.Unsigned_32 := 0;
    X, Fx, M, Fm : Real;
 begin
    Begin_Run (A, B, O, S, Done, Result);
@@ -30,8 +31,9 @@ begin
          return Result;
       end if;
       if I = O.Max_Iter then
-         return (Iteration_Limit,
-                 (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
+         return
+           (Iteration_Limit,
+            (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
       end if;
       I := I + 1;
       S.Evaluations := S.Evaluations + 1;
