@@ -1,8 +1,14 @@
-function [result, err] = call_solver(name, f, a, b, opts, varargin)
+function [result, err] = call_solver(name, f, a, b, varargin)
     % CALL_SOLVER Guard callbacks and translate the selected C detail record.
     % Usage: [r, err] = call_solver(name, f, a, b, opts, extra...).
     % Output: result or empty and error detail. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
+    extra = any(strcmp(name, {'newton', 'halley'})) + 2 * strcmp(name, 'expand_bracket');
+    opts = ricemath.roots.default_options(class(a));
+    if numel(varargin) > extra
+        opts = varargin{end};
+        varargin(end) = [];
+    end
     fields = {'xtol', 'rtol', 'max_iter'};
     if ~isa(f, 'function_handle') || ~isstruct(opts) || ~isscalar(opts) || ...
             ~isequal(sort(fieldnames(opts)), sort(fields'))
