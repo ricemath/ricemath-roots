@@ -1,4 +1,4 @@
-with Interfaces; with Catalog; with Fixtures; with Ricemath_Roots.Generic_Roots;
+with Interfaces, Catalog, Fixtures, Ricemath_Roots.Generic_Roots;
 generic type Real is digits <>;
    with package Roots is new Ricemath_Roots.Generic_Roots (Real);
    Fixture_Path : String;
