@@ -36,9 +36,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     shape = "expand" if "max_steps" in arguments else (
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
     count = {"plain": 7, "d1": 8, "d2": 8, "expand": 9}[shape]
-    record = "bracket" if shape == "expand" else "result"
-    typ = f"rm_roots_{record}{suffix}"
-    cb = callback.replace("rm_roots_fn", "rm_callback")
+    typ = f"rm_roots_{'bracket' if shape == 'expand' else 'result'}{suffix}"
     catalog = callback.replace("rm_roots_fn", "rm_roots_catalog_f").replace("f_d", "fd")
     extra = f", {cast}rm_scalar(in[4])" if shape != "plain" else ""
     extra += ", rm_integer(in[5])" if shape == "expand" else ""
@@ -50,10 +48,10 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f'    rm_require(count == {count}, "Wrong solver argument count");',
             f"    rm_roots_options{suffix} options = {{{cast}rm_scalar(in[{start}]),",
             f"        {cast}rm_scalar(in[{start + 1}]), rm_integer(in[{start + 2}])}};",
-            f"    {callback} callback = {cb};", "    void *ctx = &context;",
+            f"    {callback} callback = {callback.replace('rm_roots_fn', 'rm_callback')};", "    void *ctx = &context;",
             "#ifdef RICEMATH_ROOTS_CATALOG", "    uint32_t index;", "    if (mxIsUint32(in[1])) {",
             "        index = rm_integer(in[1]); ctx = &index;", f"        callback = {catalog};",
-            "    } else", "#endif",
+            "    } else\n#endif",
             '    { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");',
             "      context.handle = mxDuplicateArray(in[1]); }",
             f"    status = rm_roots_{name}_detail{suffix}(callback, ctx,",
@@ -62,7 +60,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             "    if (context.handle != NULL) { mxDestroyArray(context.handle); }",
             "    out[0] = mxCreateString(rm_roots_status_name(status));",
             f"    out[1] = copy_{typ}(&result);",
-            f"    out[2] = copy_rm_roots_error{suffix}(&detail);", "}"]
+            f"    out[2] = copy_rm_roots_error{suffix}(&detail);\n}}"]
     if shape == "expand":
         code = [line for line in code if "rm_roots_options" not in line
                 and "rm_integer(in[8])" not in line]
@@ -85,8 +83,8 @@ def generate() -> str:
             rf"int32_t rm_roots_(\w+)_detail{suffix}\((.*?)\);", header, re.DOTALL)
         for name, arguments in prototypes:
             body, entry = solver(name, arguments, suffix)
-            output.append(body)
-            entries.append(entry)
+            output += [body]
+            entries += [entry]
         output += [f"const rm_entry rm_table{suffix}[] = {{", *entries,
                    "    {NULL, NULL, NULL}", "};"]
     return "\n".join(output) + "\n"
@@ -96,9 +94,8 @@ def main() -> int:
     """Write the gateway or compare it with the checked-in generation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    args = parser.parse_args()
     generated = generate()
-    if args.check:
+    if parser.parse_args().check:
         current = OUTPUT.read_text() if OUTPUT.exists() else ""
         print("".join(difflib.unified_diff(
             current.splitlines(keepends=True), generated.splitlines(keepends=True),
