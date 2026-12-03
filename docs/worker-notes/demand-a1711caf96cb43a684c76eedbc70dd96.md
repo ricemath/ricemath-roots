@@ -1,0 +1,5 @@
+Implement the Perl catalog and fixture replay within the assigned Perl files.
+Read the repository plan, provenance rules, and existing replay formats first.
+Start with a failing replay test, add native callback support and helpers, then run focused prove and the full gate.
+Leave commits to the launcher and record replay counts and prove timing here.
+Read the C catalog ABI, Rust record emitter, route checks, and Python/Node replays; added the initial failing native-runner test.
