@@ -1,7 +1,6 @@
 function opts = default_options(type)
     % DEFAULT_OPTIONS Return the C library defaults.
-    % Usage: opts = ricemath.roots.default_options(type). Input: 'double' (default) or 'single'.
-    % Output: options struct. Errors: ricemath:roots:invalid_input.
+    % Usage: opts = default_options(type). Input: single/double. Output: options. Errors: bad type.
     % Copyright (c) 2026 Kevin J. Rice
     if nargin == 0
         type = 'double';
