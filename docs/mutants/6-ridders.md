@@ -15,3 +15,7 @@ finite magnitudes) return `NoSignChange` after two evaluations; either signed
 zero at either endpoint returns `ExactZero` without an iteration and preserves
 the value bits. These tests support the invariant; they cannot kill the
 equivalent comparison mutation.
+
+The initial cargo-mutants 27.1.0 run tested 54 mutations: 45 caught,
+8 unviable, and the one equivalent comparison above missed; no mutation
+timed out.
