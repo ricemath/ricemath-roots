@@ -9,6 +9,7 @@ with Ricemath_Roots.Libm_Log2;
 with Ricemath_Roots.Long_Float_Roots;
 package body Test_Brent with SPARK_Mode => Off is
    --  Tests exercise non-finite values, bits and stateful callbacks.
+   pragma Warnings (Off, "formal parameter ""T"" is not referenced");
    use Ricemath_Roots;
    use Interfaces;
    package LR renames Ricemath_Roots.Long_Float_Roots;
@@ -52,25 +53,19 @@ package body Test_Brent with SPARK_Mode => Off is
       16#41800000#, 16#40800000#, 16#3E800000#, 16#C0000000#, 16#44800001#,
       16#41200000#, 16#447FFFFE#, 16#41200000#);
 
-   procedure Check_Table (T : in out T_Case);
    procedure Check_Table (T : in out T_Case) is
-      pragma Unreferenced (T);
    begin
       for J in 1 .. Bits_64'Length / 2 loop
          Assert
            (Bits (Libm_Log2.Log2 (Value (Bits_64 (2 * J - 1))))
-            = Bits_64 (2 * J),
+            = Bits_64 (2 * J)
+            and then Bits (Libm_Log2.Log2f (Value (Bits_32 (2 * J - 1))))
+                     = Bits_32 (2 * J),
             "Log2 row" & J'Image);
-         Assert
-           (Bits (Libm_Log2.Log2f (Value (Bits_32 (2 * J - 1))))
-            = Bits_32 (2 * J),
-            "Log2f row" & J'Image);
       end loop;
    end Check_Table;
 
-   procedure Check_Powers (T : in out T_Case);
    procedure Check_Powers (T : in out T_Case) is
-      pragma Unreferenced (T);
    begin
       for K in -1074 .. 1023 loop
          Assert
@@ -86,16 +81,14 @@ package body Test_Brent with SPARK_Mode => Off is
       end loop;
    end Check_Powers;
 
-   procedure Check_Special (T : in out T_Case);
    procedure Check_Special (T : in out T_Case) is
-      pragma Unreferenced (T);
       use Libm_Log2;
       Inf_64 : constant IEEE_Float_64 := Value (16#7FF0_0000_0000_0000#);
       Inf_32 : constant IEEE_Float_32 := Value (16#7F80_0000#);
-      Nan_64 : constant IEEE_Float_64 := Value (16#7FF8_0000_0000_0001#);
-      Nan_32 : constant IEEE_Float_32 := Value (16#7FC0_0001#);
       Neg_0  : constant IEEE_Float_64 := Value (16#8000_0000_0000_0000#);
       Neg_0f : constant IEEE_Float_32 := Value (16#8000_0000#);
+      Nan_64 : constant IEEE_Float_64 := Value (16#7FF8_0000_0000_0001#);
+      Nan_32 : constant IEEE_Float_32 := Value (16#7FC0_0001#);
    begin
       Assert (Log2 (0.0) = -Inf_64 and then Log2 (Neg_0) = -Inf_64, "zero");
       Assert (Log2f (0.0) = -Inf_32 and then Log2f (Neg_0f) = -Inf_32, "0f");
@@ -116,16 +109,11 @@ package body Test_Brent with SPARK_Mode => Off is
       Bisect_Total : Long_Long_Integer;
    procedure Check_Replay (T : in out T_Case);
    procedure Check_Replay (T : in out T_Case) is
-      pragma Unreferenced (T);
       package R is new Ricemath_Roots.Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, Path);
       procedure Solver
         (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean);
-      procedure Solver
-        (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean)
-      is
+         Result : out R.Root_Outcome; Run : out Boolean) is
          function F (X : Real) return Real is (G.F (P, X));
          function Solve is new R.Brent (F);
       begin
@@ -149,7 +137,6 @@ package body Test_Brent with SPARK_Mode => Off is
 
    Called : Boolean := False;
    Fixed  : Long_Float := 0.0;
-   function Never (X : Long_Float) return Long_Float;
    function Never (X : Long_Float) return Long_Float is
    begin
       Called := True;
@@ -173,16 +160,12 @@ package body Test_Brent with SPARK_Mode => Off is
    function Solve_Sq2 is new LR.Brent (Sq2);
    function Solve_Plus is new LR.Brent (Plus_One);
    function Solve_Minus is new LR.Brent (Minus_One);
-   function Solve_Float is new Ricemath_Roots.Float_Roots.Brent (Sq2_Float);
-   Nan_Bits : constant Unsigned_64 := 16#7FF8_0000_0000_0000#;
-   Inf_Bits : constant Unsigned_64 := 16#7FF0_0000_0000_0000#;
-   Ninf_Bits : constant Unsigned_64 := 16#FFF0_0000_0000_0000#;
+   function Solve_Float is new Float_Roots.Brent (Sq2_Float);
+   Specials : constant Table_64 :=
+     (16#7FF8_0000_0000_0000#, 16#7FF0_0000_0000_0000#, 16#FFF0_0000_0000_0000#);
 
-   procedure Check_Invalid (T : in out T_Case);
    procedure Check_Invalid (T : in out T_Case) is
-      pragma Unreferenced (T);
       O : LR.Options := LR.Default_Options;
-      procedure Reject (Expected : Invalid_Reason; A, B : Long_Float);
       procedure Reject (Expected : Invalid_Reason; A, B : Long_Float) is
          R : constant LR.Root_Outcome := Solve_Never (A, B, O);
       begin
@@ -191,28 +174,26 @@ package body Test_Brent with SPARK_Mode => Off is
             and then not Called, "invalid input evaluated");
       end Reject;
    begin
-      for E of Table_64'(Nan_Bits, Inf_Bits, Ninf_Bits) loop
+      for E of Specials loop
          Reject (Bad_Bracket, Wide (E), 1.0);
       end loop;
       O.Xtol := -1.0;
       Reject (Bad_Xtol, 0.0, 1.0);
       O := LR.Default_Options;
-      O.Rtol := Wide (Nan_Bits);
+      O.Rtol := Wide (Specials (1));
       Reject (Bad_Rtol, 0.0, 1.0);
       O := LR.Default_Options;
       O.Max_Iter := 0;
       Reject (Bad_Max_Iter, 0.0, 1.0);
    end Check_Invalid;
 
-   procedure Check_Errors (T : in out T_Case);
    procedure Check_Errors (T : in out T_Case) is
-      pragma Unreferenced (T);
       R : LR.Root_Outcome := Solve_Plus (1.0, -1.0);
    begin
       Assert
         (R.Status = No_Sign_Change and then R.Error.Lo = -1.0
          and then R.Error.Hi = 1.0, "no sign change");
-      for P of Table_64'(Nan_Bits, Inf_Bits, Ninf_Bits) loop
+      for P of Specials loop
          Fixed := Wide (P);
          R := Solve_Fixed (-1.0, 1.0);
          Assert (R.Status = Non_Finite_Value and then R.Error.X = -1.0, "end");
@@ -221,9 +202,7 @@ package body Test_Brent with SPARK_Mode => Off is
       end loop;
    end Check_Errors;
 
-   procedure Check_Limit (T : in out T_Case);
    procedure Check_Limit (T : in out T_Case) is
-      pragma Unreferenced (T);
       O : LR.Options := LR.Default_Options;
       R : LR.Root_Outcome;
    begin
@@ -238,9 +217,7 @@ package body Test_Brent with SPARK_Mode => Off is
          "iteration limit counts and bracket");
    end Check_Limit;
 
-   procedure Check_Zeros (T : in out T_Case);
    procedure Check_Zeros (T : in out T_Case) is
-      pragma Unreferenced (T);
       type Case_Row is record
          A, B  : Long_Float;
          Calls : Unsigned_32;
@@ -267,9 +244,7 @@ package body Test_Brent with SPARK_Mode => Off is
          "reversed Float");
    end Check_Zeros;
 
-   procedure Check_No_Progress (T : in out T_Case);
    procedure Check_No_Progress (T : in out T_Case) is
-      pragma Unreferenced (T);
       R : constant LR.Root_Outcome := Solve_Sq2 (1.0, 2.0, (0.0, 0.0, 2000));
    begin
       Assert
@@ -280,10 +255,7 @@ package body Test_Brent with SPARK_Mode => Off is
    end Check_No_Progress;
 
    overriding function Name (T : Test) return AUnit.Message_String is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("libm log2 port and Brent");
-   end Name;
+     (AUnit.Format ("libm log2 port and Brent"));
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
