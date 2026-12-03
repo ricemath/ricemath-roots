@@ -1,5 +1,6 @@
 with Ada.Containers;
 with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -29,7 +30,8 @@ package body Test_Errors with SPARK_Mode => Off is
       Info : Error_Info;
       function Best_Of (R : Root_Outcome) return Real is (R.Error.Best);
       Big : constant Real :=
-        Real'Value ("1.0e" & Integer'Image (Big_Exp));
+        Real'Value ("1.0e" & Ada.Strings.Fixed.Trim
+          (Integer'Image (Big_Exp), Ada.Strings.Both));
    begin
       --  Expected texts: one run of the Rust Display of Error<f64>.
       Info := (No_Sign_Change, -1.0, 1.0, 2.0, 3.0);
