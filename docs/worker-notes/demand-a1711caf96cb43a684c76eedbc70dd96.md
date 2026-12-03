@@ -19,3 +19,4 @@ Full gate passed Go staticcheck/golangci-lint with zero issues using temporary c
 Gate advanced through Go race checks and Ada checks into Python package validation; waiting for the final Perl gate stages. The implementation totals 316 Perl lines added plus the two manifest lines and cap adjustment.
 Full gate exposed the syntax-only path: conditional Test2 import requires parentheses on subtest. Fixed that call and verified perl -c; rerunning the gate with the same writable cache environment.
 Syntax-only checks now pass; final Perl critic and prove rerun started after the subtest syntax correction. Suggested commit detail: replay 3,484 native R/E lines, 418 Perl R/E lines, and 2,990 fixture solver results; prove about 2 seconds.
+The final gate has reached the last Python build before Perl checks; no further code changes are pending. Final Perl formatting, syntax, critic, replay counts, and unset-variable behavior are verified.
