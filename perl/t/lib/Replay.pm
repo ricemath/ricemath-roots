@@ -206,3 +206,14 @@ sub routes {
     return @fail;
 }
 1;
+
+=head1 NAME
+
+Replay - Catalog and fixture helpers for the Perl binding tests
+
+=head1 DESCRIPTION
+
+Reads generated reference records, runs native and Perl callbacks, compares result
+bits, and applies the oracle and SciPy route tolerances.
+
+=cut

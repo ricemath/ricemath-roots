@@ -20,3 +20,4 @@ Gate advanced through Go race checks and Ada checks into Python package validati
 Full gate exposed the syntax-only path: conditional Test2 import requires parentheses on subtest. Fixed that call and verified perl -c; rerunning the gate with the same writable cache environment.
 Syntax-only checks now pass; final Perl critic and prove rerun started after the subtest syntax correction. Suggested commit detail: replay 3,484 native R/E lines, 418 Perl R/E lines, and 2,990 fixture solver results; prove about 2 seconds.
 The final gate has reached the last Python build before Perl checks; no further code changes are pending. Final Perl formatting, syntax, critic, replay counts, and unset-variable behavior are verified.
+The gate requires POD for every .pm, including test helpers; added a short Replay module description and verified podchecker/critic. Final focused prove: 234 tests, 1 wallclock second (1.14 CPU seconds). Re-running the gate for the POD addition.
