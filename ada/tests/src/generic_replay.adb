@@ -102,7 +102,8 @@ package body Generic_Replay with SPARK_Mode => Off is
                Message := To_Unbounded_String (Check (C, O, R.Root));
                if R.Root.Iterations > O.Max_Iter or else
                  R.Root.Evaluations /= P.Calls or else
-                 R.Root.Evaluations > Bound (C) then
+                 R.Root.Evaluations > Bound (C)
+               then
                   Append (Message, " iteration or evaluation count");
                end if;
                Result.Evaluations := Result.Evaluations +

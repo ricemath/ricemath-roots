@@ -15,7 +15,7 @@ package body Catalog with SPARK_Mode => Off is
      (2.0 * 1.0e-3 / (1.0 + N));
    function Original (K : Family_Name; X : Wide) return Wide is
      (case K is
-         when F1 => X * (X - 1.0), when F2 => X * X - 1.0,
+         when F1 => X * (X - 1), when F2 => X * X - 1.0,
          when F3 => X * (X - 1.0) * (X - 2.0) * (X - 3.0),
          when F4 => (if X > 1.0 then 1.0 + 0.1 * X
                      elsif X < 1.0 then -1.0 + 0.1 * X else 0.0),
