@@ -11,8 +11,7 @@ package body Test_Replay with SPARK_Mode => Off is
    procedure Check_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class);
    generic
       type Real is digits <>;
-      Path : String;
-      Want : Positive;
+      Path : String; Want : Positive;
    procedure Check_Replay (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -23,8 +22,7 @@ package body Test_Replay with SPARK_Mode => Off is
       type Fractions is array (1 .. 3) of Long_Float;
       procedure Visit (C : G.Case_Data);
       procedure Visit (C : G.Case_Data) is
-         Has : Boolean;
-         V, D, DD : Long_Float;
+         Has : Boolean; V, D, DD : Long_Float;
          P : G.Probe := (C.P, 0);
          Id : constant String := Fixtures.Text.To_String (C.Row.Id);
       begin
@@ -73,11 +71,9 @@ package body Test_Replay with SPARK_Mode => Off is
          function Solve is new R.Bisect (F);
          Bad : R.Root_Info;
       begin
-         Result := Solve (C.A, C.B, O);
-         Run := True;
+         Result := Solve (C.A, C.B, O); Run := True;
          if Result.Status = Ricemath_Roots.Ok then
-            Bad := Result.Root;
-            Bad.Root := Real'Adjacent (Bad.Hi, Real'Last);
+            Bad := Result.Root; Bad.Root := Real'Adjacent (Bad.Hi, Real'Last);
             Assert (G.Check (C, O, Bad) = "P: root outside finite bracket",
                     "outside bracket accepted");
             Bad := Result.Root;
@@ -102,9 +98,7 @@ package body Test_Replay with SPARK_Mode => Off is
      (Float, "../tests/fixtures/problems_f32.tsv", 193);
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("catalog and fixture replay");
-   end Name;
+   begin return AUnit.Format ("catalog and fixture replay"); end Name;
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin

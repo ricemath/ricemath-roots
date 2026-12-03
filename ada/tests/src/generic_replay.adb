@@ -57,8 +57,7 @@ package body Generic_Replay with SPARK_Mode => Off is
    procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
       Has : Boolean;
    begin
-      V := F (P, X);
-      D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
+      V := F (P, X); D := Real (Catalog.D1 (P.P, Long_Float (X), Has));
       Assert (Has, "family has no derivatives");
    end D1;
    procedure D2 (P : in out Probe; X : Real; V, D, DD : out Real) is
@@ -97,10 +96,8 @@ package body Generic_Replay with SPARK_Mode => Off is
       O : constant Roots.Options := Roots.Default_Options;
       procedure Visit (C : Case_Data);
       procedure Visit (C : Case_Data) is
-         P : Probe := (C.P, 0);
-         R : Roots.Root_Outcome;
-         Run : Boolean;
-         Message : Unbounded_String;
+         P : Probe := (C.P, 0); R : Roots.Root_Outcome;
+         Run : Boolean; Message : Unbounded_String;
       begin
          if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
             Message := To_Unbounded_String ("unknown family");
