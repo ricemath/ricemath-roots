@@ -16,35 +16,39 @@ my ( $problems, $records ) = catalog();
 }
 my ( @native, @perl, %results, %calls, %families );
 my $perl_count = 0;
-for my $f ( @{$records} ) {
-    my $p      = $problems->{ $f->[2] };
-    my $method = $f->[0] eq 'E' ? 'expand_bracket' : $f->[3];
-    my $label  = "$p->[0] $method $f->[1]";
-    my @wanted = @{$f}[ ( $f->[0] eq 'E' ? 5 : 4 ) .. $#{$f} ];
-    my ( $r, $e ) = run_record( $f, $p, 0 );
-    my $actual = signature( $f, $r, $e );
-    push @native, $label if join( q{|}, @{$actual} ) ne join q{|}, @wanted;
-    $results{ $f->[1] }{ $p->[0] }{$method} = [ $r, $e ] if $f->[0] eq 'R';
-    $calls{"$f->[1] $method"}               = 1;
-    next if !callback( $p, $method );
-    $families{ $p->[1] } = 1;
-    ( $r, $e ) = run_record( $f, $p, 1 );
-    $actual = signature( $f, $r, $e );
-    push @perl, $label if join( q{|}, @{$actual} ) ne join q{|}, @wanted;
-    ++$perl_count;
-}
-for my $type (qw(f64 f32)) {
-    for my $method (qw(bisect brent toms748 chandrupatla itp ridders newton halley expand_bracket))
-    {
-        ok( $calls{"$type $method"}, "native coverage $type $method" );
+subtest 'catalog callbacks' => sub {
+    for my $f ( @{$records} ) {
+        my $p      = $problems->{ $f->[2] };
+        my $method = $f->[0] eq 'E' ? 'expand_bracket' : $f->[3];
+        my $label  = "$p->[0] $method $f->[1]";
+        my @wanted = @{$f}[ ( $f->[0] eq 'E' ? 5 : 4 ) .. $#{$f} ];
+        my ( $r, $e ) = run_record( $f, $p, 0 );
+        my $actual = signature( $f, $r, $e );
+        push @native, $label if join( q{|}, @{$actual} ) ne join q{|}, @wanted;
+        $results{ $f->[1] }{ $p->[0] }{$method} = [ $r, $e ] if $f->[0] eq 'R';
+        $calls{"$f->[1] $method"}               = 1;
+        next if !callback( $p, $method );
+        $families{ $p->[1] } = 1;
+        ( $r, $e ) = run_record( $f, $p, 1 );
+        $actual = signature( $f, $r, $e );
+        push @perl, $label if join( q{|}, @{$actual} ) ne join q{|}, @wanted;
+        ++$perl_count;
     }
-}
-is( scalar keys %families, 10, 'all ten arithmetic families' );
-is( scalar @native,        0,  'native callbacks: every R and E status and bit pattern' );
-note( join "\n", @native[ 0 .. ( $#native < 9 ? $#native : 9 ) ] ) if @native;
-is( scalar @perl, 0, 'Perl callbacks: arithmetic families have equal bits' );
-note( join "\n", @perl[ 0 .. ( $#perl < 9 ? $#perl : 9 ) ] ) if @perl;
-note( scalar( @{$records} ) . " native R/E lines; $perl_count Perl R/E lines" );
+    for my $type (qw(f64 f32)) {
+        for my $method (
+            qw(bisect brent toms748 chandrupatla itp ridders newton halley expand_bracket))
+        {
+            ok( $calls{"$type $method"}, "native coverage $type $method" );
+        }
+    }
+    is( scalar keys %families, 10, 'all ten arithmetic families' );
+    is( scalar @native,        0,  'native callbacks: every R and E status and bit pattern' );
+    note( join "\n", @native[ 0 .. ( $#native < 9 ? $#native : 9 ) ] ) if @native;
+    is( scalar @perl, 0, 'Perl callbacks: arithmetic families have equal bits' );
+    note( join "\n", @perl[ 0 .. ( $#perl < 9 ? $#perl : 9 ) ] ) if @perl;
+    note( scalar( @{$records} ) . " native R/E lines; $perl_count Perl R/E lines" );
+    done_testing();
+};
 my @route_fail;
 
 for my $type (qw(f64 f32)) {
