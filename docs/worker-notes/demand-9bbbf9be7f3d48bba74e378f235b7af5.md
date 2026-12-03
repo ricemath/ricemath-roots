@@ -11,3 +11,4 @@ Octave could not resolve package private/call_solver. Added a scoped Octave-only
 Second full gate has passed Rust, C, cross-target checks and reached MATLAB again; focused Octave tests pass 3/3 with search-path restoration assertions.
 All MATLAB gate stages pass: generator 0.04s, MISS_HIT 0.46s, C lint 1.73s, MEX builds/tests 1.14s (3/3). Later Go staticcheck cannot write its external cache; rerunning gate with writable cache environment under target/.
 Gate rerun with local cache directories continues; no further source changes after focused tests. Retained measured MATLAB timings for the launcher commit notes.
+Writable cache environment fixed Go lint (zero issues), and Go race tests pass. MATLAB remains green; waiting for remaining gate language checks.
