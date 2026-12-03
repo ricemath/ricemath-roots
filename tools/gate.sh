@@ -156,8 +156,6 @@ try {
   // entry point, Then discovery matches the full gate's tool discovery.
   for (const [prefix, tool] of [
     ['.local/ada/bin', 'roots-gate-ada-tool'],
-    ['opt/gnatformat/bin', 'roots-gate-format-tool'],
-    ['opt/gnatcheck/bin', 'roots-gate-check-tool'],
     ['.local/share/miss_hit/bin', 'roots-gate-matlab-tool'],
     ['.local/lib/node_modules/typescript/bin', 'roots-gate-typescript-tool'],
   ]) {
