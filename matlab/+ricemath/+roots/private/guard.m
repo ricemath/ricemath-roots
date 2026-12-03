@@ -1,6 +1,6 @@
 function varargout = guard(f, x)
-    % Copyright (c) 2026 Kevin J. Rice
     % GUARD Catch callback errors before returning through the C library.
+    % Copyright (c) 2026 Kevin J. Rice
     % Usage: [v, ...] = guard(f, x): user handle and scalar to values, or NaN on error.
     % Errors: saved for the wrapper to rethrow.
     varargout = repmat({NaN}, 1, nargout);
@@ -11,7 +11,8 @@ function varargout = guard(f, x)
         [varargout{1:nargout}] = f(x);
         for k = 1:nargout
             if ~isnumeric(varargout{k}) || ~isreal(varargout{k}) || ~isscalar(varargout{k})
-                error('ricemath:roots:callback_result', 'Callback must return real numeric scalars');
+                error('ricemath:roots:callback_result', ...
+                      'Callback must return real numeric scalars');
             end
         end
     catch err
