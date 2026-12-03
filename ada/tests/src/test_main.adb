@@ -153,6 +153,7 @@ with Test_Bisect;
 with Test_Errors;
 with Test_Options;
 with Test_Brent;
+with Test_Ridders_Chandrupatla;
 package body Roots_Suite with SPARK_Mode => Off is
    --  AUnit allocates the test suite.
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -174,6 +175,7 @@ package body Roots_Suite with SPARK_Mode => Off is
       Result.Add_Test (Bisect_Test);
       Result.Add_Test (Errors_Test);
       Result.Add_Test (Brent_Test);
+      Result.Add_Test (new Test_Ridders_Chandrupatla.Test);
       return Result;
    end Suite;
 end Roots_Suite;
