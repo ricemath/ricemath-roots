@@ -7,3 +7,4 @@ The reported comparison differs only for equal endpoint values; trace initializa
 Added f32/f64 public boundary tests and documented the comparison as equivalent: strictly opposite nonzero signs exclude equality.
 Initial focused compile rejected redundant numeric casts; replaced them with typed bindings, with no lint exceptions.
 All four new tests pass in 0.00 seconds; the complete mutation run continues and the declared project gate has started.
+Focused clippy passes with warnings denied; the source diff remains empty. Waiting for complete mutation and gate results.
