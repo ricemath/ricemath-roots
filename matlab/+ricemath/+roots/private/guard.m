@@ -1,7 +1,7 @@
 function varargout = guard(f, x)
 % GUARD Catch callback errors before returning through the C library.
-% Usage: [v, ...] = guard(f, x). Inputs: user handle and scalar x.
-% Outputs: scalar values or NaN on error. Errors: saved for the wrapper to rethrow.
+% Usage: [v, ...] = guard(f, x): user handle and scalar to values, or NaN on error.
+% Errors: saved for the wrapper to rethrow.
     varargout = repmat({NaN}, 1, nargout);
     if ~isempty(callback_error('get'))
         return
