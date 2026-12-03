@@ -15,7 +15,6 @@
 --  is preserved.
 --  ====================================================
 with Ada.Unchecked_Conversion;
-
 package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
    --  Bit access to floating-point values.
    use Interfaces;
@@ -89,9 +88,7 @@ package body Ricemath_Roots.Libm_Log2 with SPARK_Mode => Off is
          return Val_Lo + Val_Hi;
       end;
    end Log2;
-
-   --  Log2f follows src/math/log2f.rs (origin FreeBSD e_log2f.c) of libm
-   --  0.2.16; it computes in 32 bits.
+   --  Log2f follows src/math/log2f.rs (FreeBSD e_log2f.c); 32-bit arithmetic.
    function Log2f (X : IEEE_Float_32) return IEEE_Float_32 is
       Ivln2hi : constant IEEE_Float_32 := Value (16#3FB8_B000#);
       Ivln2lo : constant IEEE_Float_32 := Value (16#B938_9AD4#);
