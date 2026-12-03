@@ -1,4 +1,3 @@
-with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -9,6 +8,17 @@ package body Fixtures with SPARK_Mode => Off is
    function From_Bits is new Ada.Unchecked_Conversion
      (Interfaces.Unsigned_64, Long_Float);
 
+   function Column (T : Table; Name : String) return Integer is
+   begin
+      for I in 1 .. Natural (T.Names.Length) loop
+         if Text.To_String (T.Names (I)) = Name then
+            return I - 1;
+         end if;
+      end loop;
+      return -1;
+   end Column;
+
+   function Split (Line : String) return Text_Vectors.Vector;
    function Split (Line : String) return Text_Vectors.Vector is
       Result : Text_Vectors.Vector;
       Start  : Positive := Line'First;
@@ -58,37 +68,15 @@ package body Fixtures with SPARK_Mode => Off is
       return Result;
    end Read;
 
-   function Column (T : Table; Name : String) return Integer is
-   begin
-      for I in 1 .. Natural (T.Names.Length) loop
-         if Text.To_String (T.Names (I)) = Name then
-            return I - 1;
-         end if;
-      end loop;
-      return -1;
-   end Column;
-
-   function Value (Field : String; Present : out Boolean) return Long_Float is
-   begin
-      Present := Field /= "-";
-      if not Present then
-         return 0.0;
-      elsif Field = "nan" then
-         return From_Bits (16#7FF8_0000_0000_0000#);
-      elsif Field = "inf" then
-         return From_Bits (16#7FF0_0000_0000_0000#);
-      elsif Field = "-inf" then
-         return From_Bits (16#FFF0_0000_0000_0000#);
-      end if;
-      return Long_Float'Value (Field);
-   end Value;
-
    function Rows (Path : String) return Row_Vector is
       T      : constant Table := Read (Path);
       Result : Row_Vector;
       function Num
         (F : Text_Vectors.Vector; Name : String) return Long_Float is
         (Long_Float'Value (Text.To_String (F (Column (T, Name) + 1))));
+      procedure Opt
+        (F : Text_Vectors.Vector; Name : String;
+         V : out Long_Float; P : out Boolean);
       procedure Opt
         (F : Text_Vectors.Vector; Name : String;
          V : out Long_Float; P : out Boolean) is
@@ -126,4 +114,19 @@ package body Fixtures with SPARK_Mode => Off is
       end loop;
       return Result;
    end Rows;
+   function Value (Field : String; Present : out Boolean) return Long_Float is
+   begin
+      Present := Field /= "-";
+      if not Present then
+         return 0.0;
+      elsif Field = "nan" then
+         return From_Bits (16#7FF8_0000_0000_0000#);
+      elsif Field = "inf" then
+         return From_Bits (16#7FF0_0000_0000_0000#);
+      elsif Field = "-inf" then
+         return From_Bits (16#FFF0_0000_0000_0000#);
+      end if;
+      return Long_Float'Value (Field);
+   end Value;
+
 end Fixtures;

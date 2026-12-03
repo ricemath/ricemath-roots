@@ -1,5 +1,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with Interfaces;
+with Ricemath_Roots.Generic_Roots;
 with Ricemath_Roots.Generic_Roots.Test_Support;
 with Ricemath_Roots.Float_Roots;
 with Ricemath_Roots.Long_Float_Roots;
@@ -7,8 +8,17 @@ package body Test_Bisect with SPARK_Mode => Off is
    --  Tests exercise free floating inputs and stateful callbacks.
    use Ricemath_Roots;
    use type Interfaces.Unsigned_32;
-   package Float_Checks is new Float_Roots.Test_Support;
-   package Long_Checks is new Long_Float_Roots.Test_Support;
+   generic
+      type Real is digits <>;
+      with package Roots is new Generic_Roots (Real);
+   procedure Check;
+   procedure Check is
+      package Checks is new Roots.Test_Support;
+   begin
+      Checks.Check;
+   end Check;
+   procedure Check_Float is new Check (Float, Float_Roots);
+   procedure Check_Long is new Check (Long_Float, Long_Float_Roots);
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -17,8 +27,8 @@ package body Test_Bisect with SPARK_Mode => Off is
       function Solve is new Long_Float_Roots.Bisect (Cubic);
       R : constant Long_Float_Roots.Root_Outcome := Solve (2.0, 3.0);
    begin
-      Float_Checks.Check;
-      Long_Checks.Check;
+      Check_Float;
+      Check_Long;
       Assert (R.Status = Ok and then R.Root.Stop = Tolerance and then
               abs (R.Root.Root - 2.0945514815423265) < 1.0e-11,
               "cubic tolerance");
