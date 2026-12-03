@@ -4,3 +4,5 @@ Run focused MATLAB checks, then tools/gate.sh and record the result and timings.
 MATLAB style now passes at the retained head; reproduced C macro and MEX declaration lint failures, then parenthesized macro arguments and aligned the entry-point parameter names.
 Focused checks exposed one further cppcheck variable-scope finding; moved the callback input array into its use block. All MISS_HIT checks and clang-tidy now pass.
 Focused MATLAB C lint passes; its build needs the C static library produced earlier by the full gate. Started the complete gate with per-step timing; no gate command changes needed.
+Full gate has passed baseline lint, Rust workspace tests, and validation report; waiting for no_std and MATLAB build/test stages.
+Gate also passed no_std host tests, docs, microcontroller build, scalar SIMD checks, and aarch64 clippy/build; cross-target tests are running.
