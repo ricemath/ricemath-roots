@@ -37,8 +37,8 @@ def main():
             if not text or not text[0].startswith(HEADER):
                 errors.append(f"{rel}: first line is not the generator header")
             if any(
-                t.startswith("# density:") and t != "# density: 1"
-                or not t.startswith("#") and ".dense" in t.partition("\t")[0]
+                (t.startswith("# density:") and t != "# density: 1")
+                or (not t.startswith("#") and ".dense" in t.partition("\t")[0])
                 for t in text
             ):
                 errors.append(
