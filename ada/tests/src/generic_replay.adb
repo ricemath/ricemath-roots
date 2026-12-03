@@ -1,19 +1,17 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Numerics.Long_Elementary_Functions; with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
-package body Generic_Replay with SPARK_Mode => Off is
+package body Generic_Replay with SPARK_Mode => Off is -- Test I/O.
    subtype Wide is Long_Float;
-   --  File reading and AUnit reporting require external state.
    use Ricemath_Roots; use type Counter; use Fixtures.Text;
    function Bits is new Ada.Unchecked_Conversion
      (Wide, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
+   use Ada.Numerics.Long_Elementary_Functions;
    function Bisection_Bound (C : Case_Data) return Counter is
-      use Ada.Numerics.Long_Elementary_Functions;
-      W : constant Wide := abs (Wide (C.B) - Wide (C.A));
-   begin return 2 + Counter (Wide'Max (0.0, Wide'Ceiling
-        (Log (W / Wide (Roots.Default_Options.Xtol), 2.0))));
-   end Bisection_Bound;
+     (2 + Counter (Wide'Max (0.0, Wide'Ceiling (Log
+       (abs (Wide (C.B) - Wide (C.A)) /
+        Wide (Roots.Default_Options.Xtol), 2.0)))));
    function Check (C : Case_Data; O : Roots.Options; R : Roots.Root_Info)
       return String is
       X : constant Wide := Wide (R.Root);

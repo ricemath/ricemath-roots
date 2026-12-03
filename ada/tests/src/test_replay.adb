@@ -1,9 +1,8 @@
 with Ada.Text_IO; with AUnit.Assertions; use AUnit.Assertions;
 with Catalog; with Fixtures;
 with Generic_Replay; with Ricemath_Roots.Generic_Roots;
-package body Test_Replay with SPARK_Mode => Off is
+package body Test_Replay with SPARK_Mode => Off is -- AUnit I/O.
    subtype Wide is Long_Float; use Fixtures.Text;
-   --  AUnit checks use stateful callbacks and fixture I/O.
    generic Derivatives : Boolean;
    procedure Check_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class);
    generic
