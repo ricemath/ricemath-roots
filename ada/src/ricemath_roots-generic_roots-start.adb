@@ -26,8 +26,13 @@ begin
    elsif not Is_Finite (A) or else not Is_Finite (B) then
       return;
    end if;
-   State.Lo := Fmin (A, B);
-   State.Hi := Fmax (A, B);
+   if A <= B then
+      State.Lo := A;
+      State.Hi := B;
+   else
+      State.Lo := B;
+      State.Hi := A;
+   end if;
    Evaluate (State.Lo, State.F_Lo);
    if Done then
       return;
