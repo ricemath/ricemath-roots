@@ -13,7 +13,6 @@ is
    I      : Interfaces.Unsigned_32 := 0;
 
    procedure Order is
-      Tx, Tf : Real;
    begin
       if not Opposite_Signs (Fb, Fc) then
          Xc := Xa;
@@ -22,14 +21,12 @@ is
          Prev_Step := Step;
       end if;
       if abs Fc < abs Fb then
-         Tx := Xc;
-         Tf := Fc;
          Xa := Xb;
          Fa := Fb;
-         Xc := Xb;
-         Fc := Fb;
-         Xb := Tx;
-         Fb := Tf;
+         Xb := Xc;
+         Fb := Fc;
+         Xc := Xa;
+         Fc := Fa;
       end if;
       Lo := (if Xb < Xc then Xb else Xc);
       Hi := (if Xb < Xc then Xc else Xb);
@@ -61,10 +58,10 @@ is
         abs Prev_Step > Min_Step and then not Reserve
         and then abs Fa > abs Fb and then Hi - Lo <= Interp_Width * 0.5;
       Prop  : constant Real := (if Tried then Proposal else 0.0);
-      Limit : constant Real :=
-        Fmin (1.5 * abs Half - Min_Step * 0.5, abs Prev_Step * 0.5);
    begin
-      if Tried and then Is_Finite (Prop) and then abs Prop < Limit
+      if Tried and then Is_Finite (Prop)
+        and then abs Prop
+                 < Fmin (1.5 * abs Half - Min_Step * 0.5, abs Prev_Step * 0.5)
         and then Prop * Half > 0.0
       then
          Interp_Width := Hi - Lo;
@@ -78,9 +75,8 @@ is
    end Choose_Step;
 
    function Next_X (Half, Min_Step : Real) return Real is
-      Movement : constant Real :=
-        (if abs Step < Min_Step then Copy_Sign (Min_Step, Half) else Step);
-      X : Real := Xb + Movement;
+      X : Real :=
+        Xb + (if abs Step < Min_Step then Copy_Sign (Min_Step, Half) else Step);
    begin
       if X = Xb then
          X := (if Xb < Xc then Next_Up (Xb) else Next_Down (Xb));
@@ -91,7 +87,6 @@ is
 
    function Current (Stop : Stop_Reason) return Root_Outcome
    is (Ok, (Xb, Fb, Lo, Hi, I, S.Evaluations, Stop));
-
    Half, Min_Step, X, Fx : Real;
 begin
    Begin_Run (A, B, O, S, Done, Result);
