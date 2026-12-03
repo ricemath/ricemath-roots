@@ -100,20 +100,15 @@ package body Generic_Replay with SPARK_Mode => Off is
                Message := To_Unbounded_String ("solver error");
             else
                Message := To_Unbounded_String (Check (C, O, R.Root));
-               if R.Root.Iterations > O.Max_Iter or else
+               Append (Message, (if R.Root.Iterations > O.Max_Iter or else
                  R.Root.Evaluations /= P.Calls or else
-                 R.Root.Evaluations > Bound (C)
-               then
-                  Append (Message, " iteration or evaluation count");
-               end if;
+                 R.Root.Evaluations > Bound (C) then " counts" else ""));
                Result.Evaluations := Result.Evaluations +
                  Long_Long_Integer (R.Root.Evaluations);
             end if;
       end if;
-         if Length (Message) > 0 then
-            Append (Failures, To_String (C.Row.Id) & ": " &
-                    To_String (Message) & ASCII.LF);
-         end if;
+         Append (Failures, (if Length (Message) = 0 then "" else
+           To_String (C.Row.Id) & ": " & To_String (Message) & ASCII.LF));
       end Visit;
       procedure Read_All is new Read_Rows (Visit);
    begin Result := (0, 0, 0);

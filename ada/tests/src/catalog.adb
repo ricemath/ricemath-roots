@@ -5,23 +5,23 @@ package body Catalog with SPARK_Mode => Off is
    --  tolerances (halfwidth at least 64 ulp of the function scale) cover
    --  this; route P compares with the Ada function itself.
    use Ada.Numerics.Long_Elementary_Functions;
-   function Aps02_Sum (X : Wide; K : Positive) return Wide;
-   function Chandrupatla (K : Family_Name; X : Wide) return Wide;
+   function Sum2 (X : Wide; K : Positive) return Wide;
+   function Fun (K : Family_Name; X : Wide) return Wide;
    function Pow (X, N : Wide) return Wide is
      (if N = Wide'Truncation (N) then X ** Integer (N) else X ** N);
    function Aps13_Y (X : Wide) return Wide is
      (if X = 0.0 then Wide'Last else 1.0 / (X * X));
    function Aps15_Cut (N : Wide) return Wide is
      (2.0 * 1.0e-3 / (1.0 + N));
-   function Original (K : Family_Name; X : Wide) return Wide is
+   function Fixed (K : Family_Name; X : Wide) return Wide is
      (case K is
-         when F1 => X * (X - 1), when F2 => X * X - 1.0,
+         when F1 => X * (X - 1.0), when F2 => X * X - 1.0,
          when F3 => X * (X - 1.0) * (X - 2.0) * (X - 3.0),
          when F4 => (if X > 1.0 then 1.0 + 0.1 * X
                      elsif X < 1.0 then -1.0 + 0.1 * X else 0.0),
          when F5 => (if X = 1.0 then 0.0 else 1.0 / (1.0 - X)),
          when others => raise Program_Error);
-   function Aps02_Sum (X : Wide; K : Positive) return Wide is
+   function Sum2 (X : Wide; K : Positive) return Wide is
       S : Wide := 0.0;
    begin for I in 1 .. 20 loop
          declare
@@ -33,8 +33,8 @@ package body Catalog with SPARK_Mode => Off is
          end;
    end loop;
       return S;
-   end Aps02_Sum;
-   function Chandrupatla (K : Family_Name; X : Wide) return Wide is
+   end Sum2;
+   function Fun (K : Family_Name; X : Wide) return Wide is
       D : constant Wide := X - 3.0; E : constant Wide := Exp (-X);
       Xi : constant Wide := 0.61489;
    begin return (case K is
@@ -48,7 +48,7 @@ package body Catalog with SPARK_Mode => Off is
            (Xi + (1.0 - Xi) * E) - 1013.0 + 1628.0 / X,
          when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
            0.000002 / (X * X * X), when others => raise Program_Error);
-   end Chandrupatla;
+   end Fun;
    function Derivative (P : Problem; X : Wide; S : Boolean;
                         Has : out Boolean) return Wide;
    function D1 (P : Problem; X : Wide; Has : out Boolean) return Wide is
@@ -67,8 +67,8 @@ package body Catalog with SPARK_Mode => Off is
          when F3 => (if S then (12.0 * X - 36.0) * X + 22.0
                      else ((4.0 * X - 18.0) * X + 22.0) * X - 6.0),
          when Aps01 => (if S then -Sin (X) else Cos (X) - 0.5),
-         when Aps02 => (if S then -24.0 * Aps02_Sum (X, 5)
-                       else 6.0 * Aps02_Sum (X, 4)),
+         when Aps02 => (if S then -24.0 * Sum2 (X, 5)
+                       else 6.0 * Sum2 (X, 4)),
          when Aps03 => (if S then N * M * (2.0 + M * X) * Exp (M * X)
                        else N * (1.0 + M * X) * Exp (M * X)),
          when Aps04 => (if S then N * (N - 1.0) * Pow (X, N - 2.0)
@@ -110,13 +110,11 @@ package body Catalog with SPARK_Mode => Off is
    function F (P : Problem; X : Wide) return Wide is
       N : constant Wide := P.Params (1); Y : constant Wide := Aps13_Y (X);
    begin return (case P.Family is
-         when F1 .. F5 => Original (P.Family, X),
-         when Fun1 .. Fun9 => Chandrupatla (P.Family, X),
-         when Aps01 => Sin (X) - X / 2.0,
-         when Aps02 => -2.0 * Aps02_Sum (X, 3),
+         when F1 .. F5 => Fixed (P.Family, X),
+         when Fun1 .. Fun9 => Fun (P.Family, X),
+         when Aps01 => Sin (X) - X / 2.0, when Aps02 => -2.0 * Sum2 (X, 3),
          when Aps03 => N * X * Exp (P.Params (2) * X),
-         when Aps04 => Pow (X, N) - P.Params (2),
-         when Aps05 => Sin (X) - 0.5,
+         when Aps04 => Pow (X, N) - P.Params (2), when Aps05 => Sin (X) - 0.5,
          when Aps06 => 2.0 * X * Exp (-N) - 2.0 * Exp (-N * X) + 1.0,
          when Aps07 => (1.0 + (1.0 - N) * (1.0 - N)) * X -
            (1.0 - N * X) * (1.0 - N * X),
