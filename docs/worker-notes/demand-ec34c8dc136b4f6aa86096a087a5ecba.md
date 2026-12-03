@@ -5,3 +5,5 @@ The reported test compares SIMD and scalar proposal bits, including random NaNs;
 The current CodeGraph index initially omitted SIMD files; graph lookup was attempted before direct inspection.
 The named random_f32 test passes in debug (7.46 seconds). I am checking release optimization for NaN payload differences.
 Release reproduces iteration 5640: only lane 1 differs, with two NaN payloads (2146753481 vs 2147328867). Finite results and status codes agree.
+I corrected only differential-test comparisons to canonicalize NaNs, keeping every non-NaN bit exact on AVX2 and NEON.
+I added the exact six input bit patterns from failing lane 1, exercising vector lengths and the scalar tail through safe dispatch.
