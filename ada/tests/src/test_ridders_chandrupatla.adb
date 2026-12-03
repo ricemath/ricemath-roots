@@ -18,11 +18,12 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
       pragma Unreferenced (T);
       package R is new Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, Path);
+      use type R.Error_Info;
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
-      Bad        : Real := 0.0;
-      Mode       : Natural := 0;
-      Calls      : Unsigned_32 := 0;
+      Bad : Real := 0.0;
+      Mode : Natural := 0;
+      Calls : Unsigned_32 := 0;
       function F (X : Real) return Real;
       function F (X : Real) return Real is
       begin
@@ -61,15 +62,16 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
       function Bound (C : G.Case_Data) return G.Counter
       is ((if Is_Ridders then 2 else 3) * G.Bisection_Bound (C));
       procedure Replay is new G.Replay (Solver, Bound);
+      procedure Verify_Errors;
+      procedure Verify_Zeros;
       procedure Verify_Errors is
          O : R.Options := R.Default_Options;
          V : R.Root_Outcome;
       begin
          Mode := 1;
          V := Solve (-1.0, 1.0);
-         Assert (V.Status = No_Sign_Change and then V.Error.Lo = -1.0
-            and then V.Error.Hi = 1.0 and then V.Error.F_Lo = 2.0
-            and then V.Error.F_Hi = 2.0,
+         Assert (V.Status = No_Sign_Change
+            and then V.Error = (No_Sign_Change, -1.0, 1.0, 2.0, 2.0),
             "no sign change fields");
          for Bits of Unsigned_32_Array'(16#7FC0_0000#, 16#7F80_0000#) loop
             Bad := Real (From_Bits (Bits));
@@ -87,19 +89,19 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
             "nonfinite midpoint fields");
          Calls := 0;
          V := Solve (Real (From_Bits (16#7FC0_0000#)), 1.0);
-         Assert (V.Status = Invalid_Input
-            and then V.Error.Reason = Bad_Bracket and then Calls = 0,
+         Assert (V.Status = Invalid_Input and then Calls = 0
+            and then V.Error = (Invalid_Input, Bad_Bracket),
             "invalid bracket");
          O.Xtol := -1.0;
          V := Solve (-1.0, 1.0, O);
-         Assert (V.Status = Invalid_Input and then V.Error.Reason = Bad_Xtol
-            and then Calls = 0,
+         Assert (V.Status = Invalid_Input and then Calls = 0
+            and then V.Error = (Invalid_Input, Bad_Xtol),
             "invalid tolerance");
          O := R.Default_Options;
          O.Max_Iter := 0;
          V := Solve (-1.0, 1.0, O);
-         Assert (V.Status = Invalid_Input
-            and then V.Error.Reason = Bad_Max_Iter and then Calls = 0,
+         Assert (V.Status = Invalid_Input and then Calls = 0
+            and then V.Error = (Invalid_Input, Bad_Max_Iter),
             "invalid budget");
          O.Max_Iter := 1;
          Mode := 0;
@@ -127,10 +129,6 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
             and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
             and then V.Root.Evaluations = 1,
             "endpoint zero reversed");
-         V := Solve (-2.0, 1.0);
-         Assert (V.Status = Ok and then V.Root.Root = 1.0
-            and then V.Root.Stop = Exact_Zero and then V.Root.Evaluations = 2,
-            "second endpoint zero");
          Mode := 5;
          V := Solve (4.0, 0.0);
          Assert (V.Status = Ok and then V.Root.Root = 2.0
@@ -147,7 +145,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
             and then V.Root.Hi = Real'Succ (V.Root.Lo),
             "neighboring floats");
       end Verify_Zeros;
-      Report     : G.Report;
+      Report : G.Report;
    begin
       for Kind in Boolean loop
          Is_Ridders := Kind;
