@@ -12,3 +12,4 @@ Reused the existing Fixtures reader to avoid duplicate parsing. Added separate n
 All fixture formulas pass; the new negative P checks are in place. Consolidating short blocks to meet the 400-line cap while preserving GNAT style and all route checks.
 The full new suite compiles with warnings as errors. Four named tests now cover both replays and catalog properties, including malicious root/value results; next run the Lo mutation and the complete project gate.
 Requested mutation proved: returning Lo instead of the estimate fails both replay tests with row-specific route P value mismatches (exit 1). Mutation restored; include this result in the launcher commit message.
+The Lo mutation failed as required and was restored. The full gate is running; final review is checking line limits and retaining the exact O/X tolerances and all four named tests.

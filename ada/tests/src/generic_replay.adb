@@ -4,7 +4,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 package body Generic_Replay with SPARK_Mode => Off is
    subtype Wide is Long_Float;
    --  File reading and AUnit reporting require external state.
-   use Ricemath_Roots; use type Counter;
+   use Ricemath_Roots; use type Counter; use Fixtures.Text;
    function Bits is new Ada.Unchecked_Conversion
      (Wide, Interfaces.Unsigned_64);
    use type Interfaces.Unsigned_64;
@@ -70,9 +70,9 @@ package body Generic_Replay with SPARK_Mode => Off is
          declare
             C : Case_Data := (Row, (Catalog.F1, [others => 0.0], 0),
                               Real (Row.A), Real (Row.B), Real (Row.X0));
-         begin if Catalog.Known (Fixtures.Text.To_String (Row.Family)) then
+         begin if Catalog.Known (To_String (Row.Family)) then
                C.P.Family := Catalog.Family_Name'Value
-                 (Fixtures.Text.To_String (Row.Family));
+                 (To_String (Row.Family));
          end if;
             C.P.Count := Natural (Row.Params.Length);
             for I in 1 .. C.P.Count loop
@@ -89,7 +89,7 @@ package body Generic_Replay with SPARK_Mode => Off is
       procedure Visit (C : Case_Data) is
          P : Probe := (C.P, 0); R : Roots.Root_Outcome;
          Run : Boolean; Message : Unbounded_String;
-      begin if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
+      begin if not Catalog.Known (To_String (C.Row.Family)) then
             Message := To_Unbounded_String ("unknown family");
       else
             Solver (C, P, O, R, Run);
@@ -103,8 +103,7 @@ package body Generic_Replay with SPARK_Mode => Off is
                Message := To_Unbounded_String (Check (C, O, R.Root));
                if R.Root.Iterations > O.Max_Iter or else
                  R.Root.Evaluations /= P.Calls or else
-                 R.Root.Evaluations > Bound (C)
-               then
+                 R.Root.Evaluations > Bound (C) then
                   Append (Message, " iteration or evaluation count");
                end if;
                Result.Evaluations := Result.Evaluations +
@@ -112,7 +111,7 @@ package body Generic_Replay with SPARK_Mode => Off is
             end if;
       end if;
          if Length (Message) > 0 then
-            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
+            Append (Failures, To_String (C.Row.Id) & ": " &
                     To_String (Message) & ASCII.LF);
          end if;
       end Visit;

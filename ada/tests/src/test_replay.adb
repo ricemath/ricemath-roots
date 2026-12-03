@@ -3,6 +3,7 @@ with Catalog; with Fixtures;
 with Generic_Replay; with Ricemath_Roots.Generic_Roots;
 package body Test_Replay with SPARK_Mode => Off is
    subtype Wide is Long_Float;
+   use Fixtures.Text;
    --  AUnit checks use stateful callbacks and fixture I/O.
    generic Derivatives : Boolean;
    procedure Check_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -18,9 +19,9 @@ package body Test_Replay with SPARK_Mode => Off is
       procedure Visit (C : G.Case_Data);
       procedure Visit (C : G.Case_Data) is
          Has : Boolean; V, D, DD : Wide; P : G.Probe := (C.P, 0);
-         Id : constant String := Fixtures.Text.To_String (C.Row.Id);
+         Id : constant String := To_String (C.Row.Id);
       begin if not Derivatives then
-            Assert (Catalog.Known (Fixtures.Text.To_String (C.Row.Family))
+            Assert (Catalog.Known (To_String (C.Row.Family))
               and then Catalog.F (C.P, C.A) * Catalog.F (C.P, C.B) <= 0.0
               and then (not C.Row.Has_X0 or else C.X0 in C.A .. C.B), Id);
             return;
@@ -75,7 +76,8 @@ package body Test_Replay with SPARK_Mode => Off is
    begin Run (Report);
       Assert (Report.Rows = Want and then Report.Skipped = 0, "row counts");
       Ada.Text_IO.Put_Line
-        ("Bisect " & Real'Digits'Image & ": " & Report'Image);
+        ("Bisect " & (if Real'Digits > 6 then "Long_Float" else "Float") &
+         ": " & Report'Image);
    end Check_Replay;
    procedure Catalog_Derivatives is new Check_Catalog (True);
    procedure Catalog_Values_At_Bracket_Ends is new Check_Catalog (False);
