@@ -4,3 +4,4 @@ Reduce the reported 402-line implementation to the 400-line budget without chang
 Run focused Ada tests and the declared gate; record results and remaining limitations.
 Confirmed 396 helper lines plus six registration lines; removed the redundant two-line local Solver declaration, preserving its body and all assertions. Next: focused Ada build and AUnit run.
 - 2026-12-03T14:53:40Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: ada/tests/src/test_replay.adb, docs/mutants/6-ridders.md, docs/worker-notes/demand-4c56162a40cd47f3a7cd576fdd5c91ec.md, matlab/src/mex_core.c, tests/mutants_6_ridders.rs.
+Focused build could not find AUnit, including with the gate project path. A compiler style probe showed the local spec is required, so restored it; consolidated context/use declarations instead, reducing the same budget by two lines without semantic changes. Gate running.

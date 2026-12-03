@@ -2,11 +2,10 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Numerics.Long_Elementary_Functions; with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 package body Generic_Replay with SPARK_Mode => Off is -- Test I/O.
-   subtype Wide is Long_Float;
+   subtype Wide is Long_Float; use type Interfaces.Unsigned_64;
    use Ricemath_Roots; use type Counter; use Fixtures.Text;
    function Bits is new Ada.Unchecked_Conversion
      (Wide, Interfaces.Unsigned_64);
-   use type Interfaces.Unsigned_64;
    use Ada.Numerics.Long_Elementary_Functions;
    function Bisection_Bound (C : Case_Data) return Counter is
      (2 + Counter (Wide'Ceiling (Log (Wide'Max (1.0,
