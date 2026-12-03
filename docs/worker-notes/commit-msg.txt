@@ -1,3 +1,0 @@
-ROOTS-REFACTORY-2-PROBLEMS: make mpf callable for the type checker
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
