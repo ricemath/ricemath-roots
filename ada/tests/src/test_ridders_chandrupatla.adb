@@ -79,14 +79,12 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
             V := Solve (-1.0, 1.0);
             Assert (V.Status = Non_Finite_Value and then V.Error.X = -1.0
                and then (if Bad /= Bad then V.Error.Value /= V.Error.Value
-                         else V.Error.Value = Bad),
-               "nonfinite end fields");
+                         else V.Error.Value = Bad), "nonfinite end fields");
          end loop;
          Mode := 3;
          V := Solve (-1.0, 2.0);
          Assert (V.Status = Non_Finite_Value and then V.Error.X = 0.5
-            and then V.Error.Value > Real'Last,
-            "nonfinite midpoint fields");
+            and then V.Error.Value > Real'Last, "nonfinite midpoint fields");
          Calls := 0;
          V := Solve (Real (From_Bits (16#7FC0_0000#)), 1.0);
          Assert (V.Status = Invalid_Input and then Calls = 0
@@ -95,8 +93,7 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
          O.Xtol := -1.0;
          V := Solve (-1.0, 1.0, O);
          Assert (V.Status = Invalid_Input and then Calls = 0
-            and then V.Error = (Invalid_Input, Bad_Xtol),
-            "invalid tolerance");
+            and then V.Error = (Invalid_Input, Bad_Xtol), "invalid tolerance");
          O := R.Default_Options;
          O.Max_Iter := 0;
          V := Solve (-1.0, 1.0, O);
@@ -112,12 +109,10 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
             and then V.Error.Last_Lo <= V.Error.Best
             and then V.Error.Best <= V.Error.Last_Hi
             and then (V.Error.Last_Lo**2 - 2.0) * (V.Error.Last_Hi**2 - 2.0)
-                     < 0.0,
-            "limit fields");
+                     < 0.0, "limit fields");
          if not Is_Ridders then
             Assert (V.Error.Best = 1.0 and then V.Error.Last_Lo = 1.0
-               and then V.Error.Last_Hi = 2.0,
-               "Chandrupatla limit");
+               and then V.Error.Last_Hi = 2.0, "Chandrupatla limit");
          end if;
       end Verify_Errors;
       procedure Verify_Zeros is
@@ -127,23 +122,19 @@ package body Test_Ridders_Chandrupatla with SPARK_Mode => Off is
          V := Solve (5.0, 1.0);
          Assert (V.Status = Ok and then V.Root.Root = 1.0
             and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
-            and then V.Root.Evaluations = 1,
-            "endpoint zero reversed");
+            and then V.Root.Evaluations = 1, "endpoint zero reversed");
          Mode := 5;
          V := Solve (4.0, 0.0);
          Assert (V.Status = Ok and then V.Root.Root = 2.0
             and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
-            and then V.Root.Evaluations = 3,
-            "midpoint zero");
+            and then V.Root.Evaluations = 3, "midpoint zero");
          Mode := 0;
          V := Solve (2.0, 0.0);
          Assert (V.Status = Ok and then abs (V.Root.Root - 1.4142135623730951)
-                     <= 4.0 * Real'Model_Epsilon,
-            "reversed square root");
+                     <= 4.0 * Real'Model_Epsilon, "reversed square root");
          V := Solve (1.0, 2.0, (0.0, 0.0, 2000));
          Assert (V.Status = Ok and then V.Root.Stop = No_Progress
-            and then V.Root.Hi = Real'Succ (V.Root.Lo),
-            "neighboring floats");
+            and then V.Root.Hi = Real'Succ (V.Root.Lo), "neighboring floats");
       end Verify_Zeros;
       Report : G.Report;
    begin
