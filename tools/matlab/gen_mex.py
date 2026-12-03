@@ -32,6 +32,7 @@ def records(header: str) -> str:
 def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     """Generate one typed solver adapter, selecting its callback shape."""
     scalar = "float" if suffix else "double"
+    cast = "(float)" if suffix else ""
     callback = re.match(r"(rm_roots_fn\w*) f", arguments)[1]
     shape = "expand" if "max_steps" in arguments else (
         "d2" if "fn_d2" in callback else "d1" if "fn_d1" in callback else "plain")
@@ -40,7 +41,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     typ = f"rm_roots_{record}{suffix}"
     cb = callback.replace("rm_roots_fn", "rm_callback")
     catalog = callback.replace("rm_roots_fn", "rm_roots_catalog_f").replace("f_d", "fd")
-    extra = f", ({scalar})rm_scalar(in[4])" if shape != "plain" else ""
+    extra = f", {cast}rm_scalar(in[4])" if shape != "plain" else ""
     extra += ", rm_integer(in[5])" if shape == "expand" else ""
     tail = "" if shape == "expand" else ", &options"
     start = count - 3
@@ -48,8 +49,8 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             f"    {typ} result = {{0}}; rm_roots_error{suffix} detail;",
             "    rm_context context = {NULL, 0}; int32_t status;",
             f'    rm_require(count == {count}, "Wrong solver argument count");',
-            f"    rm_roots_options{suffix} options = {{({scalar})rm_scalar(in[{start}]),",
-            f"        ({scalar})rm_scalar(in[{start + 1}]), rm_integer(in[{start + 2}])}};",
+            f"    rm_roots_options{suffix} options = {{{cast}rm_scalar(in[{start}]),",
+            f"        {cast}rm_scalar(in[{start + 1}]), rm_integer(in[{start + 2}])}};",
             f"    {callback} callback = {cb};",
             "    void *ctx = &context;",
             "#ifdef RICEMATH_ROOTS_CATALOG",
@@ -62,7 +63,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
             '    { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");',
             "      context.handle = mxDuplicateArray(in[1]); }",
             f"    status = rm_roots_{name}_detail{suffix}(callback, ctx,",
-            f"        ({scalar})rm_scalar(in[2]), ({scalar})rm_scalar(in[3]){extra}{tail},",
+            f"        {cast}rm_scalar(in[2]), {cast}rm_scalar(in[3]){extra}{tail},",
             "        &result, &detail);",
             "    if (context.handle != NULL) { mxDestroyArray(context.handle); }",
             "    out[0] = mxCreateString(rm_roots_status_name(status));",

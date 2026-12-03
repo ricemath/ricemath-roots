@@ -98,8 +98,8 @@ static void invoke_bisect(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -112,7 +112,7 @@ static void invoke_bisect(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_bisect_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -123,8 +123,8 @@ static void invoke_brent(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -137,7 +137,7 @@ static void invoke_brent(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_brent_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -148,8 +148,8 @@ static void invoke_toms748(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -162,7 +162,7 @@ static void invoke_toms748(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_toms748_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -173,8 +173,8 @@ static void invoke_chandrupatla(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -187,7 +187,7 @@ static void invoke_chandrupatla(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_chandrupatla_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -198,8 +198,8 @@ static void invoke_itp(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -212,7 +212,7 @@ static void invoke_itp(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_itp_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -223,8 +223,8 @@ static void invoke_ridders(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 7, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[4]),
-        (double)rm_scalar(in[5]), rm_integer(in[6])};
+    rm_roots_options options = {rm_scalar(in[4]),
+        rm_scalar(in[5]), rm_integer(in[6])};
     rm_roots_fn callback = rm_callback;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -237,7 +237,7 @@ static void invoke_ridders(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_ridders_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -248,8 +248,8 @@ static void invoke_newton(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 8, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[5]),
-        (double)rm_scalar(in[6]), rm_integer(in[7])};
+    rm_roots_options options = {rm_scalar(in[5]),
+        rm_scalar(in[6]), rm_integer(in[7])};
     rm_roots_fn_d1 callback = rm_callback_d1;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -262,7 +262,7 @@ static void invoke_newton(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_newton_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), (double)rm_scalar(in[4]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), rm_scalar(in[4]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -273,8 +273,8 @@ static void invoke_halley(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;
     rm_require(count == 8, "Wrong solver argument count");
-    rm_roots_options options = {(double)rm_scalar(in[5]),
-        (double)rm_scalar(in[6]), rm_integer(in[7])};
+    rm_roots_options options = {rm_scalar(in[5]),
+        rm_scalar(in[6]), rm_integer(in[7])};
     rm_roots_fn_d2 callback = rm_callback_d2;
     void *ctx = &context;
 #ifdef RICEMATH_ROOTS_CATALOG
@@ -287,7 +287,7 @@ static void invoke_halley(int count, const mxArray **in, mxArray **out) {
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_halley_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), (double)rm_scalar(in[4]), &options,
+        rm_scalar(in[2]), rm_scalar(in[3]), rm_scalar(in[4]), &options,
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
@@ -310,7 +310,7 @@ static void invoke_expand_bracket(int count, const mxArray **in, mxArray **out) 
     { rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
       context.handle = mxDuplicateArray(in[1]); }
     status = rm_roots_expand_bracket_detail(callback, ctx,
-        (double)rm_scalar(in[2]), (double)rm_scalar(in[3]), (double)rm_scalar(in[4]), rm_integer(in[5]),
+        rm_scalar(in[2]), rm_scalar(in[3]), rm_scalar(in[4]), rm_integer(in[5]),
         &result, &detail);
     if (context.handle != NULL) { mxDestroyArray(context.handle); }
     out[0] = mxCreateString(rm_roots_status_name(status));
