@@ -1,0 +1,7 @@
+refactory: clear ruff v1 findings in tools/oracle/problems.py
+
+Add annotations, docstrings and strict zip; drop lambdas and the global; split _rows.
+Remove the file's pair from tools/lint/ruff-baseline.toml; update the MANIFEST hash of
+problems.py (generator output is unchanged; scipy is not installed here).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
