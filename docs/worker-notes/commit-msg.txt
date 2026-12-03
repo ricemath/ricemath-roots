@@ -1,3 +1,0 @@
-ROOTS-FIXTURES-3-LIB: reduce scope of inputs in mex_core.c evaluate (cppcheck variableScope)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
