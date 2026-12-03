@@ -12,6 +12,8 @@ macro_rules! endpoint_boundaries {
                 // Given equal finite nonzero values, when solving in either endpoint
                 // order, then no correction is attempted and both evaluations are reported.
                 let tiny = <$float>::from_bits(1);
+                let minus_one: $float = -1.0;
+                let one: $float = 1.0;
                 for value in [tiny, -tiny, 1.0, -1.0, <$float>::MAX, -<$float>::MAX] {
                     for (a, b) in [(-1.0, 1.0), (1.0, -1.0)] {
                         let mut calls = 0;
@@ -26,8 +28,8 @@ macro_rules! endpoint_boundaries {
                         );
                         match result {
                             Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => {
-                                assert_eq!(lo.to_bits(), (-1.0 as $float).to_bits());
-                                assert_eq!(hi.to_bits(), (1.0 as $float).to_bits());
+                                assert_eq!(lo.to_bits(), minus_one.to_bits());
+                                assert_eq!(hi.to_bits(), one.to_bits());
                                 assert_eq!(f_lo.to_bits(), value.to_bits());
                                 assert_eq!(f_hi.to_bits(), value.to_bits());
                             }
@@ -42,7 +44,8 @@ macro_rules! endpoint_boundaries {
             fn signed_zero_at_either_endpoint_exits_before_iteration() {
                 // Given either signed zero at an endpoint, when solving, then the
                 // exact-zero result preserves its bits and makes no midpoint call.
-                for zero in [0.0 as $float, -0.0 as $float] {
+                let zeros: [$float; 2] = [0.0, -0.0];
+                for zero in zeros {
                     for zero_at_lo in [false, true] {
                         let mut calls = 0;
                         let root = ridders(
