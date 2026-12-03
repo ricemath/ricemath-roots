@@ -11,7 +11,7 @@ function [result, err] = call_solver(name, f, a, b, opts, varargin)
     callback_error('push');
     cleanup = onCleanup(@() callback_error('pop'));
     [status, result, detail] = ricemath_roots_mex(name, @(x) guard(f, x), a, b, ...
-                                varargin{:}, opts.xtol, opts.rtol, opts.max_iter);
+                                                  varargin{:}, opts.xtol, opts.rtol, opts.max_iter);
     err = callback_error('get');
     if ~isempty(err)
         rethrow(err);
@@ -47,7 +47,9 @@ function err = status_error(status, result, d)
             err.message = ['invalid input: ' d.reason];
         case 'iteration_limit'
             fields = {'lo', 'hi'};
-            err.best = d.x; err.iterations = result.iterations; err.evaluations = result.evaluations;
+            err.best = d.x;
+            err.iterations = result.iterations;
+            err.evaluations = result.evaluations;
             err.message = sprintf(['iteration limit reached after %d iterations: ' ...
                                    'best estimate %s in [%s, %s]'], ...
                                   result.iterations, shortest(d.x), shortest(d.lo), shortest(d.hi));

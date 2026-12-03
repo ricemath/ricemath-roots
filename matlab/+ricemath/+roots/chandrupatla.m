@@ -7,7 +7,8 @@ function varargout = chandrupatla(f, a, b, opts)
         opts = ricemath.roots.default_options(class(a));
     end
     if exist('OCTAVE_VERSION', 'builtin')
-        saved_path = path(); cleanup = onCleanup(@() path(saved_path));
+        saved_path = path();
+        cleanup = onCleanup(@() path(saved_path));
         addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
     end
     [varargout{1:nargout}] = call_solver('chandrupatla', f, a, b, opts);
