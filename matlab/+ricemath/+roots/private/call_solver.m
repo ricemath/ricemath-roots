@@ -1,6 +1,6 @@
 function [result, err] = call_solver(name, f, a, b, varargin)
     % CALL_SOLVER Guard callbacks and translate the selected C detail record.
-    % Usage: [r, err] = call_solver(name, f, a, b, opts, extra...).
+    % Usage: [r, err] = call_solver(name, f, a, b, extra..., opts).
     % Output: result or empty and error detail. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
     extra = any(strcmp(name, {'newton', 'halley'})) + 2 * strcmp(name, 'expand_bracket');
@@ -69,14 +69,8 @@ function err = status_error(status, result, d)
 end
 
 function text = shortest(value)
-    if isnan(value)
-        text = 'NaN';
-    elseif isinf(value)
-        text = 'inf';
-        if value < 0
-            text = '-inf';
-        end
-    else
+    text = strrep(sprintf('%g', value), 'Inf', 'inf');
+    if isfinite(value)
         for digits = 1:17
             text = sprintf('%.*g', digits, value);
             if isequal(cast(str2double(text), class(value)), value)

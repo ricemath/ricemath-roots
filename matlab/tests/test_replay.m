@@ -63,12 +63,10 @@ function test_replay()
 end
 
 function [name, args, expected] = invocation(fields, p, type)
-    a = cast(hex2num(p{3}), type);
-    b = cast(hex2num(p{4}), type);
     opts = ricemath.roots.default_options(type);
     name = fields{4};
     expected = fields(5:end);
-    args = {a, b};
+    args = {cast(hex2num(p{3}), type), cast(hex2num(p{4}), type)};
     if strcmp(fields{1}, 'E')
         name = 'expand_bracket';
         args = {hex2num(fields{4}, type), hex2num(fields{5}, type), 2, 60};
