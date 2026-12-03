@@ -35,7 +35,6 @@ function [result, err] = call_solver(name, f, a, b, varargin)
         error(['ricemath:roots:' status], '%s', err.message);
     end
 end
-
 function err = status_error(status, result, d)
     err = struct('status', d.status, 'status_name', status, 'message', status);
     switch status
@@ -67,7 +66,6 @@ function err = status_error(status, result, d)
         err.(fields{k}) = d.(fields{k});
     end
 end
-
 function text = shortest(value)
     if isnan(value)
         text = 'NaN';
