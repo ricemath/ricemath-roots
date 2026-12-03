@@ -147,6 +147,7 @@ package Roots_Suite with SPARK_Mode => Off is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 end Roots_Suite;
 
+with AUnit.Test_Cases;
 with Test_Bisect;
 with Test_Errors;
 with Test_Options;
@@ -155,10 +156,16 @@ package body Roots_Suite with SPARK_Mode => Off is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
+      Options_Test : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Options.Test;
+      Bisect_Test : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Bisect.Test;
+      Errors_Test : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Errors.Test;
    begin
-      Result.Add_Test (new Test_Options.Test);
-      Result.Add_Test (new Test_Bisect.Test);
-      Result.Add_Test (new Test_Errors.Test);
+      Result.Add_Test (Options_Test);
+      Result.Add_Test (Bisect_Test);
+      Result.Add_Test (Errors_Test);
       return Result;
    end Suite;
 end Roots_Suite;
