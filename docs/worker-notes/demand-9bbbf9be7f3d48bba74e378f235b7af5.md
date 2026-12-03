@@ -12,3 +12,5 @@ Second full gate has passed Rust, C, cross-target checks and reached MATLAB agai
 All MATLAB gate stages pass: generator 0.04s, MISS_HIT 0.46s, C lint 1.73s, MEX builds/tests 1.14s (3/3). Later Go staticcheck cannot write its external cache; rerunning gate with writable cache environment under target/.
 Gate rerun with local cache directories continues; no further source changes after focused tests. Retained measured MATLAB timings for the launcher commit notes.
 Writable cache environment fixed Go lint (zero issues), and Go race tests pass. MATLAB remains green; waiting for remaining gate language checks.
+Gate passed MATLAB, WebAssembly, and all Go checks, then failed in unchanged Ada proof: installed GNAT emitted JSON rejected by gnatprove. Checking available compiler/prover versions for an environment-only resolution.
+System GNAT is 13.3; prover is FSF 16.2. Available Alire compilers include GNAT 15.3 and 16.1. Retrying the unmodified gate with a newer compiler ahead of system GNAT in PATH.
