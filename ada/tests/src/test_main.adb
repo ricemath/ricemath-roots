@@ -166,12 +166,14 @@ package body Roots_Suite with SPARK_Mode => Off is
         new Test_Bisect.Test;
       Errors_Test : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Errors.Test;
+      Brent_Test : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Brent.Test;
    begin
       Result.Add_Test (Replay_Test);
       Result.Add_Test (Options_Test);
       Result.Add_Test (Bisect_Test);
       Result.Add_Test (Errors_Test);
-      Result.Add_Test (new Test_Brent.Test);
+      Result.Add_Test (Brent_Test);
       return Result;
    end Suite;
 end Roots_Suite;
