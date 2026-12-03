@@ -77,7 +77,10 @@ fn derivatives_match_central_differences() {
 fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
     // Given a regenerated dense manifest, the gate must explain the catalog mismatch.
     let output = std::process::Command::new("python3")
-        .args(["-I", "-c", r#"
+        .args([
+            "-I",
+            "-c",
+            r##"
 import contextlib
 import hashlib
 import io
@@ -94,7 +97,7 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     fixtures.mkdir(parents=True)
     manifest = (root / "tests/fixtures/MANIFEST").read_text().splitlines()
     for precision in ("problems.tsv", "problems_f32.tsv"):
-        for density in (2, 10):
+        for marker in ("# density: 2", "# density: 10", ".dense1"):
             entries = []
             for line in manifest:
                 if line.startswith("#") or not line.strip():
@@ -102,8 +105,12 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
                 _, rows, rel = line.split(None, 2)
                 data = (root / rel).read_bytes()
                 if rel == "tests/fixtures/" + precision:
-                    header, body = data.split(b"\n", 1)
-                    data = header + f"\n# density: {density}\n".encode() + body
+                    if marker.startswith("#"):
+                        header, body = data.split(b"\n", 1)
+                        data = header + f"\n{marker}\n".encode() + body
+                    else:
+                        data = data.replace(b"original.01.00\t",
+                                            b"original.01.00.dense1\t", 1)
                 destination = sandbox / rel
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(data)
@@ -122,7 +129,8 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
             assert precision in message, message
             assert "dense stress output" in message, message
             assert "separate --out directory" in message, message
-"#])
+"##,
+        ])
         .output()
         .unwrap();
     assert!(
