@@ -155,8 +155,7 @@ if have mkoctfile; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $MATLAB_C -- -std=c99 -Icapi/include -Imatlab/src -isystem "$MATLAB_INC"; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -I "$MATLAB_INC" $MATLAB_C; fi
 fi
-step "MATLAB: mkoctfile --mex build and Octave tests"
-if have octave && have mkoctfile; then
+step "MATLAB: mkoctfile --mex build and Octave tests"; if have octave && have mkoctfile; then
   mkdir -p target/matlab/test target/python
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_roots_mex.mex
   cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
