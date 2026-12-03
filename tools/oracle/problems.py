@@ -29,7 +29,9 @@ import mpmath
 
 if TYPE_CHECKING:
     # mpmath types `mpf` as a variable, which a type checker rejects in an annotation.
-    mpf = Any
+    # A class with an unknown base is valid in an annotation and callable.
+    class mpf(Any):  # noqa: N801
+        """Type-check stand-in for mpmath.mpf."""
 else:
     from mpmath import mpf
 
