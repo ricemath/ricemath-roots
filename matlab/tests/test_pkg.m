@@ -1,17 +1,27 @@
-function test_pkg()
+function test_pkg(worker)
     % TEST_PKG Build and install a binary Octave package without source path fallbacks.
     % Usage: test_pkg(). No inputs or outputs. Errors: packaging or assertion failures.
     % Copyright (c) 2026 Kevin J. Rice
+    if nargin == 0
+        previous = getenv('RICEMATH_ROOTS_PACKAGE_TEST');
+        environment = onCleanup(@() setenv('RICEMATH_ROOTS_PACKAGE_TEST', previous));
+        setenv('RICEMATH_ROOTS_PACKAGE_TEST', pwd());
+        command = ['octave --no-gui --no-window-system --norc --quiet --eval "' ...
+                   'cd(getenv(''RICEMATH_ROOTS_PACKAGE_TEST'')); ' ...
+                   'addpath(''matlab/tests''); test_pkg(true)"'];
+        [status, output] = system(command);
+        assert(status == 0, output);
+        return
+    end
+    assert(worker);
+    addpath(fullfile(pwd(), 'matlab'), fullfile(pwd(), 'target/matlab/test'));
     saved.path = path();
-    [saved.prefix, saved.archprefix] = pkg('prefix');
-    saved.local_list = pkg('local_list');
-    saved.global_list = pkg('global_list');
     saved.folder = tempname();
     mkdir(saved.folder);
     folder_cleanup = onCleanup(@() rmdir(saved.folder, 's'));
     mex_file = which('ricemath_roots_mex');
     assert(~isempty(mex_file));
-    addpath('matlab/pkg');
+    addpath(fullfile(pwd(), 'matlab/pkg'));
     archive = build_pkg(fullfile(saved.folder, 'build'), mex_file);
     assert(exist(archive, 'file') == 2);
     pkg('prefix', fullfile(saved.folder, 'prefix'), fullfile(saved.folder, 'arch'));
@@ -24,7 +34,7 @@ function test_pkg()
     assert(strcmp(installed{1}.name, 'ricemath-roots'));
     assert(strcmp(installed{1}.version, ricemath.roots.version()));
     rmpath(fileparts(mex_file));
-    rmpath('matlab');
+    rmpath(fullfile(pwd(), 'matlab'));
     clear ricemath_roots_mex;
     pkg('load', 'ricemath-roots');
     assert(strncmp(which('ricemath.roots.brent'), saved.folder, numel(saved.folder)));
@@ -36,16 +46,13 @@ function test_pkg()
 end
 
 function restore_package(saved)
-    % Uninstall even after an assertion failure, then restore the original session.
+    % This runs in an isolated Octave process; all registries remain temporary.
     packages = pkg('list');
     if any(cellfun(@(p) strcmp(p.name, 'ricemath-roots') && ...
                    strncmp(p.dir, saved.folder, numel(saved.folder)), packages))
         pkg('uninstall', '-local', 'ricemath-roots');
     end
     clear ricemath_roots_mex;
-    pkg('prefix', saved.prefix, saved.archprefix);
-    pkg('local_list', saved.local_list);
-    pkg('global_list', saved.global_list);
     path(saved.path);
 end
 
