@@ -16,7 +16,7 @@ use Symbol     qw(gensym);
 
 my $make = $Config{make} || 'make';
 my ($executable) = grep { -f && -x } map { File::Spec->catfile( $_, $make ) } File::Spec->path;
-plan skip_all => 'make is not installed; distribution check needs make' if !$executable;
+plan( skip_all => 'make is not installed; distribution check needs make' ) if !$executable;
 my $source = abs_path('perl');
 my $temp   = tempdir( CLEANUP => 1, TMPDIR => 1 );
 find(
