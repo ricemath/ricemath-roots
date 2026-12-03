@@ -55,40 +55,20 @@ package body Catalog with SPARK_Mode => Off is
          when Fun9 => Exp (X) - 2.0 - 0.01 / (X * X) +
            0.000002 / (X * X * X), when others => raise Program_Error);
    end Chandrupatla;
+   function Derivative (P : Problem; X : Long_Float; Second : Boolean;
+                        Has : out Boolean) return Long_Float;
    function D1 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
-      N : constant Long_Float := P.Params (1);
-      M : constant Long_Float := P.Params (2);
-      Y : constant Long_Float := Aps13_Y (X);
-      K : constant Long_Float := (N + 1.0) / 2.0 * 1000.0;
    begin
-      Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
-      return (case P.Family is
-         when F1 => 2.0 * X - 1.0, when F2 => 2.0 * X,
-         when F3 => ((4.0 * X - 18.0) * X + 22.0) * X - 6.0,
-         when Aps01 => Cos (X) - 0.5, when Aps05 => Cos (X),
-         when Aps02 => 6.0 * Aps02_Sum (X, 4),
-         when Aps03 => N * (1.0 + M * X) * Exp (M * X),
-         when Aps04 => N * Pow (X, N - 1.0),
-         when Aps06 => 2.0 * Exp (-N) + 2.0 * N * Exp (-N * X),
-         when Aps07 => (1.0 + (1.0 - N) * (1.0 - N)) +
-           2.0 * N * (1.0 - N * X),
-         when Aps08 => 2.0 * X + N * Pow (1.0 - X, N - 1.0),
-         when Aps09 => (1.0 + Pow (1.0 - N, 4.0)) +
-           4.0 * N * Pow (1.0 - N * X, 3.0),
-         when Aps10 => Exp (-N * X) * (1.0 - N * (X - 1.0)) +
-           N * Pow (X, N - 1.0),
-         when Aps11 => 1.0 / ((N - 1.0) * X * X),
-         when Aps12 => (1.0 / N) * Pow (X, 1.0 / N - 1.0),
-         when Aps13 => (if Y > Log (Long_Float'Last) then 0.0
-                       else (1.0 + 2.0 * Y) / Exp (Y)),
-         when Aps14 => (if X <= 0.0 then 0.0
-                       else N / 20.0 * (1.0 / 1.5 + Cos (X))),
-         when Aps15 => (if X >= 0.0 and then X <= Aps15_Cut (N)
-                       then K * Exp (K * X) else 0.0), when others => 0.0);
+      return Derivative (P, X, False, Has);
    end D1;
    function D2 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
+   begin
+      return Derivative (P, X, True, Has);
+   end D2;
+   function Derivative (P : Problem; X : Long_Float; Second : Boolean;
+                        Has : out Boolean) return Long_Float is
       N : constant Long_Float := P.Params (1);
       M : constant Long_Float := P.Params (2);
       Y : constant Long_Float := Aps13_Y (X);
@@ -96,26 +76,51 @@ package body Catalog with SPARK_Mode => Off is
    begin
       Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
       return (case P.Family is
-         when F1 | F2 => 2.0, when F3 => (12.0 * X - 36.0) * X + 22.0,
-         when Aps01 | Aps05 => -Sin (X),
-         when Aps02 => -24.0 * Aps02_Sum (X, 5),
-         when Aps03 => N * M * (2.0 + M * X) * Exp (M * X),
-         when Aps04 => N * (N - 1.0) * Pow (X, N - 2.0),
-         when Aps06 => -2.0 * N * N * Exp (-N * X),
-         when Aps07 => -2.0 * N * N,
-         when Aps08 => 2.0 - N * (N - 1.0) * Pow (1.0 - X, N - 2.0),
-         when Aps09 => -12.0 * N * N * (1.0 - N * X) * (1.0 - N * X),
-         when Aps10 => Exp (-N * X) * (N * N * (X - 1.0) - 2.0 * N) +
-           N * (N - 1.0) * Pow (X, N - 2.0),
-         when Aps11 => -2.0 / ((N - 1.0) * X * X * X),
-         when Aps12 => (1.0 / N) * (1.0 / N - 1.0) * Pow (X, 1.0 / N - 2.0),
-         when Aps13 => (if Y > Log (Long_Float'Last) then 0.0 else
-                       2.0 * (2.0 - X * X) / Pow (X, 5.0) / Exp (Y)),
-         when Aps14 => (if X <= 0.0 then 0.0 else -N / 20.0 * Sin (X)),
-         when Aps15 => (if X >= 0.0 and then X <= Aps15_Cut (N)
-                       then K * K * Exp (K * X) else 0.0),
-         when others => 0.0);
-   end D2;
+         when F1 => (if Second then 2.0 else 2.0 * X - 1.0),
+         when F2 => (if Second then 2.0 else 2.0 * X),
+         when F3 => (if Second then (12.0 * X - 36.0) * X + 22.0
+                     else ((4.0 * X - 18.0) * X + 22.0) * X - 6.0),
+         when Aps01 => (if Second then -Sin (X) else Cos (X) - 0.5),
+         when Aps02 => (if Second then -24.0 * Aps02_Sum (X, 5)
+                       else 6.0 * Aps02_Sum (X, 4)),
+         when Aps03 => (if Second then N * M * (2.0 + M * X) * Exp (M * X)
+                       else N * (1.0 + M * X) * Exp (M * X)),
+         when Aps04 => (if Second then N * (N - 1.0) * Pow (X, N - 2.0)
+                       else N * Pow (X, N - 1.0)),
+         when Aps05 => (if Second then -Sin (X) else Cos (X)),
+         when Aps06 => (if Second then -2.0 * N * N * Exp (-N * X)
+                       else 2.0 * Exp (-N) + 2.0 * N * Exp (-N * X)),
+         when Aps07 => (if Second then -2.0 * N * N else
+                       (1.0 + (1.0 - N) * (1.0 - N)) +
+                         2.0 * N * (1.0 - N * X)),
+         when Aps08 => (if Second then
+                       2.0 - N * (N - 1.0) * Pow (1.0 - X, N - 2.0)
+                       else 2.0 * X + N * Pow (1.0 - X, N - 1.0)),
+         when Aps09 => (if Second then
+                       -12.0 * N * N * (1.0 - N * X) * (1.0 - N * X)
+                       else (1.0 + Pow (1.0 - N, 4.0)) +
+                         4.0 * N * Pow (1.0 - N * X, 3.0)),
+         when Aps10 => (if Second then
+                       Exp (-N * X) * (N * N * (X - 1.0) - 2.0 * N) +
+                         N * (N - 1.0) * Pow (X, N - 2.0)
+                       else Exp (-N * X) * (1.0 - N * (X - 1.0)) +
+                         N * Pow (X, N - 1.0)),
+         when Aps11 => (if Second then -2.0 / ((N - 1.0) * X * X * X)
+                       else 1.0 / ((N - 1.0) * X * X)),
+         when Aps12 => (if Second then
+                       (1.0 / N) * (1.0 / N - 1.0) * Pow (X, 1.0 / N - 2.0)
+                       else (1.0 / N) * Pow (X, 1.0 / N - 1.0)),
+         when Aps13 => (if Y > Log (Long_Float'Last) then 0.0
+                       elsif Second then
+                       2.0 * (2.0 - X * X) / Pow (X, 5.0) / Exp (Y)
+                       else (1.0 + 2.0 * Y) / Exp (Y)),
+         when Aps14 => (if X <= 0.0 then 0.0
+                       elsif Second then -N / 20.0 * Sin (X)
+                       else N / 20.0 * (1.0 / 1.5 + Cos (X))),
+         when Aps15 => (if X < 0.0 or else X > Aps15_Cut (N) then 0.0
+                       elsif Second then K * K * Exp (K * X)
+                       else K * Exp (K * X)), when others => 0.0);
+   end Derivative;
    function F (P : Problem; X : Long_Float) return Long_Float is
       N : constant Long_Float := P.Params (1);
       Y : constant Long_Float := Aps13_Y (X);

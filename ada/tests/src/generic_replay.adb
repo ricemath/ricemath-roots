@@ -30,39 +30,28 @@ package body Generic_Replay with SPARK_Mode => Off is
         (abs C.Row.Root * Long_Float (Real'Model_Epsilon),
          Long_Float (Real'Scaling (1.0, Real'Model_Emin - 1)) *
            Long_Float (Real'Model_Epsilon));
-      Sign : Boolean;
+      function Sign_OK return Boolean is
+        (Value (R.Lo) = 0.0 or else Value (R.Hi) = 0.0 or else
+         ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0)));
+      function Cross_OK (Y : Long_Float) return Boolean is
+        (abs (X - Y) <= W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S);
    begin
-      if not (Finite (R.Root) and then Finite (R.Lo) and then Finite (R.Hi)
-              and then R.Lo <= R.Root and then R.Root <= R.Hi)
-      then
-         return "P: root outside finite bracket";
-      end if;
-      if Bits (Long_Float (R.Value)) /= Bits (Long_Float (Value (R.Root)))
-      then
-         return "P: value differs from f(root)";
-      end if;
-      Sign := Value (R.Lo) = 0.0 or else Value (R.Hi) = 0.0 or else
-        ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0));
-      if (case R.Stop is
-         when Exact_Zero => Value (R.Root) /= 0.0,
-         when Tolerance => not Sign or else
-           not Roots.Converged (O, R.Lo, R.Hi, R.Root),
-         when No_Progress => not Sign or else
-           not (R.Hi = R.Lo or else R.Hi = Real'Adjacent (R.Lo, Real'Last)))
-      then
-         return "P: stop rule";
-      end if;
-      if abs (X - C.Row.Root) > W + H + S then
-         return "O: oracle distance";
-      end if;
-      if (C.Row.Has_Brentq and then abs (X - C.Row.X_Brentq) >
-          W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs C.Row.X_Brentq + S)
-        or else (C.Row.Has_Toms748 and then abs (X - C.Row.X_Toms748) >
-          W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs C.Row.X_Toms748 + S)
-      then
-         return "X: scipy distance";
-      end if;
-      return "";
+      return (if not (Finite (R.Root) and then Finite (R.Lo) and then
+        Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
+        then "P: root outside finite bracket"
+        elsif Bits (Long_Float (R.Value)) /=
+          Bits (Long_Float (Value (R.Root))) then "P: value differs from f(root)"
+        elsif (case R.Stop is
+          when Exact_Zero => Value (R.Root) /= 0.0,
+          when Tolerance => not Sign_OK or else
+            not Roots.Converged (O, R.Lo, R.Hi, R.Root),
+          when No_Progress => not Sign_OK or else not
+            (R.Hi = R.Lo or else R.Hi = Real'Adjacent (R.Lo, Real'Last)))
+          then "P: stop rule"
+        elsif abs (X - C.Row.Root) > W + H + S then "O: oracle distance"
+        elsif (C.Row.Has_Brentq and then not Cross_OK (C.Row.X_Brentq)) or else
+          (C.Row.Has_Toms748 and then not Cross_OK (C.Row.X_Toms748))
+          then "X: scipy distance" else "");
    end Check;
    procedure D1 (P : in out Probe; X : Real; V, D : out Real) is
       Has : Boolean;
@@ -110,41 +99,35 @@ package body Generic_Replay with SPARK_Mode => Off is
          P : Probe := (C.P, 0);
          R : Roots.Root_Outcome;
          Run : Boolean;
-         procedure Fail (Message : String);
-         procedure Fail (Message : String) is
-         begin
-            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
-                    Message & ASCII.LF);
-         end Fail;
+         Message : Unbounded_String;
       begin
          if not Catalog.Known (Fixtures.Text.To_String (C.Row.Family)) then
-            Fail ("unknown family " & Fixtures.Text.To_String (C.Row.Family));
-            return;
-         end if;
-         Solver (C, P, O, R, Run);
-         if not Run then
-            Result.Skipped := Result.Skipped + 1;
-            return;
-         end if;
-         Result.Rows := Result.Rows + 1;
-         if R.Status /= Ok then
-            Fail ("solver error: " & Status_Kind'Image (R.Status));
-            return;
-         end if;
-         declare
-            Message : constant String := Check (C, O, R.Root);
-         begin
-            if Message /= "" then
-               Fail (Message);
+            Message := To_Unbounded_String ("unknown family");
+         else
+            Solver (C, P, O, R, Run);
+            if not Run then
+               Result.Skipped := Result.Skipped + 1;
+               return;
             end if;
-         end;
-         if R.Root.Iterations > O.Max_Iter or else
-           R.Root.Evaluations /= P.Calls or else R.Root.Evaluations > Bound (C)
-         then
-            Fail ("iteration or evaluation count");
+            Result.Rows := Result.Rows + 1;
+            if R.Status /= Ok then
+               Message := To_Unbounded_String ("solver error");
+            else
+               Message := To_Unbounded_String (Check (C, O, R.Root));
+               if R.Root.Iterations > O.Max_Iter or else
+                 R.Root.Evaluations /= P.Calls or else
+                 R.Root.Evaluations > Bound (C)
+               then
+                  Append (Message, " iteration or evaluation count");
+               end if;
+               Result.Evaluations := Result.Evaluations +
+                 Long_Long_Integer (R.Root.Evaluations);
+            end if;
          end if;
-         Result.Evaluations := Result.Evaluations +
-           Long_Long_Integer (R.Root.Evaluations);
+         if Length (Message) > 0 then
+            Append (Failures, Fixtures.Text.To_String (C.Row.Id) & ": " &
+                    To_String (Message) & ASCII.LF);
+         end if;
       end Visit;
       procedure Read_All is new Read_Rows (Visit);
    begin

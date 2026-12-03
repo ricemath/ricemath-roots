@@ -53,7 +53,7 @@ package body Test_Replay with SPARK_Mode => Off is
                end if;
             end;
          end loop;
-         Assert (Natural (P.Calls) = 3 or else Natural (P.Calls) = 0, Id & ": probe");
+         Assert (Natural (P.Calls) in 0 | 3, Id & ": probe");
       end Visit;
       procedure Read_All is new G.Read_Rows (Visit);
    begin
