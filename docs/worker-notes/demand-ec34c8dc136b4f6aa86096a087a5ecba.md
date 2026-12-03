@@ -3,3 +3,4 @@ I will add a focused regression and make the smallest correction that preserves 
 I will check fixture integrity and run the project gate before handing in the change.
 The reported test compares SIMD and scalar proposal bits, including random NaNs; it is not an oracle root replay.
 The current CodeGraph index initially omitted SIMD files; graph lookup was attempted before direct inspection.
+The named random_f32 test passes in debug (7.46 seconds). I am checking release optimization for NaN payload differences.
