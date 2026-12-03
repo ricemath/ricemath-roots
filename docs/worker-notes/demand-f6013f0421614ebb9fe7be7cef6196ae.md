@@ -8,3 +8,4 @@ Implemented catalog and reusable replay, preserving route O/X constants and bitw
 Focused build exposed alphabetical-body style requirements and an indexed-unit generic body lookup error. Fixing style and checking whether the lookup is caused by the new generic replay instantiation.
 Catalog and generic helper now compile under strict style. Instantiating replay still hits GNAT's indexed generic body lookup; testing a local instantiation workaround within scoped test code.
 Local Generic_Roots instances resolve the indexed-body lookup without library edits. Focused AUnit run passes both fixture replays: 204/193 rows, zero skipped, 9492/6156 evaluations. Next split the four named tests and exercise adversarial outcomes.
+Reused the existing Fixtures reader to avoid duplicate parsing. Added separate named AUnit registrations and adversarial route P checks for out-of-bracket roots and incorrect function values; tightening the implementation to the row line budget.

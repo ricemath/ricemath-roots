@@ -40,7 +40,8 @@ package body Generic_Replay with SPARK_Mode => Off is
         Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
         then "P: root outside finite bracket"
         elsif Bits (Long_Float (R.Value)) /=
-          Bits (Long_Float (Value (R.Root))) then "P: value differs from f(root)"
+          Bits (Long_Float (Value (R.Root)))
+          then "P: value differs from f(root)"
         elsif (case R.Stop is
           when Exact_Zero => Value (R.Root) /= 0.0,
           when Tolerance => not Sign_OK or else

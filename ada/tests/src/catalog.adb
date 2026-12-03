@@ -59,9 +59,7 @@ package body Catalog with SPARK_Mode => Off is
                         Has : out Boolean) return Long_Float;
    function D1 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
-   begin
-      return Derivative (P, X, False, Has);
-   end D1;
+   begin return Derivative (P, X, False, Has); end D1;
    function D2 (P : Problem; X : Long_Float; Has : out Boolean)
       return Long_Float is
    begin
