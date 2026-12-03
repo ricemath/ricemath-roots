@@ -11,3 +11,4 @@ Local Generic_Roots instances resolve the indexed-body lookup without library ed
 Reused the existing Fixtures reader to avoid duplicate parsing. Added separate named AUnit registrations and adversarial route P checks for out-of-bracket roots and incorrect function values; tightening the implementation to the row line budget.
 All fixture formulas pass; the new negative P checks are in place. Consolidating short blocks to meet the 400-line cap while preserving GNAT style and all route checks.
 The full new suite compiles with warnings as errors. Four named tests now cover both replays and catalog properties, including malicious root/value results; next run the Lo mutation and the complete project gate.
+Requested mutation proved: returning Lo instead of the estimate fails both replay tests with row-specific route P value mismatches (exit 1). Mutation restored; include this result in the launcher commit message.
