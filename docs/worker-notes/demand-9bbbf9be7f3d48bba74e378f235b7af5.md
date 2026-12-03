@@ -10,3 +10,4 @@ Full gate reached MATLAB: generator, MISS_HIT, and C lint pass (0.05s, 0.54s, 1.
 Octave could not resolve package private/call_solver. Added a scoped Octave-only private search path in bisect with automatic restoration; all three Octave blocks now pass. Added path-restoration assertions for success and callback/core errors.
 Second full gate has passed Rust, C, cross-target checks and reached MATLAB again; focused Octave tests pass 3/3 with search-path restoration assertions.
 All MATLAB gate stages pass: generator 0.04s, MISS_HIT 0.46s, C lint 1.73s, MEX builds/tests 1.14s (3/3). Later Go staticcheck cannot write its external cache; rerunning gate with writable cache environment under target/.
+Gate rerun with local cache directories continues; no further source changes after focused tests. Retained measured MATLAB timings for the launcher commit notes.
