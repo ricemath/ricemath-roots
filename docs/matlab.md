@@ -150,6 +150,7 @@ The complete [script](../matlab/examples/example.m) uses Brent for the two-outpu
 Shared fields follow the Python example's format; roots use `%.12g` and stops use names.
 
 ```matlab
+% mh:ignore_style -- The documented example.m entry point requires this script name.
 % EXAMPLE Solve a bracketed equation and inspect an error.
 % Run after adding matlab/ and the built MEX directory to the path.
 % Copyright (c) 2026 Kevin J. Rice
