@@ -26,8 +26,7 @@ package body Generic_Replay with SPARK_Mode => Off is
       H : constant Wide := C.Row.Halfwidth;
       S : constant Wide := 2.0 * Wide'Max
         (abs C.Row.Root * Wide (Real'Model_Epsilon),
-         Wide (Real'Scaling (1.0, Real'Model_Emin - 1)) *
-           Wide (Real'Model_Epsilon));
+         Wide'Scaling (1.0, Real'Model_Emin - Real'Machine_Mantissa));
       function Sign_OK return Boolean is
         (Value (R.Lo) = 0.0 or else Value (R.Hi) = 0.0 or else
          ((Value (R.Lo) < 0.0) /= (Value (R.Hi) < 0.0)));
@@ -35,9 +34,9 @@ package body Generic_Replay with SPARK_Mode => Off is
         (abs (X - Y) <= W + 2.0 * H + 8.0 * 2.0 ** (-52) * abs Y + S);
    begin return (if not (Finite (R.Root) and then Finite (R.Lo) and then
         Finite (R.Hi) and then R.Lo <= R.Root and then R.Root <= R.Hi)
-        then "P: root outside finite bracket"
+        then "P: bracket"
         elsif Bits (Wide (R.Value)) /= Bits (Wide (Value (R.Root)))
-          then "P: value differs from f(root)"
+          then "P: value"
         elsif (case R.Stop is
           when Exact_Zero => Value (R.Root) /= 0.0,
           when Tolerance => not Sign_OK or else

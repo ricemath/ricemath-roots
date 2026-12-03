@@ -2,8 +2,7 @@ with Ada.Text_IO; with AUnit.Assertions; use AUnit.Assertions;
 with Catalog; with Fixtures;
 with Generic_Replay; with Ricemath_Roots.Generic_Roots;
 package body Test_Replay with SPARK_Mode => Off is
-   subtype Wide is Long_Float;
-   use Fixtures.Text;
+   subtype Wide is Long_Float; use Fixtures.Text;
    --  AUnit checks use stateful callbacks and fixture I/O.
    generic Derivatives : Boolean;
    procedure Check_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -65,10 +64,10 @@ package body Test_Replay with SPARK_Mode => Off is
          if Result.Status = Ricemath_Roots.Ok then
             Assert (G.Check (C, O, (Result.Root with delta Root =>
               Real'Adjacent (Result.Root.Hi, Real'Last))) =
-              "P: root outside finite bracket" and then G.Check (C, O,
+              "P: bracket" and then G.Check (C, O,
               (Result.Root with delta Value =>
                 (if Result.Root.Value = 0.0 then 1.0 else -Result.Root.Value)))
-              = "P: value differs from f(root)", "invalid result accepted");
+              = "P: value", "invalid result accepted");
          end if;
       end Solver;
       procedure Run is new G.Replay (Solver, G.Bisection_Bound);

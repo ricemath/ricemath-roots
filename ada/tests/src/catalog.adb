@@ -25,8 +25,7 @@ package body Catalog with SPARK_Mode => Off is
       S : Wide := 0.0;
    begin for I in 1 .. 20 loop
          declare
-            D : constant Wide := X - Wide (I * I);
-            V : Wide := D;
+            D : constant Wide := X - Wide (I * I); V : Wide := D;
          begin for J in 2 .. K loop
                V := V * D;
          end loop;
@@ -58,8 +57,7 @@ package body Catalog with SPARK_Mode => Off is
    begin return Derivative (P, X, True, Has); end D2;
    function Derivative (P : Problem; X : Wide; S : Boolean;
                         Has : out Boolean) return Wide is
-      N : constant Wide := P.Params (1);
-      M : constant Wide := P.Params (2);
+      N : constant Wide := P.Params (1); M : constant Wide := P.Params (2);
       Y : constant Wide := Aps13_Y (X);
       K : constant Wide := (N + 1.0) / 2.0 * 1000.0;
    begin Has := P.Family in F1 .. F3 | Aps01 .. Aps15;
@@ -110,8 +108,7 @@ package body Catalog with SPARK_Mode => Off is
                        else K * Exp (K * X)), when others => 0.0);
    end Derivative;
    function F (P : Problem; X : Wide) return Wide is
-      N : constant Wide := P.Params (1);
-      Y : constant Wide := Aps13_Y (X);
+      N : constant Wide := P.Params (1); Y : constant Wide := Aps13_Y (X);
    begin return (case P.Family is
          when F1 .. F5 => Original (P.Family, X),
          when Fun1 .. Fun9 => Chandrupatla (P.Family, X),
