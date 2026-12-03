@@ -54,7 +54,7 @@ package body Test_Errors with SPARK_Mode => Off is
               and then Img.Rust_Image (-2.5) = "-2.5"
               and then Img.Rust_Image (1024.0) = "1024",
               "simple images");
-      Assert (Img.Rust_Image (Big) = "1" & (1 .. Big_Exp => '0'), "big");
+      Assert (Img.Rust_Image (Big) = "1" & [1 .. Big_Exp => '0'], "big");
       Z := Real'Succ (0.0);
       Assert (Real'Value (Img.Rust_Image (Z)) = Z, "smallest subnormal");
       for I in 0 .. 999 loop
@@ -95,7 +95,6 @@ package body Test_Errors with SPARK_Mode => Off is
    procedure Check_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Fixtures.Row_Vectors;
-      use type Fixtures.Text.Bounded_String;
       P64 : constant String := "../tests/fixtures/problems.tsv";
       P32 : constant String := "../tests/fixtures/problems_f32.tsv";
       Tab : constant Fixtures.Table := Fixtures.Read (P64);
@@ -117,7 +116,7 @@ package body Test_Errors with SPARK_Mode => Off is
               and then Fixtures.Text.To_String (R64 (1).Family) = "f1"
               and then R64 (1).Root = 1.0, "row 1");
       V := Fixtures.Value ("-", Present);
-      Assert (not Present, "dash");
+      Assert (not Present and then V = 0.0, "dash");
       V := Fixtures.Value ("-inf", Present);
       Assert (Present and then V < 0.0 and then V < Long_Float'First, "-inf");
       V := Fixtures.Value ("nan", Present);
