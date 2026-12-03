@@ -38,12 +38,8 @@ begin
       return Result;
    end if;
    loop
-      X := S.Lo;
-      Fx := S.F_Lo;
-      if abs S.F_Lo > abs S.F_Hi then
-         X := S.Hi;
-         Fx := S.F_Hi;
-      end if;
+      X := (if abs S.F_Lo <= abs S.F_Hi then S.Lo else S.Hi);
+      Fx := (if abs S.F_Lo <= abs S.F_Hi then S.F_Lo else S.F_Hi);
       Result := (Ok, (X, Fx, S.Lo, S.Hi, I, S.Evaluations, Tolerance));
       if Converged (O, S.Lo, S.Hi, X) then
          return Result;
