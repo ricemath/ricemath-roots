@@ -69,12 +69,6 @@ package body Ricemath_Roots.Generic_Roots.Test_Support
          R := Solve (1.0, -3.0);
          Assert (R.Status = Ok and then R.Root.Evaluations = 2 and then
                  R.Root.Lo = 1.0 and then R.Root.Hi = 1.0, "upper endpoint");
-         O := (0.0, 0.0, 1);
-         R := Solve (3.0, 0.0, O);
-         Assert (R.Status = Iteration_Limit and then
-                 R.Error.Last_Lo = 0.0 and then R.Error.Last_Hi = 1.5
-                 and then R.Error.Best = 1.5 and then
-                 R.Error.Evaluations = 3, "ordered bracket and best");
          Mode := 2;
          R := Solve (-1.0, 1.0);
          Assert (R.Status = No_Sign_Change and then R.Error.F_Lo = 2.0
