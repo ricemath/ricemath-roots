@@ -60,7 +60,6 @@ package body Test_Replay with SPARK_Mode => Off is -- AUnit I/O.
          function F (X : Real) return Real is (G.F (P, X));
          function Solve is new R.Bisect (F);
       begin Result := Solve (C.A, C.B, O); Run := True;
-         Result.Root.Root := Result.Root.Lo;
          if Result.Status = Ricemath_Roots.Ok then
             Assert (G.Check (C, O, (Result.Root with delta Root =>
               Real'Adjacent (Result.Root.Hi, Real'Last))) =
