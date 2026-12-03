@@ -17,8 +17,7 @@ uint32_t rm_integer(const mxArray *value) {
 }
 mxArray *rm_number(double value, mxClassID kind) {
     mxArray *result = mxCreateNumericMatrix(1, 1, kind, mxREAL);
-    void *data = mxGetData(result);
-    switch (kind) {
+    void *data = mxGetData(result); switch (kind) {
         case mxSINGLE_CLASS: *(float *)data = (float)value; break;
         case mxUINT32_CLASS: *(uint32_t *)data = (uint32_t)value; break;
         case mxINT32_CLASS: *(int32_t *)data = (int32_t)value; break;
@@ -27,8 +26,7 @@ mxArray *rm_number(double value, mxClassID kind) {
     return result;
 }
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
-    mxArray *inputs[] = {ctx->handle, x};
-    mxArray *outputs[3] = {NULL, NULL, NULL};
+    mxArray *inputs[] = {ctx->handle, x}, *outputs[3] = {NULL, NULL, NULL};
     int index;
     for (index = 0; index < count; ++index) { values[index] = NAN; }
     if (!ctx->failed) { ctx->failed = mexCallMATLAB(count, outputs, 2, inputs, "feval"); }
@@ -64,8 +62,7 @@ void mexFunction(int outputs, mxArray **out, int count, const mxArray **in) {
         out[0] = mxCreateString(rm_roots_version()); return;
     }
     if (strcmp(name, "default_options") == 0) {
-        rm_roots_options options; rm_roots_options_f32 single;
-        char type[16];
+        rm_roots_options options; rm_roots_options_f32 single; char type[16];
         rm_require(count == 2 && outputs == 1 && mxIsChar(in[1]) &&
                    mxGetString(in[1], type, sizeof(type)) == 0, "Expected precision");
         rm_require(strcmp(type, "single") == 0 || strcmp(type, "double") == 0,

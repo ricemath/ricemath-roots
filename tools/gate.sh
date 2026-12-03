@@ -133,11 +133,8 @@ else
 fi
 
 step "MATLAB: generated MEX gateway matches the C header"
-matlab_start=$SECONDS
 python3 -I tools/matlab/gen_mex.py --check
-printf 'MATLAB generation: %s seconds\n' "$((SECONDS-matlab_start))"
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
-matlab_start=$SECONDS
 for tool in mh_style mh_lint mh_metric; do
   if have "$tool"; then
     if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
@@ -153,9 +150,7 @@ for path in Path('matlab').rglob('*.m'):
         if 'pragma Justify' in line and not re.search(r'Justify\([^,]+,\s*"[^"]+",\s*"[^"\s][^"]*"\)', line):
             raise SystemExit(f'{path}: metric exception requires a reason')
 PY
-printf 'MATLAB miss_hit: %s seconds\n' "$((SECONDS-matlab_start))"
 step "MATLAB: MEX gateway C lint"
-matlab_start=$SECONDS
 if have mkoctfile; then
   MATLAB_INC=$(mkoctfile -p OCTINCLUDEDIR)
   MATLAB_C="matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c"
@@ -165,9 +160,7 @@ if have mkoctfile; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $MATLAB_C -- -std=c99 -Icapi/include -Imatlab/src -isystem "$MATLAB_INC"; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -I "$MATLAB_INC" $MATLAB_C; fi
 fi
-printf 'MATLAB C lint: %s seconds\n' "$((SECONDS-matlab_start))"
 step "MATLAB: mkoctfile --mex build and Octave tests"
-matlab_start=$SECONDS
 if have octave && have mkoctfile; then
   mkdir -p target/matlab/test target/python
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_roots_mex.mex
@@ -176,7 +169,6 @@ if have octave && have mkoctfile; then
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -DRICEMATH_ROOTS_CATALOG -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/python/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/test/ricemath_roots_mex.mex
   RICEMATH_ROOTS_CATALOG=target/python/catalog_results.tsv octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab', 'target/matlab/test', 'matlab/tests'); exit(run_tests())"
 fi
-printf 'MATLAB build and tests: %s seconds\n' "$((SECONDS-matlab_start))"
 
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 if ! command -v node >/dev/null 2>&1; then
