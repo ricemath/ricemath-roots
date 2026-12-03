@@ -41,3 +41,5 @@ Validation remains active: polling mutation checks and the project gate; product
 The repeat mutation run finished with the same totals: 54 tested, 45 caught, 8 unviable, 1 equivalent missed, no timeouts. Run the final gate again without changing the protected MATLAB file.
 Both mutation runs are complete with identical totals; the final project gate rerun is active.
 Both mutation runs are complete with identical totals; the final project gate rerun is active.
+Final gate rerun again exited 1 at the unchanged MATLAB cppcheck variableScope finding in matlab/src/mex_core.c:21; it did not print GATE GREEN. All Rust tests, clippy, no_std tests, and AArch64 checks passed.
+Finished: four boundary tests pass in 0.00 seconds; both mutation runs report 45 caught, 8 unviable, and the one documented equivalent survivor; no production source or protected paths changed. The unrelated protected MATLAB lint finding remains for the owner.
