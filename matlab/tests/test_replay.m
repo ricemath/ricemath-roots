@@ -123,7 +123,8 @@ function callback = arithmetic(p)
     functions.f5 = @(x) (x ~= 1) / ((1 - x) + (x == 1));
     functions.aps07 = @(x) [(1 + (1 - n) * (1 - n)) * x - (1 - n * x) * (1 - n * x), ...
                             (1 + (1 - n) * (1 - n)) + 2 * n * (1 - n * x), -2 * n * n];
-    functions.aps11 = @(x) [(n * x - 1) / ((n - 1) * x), 1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x)];
+    functions.aps11 = @(x) [(n * x - 1) / ((n - 1) * x), ...
+                            1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x)];
     functions.fun1 = @(x) x * x * x - 2 * x - 5;
     functions.fun2 = @(x) 1 - 1 / (x * x);
     functions.fun3 = @(x) (x - 3) * (x - 3) * (x - 3);
