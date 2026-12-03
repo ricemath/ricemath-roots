@@ -62,3 +62,17 @@ end
 %!test
 %! % Given a built MEX, when packaged and locally installed, then the installed solver works.
 %! test_pkg();
+
+%!test
+%! % Given repository output paths, when packaging, then reject them before staging writes.
+%! original_path = path();
+%! cleanup = onCleanup(@() path(original_path));
+%! addpath(fullfile(pwd(), 'matlab/pkg'));
+%! for folder = {pwd(), fullfile(pwd(), 'matlab')}
+%!   try
+%!     build_pkg(folder{1}, which('ricemath_roots_mex'));
+%!     error('test:missing', 'Expected protected output error');
+%!   catch err
+%!     assert(strcmp(err.message, 'Output directory must be outside the repository'));
+%!   end
+%! end
