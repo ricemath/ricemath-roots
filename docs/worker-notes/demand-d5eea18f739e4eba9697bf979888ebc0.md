@@ -5,3 +5,4 @@ Run focused Ada tests and the declared project gate; leave git writes to the lau
 Located indexed generic/suite units in ricemath_roots.ads and test_main.adb; use the authorized narrow container edits. Added AUnit replay and edge-case tests first and attempted their build.
 AUnit is not on the configured project path; focused test build stops at missing aunit.gpr. Added ITP and the two API contracts; implementing the TOMS748 phase machine next.
 Both solver bodies are written. First library build identified Ada style ordering and formatting issues; corrected helper ordering and formatted the new files. AUnit and gnatcheck are absent from installed tool paths.
+Library build and GNATformat check pass. Found system AUnit project under /usr/share/gpr; retrying focused tests with that explicit search path while the full gate runs.
