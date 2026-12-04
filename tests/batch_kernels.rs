@@ -74,3 +74,60 @@ fn special_values() {
     special::<f64>();
     special::<f32>();
 }
+
+// Given the SIMD feature, compare both paths in fresh processes so selection is uncached.
+#[cfg(all(feature = "simd", feature = "std"))]
+#[test]
+fn simd_and_forced_scalar_results_have_equal_bits() {
+    const CHILD: &str = "RICEMATH_ROOTS_BITS_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        fn emit<T: Float>() {
+            for n in [1, 3, 4, 8, 17, 65] {
+                let a = vec![T::ZERO; n];
+                let b = vec![T::from_f64(3.0); n];
+                for interpolate in [false, true] {
+                    let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
+                    let callback = |first: usize, xs: &[T], values: &mut [T]| {
+                        for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
+                            *value = x * x * x - T::from_f64(1.0 + (first + i) as f64 / 10.0);
+                        }
+                    };
+                    if interpolate {
+                        chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out)
+                            .unwrap();
+                    } else {
+                        bisect_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
+                    }
+                    for result in out {
+                        let r = result.unwrap();
+                        println!("bits {:?} {} {} {:?}",
+                            [r.root, r.value, r.bracket.0, r.bracket.1]
+                                .map(|x| x.to_f64().to_bits()),
+                            r.iterations, r.evaluations, r.stop);
+                    }
+                }
+            }
+        }
+        emit::<f32>();
+        emit::<f64>();
+        return;
+    }
+    let run = |scalar| {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child.args(["--exact", "simd_and_forced_scalar_results_have_equal_bits", "--nocapture"])
+            .env(CHILD, "1");
+        if scalar {
+            child.env("RICEMATH_ROOTS_BATCH_KERNEL", "scalar");
+        } else {
+            child.env_remove("RICEMATH_ROOTS_BATCH_KERNEL");
+        }
+        let output = child.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap().lines()
+            .filter(|line| line.starts_with("bits ")).map(str::to_owned).collect::<Vec<_>>()
+    };
+    // When only the override differs, then every result field has the same bits.
+    let scalar = run(true);
+    assert!(!scalar.is_empty());
+    assert_eq!(scalar, run(false));
+}
