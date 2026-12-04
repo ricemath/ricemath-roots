@@ -13,3 +13,4 @@ The system lacks gprbuild itself, so invoke the installed gprbuild by absolute p
 First full gate stopped at staticcheck trying to write its read-only home cache. Restarted the unchanged gate with writable build-cache environment variables and a consistent system Ada toolchain. Change totals remain within the 550-line allowance.
 PATH alone did not override gprbuild's auto-selected Alire binder. Generated a temporary system-GNAT build configuration and retried the AUnit executable with explicit compiler selection. Library formatting remains green.
 System toolchain discovery needs its GNU target triplet; retrying explicit x86_64-linux-gnu. Gate rerun is progressing with caches inside target/. No source or fixture scope was broadened.
+Root cause: system gcc defaults to 15 while system GNAT/AUnit are 14, so discovery falls back to Alire 16. Selected versioned GNAT14 tools through temporary executable links to obtain a coherent test build.
