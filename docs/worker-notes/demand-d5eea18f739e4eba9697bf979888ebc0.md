@@ -15,3 +15,4 @@ PATH alone did not override gprbuild's auto-selected Alire binder. Generated a t
 System toolchain discovery needs its GNU target triplet; retrying explicit x86_64-linux-gnu. Gate rerun is progressing with caches inside target/. No source or fixture scope was broadened.
 Root cause: system gcc defaults to 15 while system GNAT/AUnit are 14, so discovery falls back to Alire 16. Selected versioned GNAT14 tools through temporary executable links to obtain a coherent test build.
 Compiler discovery recognizes only Alire as an Ada toolchain, despite installed GNAT14 utilities. Obtaining its generated configuration to explicitly align compiler, runtime and binder with system AUnit; remaining obstacle is environmental, not a test-source compilation error.
+Built an explicit temporary GNAT14 configuration from gprbuild's generated configuration, selecting gcc-14, the matching runtime, and the system binder. Gate passed Go lint and race tests with writable caches.
