@@ -1,5 +1,4 @@
-with Ada.Text_IO, Ada.Strings.Fixed, Ada.Strings.Maps;
-with Ada.Unchecked_Conversion;
+with Ada.Text_IO, Ada.Strings.Fixed, Ada.Strings.Maps, Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 with Catalog, Generic_Replay, Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots; use Ricemath_Roots;
@@ -8,8 +7,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
    subtype Wide is Long_Float;
    type Wide_Array is array (Positive range <>) of Wide;
    generic
-      type Real is digits <>;
-      Path : String; Want : Positive;
+      type Real is digits <>; Path : String; Want : Positive;
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -25,8 +23,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          procedure D2 (X : Real; V, D, DD : out Real) is
          begin G.D2 (P, X, V, D, DD); end D2;
          function N is new R.Newton (D1); function H is new R.Halley (D2);
-         function B is new R.Bisect (F);
-         function E is new R.Expand_Bracket (F);
+         function B is new R.Bisect (F); function E is new R.Expand_Bracket (F);
          Has : Boolean; Dummy : Wide; pragma Unreferenced (Dummy);
          Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real; S : R.Bracket_Info;
       begin
