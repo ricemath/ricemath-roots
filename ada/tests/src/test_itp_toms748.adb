@@ -9,6 +9,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T); package R is new Generic_Roots (Real);
+      subtype Opt is R.Options;
       package G is new Generic_Replay (Real, R, "../tests/fixtures/" & Path);
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
@@ -29,7 +30,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       end F;
       function Itp is new R.ITP (F); function Tom is new R.TOMS748 (F);
       procedure Run (M : Natural; A, B : Real; O : Opt := R.Default_Options);
-      procedure Run (M : Natural; A, B : Real; O : Opt) is
+      procedure Run (M : Natural; A, B : Real; O : Opt := R.Default_Options) is
       begin Mode := M; Calls := 0;
          V := (if Is_ITP then Itp (A, B, O) else Tom (A, B, O));
       end Run;
