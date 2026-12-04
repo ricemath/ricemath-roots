@@ -85,12 +85,13 @@ def compare(fields: list, problem: list) -> list[str]:
     ctx = ct.c_uint32(int(index))
     count = 2 if method == "newton" else 3
 
-    def derivative(x: float) -> tuple:
-        outs = [scalar() for _ in range(count)]
-        (fd1 if method == "newton" else fd2)(x, ct.byref(ctx), *(ct.byref(o) for o in outs))
-        return tuple(o.value for o in outs)
-
-    function = derivative if method in {"newton", "halley"} else (lambda x: f(x, ct.byref(ctx)))
+    outs = [scalar() for _ in range(count)]
+    call = fd1 if method == "newton" else fd2
+    function = (
+        (lambda x: (call(x, ct.byref(ctx), *map(ct.byref, outs)), tuple(o.value for o in outs))[1])
+        if method in {"newton", "halley"}
+        else (lambda x: f(x, ct.byref(ctx)))
+    )
     try:
         result = getattr(native, method + suffix)(function, *ends, *extra)
         actual = ["0"]
@@ -149,10 +150,13 @@ def test_catalog_batch(method: str, precision: str) -> None:
     b = array.array(code, [number(problems[str(i)][3]) for i in ids])
     roots, statuses = array.array(code, [0] * len(ids)), array.array("i", [-1] * len(ids))
 
-    def lanes(first: int, xs: list[float]) -> list[float]:
-        return [f(x, ct.byref(ct.c_uint32(ids[first + j]))) for j, x in enumerate(xs)]
-
-    getattr(native, method + "_batch" + suffix)(lanes, a, b, roots, statuses)
+    getattr(native, method + "_batch" + suffix)(
+        lambda first, xs: [f(x, ct.byref(ct.c_uint32(ids[first + j]))) for j, x in enumerate(xs)],
+        a,
+        b,
+        roots,
+        statuses,
+    )
     differences = []
     for i, line in lines.items():
         wanted = int(line[4])
@@ -162,4 +166,3 @@ def test_catalog_batch(method: str, precision: str) -> None:
             differences.append(f"{problems[str(i)][0]} {method} {precision}: root")
     if differences:
         pytest.fail("\n".join(differences[:REPORT_LIMIT]))
-
