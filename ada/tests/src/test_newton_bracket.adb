@@ -166,23 +166,23 @@ is
               when 7      => 1.0,
               when others => X * X - 2.0);
       end F;
-      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float);
       procedure D1 (X : Long_Float; Y, D : out Long_Float);
       procedure D1 (X : Long_Float; Y, D : out Long_Float) is
-         DD : Long_Float;
       begin
-         D2 (X, Y, D, DD);
-      end D1;
-      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float) is
-      begin
-         Y := F (X);
-         D := 2.0 * X;
-         DD := 2.0;
+         Y := F (X); D := 2.0 * X;
          if Mode = 4 then
             D := -100.0 * Y;
-            DD := 0.0;
          elsif Mode = 5 then
             D := 1.0;
+         end if;
+      end D1;
+      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float);
+      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float) is
+      begin
+         D1 (X, Y, D); DD := 2.0;
+         if Mode = 4 then
+            DD := 0.0;
+         elsif Mode = 5 then
             DD := Bad;
          end if;
       end D2;
