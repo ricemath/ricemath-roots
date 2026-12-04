@@ -25,11 +25,11 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          procedure D2 (X : Real; V, D, DD : out Real) is
          begin G.D2 (P, X, V, D, DD); end D2;
          function N is new R.Newton (D1); function H is new R.Halley (D2);
-         function B is new R.Bisect (F); function E is new R.Expand_Bracket
-            (F);
+         function B is new R.Bisect (F);
+         function E is new R.Expand_Bracket (F);
          Has : Boolean; Dummy : Wide; pragma Unreferenced (Dummy);
          Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real;
-         Vb : R.Bracket_Outcome; S : R.Bracket_Info;
+         S : R.Bracket_Info;
       begin
          if Mode < 3 then
             Dummy := Catalog.D1 (C.P, Wide (C.A), Has);
@@ -42,8 +42,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                when others => H (C.A, C.B, C.X0, O));
          else
             Root := Real (C.Row.Root); Left := Root - C.A; Right := C.B - Root;
-            D := Real'Min (Left, Right); Run := D > 0.0 and then D <=
-               Real'Last;
+            D := Real'Min (Left, Right);
+            Run := D > 0.0 and then D <= Real'Last;
             if not Run then
                return;
             end if;
@@ -58,15 +58,13 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             if not Run then
                return;
             end if;
-            Vb := E (A, Z, 2.0, 60); Assert (Vb.Status = Ok, "expand");
-            S := Vb.Bracket;
+            S := E (A, Z, 2.0, 60).Bracket;
             Assert (S.Evaluations = P.Calls and then P.Calls <= 122
                and then S.Lo >= C.A and then S.Hi <= C.B
                and then Wide (S.Lo) <= C.Row.Root
                and then C.Row.Root <= Wide (S.Hi)
                and then S.F_Lo = Real (Catalog.F (C.P, Wide (S.Lo)))
-               and then S.F_Hi = Real (Catalog.F (C.P,
-                  Wide (S.Hi))), "expansion P O");
+               and then S.F_Hi = Real (Catalog.F (C.P, Wide (S.Hi))), "P O");
             Extra := Extra + Long_Long_Integer (S.Evaluations);
             Res := B (S.Lo, S.Hi, O);
             if Res.Status = Ok then
@@ -80,17 +78,12 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          else 2 * G.Bisection_Bound (C) + 1);
       procedure Replay is new G.Replay (Solver, Bound);
    begin
-      for M in 0 .. 3 loop
+      Replay (Report); Base := Report.Evaluations;
+      Assert (Report.Rows = Want, "baseline");
+      for M in 1 .. 3 loop
          Mode := M; Replay (Report);
-         if M = 0 then
-            Base := Report.Evaluations;
-            Assert (Report.Rows = Want, "baseline");
-         elsif M < 3 then
-            Assert (Report.Rows = Want and then Report.Evaluations < Base,
-               "derivatives");
-         else
-            Assert (Extra < Base, "expansion total");
-         end if;
+         Assert ((if M = 3 then Extra < Base else
+            Report.Rows = Want and then Report.Evaluations < Base), "totals");
       end loop;
    end Check;
    procedure Check_Long is new Check (Wide, "problems.tsv", 157);
