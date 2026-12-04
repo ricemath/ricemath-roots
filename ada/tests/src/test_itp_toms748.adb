@@ -1,9 +1,8 @@
 with Ada.Unchecked_Conversion, AUnit.Assertions; use AUnit.Assertions;
 with Generic_Replay, Interfaces; use Interfaces;
-with Ricemath_Roots.Generic_Roots;
+with Ricemath_Roots.Generic_Roots; use Ricemath_Roots;
 package body Test_ITP_TOMS748 with SPARK_Mode => Off is
    --  Stateful callbacks and IEEE inputs require free floating arithmetic.
-   use Ricemath_Roots;
    generic
       type Real is digits <>;
       Path : String; Want : Positive; Total : Long_Long_Integer;
@@ -29,8 +28,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
             when others => X * X - 2.0);
       end F;
       function Itp is new R.ITP (F); function Tom is new R.TOMS748 (F);
-      procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options);
-      procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options) is
+      procedure Run (M : Natural; A, B : Real; O : Opt := R.Default_Options);
+      procedure Run (M : Natural; A, B : Real; O : Opt) is
       begin Mode := M; Calls := 0;
          V := (if Is_ITP then Itp (A, B, O) else Tom (A, B, O));
       end Run;
@@ -43,7 +42,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          function Tom is new R.TOMS748 (Probe_F);
       begin
          Result := (if Is_ITP then Itp (C.A, C.B, O) else Tom (C.A, C.B, O));
-         Run := True; end Solver;
+         Run := True;
+      end Solver;
       function Bound (C : G.Case_Data) return G.Counter
       is (if Is_ITP then G.Bisection_Bound (C) + 1
           else 3 * G.Bisection_Bound (C));
