@@ -19,3 +19,4 @@ Final scope check: only the six task Ada paths and the required worker notes dif
 Ada binding found a toolchain mismatch: AUnit is GNAT 14, while auto-selection chose GNAT 16. Selecting installed GNAT 14 in a temporary build configuration for validation.
 Go checks now pass with writable caches; the remaining validation issue is selecting the matching GNAT 14 runtime and AUnit combination.
 Selected GNAT 14 through a temporary GPR configuration; rebuilding AUnit tests in an isolated temporary build root and repeating the gate with the same configuration.
+Validation continues under the matched system compiler; repository scope and the 400 inserted-line total remain unchanged.
