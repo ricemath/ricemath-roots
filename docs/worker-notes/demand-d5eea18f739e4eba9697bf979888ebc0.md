@@ -11,3 +11,4 @@ Replaced interpolation setup loops with Ada array comprehensions and consolidate
 Kept TOMS748 stop handling in its bounded main loop and retained local interpolation helpers; finishing the final line-budget reduction and focused validation.
 Reduced the task changes to near the 400-line cap; completing warnings-as-errors compilation and the required gate next.
 Final reduction uses the bracket evaluation counter directly; running the full project gate with the installed AUnit project path.
+The final added Ada file set is 400 inserted lines (399 net); focused AUnit validation and the full gate are in progress.
