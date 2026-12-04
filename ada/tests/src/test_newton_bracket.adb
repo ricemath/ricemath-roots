@@ -1,4 +1,5 @@
-with Ada.Text_IO, Ada.Strings.Fixed, Ada.Unchecked_Conversion;
+with Ada.Text_IO, Ada.Strings.Fixed, Ada.Strings.Maps;
+with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
 with Catalog, Generic_Replay, Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots; use Ricemath_Roots;
@@ -29,7 +30,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          procedure D2 (X : Real; V, D, DD : out Real) is
          begin G.D2 (P, X, V, D, DD); end D2;
          function N is new R.Newton (D1); function H is new R.Halley (D2);
-         function B is new R.Bisect (F); function E is new R.Expand_Bracket (F);
+         function B is new R.Bisect (F); function E is new R.Expand_Bracket
+            (F);
          Has : Boolean; Dummy : Wide; pragma Unreferenced (Dummy);
          Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real;
          Br : R.Bracket_Outcome;
@@ -37,14 +39,19 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          if Mode < 3 then
             Dummy := Catalog.D1 (C.P, Wide (C.A), Has);
             Run := Has and then C.Row.Has_X0;
-            if not Run then return; end if;
+            if not Run then
+               return;
+            end if;
             Result := (case Mode is
                when 0 => B (C.A, C.B, O), when 1 => N (C.A, C.B, C.X0, O),
                when others => H (C.A, C.B, C.X0, O));
          else
             Root := Real (C.Row.Root); Left := Root - C.A; Right := C.B - Root;
-            D := Real'Min (Left, Right); Run := D > 0.0 and then D <= Real'Last;
-            if not Run then return; end if;
+            D := Real'Min (Left, Right); Run := D > 0.0 and then D <=
+               Real'Last;
+            if not Run then
+               return;
+            end if;
             Centre := Root + (if Left < Right then D / 4.0 else -D / 4.0);
             A := Centre - D / 64.0; Z := Centre + D / 64.0;
             Fa := Real (Catalog.F (C.P, Wide (A)));
@@ -53,8 +60,11 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                and then (Fa < 0.0) = (Fb < 0.0)
                and then not (Wide (A) <= C.Row.Root
                              and then C.Row.Root <= Wide (Z));
-            if not Run then return; end if;
-            Br := E (A, Z, 2.0, 60); Assert (Br.Status = Ok, "expansion status");
+            if not Run then
+               return;
+            end if;
+            Br := E (A, Z, 2.0, 60); Assert (Br.Status = Ok,
+               "expansion status");
             Assert (Br.Bracket.Evaluations = P.Calls and then P.Calls <= 122
                and then Br.Bracket.Lo >= C.A and then Br.Bracket.Hi <= C.B
                and then Wide (Br.Bracket.Lo) <= C.Row.Root
@@ -63,7 +73,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                   Wide (Br.Bracket.Lo)))
                and then Br.Bracket.F_Hi = Real (Catalog.F (C.P,
                   Wide (Br.Bracket.Hi))), "expansion P O");
-            Expansion := Expansion + Long_Long_Integer (Br.Bracket.Evaluations);
+            Expansion := Expansion + Long_Long_Integer
+               (Br.Bracket.Evaluations);
             Result := B (Br.Bracket.Lo, Br.Bracket.Hi, O);
             if Result.Status = Ok then
                Result.Root.Evaluations :=
@@ -85,7 +96,9 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          elsif M < 3 then
             Assert (Report.Rows = Want and then Report.Evaluations < Baseline,
                "derivative rows/total");
-         else Assert (Expansion < Baseline, "expansion total"); end if;
+         else
+            Assert (Expansion < Baseline, "expansion total");
+         end if;
       end loop;
    end Check;
    procedure Check_Long is new Check (Wide, "problems.tsv", 157);
@@ -121,39 +134,40 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       end Second;
       function N is new R.Newton (First); function H is new R.Halley (Second);
       function E is new R.Expand_Bracket (F); use type R.Bracket_Info;
-      procedure Run (A, B, X : Wide; O : R.Options := R.Default_Options);
-      procedure Run (A, B, X : Wide; O : R.Options := R.Default_Options) is
+      procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options);
+      procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options) is
       begin Calls := 0;
          V := (if Is_Halley then H (A, B, X, O) else N (A, B, X, O));
-      end Run;
-      procedure Derivatives;
-      procedure Derivatives is
+      end Solve;
+      procedure Test_Derivatives;
+      procedure Test_Derivatives is
       begin
          for Kind in Boolean loop
-            Is_Halley := Kind; Mode := 1; Run (-1.0, 1.0, 0.0);
+            Is_Halley := Kind; Mode := 1; Solve (-1.0, 1.0, 0.0);
             Assert (V.Status = No_Sign_Change, "sign error");
             for Bits of Unsigned_32_Array'(16#7FC0_0000#, 16#7F80_0000#) loop
                Bad := Wide (From_Bits (Bits)); Mode := 2;
-               Run (-1.0, 1.0, 0.0);
+               Solve (-1.0, 1.0, 0.0);
                Assert (V.Status = Non_Finite_Value, "bad endpoint value");
-               Mode := 0; Run (Bad, 2.0, 1.0);
+               Mode := 0; Solve (Bad, 2.0, 1.0);
                Assert (V.Status = Invalid_Input and then Calls = 0, "bad end");
-               Run (0.0, 2.0, Bad);
-               Assert (V.Status = Invalid_Input and then Calls = 0, "bad start");
+               Solve (0.0, 2.0, Bad);
+               Assert (V.Status = Invalid_Input and then Calls = 0,
+                  "bad start");
             end loop;
             for X of Wide_Array'(-1.0, 3.0) loop
-               Run (0.0, 2.0, X);
+               Solve (0.0, 2.0, X);
                Assert (V.Status = Invalid_Input and then Calls = 0, "outside");
             end loop;
-            Run (0.0, 2.0, 1.0, (-1.0, 0.0, 100));
+            Solve (0.0, 2.0, 1.0, (-1.0, 0.0, 100));
             Assert (V.Status = Invalid_Input and then Calls = 0, "options");
-            Run (0.0, 2.0, 1.0, (0.0, 0.0, 1));
+            Solve (0.0, 2.0, 1.0, (0.0, 0.0, 1));
             Assert (V.Status = Iteration_Limit and then V.Error.Iterations = 1
                and then V.Error.Evaluations = 3, "iteration limit");
-            Mode := 3; Run (-1.0, 1.0, 0.5);
+            Mode := 3; Solve (-1.0, 1.0, 0.5);
             Assert (V.Status = Non_Finite_Value and then V.Error.X = 0.5,
                "interior nonfinite value");
-            Mode := 4; Run (0.0, 1.0, 0.1, (0.0, 0.0, 3));
+            Mode := 4; Solve (0.0, 1.0, 0.1, (0.0, 0.0, 3));
             Assert (V.Status = Iteration_Limit and then Calls = 5
                and then abs (Points (4) - 0.11) < 2.0**(-52)
                and then Points (5) = (Points (4) + 1.0) / 2.0,
@@ -162,13 +176,13 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          Mode := 5;
          for D of Wide_Array'(Wide (From_Bits (16#7FC0_0000#)),
                              Wide (From_Bits (16#7F80_0000#)), -2.0) loop
-            Bad := D; Run (0.0, 3.0, 0.0);
+            Bad := D; Solve (0.0, 3.0, 0.0);
             Assert (V.Status = Ok and then abs (V.Root.Root - 1.0) < 1.0e-11
                and then Points (4) = 1.5, "Halley rejects correction");
          end loop;
-      end Derivatives;
+      end Test_Derivatives;
    begin
-      Derivatives; Mode := 6; Calls := 0; Br := E (2.0, 0.0, 2.0, 2);
+      Test_Derivatives; Mode := 6; Calls := 0; Br := E (2.0, 0.0, 2.0, 2);
       Assert (Br.Status = Ok and then Br.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
          and then Points (1 .. 6) = [0.0, 2.0, -1.0, 3.0, -3.0, 5.0],
          "fixed centre and reversed ends");
@@ -182,16 +196,19 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             and then Calls = Unsigned_32 (2 + 2 * Steps), "last interval");
       end loop;
       Br := E (-Wide'Last, Wide'Last, 2.0, 1);
-      Assert (Br.Status = Invalid_Input and then Br.Error.Reason = Bad_Expansion,
+      Assert (Br.Status = Invalid_Input and then Br.Error.Reason =
+         Bad_Expansion,
          "expansion overflow");
       for Factor of Wide_Array'(0.0, 1.0, -2.0,
-         Wide (From_Bits (16#7FC0_0000#)), Wide (From_Bits (16#7F80_0000#))) loop
+         Wide (From_Bits (16#7FC0_0000#)), Wide (From_Bits (16#7F80_0000#)))
+            loop
          Calls := 0; Br := E (0.0, 1.0, Factor, 2);
          Assert (Br.Status = Invalid_Input and then Calls = 0
             and then Br.Error.Reason = Bad_Factor, "invalid factor");
       end loop;
       for Endpt of Wide_Array'(Wide (From_Bits (16#7FC0_0000#)),
-         Wide (From_Bits (16#7F80_0000#)), -Wide (From_Bits (16#7F80_0000#))) loop
+         Wide (From_Bits (16#7F80_0000#)), -Wide (From_Bits (16#7F80_0000#)))
+            loop
          Calls := 0; Br := E (Endpt, 1.0, 2.0, 2);
          Assert (Br.Status = Invalid_Input and then Calls = 0, "invalid end");
       end loop;
@@ -219,6 +236,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Names : constant String := "|bisect|brent|chandrupatla|itp|ridders|"
          & "toms748|newton|halley|expand_bracket|";
       File : File_Type; Count : Natural := 0;
+      Tokens : constant Ada.Strings.Maps.Character_Set :=
+         Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
       Seen : array (Names'Range) of Boolean := [others => False];
    begin
       Assert (Bisect (-1.0, 1.0).Status = Ok
@@ -233,27 +252,30 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Open (File, In_File, "../src/lib.rs");
       while not End_Of_File (File) loop
          declare
-            Line : constant String := Get_Line (File); Start, Stop, Pos : Natural;
+            Line : constant String := Get_Line (File); Start, Stop, Pos :
+               Natural;
          begin
-            if Index (Line, "pub use ") = 1 and then Index (Line, "float::") = 0
+            if Index (Line, "pub use ") = 1 and then Index (Line, "float::") =
+               0
                and then Index (Line, "options::") = 0
-               and then Index (Line, "outcome::") = 0 then
+               and then Index (Line, "outcome::") = 0
+            then
                Start := Index (Line, "::") + 2;
                while Start <= Line'Last loop
-                  if Line (Start) not in 'a' .. 'z' | '_' then
-                     Start := Start + 1;
-                  else
-                     Stop := Start;
-                     while Stop <= Line'Last
-                        and then Line (Stop) in 'a' .. 'z' | '0' .. '9' | '_' loop
-                        Stop := Stop + 1;
-                     end loop;
-                     Pos := Index (Names, "|" & Line (Start .. Stop - 1) & "|");
-                     Assert (Pos > 0, "missing Ada port: "
-                        & Line (Start .. Stop - 1));
-                     Assert (not Seen (Pos), "duplicate Rust export");
-                     Seen (Pos) := True; Count := Count + 1; Start := Stop;
-                  end if;
+                  Find_Token (Line, Tokens, Start, Ada.Strings.Inside,
+                     Pos, Stop);
+                  exit when Pos = 0;
+                  declare
+                     Name : constant String := Line (Pos .. Stop);
+                     Key : constant Natural := Index (Names, "|" & Name & "|");
+                  begin
+                     Assert (Key > 0, "missing Ada port: " & Name);
+                     Assert (not Seen (Key), "duplicate Rust export");
+                     Seen (Key) := True; Count := Count + 1;
+                  end;
+                  Start := Stop + 1;
+               end loop;
+            end if;
                end loop;
             end if;
          end;
