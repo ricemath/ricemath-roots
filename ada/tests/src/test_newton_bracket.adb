@@ -319,7 +319,8 @@ is
          end loop;
       end Test_Expansion;
    begin
-      Test_Derivatives; Test_Expansion;
+      Test_Derivatives;
+      Test_Expansion;
    end Edges;
    procedure Every_Rust_Function_Has_An_Ada_Subprogram
      (T : in out AUnit.Test_Cases.Test_Case'Class);
