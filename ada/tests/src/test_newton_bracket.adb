@@ -339,6 +339,7 @@ is
         & "expand_bracket|";
       File  : File_Type;
       Count : Natural := 0;
+      Seen : array (Names'Range) of Boolean := [others => False];
    begin
       Assert (Bisect (-1.0, 1.0).Status = Ok and then
          Brent (-1.0, 1.0).Status = Ok and then
@@ -377,6 +378,13 @@ is
                   Assert
                     (Index (Names, "|" & Line (Start .. Stop - 1) & "|") > 0,
                      "missing Ada port: " & Line (Start .. Stop - 1));
+                  declare
+                     Position : constant Natural := Index
+                       (Names, "|" & Line (Start .. Stop - 1) & "|");
+                  begin
+                     Assert (not Seen (Position), "duplicate Rust export");
+                     Seen (Position) := True;
+                  end;
                   Count := Count + 1;
                   Start := Stop;
                   while Start <= Line'Last
