@@ -28,25 +28,19 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          function B is new R.Bisect (F);
          function E is new R.Expand_Bracket (F);
          Has : Boolean; Dummy : Wide; pragma Unreferenced (Dummy);
-         Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real;
-         S : R.Bracket_Info;
+         Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real; S : R.Bracket_Info;
       begin
          if Mode < 3 then
             Dummy := Catalog.D1 (C.P, Wide (C.A), Has);
             Run := Has and then C.Row.Has_X0;
-            if not Run then
-               return;
-            end if;
+            if not Run then return; end if;
             Res := (case Mode is
                when 0 => B (C.A, C.B, O), when 1 => N (C.A, C.B, C.X0, O),
                when others => H (C.A, C.B, C.X0, O));
          else
             Root := Real (C.Row.Root); Left := Root - C.A; Right := C.B - Root;
-            D := Real'Min (Left, Right);
-            Run := D > 0.0 and then D <= Real'Last;
-            if not Run then
-               return;
-            end if;
+            D := Real'Min (Left, Right); Run := D > 0.0 and then D <= Real'Last;
+            if not Run then return; end if;
             Centre := Root + (if Left < Right then D / 4.0 else -D / 4.0);
             A := Centre - D / 64.0; Z := Centre + D / 64.0;
             Fa := Real (Catalog.F (C.P, Wide (A)));
@@ -55,9 +49,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                and then (Fa < 0.0) = (Fb < 0.0)
                and then not (Wide (A) <= C.Row.Root
                              and then C.Row.Root <= Wide (Z));
-            if not Run then
-               return;
-            end if;
+            if not Run then return; end if;
             S := E (A, Z, 2.0, 60).Bracket;
             Assert (S.Evaluations = P.Calls and then P.Calls <= 122
                and then S.Lo >= C.A and then S.Hi <= C.B
