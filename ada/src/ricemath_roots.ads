@@ -145,6 +145,33 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           Chandrupatla'Result.Root.Lo <= Chandrupatla'Result.Root.Root
           and then Chandrupatla'Result.Root.Root <= Chandrupatla'Result.Root.Hi
           and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
+   --  Interpolate, truncate, project: two end calls, one per iteration.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   generic
+      with function F (X : Real) return Real;
+   function ITP
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with
+     Post =>
+       (if ITP'Result.Status = Ok
+        then
+          ITP'Result.Root.Lo <= ITP'Result.Root.Root
+          and then ITP'Result.Root.Root <= ITP'Result.Root.Hi
+          and then ITP'Result.Root.Iterations <= O.Max_Iter);
+   --  Cubic interpolation, double secant, bisection: two end calls;
+   --  one first-step call, at most four calls per later cycle.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   generic
+      with function F (X : Real) return Real;
+   function TOMS748
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   with
+     Post =>
+       (if TOMS748'Result.Status = Ok
+        then
+          TOMS748'Result.Root.Lo <= TOMS748'Result.Root.Root
+          and then TOMS748'Result.Root.Root <= TOMS748'Result.Root.Hi
+          and then TOMS748'Result.Root.Iterations <= O.Max_Iter);
 private
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real;
@@ -172,6 +199,12 @@ is
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function Chandrupatla
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function ITP
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function TOMS748
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function Log2_T (X : Real) return Real
