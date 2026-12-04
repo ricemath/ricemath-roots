@@ -14,8 +14,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
       Mode : Natural := 0; Calls : Unsigned_32 := 0;
-      Is_ITP : Boolean := True;
-      Bad, Scale : Real := 1.0;
+      Is_ITP : Boolean := True; Bad, Scale : Real := 1.0;
       V : R.Root_Outcome; Report : G.Report;
       function F (X : Real) return Real;
       function F (X : Real) return Real is
