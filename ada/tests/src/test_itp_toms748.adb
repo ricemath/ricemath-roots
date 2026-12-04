@@ -24,6 +24,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       Scale : Real := 1.0;
       Mode : Natural := 0;
       Calls : Unsigned_32 := 0;
+      function F (X : Real) return Real;
       function F (X : Real) return Real is
       begin
          Calls := Calls + 1;
@@ -42,6 +43,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          return R.Root_Outcome
       is (if Is_ITP then Itp (A, B, O) else Tom (A, B, O));
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
+         Result : out R.Root_Outcome; Run : out Boolean);
+      procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
          Result : out R.Root_Outcome; Run : out Boolean) is
          function Probe_F (X : Real) return Real is (G.F (P, X));
          function Itp is new R.ITP (Probe_F);
@@ -54,6 +57,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       is (if Is_ITP then G.Bisection_Bound (C) + 1
           else 3 * G.Bisection_Bound (C));
       procedure Replay is new G.Replay (Solver, Bound);
+      procedure Exact (A, B, X : Real; Count : Unsigned_32);
       procedure Exact (A, B, X : Real; Count : Unsigned_32) is
          V : constant R.Root_Outcome := Solve (A, B);
       begin
@@ -106,6 +110,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
                and then V.Error = (Invalid_Input, Reason), "options");
          end loop;
          Mode := 0;
+         Calls := 0;
          O := R.Default_Options;
          O.Max_Iter := 1;
          V := Solve (0.0, 2.0, O);

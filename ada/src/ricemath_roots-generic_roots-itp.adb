@@ -9,6 +9,8 @@ is
    I                                             : Interfaces.Unsigned_32 := 0;
    Initial_Half, Budget, X, Fx, Candidate, Value : Real;
    K                                             : constant Long_Float := 0.4;
+   function Half_Width (Lo, Hi : Real) return Real;
+   function Next_X return Real;
    function Half_Width (Lo, Hi : Real) return Real is
       Width : constant Real := Hi - Lo;
    begin
