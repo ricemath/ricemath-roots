@@ -93,14 +93,11 @@ fn emit_batch_bits<T: Float>() {
             let callback = |first: usize, xs: &[T], values: &mut [T]| {
                 for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
                     *value = x * x * x
-                        - T::from_f64(
-                            1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0,
-                        );
+                        - T::from_f64(1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0);
                 }
             };
             if interpolate {
-                chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out)
-                    .unwrap();
+                chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
             } else {
                 bisect_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
             }
@@ -108,8 +105,7 @@ fn emit_batch_bits<T: Float>() {
                 let r = result.unwrap();
                 println!(
                     "bits {:?} {} {} {:?}",
-                    [r.root, r.value, r.bracket.0, r.bracket.1]
-                        .map(|x| x.to_f64().to_bits()),
+                    [r.root, r.value, r.bracket.0, r.bracket.1].map(|x| x.to_f64().to_bits()),
                     r.iterations,
                     r.evaluations,
                     r.stop
