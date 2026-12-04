@@ -11,6 +11,11 @@ from test_bisect import check
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bench" / "overhead.py"
 TIME_LIMIT, ROW_COUNT, COLUMNS = 10.0, 4, 4
+CODE = (
+    "import os, runpy, sys\n"
+    "sys.argv = ['overhead.py', '--quick']\n"
+    "runpy.run_path(os.environ['BENCH_SCRIPT'], run_name='__main__')\n"
+)
 
 
 def test_quick_benchmark() -> None:
@@ -20,13 +25,13 @@ def test_quick_benchmark() -> None:
         [
             sys.executable,
             "-c",
-            "import os,runpy,sys;sys.argv=['x','--quick'];runpy.run_path(os.environ['BENCH_SCRIPT'],run_name='__main__')",
+            "import os;exec(os.environ['BENCH_CODE'])",
         ],
         capture_output=True,
         text=True,
         check=True,
         timeout=TIME_LIMIT,
-        env=os.environ | {"BENCH_SCRIPT": str(SCRIPT)},
+        env=os.environ | {"BENCH_SCRIPT": str(SCRIPT), "BENCH_CODE": CODE},
     )
     check(condition=time.monotonic() - start < TIME_LIMIT)
     lines = run.stdout.splitlines()
