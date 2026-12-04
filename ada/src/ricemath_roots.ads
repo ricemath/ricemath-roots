@@ -244,11 +244,15 @@ is
    function Expand_Bracket
      (A, B, Factor : Real; Max_Steps : Interfaces.Unsigned_32)
       return Bracket_Outcome is separate;
-   function Halley (A, B, X0 : Real; O : Options) return Root_Outcome is separate;
+   function Halley
+     (A, B, X0 : Real; O : Options := Default_Options)
+      return Root_Outcome is separate;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Newton (A, B, X0 : Real; O : Options) return Root_Outcome is separate;
+   function Newton
+     (A, B, X0 : Real; O : Options := Default_Options)
+      return Root_Outcome is separate;
    function Newton_Loop (A, B, X0 : Real; O : Options)
       return Root_Outcome is separate;
    function Ridders

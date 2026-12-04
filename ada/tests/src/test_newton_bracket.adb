@@ -18,14 +18,10 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Mode : Natural := 0; Base, Extra : Long_Long_Integer := 0;
       Report : G.Report;
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Res : out R.Root_Outcome; Run : out Boolean);
-      procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
          Res : out R.Root_Outcome; Run : out Boolean) is
          function F (X : Real) return Real is (G.F (P, X));
-         procedure D1 (X : Real; V, D : out Real);
          procedure D1 (X : Real; V, D : out Real) is
          begin G.D1 (P, X, V, D); end D1;
-         procedure D2 (X : Real; V, D, DD : out Real);
          procedure D2 (X : Real; V, D, DD : out Real) is
          begin G.D2 (P, X, V, D, DD); end D2;
          function N is new R.Newton (D1); function H is new R.Halley (D2);
@@ -100,8 +96,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
    procedure Check_Long is new Check (Wide, "problems.tsv", 157);
    procedure Check_Float is new Check (Float, "problems_f32.tsv", 147);
    procedure Every_Rust_Function_Has_An_Ada_Subprogram
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Every_Rust_Function_Has_An_Ada_Subprogram
       (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T); use Ada.Text_IO, Ada.Strings.Fixed;
       package R is new Generic_Roots (Wide);
@@ -112,7 +106,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Bad : Wide := 0.0; Mode : Natural := 0; Calls : Unsigned_32 := 0;
       Points : array (1 .. 1000) of Wide;
       V : R.Root_Outcome; Vb : R.Bracket_Outcome; Halley : Boolean := False;
-      function F (X : Wide) return Wide;
       function F (X : Wide) return Wide is
       begin
          Calls := Calls + 1; Points (Integer (Calls)) := X;
@@ -122,13 +115,11 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             when 5 => X - 1.0, when 6 => X - 3.5, when 7 => 1.0,
             when others => X * X - 2.0);
       end F;
-      procedure First (X : Wide; Y, D : out Wide);
       procedure First (X : Wide; Y, D : out Wide) is
       begin Y := F (X);
          D := (if Mode = 4 then -100.0 * Y
                elsif Mode = 5 then 1.0 else 2.0 * X);
       end First;
-      procedure Second (X : Wide; Y, D, DD : out Wide);
       procedure Second (X : Wide; Y, D, DD : out Wide) is
       begin First (X, Y, D);
          DD := (if Mode = 4 then 0.0 elsif Mode = 5 then Bad else 2.0);
@@ -140,7 +131,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       function Itp is new R.ITP (F); function Ridders is new R.Ridders (F);
       function Toms748 is new R.TOMS748 (F);
       pragma Unreferenced (Bisect, Brent, Chandrupatla, Itp, Ridders, Toms748);
-      procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options);
       procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options) is
       begin Calls := 0;
          V := (if Halley then H (A, B, X, O) else N (A, B, X, O));
@@ -151,7 +141,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Tokens : constant Ada.Strings.Maps.Character_Set :=
          Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
       Seen : array (Names'Range) of Boolean := [others => False];
-      procedure Test_Errors;
       procedure Test_Errors is
       begin
          for Kind in Boolean loop
