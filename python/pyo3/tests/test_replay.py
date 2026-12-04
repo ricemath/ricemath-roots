@@ -111,7 +111,7 @@ def compare(fields: list, problem: list) -> list[str]:
         actual += (
             [str(result.evaluations)]
             if expansion
-            else [str(result.iterations), str(result.evaluations), str(int(result.stop.value))]
+            else [str(result.iterations), str(result.evaluations), str(int(result.stop))]
         )
     except native.RootsError as error:
         actual = [str(error.status)]

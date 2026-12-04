@@ -125,6 +125,32 @@ Python arithmetic callbacks evaluate in f64 and round their outputs to f32,
 matching the catalog convention; this can differ from arithmetic performed
 entirely in f32 by a C callback.
 
+## pyo3 package
+
+The pyo3 package lives in `python/pyo3/`. Its module is `ricemath_roots_pyo3`.
+It has its own `Cargo.lock` and is not in the workspace. Build it with:
+
+```sh
+maturin build --offline --release -m python/pyo3/Cargo.toml
+```
+
+The wheel is an abi3 wheel for Python 3.11 and newer. The package has the same
+function names, parameters and exception classes as the ctypes package. The
+batch functions `bisect_batch` and `chandrupatla_batch` (and their `_f32`
+forms) take the buffer protocol: format `d` for f64, `f` for f32 and `i` for
+the status output. numpy arrays work through it; numpy is not needed.
+
+Equal bits: `python/pyo3/tests/test_replay.py` replays the catalog lines of the
+Rust core through the pyo3 solvers. The Python callable calls the catalog
+callback of the C library through ctypes, so the function values are the Rust
+`libm` bits. Status, root, value, bracket, counts and stop codes equal the
+recorded bit patterns, and one `bisect_batch` and one `chandrupatla_batch` call
+with all catalog problems as lanes give the recorded roots and statuses.
+
+`python/pyo3/bench/overhead.py` measures the call overhead of both packages.
+The numbers vary per machine and the gate does not compare them. Run it
+without `--quick` to print the table and the `Machine:` line for your machine.
+
 ## Example
 
 The complete program is [python/examples/example.py](../python/examples/example.py).
