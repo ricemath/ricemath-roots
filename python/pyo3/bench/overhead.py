@@ -24,6 +24,9 @@ def nanoseconds(call: Callable[[], object], number: int) -> float:
 
 def rows(number: int, batches: int) -> list[tuple[str, float, float]]:
     """Measure every row of the table."""
+    def poly(x: float) -> float:
+        return x * x * x - 2 * x - 5
+
     cases = [
         ("bisect", lambda m: m.bisect(poly, 2.0, 3.0)),
         ("brent", lambda m: m.brent(poly, 2.0, 3.0)),
@@ -40,18 +43,19 @@ def rows(number: int, batches: int) -> list[tuple[str, float, float]]:
     a, b = array.array("d", [2.0] * LANES), array.array("d", [3.0] * LANES)
     roots, statuses = array.array("d", [0.0] * LANES), array.array("i", [0] * LANES)
 
-    def batch() -> None:
-        pyo3_package.bisect_batch(batch_poly, a, b, roots, statuses)
-
-    def loop() -> None:
-        for _ in range(LANES):
-            pyo3_package.bisect(poly, 2.0, 3.0)
-
     result.append(
         (
             "bisect x10000 (loop vs batch)",
-            nanoseconds(loop, batches),
-            nanoseconds(batch, batches),
+            nanoseconds(
+                lambda: [pyo3_package.bisect(poly, 2.0, 3.0) for _ in range(LANES)],
+                batches,
+            ),
+            nanoseconds(
+                lambda: pyo3_package.bisect_batch(
+                    lambda _first, xs: [poly(x) for x in xs], a, b, roots, statuses
+                ),
+                batches,
+            ),
         ),
     )
     return result
