@@ -179,43 +179,32 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       with procedure F (X : Real; Value, D1 : out Real);
    function Newton
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Newton'Result.Status = Ok
-        then
-          Newton'Result.Root.Lo <= Newton'Result.Root.Root
-          and then Newton'Result.Root.Root <= Newton'Result.Root.Hi
-          and then Newton'Result.Root.Iterations <= O.Max_Iter);
+   with Post => (if Newton'Result.Status = Ok then
+     (declare R : constant Root_Info := Newton'Result.Root;
+      begin R.Lo <= R.Root and then R.Root <= R.Hi
+        and then R.Iterations <= O.Max_Iter));
 
    --  Safeguarded derivative steps; one callback is one evaluation.
    generic
       with procedure F (X : Real; Value, D1, D2 : out Real);
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Halley'Result.Status = Ok
-        then
-          Halley'Result.Root.Lo <= Halley'Result.Root.Root
-          and then Halley'Result.Root.Root <= Halley'Result.Root.Hi
-          and then Halley'Result.Root.Iterations <= O.Max_Iter);
+   with Post => (if Halley'Result.Status = Ok then
+     (declare R : constant Root_Info := Halley'Result.Root;
+      begin R.Lo <= R.Root and then R.Root <= R.Hi
+        and then R.Iterations <= O.Max_Iter));
    --  Expand about a fixed centre; invalid factors make no calls.
    generic
       with function F (X : Real) return Real;
    function Expand_Bracket
      (A, B, Factor : Real; Max_Steps : Interfaces.Unsigned_32)
       return Bracket_Outcome
-   with
-     Post =>
-       (if Expand_Bracket'Result.Status = Ok
-        then
-          (Expand_Bracket'Result.Bracket.F_Lo = 0.0
-           or else Expand_Bracket'Result.Bracket.F_Hi = 0.0
-           or else (Expand_Bracket'Result.Bracket.F_Lo < 0.0)
-                   /= (Expand_Bracket'Result.Bracket.F_Hi < 0.0))
-          and then Interfaces.Unsigned_64
-                     (Expand_Bracket'Result.Bracket.Evaluations)
-                   <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps));
+   with Post => (if Expand_Bracket'Result.Status = Ok then
+     (declare B : constant Bracket_Info := Expand_Bracket'Result.Bracket;
+      begin (B.F_Lo = 0.0 or else B.F_Hi = 0.0
+        or else (B.F_Lo < 0.0) /= (B.F_Hi < 0.0))
+        and then Interfaces.Unsigned_64 (B.Evaluations)
+          <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps)));
 
 private
    generic

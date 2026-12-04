@@ -36,7 +36,8 @@ begin
       if S.F_Lo = 0.0 or else S.F_Hi = 0.0
          or else Opposite_Signs (S.F_Lo, S.F_Hi)
       then
-         return (Ok, S); end if;
+         return (Ok, S);
+      end if;
    end loop;
    return (No_Sign_Change, (No_Sign_Change, S.Lo, S.Hi, S.F_Lo, S.F_Hi));
 end Expand_Bracket;
