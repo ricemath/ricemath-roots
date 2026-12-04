@@ -24,7 +24,12 @@ begin
              Result.Root.Value,
              S.Evaluations));
       elsif Result.Status /= No_Sign_Change then
-         return (Result.Status, Result.Error);
+         case Result.Status is
+            when Invalid_Input => return (Invalid_Input, Result.Error);
+            when Non_Finite_Value => return (Non_Finite_Value, Result.Error);
+            when Iteration_Limit => return (Iteration_Limit, Result.Error);
+            when others => null;
+         end case;
       end if;
    else
       return (Ok, S);
