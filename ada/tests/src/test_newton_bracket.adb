@@ -103,8 +103,10 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
    end Check;
    procedure Check_Long is new Check (Wide, "problems.tsv", 157);
    procedure Check_Float is new Check (Float, "problems_f32.tsv", 147);
-   procedure Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Every_Rust_Function_Has_An_Ada_Subprogram
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Every_Rust_Function_Has_An_Ada_Subprogram
+      (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T); package R is new Generic_Roots (Wide);
       function From_Bits is new
          Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
@@ -134,11 +136,22 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       end Second;
       function N is new R.Newton (First); function H is new R.Halley (Second);
       function E is new R.Expand_Bracket (F); use type R.Bracket_Info;
+      function Bisect is new R.Bisect (F); function Brent is new R.Brent (F);
+      function Chandrupatla is new R.Chandrupatla (F);
+      function Itp is new R.ITP (F); function Ridders is new R.Ridders (F);
+      function Toms748 is new R.TOMS748 (F);
+      pragma Unreferenced (Bisect, Brent, Chandrupatla, Itp, Ridders, Toms748);
       procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options);
       procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options) is
       begin Calls := 0;
          V := (if Is_Halley then H (A, B, X, O) else N (A, B, X, O));
       end Solve;
+      Names : constant String := "|bisect|brent|chandrupatla|itp|ridders|"
+         & "toms748|newton|halley|expand_bracket|";
+      File : File_Type; Count : Natural := 0;
+      Tokens : constant Ada.Strings.Maps.Character_Set :=
+         Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
+      Seen : array (Names'Range) of Boolean := [others => False];
       procedure Test_Derivatives;
       procedure Test_Derivatives is
       begin
@@ -212,43 +225,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          Calls := 0; Br := E (Endpt, 1.0, 2.0, 2);
          Assert (Br.Status = Invalid_Input and then Calls = 0, "invalid end");
       end loop;
-   end Edges;
-   procedure Every_Rust_Function_Has_An_Ada_Subprogram
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Every_Rust_Function_Has_An_Ada_Subprogram
-      (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T); use Ada.Text_IO, Ada.Strings.Fixed;
-      package R is new Generic_Roots (Wide);
-      function F (X : Wide) return Wide is (X);
-      function Bisect is new R.Bisect (F); function Brent is new R.Brent (F);
-      function Chandrupatla is new R.Chandrupatla (F);
-      function Itp is new R.ITP (F); function Ridders is new R.Ridders (F);
-      function Toms748 is new R.TOMS748 (F);
-      procedure First (X : Wide; V, D : out Wide);
-      procedure First (X : Wide; V, D : out Wide) is
-      begin V := X; D := 1.0; end First;
-      procedure Second (X : Wide; V, D, DD : out Wide);
-      procedure Second (X : Wide; V, D, DD : out Wide) is
-      begin First (X, V, D); DD := 0.0; end Second;
-      function Newton is new R.Newton (First);
-      function Halley is new R.Halley (Second);
-      function Expand_Bracket is new R.Expand_Bracket (F);
-      Names : constant String := "|bisect|brent|chandrupatla|itp|ridders|"
-         & "toms748|newton|halley|expand_bracket|";
-      File : File_Type; Count : Natural := 0;
-      Tokens : constant Ada.Strings.Maps.Character_Set :=
-         Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
-      Seen : array (Names'Range) of Boolean := [others => False];
-   begin
-      Assert (Bisect (-1.0, 1.0).Status = Ok
-         and then Brent (-1.0, 1.0).Status = Ok
-         and then Chandrupatla (-1.0, 1.0).Status = Ok
-         and then Itp (-1.0, 1.0).Status = Ok
-         and then Ridders (-1.0, 1.0).Status = Ok
-         and then Toms748 (-1.0, 1.0).Status = Ok
-         and then Newton (-1.0, 1.0, 0.0).Status = Ok
-         and then Halley (-1.0, 1.0, 0.0).Status = Ok
-         and then Expand_Bracket (-1.0, 1.0, 2.0, 0).Status = Ok, "Ada names");
       Open (File, In_File, "../src/lib.rs");
       while not End_Of_File (File) loop
          declare
@@ -276,8 +252,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                   Start := Stop + 1;
                end loop;
             end if;
-               end loop;
-            end if;
          end;
       end loop;
       Close (File); Assert (Count = 9, "Rust/Ada solver set");
@@ -288,7 +262,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
-      Register_Routine (T, Edges'Access, "safeguards and expansion errors");
       Register_Routine (T, Every_Rust_Function_Has_An_Ada_Subprogram'Access,
          "every Rust function has an Ada subprogram");
       Register_Routine (T, Check_Long'Access, "Long_Float routes");

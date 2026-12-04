@@ -10,7 +10,8 @@ begin
       return (Invalid_Input, (Invalid_Input, Bad_Factor));
    end if;
    Begin_Run (A, B, Default_Options, S, Done, Result);
-   if not Done then return (Ok, S);
+   if not Done then
+      return (Ok, S);
    elsif Result.Status = Ok then
       return (Ok, (Result.Root.Root, Result.Root.Root,
          Result.Root.Value, Result.Root.Value, S.Evaluations));
@@ -33,7 +34,9 @@ begin
          return (Non_Finite_Value, (Non_Finite_Value, S.Hi, S.F_Hi));
       end if;
       if S.F_Lo = 0.0 or else S.F_Hi = 0.0
-         or else Opposite_Signs (S.F_Lo, S.F_Hi) then return (Ok, S); end if;
+         or else Opposite_Signs (S.F_Lo, S.F_Hi)
+      then
+         return (Ok, S); end if;
    end loop;
    return (No_Sign_Change, (No_Sign_Change, S.Lo, S.Hi, S.F_Lo, S.F_Hi));
 end Expand_Bracket;
