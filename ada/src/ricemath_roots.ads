@@ -271,8 +271,8 @@ is
    function Newton
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Newton_Loop
-     (A, B, X0 : Real; O : Options) return Root_Outcome is separate;
+   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
+   is separate;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
