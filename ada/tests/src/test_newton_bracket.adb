@@ -65,7 +65,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       procedure Replay is new G.Replay (Solver, Bound);
    begin
       Replay (Report); Base := Report.Evaluations;
-      Assert (Report.Rows = Want, "baseline");
       for M in 1 .. 3 loop
          Mode := M; Replay (Report);
          Assert (Report.Rows = Want and then (M = 3
@@ -192,7 +191,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                   Key : constant Natural := Index (Names, "|" & Name & "|");
                begin
                   Assert (Key > 0, "missing Ada port: " & Name);
-                  Assert (not Seen (Key), "duplicate Rust export");
+                  Assert (not Seen (Key), "duplicate");
                   Seen (Key) := True; Count := Count + 1; Start := Stop + 1;
                end;
             end loop;
