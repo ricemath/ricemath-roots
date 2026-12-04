@@ -22,3 +22,4 @@ Verified GPR_CONFIG selects the working GNAT14 configuration for binding. Starte
 Forced the gate's own Ada build directory to rebuild with GNAT14 so stale GNAT16 objects cannot mask the environment correction. Dedicated GNAT14 AUnit suite already passes all 22 tests.
 Final gate is running; all numerical source changes are complete and dedicated AUnit coverage is green. Waiting for rebuild and remaining gate stages, with no further source edits planned.
 The gate build directory now also runs all 22 AUnit tests successfully with GNAT14. Waiting for the final full gate to reach Ada and the remaining binding checks; no source changes since the passing suite.
+Earlier gate run reached GATE GREEN after all binding checks, but had used the mismatched Ada linker; retaining the final configured run to verify the Ada step itself is clean. Independent gate-directory AUnit run is green.
