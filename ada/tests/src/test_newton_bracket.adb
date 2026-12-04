@@ -166,7 +166,14 @@ is
               when 7      => 1.0,
               when others => X * X - 2.0);
       end F;
-      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float);
+      procedure D2 (X : Long_Float;
+      procedure D1 (X : Long_Float; Y, D : out Long_Float);
+      procedure D1 (X : Long_Float; Y, D : out Long_Float) is
+         DD : Long_Float;
+      begin
+         D2 (X, Y, D, DD);
+      end D1;
+ Y, D, DD : out Long_Float);
       procedure D2 (X : Long_Float; Y, D, DD : out Long_Float) is
       begin
          Y := F (X);
@@ -180,12 +187,6 @@ is
             DD := Bad;
          end if;
       end D2;
-      procedure D1 (X : Long_Float; Y, D : out Long_Float);
-      procedure D1 (X : Long_Float; Y, D : out Long_Float) is
-         DD : Long_Float;
-      begin
-         D2 (X, Y, D, DD);
-      end D1;
       function N is new R.Newton (D1);
       function H is new R.Halley (D2);
       function E is new R.Expand_Bracket (F);
@@ -280,7 +281,7 @@ is
       Assert
         (Br.Status = Ok
          and then Br.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
-         and then Points (1 .. 6) = (0.0, 2.0, -1.0, 3.0, -3.0, 5.0),
+         and then Points (1 .. 6) = [0.0, 2.0, -1.0, 3.0, -3.0, 5.0],
          "fixed centre and reversed ends");
       Mode := 7;
       Br := E (0.0, 2.0, 2.0, 2);
