@@ -83,6 +83,42 @@ fn dispatch_without_simd_feature_is_scalar() {
     assert_eq!(batch_kernel(), "scalar");
 }
 
+#[cfg(all(feature = "simd", feature = "std"))]
+fn emit_batch_bits<T: Float>() {
+    for n in [1, 3, 4, 8, 17, 65] {
+        let a = vec![T::ZERO; n];
+        let b = vec![T::from_f64(3.0); n];
+        for interpolate in [false, true] {
+            let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
+            let callback = |first: usize, xs: &[T], values: &mut [T]| {
+                for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
+                    *value = x * x * x
+                        - T::from_f64(
+                            1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0,
+                        );
+                }
+            };
+            if interpolate {
+                chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out)
+                    .unwrap();
+            } else {
+                bisect_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
+            }
+            for result in out {
+                let r = result.unwrap();
+                println!(
+                    "bits {:?} {} {} {:?}",
+                    [r.root, r.value, r.bracket.0, r.bracket.1]
+                        .map(|x| x.to_f64().to_bits()),
+                    r.iterations,
+                    r.evaluations,
+                    r.stop
+                );
+            }
+        }
+    }
+}
+
 // Given the SIMD feature, compare both paths in fresh processes so selection is uncached.
 #[cfg(all(feature = "simd", feature = "std"))]
 #[test]
@@ -93,42 +129,8 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
         if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar") {
             assert_eq!(batch_kernel(), "scalar");
         }
-        fn emit<T: Float>() {
-            for n in [1, 3, 4, 8, 17, 65] {
-                let a = vec![T::ZERO; n];
-                let b = vec![T::from_f64(3.0); n];
-                for interpolate in [false, true] {
-                    let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
-                    let callback = |first: usize, xs: &[T], values: &mut [T]| {
-                        for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
-                            *value = x * x * x
-                                - T::from_f64(
-                                    1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0,
-                                );
-                        }
-                    };
-                    if interpolate {
-                        chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out)
-                            .unwrap();
-                    } else {
-                        bisect_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
-                    }
-                    for result in out {
-                        let r = result.unwrap();
-                        println!(
-                            "bits {:?} {} {} {:?}",
-                            [r.root, r.value, r.bracket.0, r.bracket.1]
-                                .map(|x| x.to_f64().to_bits()),
-                            r.iterations,
-                            r.evaluations,
-                            r.stop
-                        );
-                    }
-                }
-            }
-        }
-        emit::<f32>();
-        emit::<f64>();
+        emit_batch_bits::<f32>();
+        emit_batch_bits::<f64>();
         return;
     }
     let run = |scalar| {
