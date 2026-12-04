@@ -17,3 +17,4 @@ The focused compiler found three test layout issues; shortened the options profi
 The gate hit a read-only staticcheck cache; restarted it with XDG and golangci caches in /tmp, leaving repository configuration unchanged.
 Final scope check: only the six task Ada paths and the required worker notes differ from the dependency head; inserted Ada lines total exactly 400.
 Ada binding found a toolchain mismatch: AUnit is GNAT 14, while auto-selection chose GNAT 16. Selecting installed GNAT 14 in a temporary build configuration for validation.
+Go checks now pass with writable caches; the remaining validation issue is selecting the matching GNAT 14 runtime and AUnit combination.
