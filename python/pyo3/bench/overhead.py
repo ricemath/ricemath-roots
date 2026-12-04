@@ -7,6 +7,7 @@ import array
 import platform
 import sys
 import timeit
+from collections.abc import Callable
 
 import ricemath_roots as ctypes_package
 import ricemath_roots_pyo3 as pyo3_package
@@ -15,17 +16,7 @@ LANES = 10_000
 REPEATS = 5
 
 
-def poly(x: float) -> float:
-    """Return the benchmark function value."""
-    return x * x * x - 2 * x - 5
-
-
-def batch_poly(_first: int, xs: list[float]) -> list[float]:
-    """Return the benchmark function values for a chunk of lanes."""
-    return [x * x * x - 2 * x - 5 for x in xs]
-
-
-def nanoseconds(call: object, number: int) -> float:
+def nanoseconds(call: Callable[[], object], number: int) -> float:
     """Return the median nanoseconds per call over several repeats."""
     times = sorted(timeit.repeat(call, number=number, repeat=REPEATS))
     return times[len(times) // 2] / number * 1e9
