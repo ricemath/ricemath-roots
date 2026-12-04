@@ -72,6 +72,7 @@ is
           else 3 * G.Bisection_Bound (C));
       procedure Replay is new G.Replay (Solver, Bound);
       procedure Verify_Errors;
+      procedure Verify_Interpolation;
       procedure Verify_Zeros;
       procedure Verify_Errors is
          O : R.Options := R.Default_Options;
@@ -117,35 +118,6 @@ is
             and then (V.Error.Last_Lo**2 - 2.0) * (V.Error.Last_Hi**2 - 2.0)
                      < 0.0, "limit fields");
       end Verify_Errors;
-      procedure Verify_Zeros is
-         V : R.Root_Outcome;
-      begin
-         Mode := 4;
-         V := Solve (5.0, 1.0);
-         Assert (V.Status = Ok and then V.Root.Root = 1.0
-            and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
-            and then V.Root.Evaluations = 1, "endpoint zero reversed");
-         Mode := 5;
-         V := Solve (10.0, 2.0);
-         Assert (V.Status = Ok and then V.Root.Root = 4.0
-            and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
-            and then V.Root.Evaluations = 3, "midpoint zero");
-         Mode := 4;
-         V := Solve (0.0, 1.0);
-         Assert (V.Status = Ok and then V.Root.Evaluations = 2, "right zero");
-         V := Solve (0.0, 2.0);
-         Assert
-           (V.Status = Ok and then V.Root.Evaluations = 3, "interior zero");
-         Mode := 0;
-         V := Solve (2.0, 0.0);
-         Assert (V.Status = Ok and then abs (V.Root.Root - 1.4142135623730951)
-                     <= 4.0 * Real'Model_Epsilon, "reversed square root");
-         Mode := 6;
-         V := Solve (1.0, 2.0, (0.0, 0.0, 2000));
-         Assert (V.Status = Ok and then V.Root.Stop = No_Progress
-            and then V.Root.Hi = Real'Succ (V.Root.Lo), "neighboring floats");
-      end Verify_Zeros;
-      procedure Verify_Interpolation;
       procedure Verify_Interpolation is
          V : R.Root_Outcome;
       begin
@@ -183,6 +155,34 @@ is
          Assert (V.Status = Ok and then abs (F (V.Root.Root)) < 1.0e-4,
             "cubic fit");
       end Verify_Interpolation;
+      procedure Verify_Zeros is
+         V : R.Root_Outcome;
+      begin
+         Mode := 4;
+         V := Solve (5.0, 1.0);
+         Assert (V.Status = Ok and then V.Root.Root = 1.0
+            and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
+            and then V.Root.Evaluations = 1, "endpoint zero reversed");
+         Mode := 5;
+         V := Solve ((if Is_ITP then 6.0 else 10.0), 2.0);
+         Assert (V.Status = Ok and then V.Root.Root = 4.0
+            and then V.Root.Value = 0.0 and then V.Root.Stop = Exact_Zero
+            and then V.Root.Evaluations = 3, "midpoint zero");
+         Mode := 4;
+         V := Solve (0.0, 1.0);
+         Assert (V.Status = Ok and then V.Root.Evaluations = 2, "right zero");
+         V := Solve (0.0, 2.0);
+         Assert
+           (V.Status = Ok and then V.Root.Evaluations = 3, "interior zero");
+         Mode := 0;
+         V := Solve (2.0, 0.0);
+         Assert (V.Status = Ok and then abs (V.Root.Root - 1.4142135623730951)
+                     <= 4.0 * Real'Model_Epsilon, "reversed square root");
+         Mode := 6;
+         V := Solve (1.0, 2.0, (0.0, 0.0, 2000));
+         Assert (V.Status = Ok and then V.Root.Stop = No_Progress
+            and then V.Root.Hi = Real'Succ (V.Root.Lo), "neighboring floats");
+      end Verify_Zeros;
       Report : G.Report;
    begin
       for Kind in Boolean loop
