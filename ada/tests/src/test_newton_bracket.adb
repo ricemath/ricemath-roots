@@ -467,7 +467,7 @@ is
         (T,
          Every_Rust_Function_Has_An_Ada_Subprogram'Access,
          "every Rust function has an Ada subprogram");
-      Register_Routine (T, Check_Long'Access, "Wide routes");
+      Register_Routine (T, Check_Long'Access, "Long_Float routes");
       Register_Routine (T, Check_Float'Access, "Float routes");
    end Register_Tests;
 end Test_Newton_Bracket;
