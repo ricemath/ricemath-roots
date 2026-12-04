@@ -15,7 +15,7 @@ use std::{
 type Failure = Box<dyn core::error::Error>;
 type Outcome<T> = Result<Root<T>, Error<T>>;
 const OVERRIDE: &str = "RICEMATH_ROOTS_BATCH_KERNEL";
-const RERUN: &str = "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"";
+const RERUN: &str = "cargo bench --offline --locked --bench batch --features simd -- --write docs/benchmarks.md --note \"$(rustc -V)\"";
 const HEADER: &str = "| solver | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |";
 
 fn scalar<T: Float>(interpolate: bool, p: &[T], out: &mut [Outcome<T>]) {

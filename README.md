@@ -129,7 +129,9 @@ The gate regenerates and compares the report, and tests default and host `no_std
 slices in, slices out, with a callback that evaluates up to 64 lanes at once.
 Different slice lengths return `BatchError::LengthMismatch`.
 Results have the same bits as the scalar solvers.
-Kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
+The default build uses scalar kernels and forbids unsafe code; enable SIMD with
+`cargo add ricemath-roots --features simd` (unsafe code is confined to that opt-in feature).
+With `simd`, kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
 and in `no_std` without the target feature.
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar kernel.
 See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to rerun them.

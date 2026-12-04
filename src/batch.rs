@@ -45,6 +45,7 @@ impl core::error::Error for BatchError {}
 ///
 /// Use this to identify the kernel used by the batch solvers. It takes no inputs.
 /// For root estimates, call [`bisect_batch()`] or [`chandrupatla_batch()`].
+/// Without the opt-in `simd` feature, this always returns `"scalar"`.
 /// The kernel name describes the implementation, not a requested solver method.
 ///
 /// # Examples
@@ -52,7 +53,7 @@ impl core::error::Error for BatchError {}
 /// ```
 /// use ricemath_roots::batch::batch_kernel;
 /// let mut expected = "scalar";
-/// #[cfg(feature = "std")] if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") {
+/// #[cfg(all(feature = "std", feature = "simd"))] if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") {
 ///     #[cfg(target_arch = "x86_64")] if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
 ///         expected = "x86-64-v3 avx2";
 ///     }
@@ -67,7 +68,14 @@ impl core::error::Error for BatchError {}
 /// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    crate::simd::kernel_name()
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
 }
 
 /// [`crate::bisect()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
