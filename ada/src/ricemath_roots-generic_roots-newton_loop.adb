@@ -16,15 +16,18 @@ begin
    end if;
    Begin_Run (A, B, O, S, Done, Result);
    if Done then
-      return Result; end if;
+      return Result;
+   end if;
    Previous := S.Hi * 0.5 - S.Lo * 0.5; Two_Ago := Previous;
    loop
       Best := S.Lo; Fb := S.F_Lo;
       if abs Fb > abs S.F_Hi then
-         Best := S.Hi; Fb := S.F_Hi; end if;
+         Best := S.Hi; Fb := S.F_Hi;
+      end if;
       Result := (Ok, (Best, Fb, S.Lo, S.Hi, I, S.Evaluations, Tolerance));
       if Converged (O, S.Lo, S.Hi, Best) then
-         return Result; end if;
+         return Result;
+      end if;
       M := Midpoint (S.Lo, S.Hi);
       if not (S.Lo < M and then M < S.Hi) then
          Result.Root.Stop := No_Progress; return Result;

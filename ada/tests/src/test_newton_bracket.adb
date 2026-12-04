@@ -7,7 +7,6 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
    --  Stateful callbacks and test I/O.
    subtype Wide is Long_Float;
    type Wide_Array is array (Positive range <>) of Wide;
-   type Unsigned_32_Array is array (Positive range <>) of Unsigned_32;
    generic
       type Real is digits <>;
       Path : String; Want : Positive;
@@ -110,6 +109,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       pragma Unreferenced (T); package R is new Generic_Roots (Wide);
       function From_Bits is new
          Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
+      NaN : constant Wide := Wide (From_Bits (16#7FC0_0000#));
+      Inf : constant Wide := Wide (From_Bits (16#7F80_0000#));
       Bad : Wide := 0.0; Mode : Natural := 0; Calls : Unsigned_32 := 0;
       Points : array (1 .. 1000) of Wide;
       V : R.Root_Outcome; Br : R.Bracket_Outcome; Is_Halley : Boolean := False;
@@ -158,8 +159,8 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
          for Kind in Boolean loop
             Is_Halley := Kind; Mode := 1; Solve (-1.0, 1.0, 0.0);
             Assert (V.Status = No_Sign_Change, "sign error");
-            for Bits of Unsigned_32_Array'(16#7FC0_0000#, 16#7F80_0000#) loop
-               Bad := Wide (From_Bits (Bits)); Mode := 2;
+            for Invalid of Wide_Array'(NaN, Inf) loop
+               Bad := Invalid; Mode := 2;
                Solve (-1.0, 1.0, 0.0);
                Assert (V.Status = Non_Finite_Value, "bad endpoint value");
                Mode := 0; Solve (Bad, 2.0, 1.0);
@@ -187,8 +188,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                "bisects after two steps without halving");
          end loop;
          Mode := 5;
-         for D of Wide_Array'(Wide (From_Bits (16#7FC0_0000#)),
-                             Wide (From_Bits (16#7F80_0000#)), -2.0) loop
+         for D of Wide_Array'(NaN, Inf, -2.0) loop
             Bad := D; Solve (0.0, 3.0, 0.0);
             Assert (V.Status = Ok and then abs (V.Root.Root - 1.0) < 1.0e-11
                and then Points (4) = 1.5, "Halley rejects correction");
@@ -209,30 +209,25 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             and then Calls = Unsigned_32 (2 + 2 * Steps), "last interval");
       end loop;
       Br := E (-Wide'Last, Wide'Last, 2.0, 1);
-      Assert (Br.Status = Invalid_Input and then Br.Error.Reason =
-         Bad_Expansion,
+      Assert (Br.Status = Invalid_Input and then Br.Error.Reason = Bad_Expansion,
          "expansion overflow");
-      for Factor of Wide_Array'(0.0, 1.0, -2.0,
-         Wide (From_Bits (16#7FC0_0000#)), Wide (From_Bits (16#7F80_0000#)))
-            loop
+      for Factor of Wide_Array'(0.0, 1.0, -2.0, NaN, Inf) loop
          Calls := 0; Br := E (0.0, 1.0, Factor, 2);
          Assert (Br.Status = Invalid_Input and then Calls = 0
             and then Br.Error.Reason = Bad_Factor, "invalid factor");
       end loop;
-      for Endpt of Wide_Array'(Wide (From_Bits (16#7FC0_0000#)),
-         Wide (From_Bits (16#7F80_0000#)), -Wide (From_Bits (16#7F80_0000#)))
-            loop
+      for Endpt of Wide_Array'(NaN, Inf, -Inf) loop
          Calls := 0; Br := E (Endpt, 1.0, 2.0, 2);
          Assert (Br.Status = Invalid_Input and then Calls = 0, "invalid end");
       end loop;
       Open (File, In_File, "../src/lib.rs");
       while not End_Of_File (File) loop
          declare
-            Line : constant String := Get_Line (File); Start, Stop, Pos :
-               Natural;
+            Line : constant String := Get_Line (File);
+            Start, Stop, Pos : Natural;
          begin
-            if Index (Line, "pub use ") = 1 and then Index (Line, "float::") =
-               0
+            if Index (Line, "pub use ") = 1
+               and then Index (Line, "float::") = 0
                and then Index (Line, "options::") = 0
                and then Index (Line, "outcome::") = 0
             then
