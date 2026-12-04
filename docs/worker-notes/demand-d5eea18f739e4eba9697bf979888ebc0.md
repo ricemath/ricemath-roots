@@ -19,3 +19,4 @@ Built an explicit temporary GNAT14 configuration from gprbuild's generated confi
 Explicit GNAT14 source compilation succeeded. Corrected gprbind's target-prefix executable naming for the final link. Diff whitespace check passes; 548 added Ada lines, four new Ada files, plus required notes.
 AUnit suite passed: all 22 tests, zero failures/errors, 0.20 seconds. Both ITP and TOMS748 passed all 204 Long_Float and 193 Float fixture rows with P/O/X checks and evaluation bounds, plus new edge cases.
 Verified GPR_CONFIG selects the working GNAT14 configuration for binding. Started final unchanged gate with that environment and writable caches. The gate explicitly skips absent gnatcheck; SPARK proof passed on the prior run.
+Forced the gate's own Ada build directory to rebuild with GNAT14 so stale GNAT16 objects cannot mask the environment correction. Dedicated GNAT14 AUnit suite already passes all 22 tests.
