@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Measure call overhead of the ctypes package against the pyo3 package."""
 

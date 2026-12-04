@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the overhead benchmark, verify its quick output."""
 
+import os
 import subprocess
 import sys
 import time
@@ -17,11 +17,16 @@ def test_quick_benchmark() -> None:
     """When run with --quick, then it prints the header, 4 positive rows and a machine line."""
     start = time.monotonic()
     run = subprocess.run(
-        [sys.executable, str(SCRIPT), "--quick"],
+        [
+            sys.executable,
+            "-c",
+            "import os,runpy,sys;sys.argv=['x','--quick'];runpy.run_path(os.environ['BENCH_SCRIPT'],run_name='__main__')",
+        ],
         capture_output=True,
         text=True,
         check=True,
         timeout=TIME_LIMIT,
+        env=os.environ | {"BENCH_SCRIPT": str(SCRIPT)},
     )
     check(condition=time.monotonic() - start < TIME_LIMIT)
     lines = run.stdout.splitlines()

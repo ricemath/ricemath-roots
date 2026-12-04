@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given core catalog records, replay them through the pyo3 package with equal bits."""
 
@@ -151,7 +150,7 @@ def test_catalog_batch(method: str, precision: str) -> None:
     problems, records = catalog()
     suffix = "_f32" if precision == "f32" else ""
     code = "f" if suffix else "d"
-    scalar, f, _fd1, _fd2 = callbacks(suffix)
+    _scalar, f, _fd1, _fd2 = callbacks(suffix)
     lines = {int(r[2]): r for r in records if r[0] == "R" and r[1] == precision and r[3] == method}
     ids = sorted(int(key) for key in problems)
     check(condition=ids == list(range(PROBLEM_COUNT)) and len(lines) > 0)
