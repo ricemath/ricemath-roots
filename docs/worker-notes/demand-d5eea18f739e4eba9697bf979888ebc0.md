@@ -13,3 +13,4 @@ Reduced the task changes to near the 400-line cap; completing warnings-as-errors
 Final reduction uses the bracket evaluation counter directly; running the full project gate with the installed AUnit project path.
 The final added Ada file set is 400 inserted lines (399 net); focused AUnit validation and the full gate are in progress.
 Confirmed the strict cap: 400 inserted Ada lines and 399 net Ada lines, excluding required worker notes.
+The focused compiler found three test layout issues; shortened the options profile and restored the required end-column layout without increasing the line count.

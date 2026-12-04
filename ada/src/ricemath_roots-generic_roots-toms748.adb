@@ -109,8 +109,7 @@ begin
    end if;
    Lo := (S.Lo, S.F_Lo);
    Hi := (S.Hi, S.F_Hi);
-   --  Duplicate history disables the cubic until two ends were discarded.
-   D := Lo;
+   D := Lo; --  Duplicate history disables the cubic until two discards.
    E := Lo;
    loop
       U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
