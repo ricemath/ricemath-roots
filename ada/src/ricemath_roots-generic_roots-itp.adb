@@ -9,20 +9,17 @@ is
    I                                             : Interfaces.Unsigned_32 := 0;
    Initial_Half, Budget, X, Fx, Candidate, Value : Real;
    K                                             : constant Long_Float := 0.4;
-   function Half_Width (Lo, Hi : Real) return Real;
    function Half_Width (Lo, Hi : Real) return Real is
       Width : constant Real := Hi - Lo;
    begin
       return (if Is_Finite (Width) then Width * 0.5 else Hi * 0.5 - Lo * 0.5);
    end Half_Width;
-   function Next_X return Real;
    function Next_X return Real is
       M            : constant Real := Midpoint (S.Lo, S.Hi);
       Half         : constant Real := Half_Width (S.Lo, S.Hi);
       Scale        : constant Real := Fmax (abs S.F_Lo, abs S.F_Hi);
       Left         : constant Real := abs S.F_Lo / Scale;
-      Right        : constant Real := abs S.F_Hi / Scale;
-      Fraction     : constant Real := Left / (Left + Right);
+      Fraction     : constant Real := Left / (Left + abs S.F_Hi / Scale);
       Interpolated : constant Real :=
         S.Lo * (1.0 - Fraction) + S.Hi * Fraction;
       Delta_X      : constant Real := Real (K) * (Half / Initial_Half) * Half;
@@ -76,11 +73,9 @@ begin
          return
            (Ok, (Candidate, Value, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
       elsif Opposite_Signs (S.F_Lo, Value) then
-         S.Hi := Candidate;
-         S.F_Hi := Value;
+         S := (S.Lo, Candidate, S.F_Lo, Value, S.Evaluations);
       else
-         S.Lo := Candidate;
-         S.F_Lo := Value;
+         S := (Candidate, S.Hi, Value, S.F_Hi, S.Evaluations);
       end if;
       Budget := Budget * 0.5;
    end loop;
