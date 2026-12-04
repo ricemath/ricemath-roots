@@ -174,9 +174,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           TOMS748'Result.Root.Lo <= TOMS748'Result.Root.Root
           and then TOMS748'Result.Root.Root <= TOMS748'Result.Root.Hi
           and then TOMS748'Result.Root.Iterations <= O.Max_Iter);
-   --  Safeguarded derivative steps; one callback is one evaluation.
-   generic
-      with procedure F (X : Real; Value, D1 : out Real);
+   generic with procedure F (X : Real; Value, D1 : out Real);
    function Newton
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    with Post => (if Newton'Result.Status = Ok then
@@ -184,16 +182,13 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       begin R.Lo <= R.Root and then R.Root <= R.Hi
         and then R.Iterations <= O.Max_Iter));
 
-   --  Safeguarded derivative steps; one callback is one evaluation.
-   generic
-      with procedure F (X : Real; Value, D1, D2 : out Real);
+   generic with procedure F (X : Real; Value, D1, D2 : out Real);
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    with Post => (if Halley'Result.Status = Ok then
      (declare R : constant Root_Info := Halley'Result.Root;
       begin R.Lo <= R.Root and then R.Root <= R.Hi
         and then R.Iterations <= O.Max_Iter));
-   --  Expand about a fixed centre; invalid factors make no calls.
    generic
       with function F (X : Real) return Real;
    function Expand_Bracket
@@ -207,8 +202,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps)));
 
 private
-   generic
-      with procedure F (X : Real; Value, D1, D2 : out Real);
+   generic with procedure F (X : Real; Value, D1, D2 : out Real);
    function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome;
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real;
@@ -249,19 +243,14 @@ is
    end Default_Options;
    function Expand_Bracket
      (A, B, Factor : Real; Max_Steps : Interfaces.Unsigned_32)
-      return Bracket_Outcome
-   is separate;
-   function Halley
-     (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   is separate;
+      return Bracket_Outcome is separate;
+   function Halley (A, B, X0 : Real; O : Options) return Root_Outcome is separate;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Newton
-     (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   is separate;
-   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
-   is separate;
+   function Newton (A, B, X0 : Real; O : Options) return Root_Outcome is separate;
+   function Newton_Loop (A, B, X0 : Real; O : Options)
+      return Root_Outcome is separate;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
