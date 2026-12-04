@@ -146,6 +146,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then Chandrupatla'Result.Root.Root <= Chandrupatla'Result.Root.Hi
           and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
    --  Interpolate, truncate, project: two end calls, one per iteration.
+   --  Fixed kappa1 = 0.2 / initial width, kappa2 = 2, n0 = 1.
    --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
    --  or Iteration_Limit.
    generic
