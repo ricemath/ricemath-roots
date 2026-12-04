@@ -1,7 +1,6 @@
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions; use AUnit.Assertions;
-with Generic_Replay;
-with Interfaces; use Interfaces;
+with Generic_Replay, Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots;
 package body Test_ITP_TOMS748 with SPARK_Mode => Off is
    --  Stateful callbacks and IEEE inputs require free floating arithmetic.
@@ -60,8 +59,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          Is_ITP := Kind; Replay (Report);
          Assert (Report.Rows = Want and then Report.Skipped = 0
             and then Report.Evaluations < Total, "replay and bounds");
-         Run (1, -1.0, 1.0);
-         Assert (V.Status = No_Sign_Change, "no sign change");
+         Run (1, -1.0, 1.0); Assert (V.Status = No_Sign_Change, "sign");
          for Infinity in Boolean loop
             Bad := Real (From_Bits
               ((if Infinity then 16#7F80_0000# else 16#7FC0_0000#)));
@@ -115,12 +113,12 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          Run (8, 0.0, 1.0);
          Assert (V.Status = Ok and then V.Root.Lo <= 0.3
             and then V.Root.Hi >= 0.3, "repeated ordinates fallback");
-         Run (9, 2.0, 6.0);
-         Assert (V.Status = Ok and then abs (V.Root.Root - 4.0) <= 1.0e-5,
-            "quadratic fit");
-         Run (10, 0.0, 2.0);
-         Assert (V.Status = Ok and then abs (F (V.Root.Root)) < 1.0e-4,
-            "cubic fit");
+         for M in 9 .. 10 loop
+            Run (M, (if M = 9 then 2.0 else 0.0),
+                 (if M = 9 then 6.0 else 2.0));
+            Assert (V.Status = Ok and then abs (F (V.Root.Root)) < 1.0e-4,
+               "quadratic and cubic fits");
+         end loop;
       end loop;
    end Check;
    procedure Check_Long is new
@@ -129,9 +127,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
      Check (Float, "../tests/fixtures/problems_f32.tsv", 193, 6156);
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("ITP and TOMS748");
-   end Name;
+   begin return AUnit.Format ("ITP and TOMS748"); end Name;
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin

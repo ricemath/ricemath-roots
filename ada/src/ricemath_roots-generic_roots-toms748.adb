@@ -17,7 +17,6 @@ is
    Old_Half, X, Fx : Real;
    function Inverse_Cubic (P : Points) return Real;
    function Next_X return Real;
-   procedure Prepare;
    function Quadratic (Steps : Positive) return Real;
    function Secant return Real;
    function Inverse_Cubic (P : Points) return Real is
@@ -75,32 +74,7 @@ is
           (Fmax (C, Fmax (Lo.X + Margin, Next_Up (Lo.X))),
            Fmin (Hi.X - Margin, Next_Down (Hi.X)));
    end Next_X;
-   procedure Prepare is
-   begin
-      U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
-      Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, S.Evaluations, Tolerance));
-      Done := True;
-      if Converged (O, Lo.X, Hi.X, U.X) then
-         return;
-      elsif Next_Up (Lo.X) >= Hi.X then
-         Result.Root.Stop := No_Progress;
-         return;
-      end if;
-      if Phase = 4 and then Hi.X - Lo.X <= Old_Half then
-         Phase := 1;
-      end if;
-      if Phase <= 1 then
-         if I = O.Max_Iter then
-            Result :=
-              (Iteration_Limit,
-               (Iteration_Limit, U.X, Lo.X, Hi.X, I, S.Evaluations));
-            return;
-         end if;
-         I := I + 1;
-         Old_Half := Hi.X * 0.5 - Lo.X * 0.5;
-      end if;
-      Done := False;
-   end Prepare;
+
    function Quadratic (Steps : Positive) return Real is
       Scale : constant Real := Fmax (abs Lo.Y, Fmax (abs Hi.Y, abs D.Y));
       Fa    : constant Real := Lo.Y / Scale;
@@ -139,9 +113,26 @@ begin
    D := Lo;
    E := Lo;
    loop
-      Prepare;
-      if Done then
+      U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
+      Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, S.Evaluations, Tolerance));
+      if Converged (O, Lo.X, Hi.X, U.X) then
          return Result;
+      elsif Next_Up (Lo.X) >= Hi.X then
+         Result.Root.Stop := No_Progress;
+         return Result;
+      end if;
+      if Phase = 4 and then Hi.X - Lo.X <= Old_Half then
+         Phase := 1;
+      end if;
+      if Phase <= 1 then
+         if I = O.Max_Iter then
+            Result :=
+              (Iteration_Limit,
+               (Iteration_Limit, U.X, Lo.X, Hi.X, I, S.Evaluations));
+            return Result;
+         end if;
+         I := I + 1;
+         Old_Half := Hi.X * 0.5 - Lo.X * 0.5;
       end if;
       X := Next_X;
       S.Evaluations := S.Evaluations + 1;
