@@ -171,22 +171,22 @@ def check_unsafe(root: Path, fault: Fault) -> None:
         for path in (root / "src").rglob("*.rs")
         for _ in re.finditer(r"expect\s*\(\s*unsafe_code\b", path.read_text())
     ]
-    condition = (
-        r'(?:target_arch\s*=\s*"x86_64"|any\(\s*'
-        r'target_arch\s*=\s*"x86_64"\s*,\s*target_arch\s*=\s*"aarch64"\s*\))'
-    )
     simd_exception = re.search(
-        rf'#\[cfg_attr\(\s*{condition},\s*expect\(\s*unsafe_code,\s*'
-        r'reason = "[^"]*"\s*\)\s*\)\]\s*mod simd;',
+        r'#\[cfg\(feature = "simd"\)\]\s*'
+        r'#\[cfg_attr\(\s*any\(\s*target_arch = "x86_64"\s*,\s*'
+        r'target_arch = "aarch64"\s*\),\s*expect\(\s*unsafe_code,\s*'
+        r'reason = "[^"]+"\s*\)\s*\)\]\s*mod simd;',
         lib,
     )
-    if "#![forbid(unsafe_code)]" not in lib and not (
-        "#![deny(unsafe_code)]" in lib
+    if not (
+        '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]' in lib
+        and '#![cfg_attr(feature = "simd", deny(unsafe_code))]' in lib
+        and "#![deny(unsafe_code)]" not in lib
         and len(exceptions) == 1
         and exceptions[0] == root / "src/lib.rs"
         and simd_exception
     ):
-        fault("src/lib.rs", "requires forbid or deny with one SIMD exception")
+        fault("src/lib.rs", "requires feature-gated forbid/deny with one SIMD exception")
 
 
 def check_configs(root: Path, fault: Fault) -> None:
@@ -330,24 +330,8 @@ def self_test() -> list[str]:
         faults = check(root)
         if faults:
             return faults
-        accepted_conditions = [
-            'target_arch = "x86_64"',
-            'any(target_arch = "x86_64", target_arch = "aarch64")',
-        ]
-        for condition in accepted_conditions:
-            original = (root / "src/lib.rs").read_text(encoding="utf-8")
-            updated = re.sub(
-                r'target_arch = "x86_64",\s*expect',
-                condition + ", expect",
-                original,
-                count=1,
-            )
-            (root / "src/lib.rs").write_text(updated, encoding="utf-8")
-            if check(root):
-                return [f"check_lints: accepted SIMD condition failed: {condition}"]
-            (root / "src/lib.rs").write_text(original, encoding="utf-8")
-
         invalid_simd = [
+            ("x86_64 alone", 'target_arch = "x86_64"'),
             ("aarch64 alone", 'target_arch = "aarch64"'),
             (
                 "another architecture",
@@ -380,6 +364,23 @@ def self_test() -> list[str]:
             (root / "src/lib.rs").write_text(original, encoding="utf-8")
 
         mutations = [
+            (
+                "src/lib.rs",
+                lambda text: text.replace('#[cfg(feature = "simd")]\n', "", 1),
+            ),
+            (
+                "src/lib.rs",
+                lambda text: text.replace(
+                    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+                    "#![deny(unsafe_code)]",
+                ).replace('#![cfg_attr(feature = "simd", deny(unsafe_code))]\n', ""),
+            ),
+            (
+                "src/lib.rs",
+                lambda text: text.replace(
+                    '#![cfg_attr(feature = "simd", deny(unsafe_code))]\n', ""
+                ),
+            ),
             (
                 "src/batch.rs",
                 lambda text: (
@@ -431,7 +432,7 @@ def self_test() -> list[str]:
             target.write_text(mutate(original), encoding="utf-8")
             mutation_faults = check(root)
             if path == "src/batch.rs" and not any(
-                "requires forbid or deny with one SIMD exception" in fault
+                "requires feature-gated forbid/deny with one SIMD exception" in fault
                 for fault in mutation_faults
             ):
                 return ["check_lints: SIMD self-test did not detect the second unsafe exception"]
