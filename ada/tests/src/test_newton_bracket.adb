@@ -166,14 +166,13 @@ is
               when 7      => 1.0,
               when others => X * X - 2.0);
       end F;
-      procedure D2 (X : Long_Float;
+      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float);
       procedure D1 (X : Long_Float; Y, D : out Long_Float);
       procedure D1 (X : Long_Float; Y, D : out Long_Float) is
          DD : Long_Float;
       begin
          D2 (X, Y, D, DD);
       end D1;
- Y, D, DD : out Long_Float);
       procedure D2 (X : Long_Float; Y, D, DD : out Long_Float) is
       begin
          Y := F (X);
