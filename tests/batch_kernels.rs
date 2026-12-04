@@ -75,12 +75,24 @@ fn special_values() {
     special::<f32>();
 }
 
+// Given no SIMD feature, dispatch remains scalar even on a SIMD-capable CPU.
+#[cfg(not(feature = "simd"))]
+#[test]
+fn dispatch_without_simd_feature_is_scalar() {
+    // When the public dispatch name is queried, then it identifies the scalar path.
+    assert_eq!(batch_kernel(), "scalar");
+}
+
 // Given the SIMD feature, compare both paths in fresh processes so selection is uncached.
 #[cfg(all(feature = "simd", feature = "std"))]
 #[test]
 fn simd_and_forced_scalar_results_have_equal_bits() {
     const CHILD: &str = "RICEMATH_ROOTS_BITS_CHILD";
     if std::env::var_os(CHILD).is_some() {
+        // Check selection as well as results so the override cannot silently be ignored.
+        if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar") {
+            assert_eq!(batch_kernel(), "scalar");
+        }
         fn emit<T: Float>() {
             for n in [1, 3, 4, 8, 17, 65] {
                 let a = vec![T::ZERO; n];
