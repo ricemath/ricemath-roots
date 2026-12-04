@@ -3,8 +3,9 @@
 ## Status
 
 Parts 1 to 4 are done: ctypes package, all solvers, catalog replay with equal
-bits, and thread tests with this guide and a checked example. The package is
-not published. There is no wheel yet; packaging waits for an owner decision.
+bits, and thread tests with this guide and a checked example. The pyo3 package
+in `python/pyo3/` is done too. The packages are not published. Packaging
+metadata such as license and classifiers waits for an owner decision.
 
 ## Why ctypes
 
