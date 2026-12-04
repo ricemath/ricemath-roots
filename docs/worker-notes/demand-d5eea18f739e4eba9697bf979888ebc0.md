@@ -22,3 +22,4 @@ Selected GNAT 14 through a temporary GPR configuration; rebuilding AUnit tests i
 Validation continues under the matched system compiler; repository scope and the 400 inserted-line total remain unchanged.
 GNAT 14 compilation passed; corrected the temporary binder prefix and reran the focused AUnit executable build.
 Focused validation passed: all 22 AUnit tests, including ITP/TOMS748 fixture routes and edge cases for both types; waiting for the full gate.
+Focused AUnit tests are green and the 400-line budget assertion passes; the gate has progressed through Rust and into MATLAB checks.
