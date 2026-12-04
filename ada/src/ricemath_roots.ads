@@ -146,7 +146,8 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then Chandrupatla'Result.Root.Root <= Chandrupatla'Result.Root.Hi
           and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
    --  Interpolate, truncate, project: two end calls, one per iteration.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function ITP
@@ -160,7 +161,8 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then ITP'Result.Root.Iterations <= O.Max_Iter);
    --  Cubic interpolation, double secant, bisection: two end calls;
    --  one first-step call, at most four calls per later cycle.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function TOMS748
@@ -201,12 +203,6 @@ is
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function ITP
-     (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   is separate;
-   function TOMS748
-     (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   is separate;
    function Log2_T (X : Real) return Real
    is (if Real'Digits <= 6
        then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
@@ -216,6 +212,9 @@ is
    begin
       return (Real (Xtol_64), 4.0 * Real'Model_Epsilon, 100);
    end Default_Options;
+   function ITP
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
@@ -225,6 +224,9 @@ is
       State  : out Bracket_Info;
       Done   : out Boolean;
       Result : out Root_Outcome)
+   is separate;
+   function TOMS748
+     (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function Tolerance (O : Options; X : Real) return Real
    is (O.Xtol + O.Rtol * abs X);
