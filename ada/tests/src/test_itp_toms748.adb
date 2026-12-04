@@ -161,7 +161,7 @@ is
             and then V.Root.Evaluations = 2, "width equality before step");
          Mode := 7;
          for Power in -1 .. 1 loop
-            Scale := Real'Scaling (1.0, Power * (Real'Max_Exponent - 4));
+            Scale := Real'Scaling (1.0, Power * (Real'Machine_Emax - 4));
             V := Solve (0.0, 2.0);
             Assert (V.Status = Ok
                and then abs (V.Root.Root - 1.4142135623730951)
