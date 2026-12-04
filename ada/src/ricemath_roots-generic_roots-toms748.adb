@@ -9,6 +9,7 @@ is
    end record;
    type Points is array (Natural range 0 .. 3) of Point;
    S               : Bracket_Info;
+   N               : Interfaces.Unsigned_32 renames S.Evaluations;
    Done            : Boolean;
    Result          : Root_Outcome;
    Lo, Hi, D, E, U : Point;
@@ -93,7 +94,6 @@ is
       end loop;
       return (1.0 - T) * Lo.X + T * Hi.X;
    end Quadratic;
-
    function Secant return Real is
       Scale : constant Real := Fmax (abs Lo.Y, abs Hi.Y);
       Fa    : constant Real := Lo.Y / Scale;
@@ -114,33 +114,28 @@ begin
    E := Lo;
    loop
       U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
-      Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, S.Evaluations, Tolerance));
       if Converged (O, Lo.X, Hi.X, U.X) then
-         return Result;
+         return (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, Tolerance));
       elsif Next_Up (Lo.X) >= Hi.X then
-         Result.Root.Stop := No_Progress;
-         return Result;
+         return (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, No_Progress));
       end if;
       if Phase = 4 and then Hi.X - Lo.X <= Old_Half then
          Phase := 1;
       end if;
       if Phase <= 1 then
          if I = O.Max_Iter then
-            Result :=
-              (Iteration_Limit,
-               (Iteration_Limit, U.X, Lo.X, Hi.X, I, S.Evaluations));
-            return Result;
+            return (Iteration_Limit, (Iteration_Limit, U.X, Lo.X, Hi.X, I, N));
          end if;
          I := I + 1;
          Old_Half := Hi.X * 0.5 - Lo.X * 0.5;
       end if;
       X := Next_X;
-      S.Evaluations := S.Evaluations + 1;
+      N := N + 1;
       Fx := F (X);
       if not Is_Finite (Fx) then
          return (Non_Finite_Value, (Non_Finite_Value, X, Fx));
       elsif Fx = 0.0 then
-         return (Ok, (X, Fx, Lo.X, Hi.X, I, S.Evaluations, Exact_Zero));
+         return (Ok, (X, Fx, Lo.X, Hi.X, I, N, Exact_Zero));
       end if;
       E := D;
       if Opposite_Signs (Lo.Y, Fx) then
