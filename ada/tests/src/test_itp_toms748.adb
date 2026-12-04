@@ -178,7 +178,7 @@ is
          V := Solve (2.0, 0.0);
          Assert (V.Status = Ok and then abs (V.Root.Root - 1.4142135623730951)
                      <= 4.0 * Real'Model_Epsilon, "reversed square root");
-         Mode := 6;
+         Mode := (if Is_ITP then 6 else 0);
          V := Solve (1.0, 2.0, (0.0, 0.0, 2000));
          Assert (V.Status = Ok and then V.Root.Stop = No_Progress
             and then V.Root.Hi = Real'Succ (V.Root.Lo), "neighboring floats");
