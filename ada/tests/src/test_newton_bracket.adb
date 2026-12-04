@@ -15,12 +15,12 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       pragma Unreferenced (T);
       package R is new Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, "../tests/fixtures/" & Path);
-      Mode : Natural := 0; Baseline, Expansion : Long_Long_Integer := 0;
+      Mode : Natural := 0; Base, Extra : Long_Long_Integer := 0;
       Report : G.Report;
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean);
+         Res : out R.Root_Outcome; Run : out Boolean);
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
-         Result : out R.Root_Outcome; Run : out Boolean) is
+         Res : out R.Root_Outcome; Run : out Boolean) is
          function F (X : Real) return Real is (G.F (P, X));
          procedure D1 (X : Real; V, D : out Real);
          procedure D1 (X : Real; V, D : out Real) is
@@ -33,7 +33,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             (F);
          Has : Boolean; Dummy : Wide; pragma Unreferenced (Dummy);
          Root, Left, Right, D, Centre, A, Z, Fa, Fb : Real;
-         Br : R.Bracket_Outcome;
+         Vb : R.Bracket_Outcome;
       begin
          if Mode < 3 then
             Dummy := Catalog.D1 (C.P, Wide (C.A), Has);
@@ -41,7 +41,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             if not Run then
                return;
             end if;
-            Result := (case Mode is
+            Res := (case Mode is
                when 0 => B (C.A, C.B, O), when 1 => N (C.A, C.B, C.X0, O),
                when others => H (C.A, C.B, C.X0, O));
          else
@@ -62,22 +62,21 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             if not Run then
                return;
             end if;
-            Br := E (A, Z, 2.0, 60); Assert (Br.Status = Ok,
+            Vb := E (A, Z, 2.0, 60); Assert (Vb.Status = Ok,
                "expansion status");
-            Assert (Br.Bracket.Evaluations = P.Calls and then P.Calls <= 122
-               and then Br.Bracket.Lo >= C.A and then Br.Bracket.Hi <= C.B
-               and then Wide (Br.Bracket.Lo) <= C.Row.Root
-               and then C.Row.Root <= Wide (Br.Bracket.Hi)
-               and then Br.Bracket.F_Lo = Real (Catalog.F (C.P,
-                  Wide (Br.Bracket.Lo)))
-               and then Br.Bracket.F_Hi = Real (Catalog.F (C.P,
-                  Wide (Br.Bracket.Hi))), "expansion P O");
-            Expansion := Expansion + Long_Long_Integer
-               (Br.Bracket.Evaluations);
-            Result := B (Br.Bracket.Lo, Br.Bracket.Hi, O);
-            if Result.Status = Ok then
-               Result.Root.Evaluations :=
-                  Result.Root.Evaluations + Br.Bracket.Evaluations;
+            Assert (Vb.Bracket.Evaluations = P.Calls and then P.Calls <= 122
+               and then Vb.Bracket.Lo >= C.A and then Vb.Bracket.Hi <= C.B
+               and then Wide (Vb.Bracket.Lo) <= C.Row.Root
+               and then C.Row.Root <= Wide (Vb.Bracket.Hi)
+               and then Vb.Bracket.F_Lo = Real (Catalog.F (C.P,
+                  Wide (Vb.Bracket.Lo)))
+               and then Vb.Bracket.F_Hi = Real (Catalog.F (C.P,
+                  Wide (Vb.Bracket.Hi))), "expansion P O");
+            Extra := Extra + Long_Long_Integer (Vb.Bracket.Evaluations);
+            Res := B (Vb.Bracket.Lo, Vb.Bracket.Hi, O);
+            if Res.Status = Ok then
+               Res.Root.Evaluations :=
+                  Res.Root.Evaluations + Vb.Bracket.Evaluations;
             end if;
          end if;
       end Solver;
@@ -90,13 +89,13 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       for M in 0 .. 3 loop
          Mode := M; Replay (Report);
          if M = 0 then
-            Baseline := Report.Evaluations;
+            Base := Report.Evaluations;
             Assert (Report.Rows = Want, "same-row baseline");
          elsif M < 3 then
-            Assert (Report.Rows = Want and then Report.Evaluations < Baseline,
+            Assert (Report.Rows = Want and then Report.Evaluations < Base,
                "derivative rows/total");
          else
-            Assert (Expansion < Baseline, "expansion total");
+            Assert (Extra < Base, "expansion total");
          end if;
       end loop;
    end Check;
@@ -106,14 +105,15 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Every_Rust_Function_Has_An_Ada_Subprogram
       (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T); package R is new Generic_Roots (Wide);
+      pragma Unreferenced (T); use Ada.Text_IO, Ada.Strings.Fixed;
+      package R is new Generic_Roots (Wide);
       function From_Bits is new
          Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
       NaN : constant Wide := Wide (From_Bits (16#7FC0_0000#));
       Inf : constant Wide := Wide (From_Bits (16#7F80_0000#));
       Bad : Wide := 0.0; Mode : Natural := 0; Calls : Unsigned_32 := 0;
       Points : array (1 .. 1000) of Wide;
-      V : R.Root_Outcome; Br : R.Bracket_Outcome; Is_Halley : Boolean := False;
+      V : R.Root_Outcome; Vb : R.Bracket_Outcome; Halley : Boolean := False;
       function F (X : Wide) return Wide;
       function F (X : Wide) return Wide is
       begin
@@ -145,7 +145,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options);
       procedure Solve (A, B, X : Wide; O : R.Options := R.Default_Options) is
       begin Calls := 0;
-         V := (if Is_Halley then H (A, B, X, O) else N (A, B, X, O));
+         V := (if Halley then H (A, B, X, O) else N (A, B, X, O));
       end Solve;
       Names : constant String := "|bisect|brent|chandrupatla|itp|ridders|"
          & "toms748|newton|halley|expand_bracket|";
@@ -153,11 +153,11 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Tokens : constant Ada.Strings.Maps.Character_Set :=
          Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
       Seen : array (Names'Range) of Boolean := [others => False];
-      procedure Test_Derivatives;
-      procedure Test_Derivatives is
+      procedure Test_Errors;
+      procedure Test_Errors is
       begin
          for Kind in Boolean loop
-            Is_Halley := Kind; Mode := 1; Solve (-1.0, 1.0, 0.0);
+            Halley := Kind; Mode := 1; Solve (-1.0, 1.0, 0.0);
             Assert (V.Status = No_Sign_Change, "sign error");
             for Invalid of Wide_Array'(NaN, Inf) loop
                Bad := Invalid; Mode := 2;
@@ -193,32 +193,32 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             Assert (V.Status = Ok and then abs (V.Root.Root - 1.0) < 1.0e-11
                and then Points (4) = 1.5, "Halley rejects correction");
          end loop;
-      end Test_Derivatives;
+      end Test_Errors;
    begin
-      Test_Derivatives; Mode := 6; Calls := 0; Br := E (2.0, 0.0, 2.0, 2);
-      Assert (Br.Status = Ok and then Br.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
+      Test_Errors; Mode := 6; Calls := 0; Vb := E (2.0, 0.0, 2.0, 2);
+      Assert (Vb.Status = Ok and then Vb.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
          and then Points (1 .. 6) = [0.0, 2.0, -1.0, 3.0, -3.0, 5.0],
          "fixed centre and reversed ends");
       Mode := 7;
       for Steps in 0 .. 2 loop
-         Calls := 0; Br := E (0.0, 2.0, 2.0, Unsigned_32 (Steps));
-         Assert (Br.Status = No_Sign_Change
-            and then Br.Error.Lo = 1.0 - 2.0**Steps
-            and then Br.Error.Hi = 1.0 + 2.0**Steps
-            and then Br.Error.F_Lo = 1.0 and then Br.Error.F_Hi = 1.0
+         Calls := 0; Vb := E (0.0, 2.0, 2.0, Unsigned_32 (Steps));
+         Assert (Vb.Status = No_Sign_Change
+            and then Vb.Error.Lo = 1.0 - 2.0**Steps
+            and then Vb.Error.Hi = 1.0 + 2.0**Steps
+            and then Vb.Error.F_Lo = 1.0 and then Vb.Error.F_Hi = 1.0
             and then Calls = Unsigned_32 (2 + 2 * Steps), "last interval");
       end loop;
-      Br := E (-Wide'Last, Wide'Last, 2.0, 1);
-      Assert (Br.Status = Invalid_Input and then Br.Error.Reason = Bad_Expansion,
+      Vb := E (-Wide'Last, Wide'Last, 2.0, 1);
+      Assert (Vb.Status = Invalid_Input and then Vb.Error.Reason = Bad_Expansion,
          "expansion overflow");
       for Factor of Wide_Array'(0.0, 1.0, -2.0, NaN, Inf) loop
-         Calls := 0; Br := E (0.0, 1.0, Factor, 2);
-         Assert (Br.Status = Invalid_Input and then Calls = 0
-            and then Br.Error.Reason = Bad_Factor, "invalid factor");
+         Calls := 0; Vb := E (0.0, 1.0, Factor, 2);
+         Assert (Vb.Status = Invalid_Input and then Calls = 0
+            and then Vb.Error.Reason = Bad_Factor, "invalid factor");
       end loop;
       for Endpt of Wide_Array'(NaN, Inf, -Inf) loop
-         Calls := 0; Br := E (Endpt, 1.0, 2.0, 2);
-         Assert (Br.Status = Invalid_Input and then Calls = 0, "invalid end");
+         Calls := 0; Vb := E (Endpt, 1.0, 2.0, 2);
+         Assert (Vb.Status = Invalid_Input and then Calls = 0, "invalid end");
       end loop;
       Open (File, In_File, "../src/lib.rs");
       while not End_Of_File (File) loop

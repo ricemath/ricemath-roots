@@ -7,25 +7,25 @@ is
    procedure Begin_Run is new Start (F);
    S      : Bracket_Info;
    Done   : Boolean;
-   Result : Root_Outcome;
+   R      : Root_Outcome;
    Centre : Real;
 begin
    if not Is_Finite (Factor) or else Factor <= 1.0 then
       return (Invalid_Input, (Invalid_Input, Bad_Factor));
    end if;
-   Begin_Run (A, B, Default_Options, S, Done, Result);
+   Begin_Run (A, B, Default_Options, S, Done, R);
    if not Done then
       return (Ok, S);
-   elsif Result.Status = Ok then
+   elsif R.Status = Ok then
       return
         (Ok,
-         (Result.Root.Root,
-          Result.Root.Root,
-          Result.Root.Value,
-          Result.Root.Value,
+         (R.Root.Root,
+          R.Root.Root,
+          R.Root.Value,
+          R.Root.Value,
           S.Evaluations));
-   elsif Result.Status /= No_Sign_Change then
-      return (Error_Status (Result.Status), Result.Error);
+   elsif R.Status /= No_Sign_Change then
+      return (Error_Status (R.Status), R.Error);
    end if;
    Centre := Midpoint (S.Lo, S.Hi);
    for J in 1 .. Max_Steps loop
