@@ -16,3 +16,4 @@ Confirmed the strict cap: 400 inserted Ada lines and 399 net Ada lines, excludin
 The focused compiler found three test layout issues; shortened the options profile and restored the required end-column layout without increasing the line count.
 The gate hit a read-only staticcheck cache; restarted it with XDG and golangci caches in /tmp, leaving repository configuration unchanged.
 Final scope check: only the six task Ada paths and the required worker notes differ from the dependency head; inserted Ada lines total exactly 400.
+Ada binding found a toolchain mismatch: AUnit is GNAT 14, while auto-selection chose GNAT 16. Selecting installed GNAT 14 in a temporary build configuration for validation.
