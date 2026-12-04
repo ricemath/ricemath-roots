@@ -14,7 +14,7 @@ is
    Lo, Hi, D, E, U : Point;
    I               : Interfaces.Unsigned_32 := 0;
    Phase           : Natural range 0 .. 4 := 0;
-   Old_Half, X, Fx : Real;
+   Old_Half, X, Fx : Real := 0.0;
    function Inverse_Cubic (P : Points) return Real;
    function Next_X return Real;
    function Quadratic (Steps : Positive) return Real;

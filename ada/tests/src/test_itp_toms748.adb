@@ -1,5 +1,4 @@
-with Ada.Unchecked_Conversion;
-with AUnit.Assertions; use AUnit.Assertions;
+with Ada.Unchecked_Conversion, AUnit.Assertions; use AUnit.Assertions;
 with Generic_Replay, Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots;
 package body Test_ITP_TOMS748 with SPARK_Mode => Off is
@@ -12,17 +11,16 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       package R is new Generic_Roots (Real);
-      package G is new Generic_Replay (Real, R, Path);
+      package G is new Generic_Replay (Real, R, "../tests/fixtures/" & Path);
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
-      Is_ITP : Boolean := True;
       Mode : Natural := 0; Calls : Unsigned_32 := 0;
-      Bad : Real := 0.0; Scale : Real := 1.0;
+      Is_ITP : Boolean := True;
+      Bad, Scale : Real := 1.0;
       V : R.Root_Outcome; Report : G.Report;
       function F (X : Real) return Real;
       function F (X : Real) return Real is
-      begin
-         Calls := Calls + 1;
+      begin Calls := Calls + 1;
          return (case Mode is
             when 1 => X * X + 1.0, when 2 => Bad, when 3 => 1.0 / X,
             when 4 => X - 1.0, when 5 => X - 4.0,
@@ -35,8 +33,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       function Itp is new R.ITP (F); function Tom is new R.TOMS748 (F);
       procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options);
       procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options) is
-      begin
-         Mode := M; Calls := 0;
+      begin Mode := M; Calls := 0;
          V := (if Is_ITP then Itp (A, B, O) else Tom (A, B, O));
       end Run;
       procedure Solver (C : G.Case_Data; P : in out G.Probe; O : R.Options;
@@ -48,8 +45,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          function Tom is new R.TOMS748 (Probe_F);
       begin
          Result := (if Is_ITP then Itp (C.A, C.B, O) else Tom (C.A, C.B, O));
-         Run := True;
-      end Solver;
+         Run := True; end Solver;
       function Bound (C : G.Case_Data) return G.Counter
       is (if Is_ITP then G.Bisection_Bound (C) + 1
           else 3 * G.Bisection_Bound (C));
@@ -121,10 +117,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          end loop;
       end loop;
    end Check;
-   procedure Check_Long is new
-     Check (Long_Float, "../tests/fixtures/problems.tsv", 204, 9492);
-   procedure Check_Float is new
-     Check (Float, "../tests/fixtures/problems_f32.tsv", 193, 6156);
+   procedure Check_Long is new Check (Long_Float, "problems.tsv", 204, 9492);
+   procedure Check_Float is new Check (Float, "problems_f32.tsv", 193, 6156);
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin return AUnit.Format ("ITP and TOMS748"); end Name;
