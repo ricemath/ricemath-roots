@@ -4,7 +4,7 @@ with Generic_Replay;
 with Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots;
 package body Test_ITP_TOMS748 with SPARK_Mode => Off is
-   --  Stateful callbacks and nonfinite inputs require free floating arithmetic.
+   --  Stateful callbacks and IEEE inputs require free floating arithmetic.
    use Ricemath_Roots;
    generic
       type Real is digits <>;
@@ -34,10 +34,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
             when others => X * X - 2.0);
       end F;
       function Itp is new R.ITP (F); function Tom is new R.TOMS748 (F);
-      procedure Run (M : Natural; A, B : Real;
-         O : R.Options := R.Default_Options);
-      procedure Run (M : Natural; A, B : Real;
-         O : R.Options := R.Default_Options) is
+      procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options);
+      procedure Run (M : Natural; A, B : Real; O : R.Options := R.Default_Options) is
       begin
          Mode := M; Calls := 0;
          V := (if Is_ITP then Itp (A, B, O) else Tom (A, B, O));

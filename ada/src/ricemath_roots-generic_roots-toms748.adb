@@ -19,20 +19,16 @@ is
    function Next_X return Real;
    procedure Prepare;
    function Quadratic (Steps : Positive) return Real;
-   function Secant (Left, Right : Point) return Real;
+   function Secant return Real;
    function Inverse_Cubic (P : Points) return Real is
       type Values is array (Natural range 0 .. 3) of Real;
-      Xs, Y : Values;
-      Scale : Real := 0.0;
+      Scale : constant Real :=
+        Fmax
+          (Fmax (abs P (0).Y, abs P (1).Y), Fmax (abs P (2).Y, abs P (3).Y));
+      Y     : constant Values := [for V of P => V.Y / Scale];
+      Xs    : Values := [for V of P => V.X];
       Dy    : Real;
    begin
-      for V of P loop
-         Scale := Fmax (Scale, abs V.Y);
-      end loop;
-      for J in P'Range loop
-         Xs (J) := P (J).X;
-         Y (J) := P (J).Y / Scale;
-      end loop;
       for Order in 1 .. 3 loop
          for J in 0 .. 3 - Order loop
             Dy := Y (J + Order) - Y (J);
@@ -54,7 +50,7 @@ is
    begin
       case Phase is
          when 0     =>
-            C := Secant (Lo, Hi);
+            C := Secant;
 
          when 1 | 2 =>
             C := Inverse_Cubic ([Lo, Hi, D, E]);
@@ -63,7 +59,7 @@ is
             end if;
 
          when 3     =>
-            Step := 2.0 * (Secant (Lo, Hi) - U.X);
+            Step := 2.0 * (Secant - U.X);
             if abs Step <= Half and then abs Step >= Half * 0.5 then
                C := U.X + Step;
             end if;
@@ -124,13 +120,13 @@ is
       return (1.0 - T) * Lo.X + T * Hi.X;
    end Quadratic;
 
-   function Secant (Left, Right : Point) return Real is
-      Scale : constant Real := Fmax (abs Left.Y, abs Right.Y);
-      Fa    : constant Real := Left.Y / Scale;
-      Fb    : constant Real := Right.Y / Scale;
+   function Secant return Real is
+      Scale : constant Real := Fmax (abs Lo.Y, abs Hi.Y);
+      Fa    : constant Real := Lo.Y / Scale;
+      Fb    : constant Real := Hi.Y / Scale;
       T     : constant Real := -Fa / (Fb - Fa);
    begin
-      return (1.0 - T) * Left.X + T * Right.X;
+      return (1.0 - T) * Lo.X + T * Hi.X;
    end Secant;
 begin
    Begin_Run (A, B, O, S, Done, Result);

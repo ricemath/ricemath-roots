@@ -9,13 +9,9 @@ is
    I                                     : Interfaces.Unsigned_32 := 0;
    Initial_Half, Budget, X, Fx, C, Value : Real;
    K                                     : constant Long_Float := 0.4;
-   function Half_Width (Lo, Hi : Real) return Real;
+   function Half_Width (Lo, Hi : Real) return Real
+   is (if Is_Finite (Hi - Lo) then (Hi - Lo) * 0.5 else Hi * 0.5 - Lo * 0.5);
    function Next_X return Real;
-   function Half_Width (Lo, Hi : Real) return Real is
-      Width : constant Real := Hi - Lo;
-   begin
-      return (if Is_Finite (Width) then Width * 0.5 else Hi * 0.5 - Lo * 0.5);
-   end Half_Width;
    function Next_X return Real is
       M       : constant Real := Midpoint (S.Lo, S.Hi);
       Half    : constant Real := Half_Width (S.Lo, S.Hi);

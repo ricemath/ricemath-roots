@@ -155,11 +155,10 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    with
      Post =>
-       (if ITP'Result.Status = Ok
-        then
-          ITP'Result.Root.Lo <= ITP'Result.Root.Root
-          and then ITP'Result.Root.Root <= ITP'Result.Root.Hi
-          and then ITP'Result.Root.Iterations <= O.Max_Iter);
+       (ITP'Result.Status /= Ok
+        or else ITP'Result.Root.Lo <= ITP'Result.Root.Root
+        and then ITP'Result.Root.Root <= ITP'Result.Root.Hi
+        and then ITP'Result.Root.Iterations <= O.Max_Iter);
    --  Cubic interpolation, double secant, bisection: two end calls;
    --  one first-step call, at most four calls per later cycle.
    --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
@@ -170,11 +169,10 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    with
      Post =>
-       (if TOMS748'Result.Status = Ok
-        then
-          TOMS748'Result.Root.Lo <= TOMS748'Result.Root.Root
-          and then TOMS748'Result.Root.Root <= TOMS748'Result.Root.Hi
-          and then TOMS748'Result.Root.Iterations <= O.Max_Iter);
+       (TOMS748'Result.Status /= Ok
+        or else TOMS748'Result.Root.Lo <= TOMS748'Result.Root.Root
+        and then TOMS748'Result.Root.Root <= TOMS748'Result.Root.Hi
+        and then TOMS748'Result.Root.Iterations <= O.Max_Iter);
 private
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real;
