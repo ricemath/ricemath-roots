@@ -6,3 +6,5 @@ Located indexed generic/suite units in ricemath_roots.ads and test_main.adb; use
 AUnit is not on the configured project path; focused test build stops at missing aunit.gpr. Added ITP and the two API contracts; implementing the TOMS748 phase machine next.
 Both solver bodies are written. First library build identified Ada style ordering and formatting issues; corrected helper ordering and formatted the new files. AUnit and gnatcheck are absent from installed tool paths.
 Library build and GNATformat check pass. Found system AUnit project under /usr/share/gpr; retrying focused tests with that explicit search path while the full gate runs.
+Focused build now uses system AUnit; its compiler warned on anonymous suite allocations, including the pre-existing adjacent registration. Qualified both allocation types without suppressing warnings. Full gate has passed initial checks and Rust workspace tests.
+Focused compilation found a misspelled floating-point exponent attribute in the new scale test; corrected it to Machine_Emax. Rebuilt and launched the full AUnit suite; gate continues through language bindings.
