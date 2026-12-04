@@ -6,3 +6,4 @@ Consolidated exact-zero assertions and invalid-option cases; AUnit is under /usr
 Restored the forward declarations required by GNAT style; continuing to reduce the implementation through shared assertions and compact interpolation state.
 - 2026-12-04T00:46:03Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: ada/src/ricemath_roots-generic_roots-itp.adb, ada/src/ricemath_roots-generic_roots-toms748.adb, ada/src/ricemath_roots.ads, ada/tests/src/test_itp_toms748.adb, ada/tests/src/test_itp_toms748.ads, ada/tests/src/test_main.adb, docs/worker-notes/demand-d5eea18f739e4eba9697bf979888ebc0.md.
 Shared the test callback runner and exact-zero loop; simplified TOMS748 history using duplicate points, which the existing repeated-ordinate guard rejects.
+Replaced interpolation setup loops with Ada array comprehensions and consolidated contracts without changing their predicates; checking the new build before the gate.
