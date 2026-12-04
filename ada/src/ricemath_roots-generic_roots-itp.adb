@@ -3,12 +3,12 @@ function ITP (A, B : Real; O : Options := Default_Options) return Root_Outcome
 is
    use Ops;
    procedure Begin_Run is new Start (F);
-   S                                             : Bracket_Info;
-   Done                                          : Boolean;
-   Result                                        : Root_Outcome;
-   I                                             : Interfaces.Unsigned_32 := 0;
-   Initial_Half, Budget, X, Fx, Candidate, Value : Real;
-   K                                             : constant Long_Float := 0.4;
+   S                                     : Bracket_Info;
+   Done                                  : Boolean;
+   Result                                : Root_Outcome;
+   I                                     : Interfaces.Unsigned_32 := 0;
+   Initial_Half, Budget, X, Fx, C, Value : Real;
+   K                                     : constant Long_Float := 0.4;
    function Half_Width (Lo, Hi : Real) return Real;
    function Next_X return Real;
    function Half_Width (Lo, Hi : Real) return Real is
@@ -60,19 +60,18 @@ begin
            (Iteration_Limit,
             (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
       end if;
-      Candidate := Next_X;
+      C := Next_X;
       I := I + 1;
       S.Evaluations := S.Evaluations + 1;
-      Value := F (Candidate);
+      Value := F (C);
       if not Is_Finite (Value) then
-         return (Non_Finite_Value, (Non_Finite_Value, Candidate, Value));
+         return (Non_Finite_Value, (Non_Finite_Value, C, Value));
       elsif Value = 0.0 then
-         return
-           (Ok, (Candidate, Value, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
+         return (Ok, (C, Value, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
       elsif Opposite_Signs (S.F_Lo, Value) then
-         S := (S.Lo, Candidate, S.F_Lo, Value, S.Evaluations);
+         S := (S.Lo, C, S.F_Lo, Value, S.Evaluations);
       else
-         S := (Candidate, S.Hi, Value, S.F_Hi, S.Evaluations);
+         S := (C, S.Hi, Value, S.F_Hi, S.Evaluations);
       end if;
       Budget := Budget * 0.5;
    end loop;

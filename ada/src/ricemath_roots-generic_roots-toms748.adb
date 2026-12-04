@@ -8,13 +8,13 @@ is
       X, Y : Real;
    end record;
    type Points is array (Natural range 0 .. 3) of Point;
-   S                  : Bracket_Info;
-   Done               : Boolean;
-   Result             : Root_Outcome;
-   Lo, Hi, D, E, Best : Point;
-   I                  : Interfaces.Unsigned_32 := 0;
-   Phase              : Natural range 0 .. 4 := 0;
-   Old_Half, X, Fx    : Real;
+   S               : Bracket_Info;
+   Done            : Boolean;
+   Result          : Root_Outcome;
+   Lo, Hi, D, E, U : Point;
+   I               : Interfaces.Unsigned_32 := 0;
+   Phase           : Natural range 0 .. 4 := 0;
+   Old_Half, X, Fx : Real;
    function Inverse_Cubic (P : Points) return Real;
    function Next_X return Real;
    procedure Prepare;
@@ -22,74 +22,69 @@ is
    function Secant (Left, Right : Point) return Real;
    function Inverse_Cubic (P : Points) return Real is
       type Values is array (Natural range 0 .. 3) of Real;
-      Abscissae, Y : Values;
-      Scale        : Real := 0.0;
-      Difference   : Real;
+      Xs, Y : Values;
+      Scale : Real := 0.0;
+      Dy    : Real;
    begin
       for V of P loop
          Scale := Fmax (Scale, abs V.Y);
       end loop;
       for J in P'Range loop
-         Abscissae (J) := P (J).X;
+         Xs (J) := P (J).X;
          Y (J) := P (J).Y / Scale;
       end loop;
       for Order in 1 .. 3 loop
          for J in 0 .. 3 - Order loop
-            Difference := Y (J + Order) - Y (J);
-            if abs Difference
-              <= 32.0 * Epsilon * Fmax (abs Y (J), abs Y (J + Order))
+            Dy := Y (J + Order) - Y (J);
+            if abs Dy <= 32.0 * Epsilon * Fmax (abs Y (J), abs Y (J + Order))
             then
                return Real'Invalid_Value;
             end if;
-            Abscissae (J) :=
-              Abscissae (J)
-              + (Abscissae (J) - Abscissae (J + 1)) * (Y (J) / Difference);
+            Xs (J) := Xs (J) + (Xs (J) - Xs (J + 1)) * (Y (J) / Dy);
          end loop;
       end loop;
-      return Abscissae (0);
+      return Xs (0);
    end Inverse_Cubic;
    function Next_X return Real is
-      M         : constant Real := Midpoint (Lo.X, Hi.X);
-      Half      : constant Real := Hi.X * 0.5 - Lo.X * 0.5;
-      Margin    : constant Real :=
-        Fmin (Tolerance (O, Best.X) * 0.5, Half * 0.5);
-      Candidate : Real := M;
-      Step      : Real;
+      M      : constant Real := Midpoint (Lo.X, Hi.X);
+      Half   : constant Real := Hi.X * 0.5 - Lo.X * 0.5;
+      Margin : constant Real := Fmin (Tolerance (O, U.X) * 0.5, Half * 0.5);
+      C      : Real := M;
+      Step   : Real;
    begin
       case Phase is
          when 0     =>
-            Candidate := Secant (Lo, Hi);
+            C := Secant (Lo, Hi);
 
          when 1 | 2 =>
-            Candidate := Inverse_Cubic ([Lo, Hi, D, E]);
-            if not (Lo.X < Candidate and then Candidate < Hi.X) then
-               Candidate := Quadratic (Phase + 1);
+            C := Inverse_Cubic ([Lo, Hi, D, E]);
+            if not (Lo.X < C and then C < Hi.X) then
+               C := Quadratic (Phase + 1);
             end if;
 
          when 3     =>
-            Step := 2.0 * (Secant (Lo, Hi) - Best.X);
+            Step := 2.0 * (Secant (Lo, Hi) - U.X);
             if abs Step <= Half and then abs Step >= Half * 0.5 then
-               Candidate := Best.X + Step;
+               C := U.X + Step;
             end if;
 
          when 4     =>
             null;
       end case;
-      if not (Lo.X <= Candidate and then Candidate <= Hi.X) then
-         Candidate := M;
+      if not (Lo.X <= C and then C <= Hi.X) then
+         C := M;
       end if;
       return
         Fmin
-          (Fmax (Candidate, Fmax (Lo.X + Margin, Next_Up (Lo.X))),
+          (Fmax (C, Fmax (Lo.X + Margin, Next_Up (Lo.X))),
            Fmin (Hi.X - Margin, Next_Down (Hi.X)));
    end Next_X;
    procedure Prepare is
    begin
-      Best := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
-      Result :=
-        (Ok, (Best.X, Best.Y, Lo.X, Hi.X, I, S.Evaluations, Tolerance));
+      U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
+      Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, S.Evaluations, Tolerance));
       Done := True;
-      if Converged (O, Lo.X, Hi.X, Best.X) then
+      if Converged (O, Lo.X, Hi.X, U.X) then
          return;
       elsif Next_Up (Lo.X) >= Hi.X then
          Result.Root.Stop := No_Progress;
@@ -102,7 +97,7 @@ is
          if I = O.Max_Iter then
             Result :=
               (Iteration_Limit,
-               (Iteration_Limit, Best.X, Lo.X, Hi.X, I, S.Evaluations));
+               (Iteration_Limit, U.X, Lo.X, Hi.X, I, S.Evaluations));
             return;
          end if;
          I := I + 1;
