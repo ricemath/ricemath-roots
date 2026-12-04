@@ -166,8 +166,8 @@ is
               when 7      => 1.0,
               when others => X * X - 2.0);
       end F;
-      procedure D1 (X : Long_Float; Y, D : out Long_Float);
-      procedure D1 (X : Long_Float; Y, D : out Long_Float) is
+      procedure First (X : Long_Float; Y, D : out Long_Float);
+      procedure First (X : Long_Float; Y, D : out Long_Float) is
       begin
          Y := F (X); D := 2.0 * X;
          if Mode = 4 then
@@ -175,19 +175,19 @@ is
          elsif Mode = 5 then
             D := 1.0;
          end if;
-      end D1;
-      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float);
-      procedure D2 (X : Long_Float; Y, D, DD : out Long_Float) is
+      end First;
+      procedure Second (X : Long_Float; Y, D, DD : out Long_Float);
+      procedure Second (X : Long_Float; Y, D, DD : out Long_Float) is
       begin
-         D1 (X, Y, D); DD := 2.0;
+         First (X, Y, D); DD := 2.0;
          if Mode = 4 then
             DD := 0.0;
          elsif Mode = 5 then
             DD := Bad;
          end if;
-      end D2;
-      function N is new R.Newton (D1);
-      function H is new R.Halley (D2);
+      end Second;
+      function N is new R.Newton (First);
+      function H is new R.Halley (Second);
       function E is new R.Expand_Bracket (F);
       use type R.Bracket_Info;
    begin
@@ -325,14 +325,14 @@ is
       function Itp is new R.ITP (F);
       function Ridders is new R.Ridders (F);
       function Toms748 is new R.TOMS748 (F);
-      procedure D1 (X : Long_Float; V, D : out Long_Float);
-      procedure D1 (X : Long_Float; V, D : out Long_Float) is
-      begin V := X; D := 1.0; end D1;
-      procedure D2 (X : Long_Float; V, D, DD : out Long_Float);
-      procedure D2 (X : Long_Float; V, D, DD : out Long_Float) is
-      begin D1 (X, V, D); DD := 0.0; end D2;
-      function Newton is new R.Newton (D1);
-      function Halley is new R.Halley (D2);
+      procedure First (X : Long_Float; V, D : out Long_Float);
+      procedure First (X : Long_Float; V, D : out Long_Float) is
+      begin V := X; D := 1.0; end First;
+      procedure Second (X : Long_Float; V, D, DD : out Long_Float);
+      procedure Second (X : Long_Float; V, D, DD : out Long_Float) is
+      begin First (X, V, D); DD := 0.0; end Second;
+      function Newton is new R.Newton (First);
+      function Halley is new R.Halley (Second);
       function Expand_Bracket is new R.Expand_Bracket (F);
       Names : constant String :=
         "|bisect|brent|chandrupatla|itp|ridders|toms748|newton|halley|"
