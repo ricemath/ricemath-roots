@@ -1,6 +1,0 @@
-ROOTS-ADA-8: trim test_newton_bracket.adb toward the line budget
-
-Pack lines and drop checks beyond the task text (F_Lo/F_Hi recheck, expansion total).
-Move `is separate` of Newton_Loop to its own line like the other bodies.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
