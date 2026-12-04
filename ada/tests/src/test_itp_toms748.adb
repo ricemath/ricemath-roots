@@ -9,8 +9,7 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       Path : String; Want : Positive; Total : Long_Long_Integer;
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      package R is new Generic_Roots (Real);
+      pragma Unreferenced (T); package R is new Generic_Roots (Real);
       package G is new Generic_Replay (Real, R, "../tests/fixtures/" & Path);
       function From_Bits is new
         Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);

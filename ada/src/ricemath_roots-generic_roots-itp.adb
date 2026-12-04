@@ -4,6 +4,8 @@ is
    use Ops;
    procedure Begin_Run is new Start (F);
    S                                     : Bracket_Info;
+   N                                     : Interfaces.Unsigned_32 renames
+     S.Evaluations;
    Done                                  : Boolean;
    Result                                : Root_Outcome;
    I                                     : Interfaces.Unsigned_32 := 0;
@@ -45,29 +47,27 @@ begin
    loop
       X := (if abs S.F_Lo <= abs S.F_Hi then S.Lo else S.Hi);
       Fx := (if abs S.F_Lo <= abs S.F_Hi then S.F_Lo else S.F_Hi);
-      Result := (Ok, (X, Fx, S.Lo, S.Hi, I, S.Evaluations, Tolerance));
+      Result := (Ok, (X, Fx, S.Lo, S.Hi, I, N, Tolerance));
       if Converged (O, S.Lo, S.Hi, X) then
          return Result;
       elsif Next_Up (S.Lo) >= S.Hi then
          Result.Root.Stop := No_Progress;
          return Result;
       elsif I = O.Max_Iter then
-         return
-           (Iteration_Limit,
-            (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
+         return (Iteration_Limit, (Iteration_Limit, X, S.Lo, S.Hi, I, N));
       end if;
       C := Next_X;
       I := I + 1;
-      S.Evaluations := S.Evaluations + 1;
+      N := N + 1;
       Value := F (C);
       if not Is_Finite (Value) then
          return (Non_Finite_Value, (Non_Finite_Value, C, Value));
       elsif Value = 0.0 then
-         return (Ok, (C, Value, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
+         return (Ok, (C, Value, S.Lo, S.Hi, I, N, Exact_Zero));
       elsif Opposite_Signs (S.F_Lo, Value) then
-         S := (S.Lo, C, S.F_Lo, Value, S.Evaluations);
+         S := (S.Lo, C, S.F_Lo, Value, N);
       else
-         S := (C, S.Hi, Value, S.F_Hi, S.Evaluations);
+         S := (C, S.Hi, Value, S.F_Hi, N);
       end if;
       Budget := Budget * 0.5;
    end loop;

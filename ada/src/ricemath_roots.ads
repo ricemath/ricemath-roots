@@ -94,7 +94,8 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       end case;
    end record;
    --  Halve a sign-changing bracket; accept either order of finite ends.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit. F may retain local state in its enclosing scope.
+   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
+   --  or Iteration_Limit. F may retain local state in its enclosing scope.
    generic
       with function F (X : Real) return Real;
    function Bisect
@@ -146,7 +147,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
    --  Interpolate, truncate, project: two end calls, one per iteration.
    --  Fixed kappa1 = 0.2 / initial width, kappa2 = 2, n0 = 1.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function ITP
@@ -160,7 +161,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then ITP'Result.Root.Iterations <= O.Max_Iter);
    --  Cubic interpolation, double secant, bisection: two end calls;
    --  one first-step call, at most four calls per later cycle.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
+   --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function TOMS748

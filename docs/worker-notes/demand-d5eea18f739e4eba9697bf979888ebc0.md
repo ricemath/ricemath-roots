@@ -10,3 +10,4 @@ Replaced interpolation setup loops with Ada array comprehensions and consolidate
 - 2026-12-04T00:48:34Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: ada/src/ricemath_roots-generic_roots-itp.adb, ada/src/ricemath_roots-generic_roots-toms748.adb, ada/src/ricemath_roots.ads, ada/tests/src/test_itp_toms748.adb, ada/tests/src/test_itp_toms748.ads, ada/tests/src/test_main.adb, docs/worker-notes/demand-d5eea18f739e4eba9697bf979888ebc0.md.
 Kept TOMS748 stop handling in its bounded main loop and retained local interpolation helpers; finishing the final line-budget reduction and focused validation.
 Reduced the task changes to near the 400-line cap; completing warnings-as-errors compilation and the required gate next.
+Final reduction uses the bracket evaluation counter directly; running the full project gate with the installed AUnit project path.
