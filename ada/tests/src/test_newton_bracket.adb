@@ -102,8 +102,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       end F;
       procedure First (X : Wide; Y, D : out Wide) is
       begin Y := F (X);
-         D := (if Mode = 4 then -100.0 * Y
-               elsif Mode = 5 then 1.0 else 2.0 * X);
+         D := (if Mode = 4 then -100.0 * Y elsif Mode = 5 then 1.0 else 2.0 * X);
       end First;
       procedure Second (X : Wide; Y, D, DD : out Wide) is
       begin First (X, Y, D);
@@ -175,8 +174,7 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
             and then Calls = Unsigned_32 (2 + 2 * Steps), "last interval");
       end loop;
       Vb := E (-Wide'Last, Wide'Last, 2.0, 1);
-      Assert (Vb.Status = Invalid_Input
-         and then Vb.Error.Reason = Bad_Expansion,
+      Assert (Vb.Status = Invalid_Input and then Vb.Error.Reason = Bad_Expansion,
          "overflow");
       for Factor of Wide_Array'(0.0, 1.0, -2.0, NaN, Inf) loop
          Calls := 0; Vb := E (0.0, 1.0, Factor, 2);
@@ -191,29 +189,23 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       while not End_Of_File (File) loop
          declare
             Line : constant String := Get_Line (File);
-            Start, Stop, Pos : Natural;
+            Start : Natural := Index (Line, "::") + 2; Stop, Pos : Natural;
          begin
-            if Index (Line, "pub use ") = 1
-               and then Index (Line, "float::") = 0
-               and then Index (Line, "options::") = 0
-               and then Index (Line, "outcome::") = 0
-            then
-               Start := Index (Line, "::") + 2;
-               while Start <= Line'Last loop
-                  Find_Token (Line, Tokens, Start, Ada.Strings.Inside,
-                     Pos, Stop);
-                  exit when Pos = 0;
-                  declare
-                     Name : constant String := Line (Pos .. Stop);
-                     Key : constant Natural := Index (Names, "|" & Name & "|");
-                  begin
-                     Assert (Key > 0, "missing Ada port: " & Name);
-                     Assert (not Seen (Key), "duplicate Rust export");
-                     Seen (Key) := True; Count := Count + 1;
-                  end;
-                  Start := Stop + 1;
-               end loop;
-            end if;
+            while Index (Line, "pub use ") = 1 and then Start <= Line'Last
+               and then Index (Line, "float::") + Index (Line, "options::")
+                  + Index (Line, "outcome::") = 0
+            loop
+               Find_Token (Line, Tokens, Start, Ada.Strings.Inside, Pos, Stop);
+               exit when Pos = 0;
+               declare
+                  Name : constant String := Line (Pos .. Stop);
+                  Key : constant Natural := Index (Names, "|" & Name & "|");
+               begin
+                  Assert (Key > 0, "missing Ada port: " & Name);
+                  Assert (not Seen (Key), "duplicate Rust export");
+                  Seen (Key) := True; Count := Count + 1; Start := Stop + 1;
+               end;
+            end loop;
          end;
       end loop;
       Close (File); Assert (Count = 9, "Rust/Ada solver set");
