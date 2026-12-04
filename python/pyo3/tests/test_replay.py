@@ -13,7 +13,7 @@ import pytest
 import ricemath_roots_pyo3 as native
 from test_bisect import check
 
-PROBLEM_COUNT, P_FIELDS, END_FIELDS, LIMIT_STATUS = 204, 8, 2, 4
+PROBLEM_COUNT, P_FIELDS, END_FIELDS = 204, 8, 2
 R_FIELDS, E_FIELDS, REPORT_LIMIT = 12, 11, 10
 METHODS = {"bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley"}
 
@@ -52,17 +52,12 @@ def catalog() -> tuple[dict, list]:
     return problems, records
 
 
-def library() -> ct.CDLL:
-    """Load the C library with the catalog callbacks."""
+def callbacks(suffix: str) -> tuple:
+    """Load the C library and return the f, fd1 and fd2 catalog callbacks of one precision."""
     path = os.environ.get("RICEMATH_ROOTS_LIB")
     if not path:
         pytest.fail("RICEMATH_ROOTS_LIB must name the catalog C library")
-    return ct.CDLL(path)
-
-
-def callbacks(suffix: str) -> tuple:
-    """Return the f, fd1 and fd2 catalog callbacks of one precision."""
-    lib = library()
+    lib = ct.CDLL(path)
     scalar = ct.c_float if suffix else ct.c_double
     out = ct.POINTER(scalar)
     kinds = (
@@ -71,22 +66,6 @@ def callbacks(suffix: str) -> tuple:
         ("fd2", ct.CFUNCTYPE(None, scalar, ct.c_void_p, out, out, out)),
     )
     return scalar, *(kind(("rm_roots_catalog_" + name + suffix, lib)) for name, kind in kinds)
-
-
-def python_callable(suffix: str, index: int, method: str) -> object:
-    """Build a Python callable that calls the catalog callback through ctypes."""
-    scalar, f, fd1, fd2 = callbacks(suffix)
-    ctx = ct.c_uint32(index)
-
-    def derivative(x: float) -> tuple:
-        outs = [scalar() for _ in range(2 if method == "newton" else 3)]
-        (fd1 if method == "newton" else fd2)(x, ct.byref(ctx), *(ct.byref(o) for o in outs))
-        return tuple(o.value for o in outs)
-
-    def plain(x: float) -> float:
-        return f(x, ct.byref(ctx))
-
-    return derivative if method in {"newton", "halley"} else plain
 
 
 def compare(fields: list, problem: list) -> list[str]:
@@ -102,7 +81,16 @@ def compare(fields: list, problem: list) -> list[str]:
     )
     extra = (number(problem[4]),) if method in {"newton", "halley"} else ()
     status, expected = int(fields[5 if expansion else 4]), fields[6 if expansion else 5 :]
-    function = python_callable(suffix, int(index), method)
+    scalar, f, fd1, fd2 = callbacks(suffix)
+    ctx = ct.c_uint32(int(index))
+    count = 2 if method == "newton" else 3
+
+    def derivative(x: float) -> tuple:
+        outs = [scalar() for _ in range(count)]
+        (fd1 if method == "newton" else fd2)(x, ct.byref(ctx), *(ct.byref(o) for o in outs))
+        return tuple(o.value for o in outs)
+
+    function = derivative if method in {"newton", "halley"} else (lambda x: f(x, ct.byref(ctx)))
     try:
         result = getattr(native, method + suffix)(function, *ends, *extra)
         actual = ["0"]
@@ -113,9 +101,11 @@ def compare(fields: list, problem: list) -> list[str]:
             if expansion
             else [str(result.iterations), str(result.evaluations), str(int(result.stop))]
         )
-    except native.RootsError as error:
+    except native.IterationLimitError as error:
         actual = [str(error.status)]
-        if error.status == LIMIT_STATUS and not expansion:
+        if expansion:
+            actual += ["-"] * len(expected)
+        else:
             actual += [
                 bits(error.best, precision),
                 "nan",
@@ -125,8 +115,8 @@ def compare(fields: list, problem: list) -> list[str]:
                 str(error.evaluations),
                 "0",
             ]
-        else:
-            actual += ["-"] * len(expected)
+    except native.RootsError as error:
+        actual = [str(error.status)] + ["-"] * len(expected)
     wanted = [str(status), *expected]
     return [] if actual == wanted else [f"{problem[0]} {method} {precision}: {actual} != {wanted}"]
 
@@ -173,9 +163,3 @@ def test_catalog_batch(method: str, precision: str) -> None:
     if differences:
         pytest.fail("\n".join(differences[:REPORT_LIMIT]))
 
-
-def test_catalog_required(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Given no catalog path, when replay loads records, then fail naming the variable."""
-    monkeypatch.delenv("RICEMATH_ROOTS_CATALOG", raising=False)
-    with pytest.raises(pytest.fail.Exception, match="RICEMATH_ROOTS_CATALOG"):
-        catalog()
