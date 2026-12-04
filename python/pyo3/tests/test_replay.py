@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given core catalog records, replay them through the pyo3 package with equal bits."""
 
