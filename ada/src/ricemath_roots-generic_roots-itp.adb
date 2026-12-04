@@ -17,23 +17,18 @@ is
       return (if Is_Finite (Width) then Width * 0.5 else Hi * 0.5 - Lo * 0.5);
    end Half_Width;
    function Next_X return Real is
-      M            : constant Real := Midpoint (S.Lo, S.Hi);
-      Half         : constant Real := Half_Width (S.Lo, S.Hi);
-      Scale        : constant Real := Fmax (abs S.F_Lo, abs S.F_Hi);
-      Left         : constant Real := abs S.F_Lo / Scale;
-      Fraction     : constant Real := Left / (Left + abs S.F_Hi / Scale);
-      Interpolated : constant Real :=
-        S.Lo * (1.0 - Fraction) + S.Hi * Fraction;
-      Delta_X      : constant Real := Real (K) * (Half / Initial_Half) * Half;
-      Offset       : constant Real := M - Interpolated;
-      Truncated    : constant Real :=
-        Interpolated + Copy_Sign (Fmin (Delta_X, abs Offset), Offset);
-      Radius       : constant Real := Fmax (Budget - Half, 0.0);
-      Shift        : constant Real := Truncated - M;
-      Point        : constant Real :=
-        M + Copy_Sign (Fmin (abs Shift, Radius), Shift);
+      M       : constant Real := Midpoint (S.Lo, S.Hi);
+      Half    : constant Real := Half_Width (S.Lo, S.Hi);
+      Scale   : constant Real := Fmax (abs S.F_Lo, abs S.F_Hi);
+      Left    : constant Real := abs S.F_Lo / Scale;
+      T       : constant Real := Left / (Left + abs S.F_Hi / Scale);
+      Delta_X : constant Real := Real (K) * (Half / Initial_Half) * Half;
+      P       : Real := S.Lo * (1.0 - T) + S.Hi * T;
    begin
-      return Fmin (Fmax (Point, Next_Up (S.Lo)), Next_Down (S.Hi));
+      P := P + Copy_Sign (Fmin (Delta_X, abs (M - P)), M - P);
+      P :=
+        M + Copy_Sign (Fmin (abs (P - M), Fmax (Budget - Half, 0.0)), P - M);
+      return Fmin (Fmax (P, Next_Up (S.Lo)), Next_Down (S.Hi));
    end Next_X;
 begin
    Begin_Run (A, B, O, S, Done, Result);

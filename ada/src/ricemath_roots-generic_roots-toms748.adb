@@ -12,7 +12,6 @@ is
    Done               : Boolean;
    Result             : Root_Outcome;
    Lo, Hi, D, E, Best : Point;
-   History            : Natural range 0 .. 2 := 0;
    I                  : Interfaces.Unsigned_32 := 0;
    Phase              : Natural range 0 .. 4 := 0;
    Old_Half, X, Fx    : Real;
@@ -20,7 +19,6 @@ is
    function Next_X return Real;
    procedure Prepare;
    function Quadratic (Steps : Positive) return Real;
-   procedure Retain;
    function Secant (Left, Right : Point) return Real;
    function Inverse_Cubic (P : Points) return Real is
       type Values is array (Natural range 0 .. 3) of Real;
@@ -63,13 +61,9 @@ is
             Candidate := Secant (Lo, Hi);
 
          when 1 | 2 =>
-            Candidate := (if History = 2 then Inverse_Cubic ([Lo, Hi, D, E])
-                          else Real'Invalid_Value);
+            Candidate := Inverse_Cubic ([Lo, Hi, D, E]);
             if not (Lo.X < Candidate and then Candidate < Hi.X) then
-               Candidate :=
-                 (if History > 0
-                  then Quadratic (Phase + 1)
-                  else Secant (Lo, Hi));
+               Candidate := Quadratic (Phase + 1);
             end if;
 
          when 3     =>
@@ -117,41 +111,24 @@ is
       Done := False;
    end Prepare;
    function Quadratic (Steps : Positive) return Real is
-      Scale             : constant Real :=
-        Fmax (abs Lo.Y, Fmax (abs Hi.Y, abs D.Y));
-      Fa                : constant Real := Lo.Y / Scale;
-      Fb                : constant Real := Hi.Y / Scale;
-      Fd                : constant Real := D.Y / Scale;
-      Td                : constant Real := (D.X - Lo.X) / (Hi.X - Lo.X);
-      Slope             : constant Real := Fb - Fa;
-      Curve             : constant Real :=
-        ((Fd - Fb) / (Td - 1.0) - Slope) / Td;
-      T                 : Real :=
-        (if Opposite_Signs (Curve, Fa) then 1.0 else 0.0);
-      Value, Derivative : Real;
+      Scale : constant Real := Fmax (abs Lo.Y, Fmax (abs Hi.Y, abs D.Y));
+      Fa    : constant Real := Lo.Y / Scale;
+      Fb    : constant Real := Hi.Y / Scale;
+      Fd    : constant Real := D.Y / Scale;
+      Td    : constant Real := (D.X - Lo.X) / (Hi.X - Lo.X);
+      Slope : constant Real := Fb - Fa;
+      Curve : constant Real := ((Fd - Fb) / (Td - 1.0) - Slope) / Td;
+      T     : Real := (if Opposite_Signs (Curve, Fa) then 1.0 else 0.0);
    begin
       for J in 1 .. Steps loop
-         Value := Fa + T * (Slope + Curve * (T - 1.0));
-         Derivative := Slope + Curve * (2.0 * T - 1.0);
-         T := T - Value / Derivative;
+         T :=
+           T
+           - (Fa + T * (Slope + Curve * (T - 1.0)))
+             / (Slope + Curve * (2.0 * T - 1.0));
       end loop;
       return (1.0 - T) * Lo.X + T * Hi.X;
    end Quadratic;
-   procedure Retain is
-   begin
-      if History > 0 then
-         E := D;
-      end if;
-      History := Natural'Min (History + 1, 2);
-      if Opposite_Signs (Lo.Y, Fx) then
-         D := Hi;
-         Hi := (X, Fx);
-      else
-         D := Lo;
-         Lo := (X, Fx);
-      end if;
-      Phase := (if Phase = 0 or else Phase = 4 then 1 else Phase + 1);
-   end Retain;
+
    function Secant (Left, Right : Point) return Real is
       Scale : constant Real := Fmax (abs Left.Y, abs Right.Y);
       Fa    : constant Real := Left.Y / Scale;
@@ -167,6 +144,9 @@ begin
    end if;
    Lo := (S.Lo, S.F_Lo);
    Hi := (S.Hi, S.F_Hi);
+   --  Duplicate history disables the cubic until two ends were discarded.
+   D := Lo;
+   E := Lo;
    loop
       Prepare;
       if Done then
@@ -180,6 +160,14 @@ begin
       elsif Fx = 0.0 then
          return (Ok, (X, Fx, Lo.X, Hi.X, I, S.Evaluations, Exact_Zero));
       end if;
-      Retain;
+      E := D;
+      if Opposite_Signs (Lo.Y, Fx) then
+         D := Hi;
+         Hi := (X, Fx);
+      else
+         D := Lo;
+         Lo := (X, Fx);
+      end if;
+      Phase := (if Phase = 0 or else Phase = 4 then 1 else Phase + 1);
    end loop;
 end TOMS748;
