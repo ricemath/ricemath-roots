@@ -78,8 +78,8 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
       begin
          Mode := 1;
          V := Solve (-1.0, 1.0);
-         Assert (V.Status = No_Sign_Tomnge
-            and then V.Error = (No_Sign_Tomnge, -1.0, 1.0, 2.0, 2.0), "sign");
+         Assert (V.Status = No_Sign_Change
+            and then V.Error = (No_Sign_Change, -1.0, 1.0, 2.0, 2.0), "sign");
          for Bits of Unsigned_32_Array'(16#7FC0_0000#, 16#7F80_0000#) loop
             Bad := Real (From_Bits (Bits));
             Mode := 2;
@@ -153,8 +153,6 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          Assert (V.Status = Ok and then V.Root.Root = 1.0
             and then V.Root.Value = 0.0 and then V.Root.Iterations = 1
             and then V.Root.Evaluations = 3, "exact secant");
-         V := Solve (0.0, 1.0, (1.0, 0.0, 1));
-         --  Use a nonzero endpoint for the tolerance boundary below.
          Mode := 0;
          V := Solve (1.0, 2.0, (1.0, 0.0, 1));
          Assert (V.Status = Ok and then V.Root.Root = 1.0
@@ -171,13 +169,11 @@ package body Test_ITP_TOMS748 with SPARK_Mode => Off is
          V := Solve (0.0, 1.0);
          Assert (V.Status = Ok and then V.Root.Lo <= 0.3
             and then V.Root.Hi >= 0.3, "repeated ordinates fallback");
-         for Curve in 9 .. 10 loop
-            Mode := Curve;
+         Mode := 9;
             V := Solve (2.0, 6.0);
             Assert (V.Status = Ok and then abs (V.Root.Root - 4.0) <= 1.0e-5,
                "quadratic fit");
-            exit when Curve = 9;
-         end loop;
+
          Mode := 10;
          V := Solve (0.0, 2.0);
          Assert (V.Status = Ok and then abs (F (V.Root.Root)) < 1.0e-4,
