@@ -3,3 +3,4 @@ Read the plan and existing solver API, then add failing AUnit tests before bodie
 Port the numerical behavior from the repository Rust and Go implementations.
 Run focused Ada tests and the declared project gate; leave git writes to the launcher.
 Located indexed generic/suite units in ricemath_roots.ads and test_main.adb; use the authorized narrow container edits. Added AUnit replay and edge-case tests first and attempted their build.
+AUnit is not on the configured project path; focused test build stops at missing aunit.gpr. Added ITP and the two API contracts; implementing the TOMS748 phase machine next.
