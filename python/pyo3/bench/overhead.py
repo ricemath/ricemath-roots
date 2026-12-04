@@ -24,6 +24,7 @@ def nanoseconds(call: Callable[[], object], number: int) -> float:
 
 def rows(number: int, batches: int) -> list[tuple[str, float, float]]:
     """Measure every row of the table."""
+
     def poly(x: float) -> float:
         return x * x * x - 2 * x - 5
 
