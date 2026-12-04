@@ -24,3 +24,5 @@ GNAT 14 compilation passed; corrected the temporary binder prefix and reran the 
 Focused validation passed: all 22 AUnit tests, including ITP/TOMS748 fixture routes and edge cases for both types; waiting for the full gate.
 Focused AUnit tests are green and the 400-line budget assertion passes; the gate has progressed through Rust and into MATLAB checks.
 No source edits remain. The matched-toolchain full gate is at Go lint checks; focused tests and the exact inserted-line budget have passed.
+The full gate passed Ada compilation, formatting, proof, and all 22 AUnit tests; gnatcheck is explicitly skipped because it is not installed. Remaining gate steps cover the Python bindings.
+Finished: exactly 400 inserted Ada lines (399 net), all 22 AUnit tests pass, and tools/gate.sh exits 0 with final line GATE GREEN. gnatcheck was unavailable; no git write or publishing action was taken.
