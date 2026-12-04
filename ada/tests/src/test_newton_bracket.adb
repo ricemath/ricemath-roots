@@ -193,124 +193,133 @@ is
       function H is new R.Halley (Second);
       function E is new R.Expand_Bracket (F);
       use type R.Bracket_Info;
-   begin
-      for Halley in Boolean loop
-         for M in 0 .. 4 loop
-            Mode := M;
-            Calls := 0;
-            Bad := Wide (From_Bits (16#7FC0_0000#));
-            V :=
-              (if Halley
-               then H (0.0, 1.0, 0.1, (0.0, 0.0, 3))
-               else N (0.0, 1.0, 0.1, (0.0, 0.0, 3)));
-            if M < 2 then
-               Assert (V.Status = No_Sign_Change, "sign error");
-            elsif M = 2 then
-               Assert (V.Status = Non_Finite_Value, "nonfinite value");
-            elsif M = 4 then
+      procedure Test_Derivatives;
+      procedure Test_Derivatives is
+      begin
+         for Halley in Boolean loop
+            for M in 0 .. 4 loop
+               Mode := M;
+               Calls := 0;
+               Bad := Wide (From_Bits (16#7FC0_0000#));
+               V :=
+                 (if Halley
+                  then H (0.0, 1.0, 0.1, (0.0, 0.0, 3))
+                  else N (0.0, 1.0, 0.1, (0.0, 0.0, 3)));
+               if M < 2 then
+                  Assert (V.Status = No_Sign_Change, "sign error");
+               elsif M = 2 then
+                  Assert (V.Status = Non_Finite_Value, "nonfinite value");
+               elsif M = 4 then
+                  Assert
+                    (V.Status = Iteration_Limit
+                     and then Calls = 5
+                     and then abs (Points (4) - 0.11) < 2.0**(-52)
+                     and then Points (5) = (Points (4) + 1.0) / 2.0,
+                     "bisects after two steps without halving");
+               end if;
+            end loop;
+            for I in 1 .. 6 loop
+               Calls := 0;
+               Mode := 0;
+               V :=
+                 (if Halley
+                  then
+                    H
+                      (0.0,
+                       2.0,
+                       (if I = 1
+                        then -1.0
+                        elsif I = 2
+                        then 3.0
+                        elsif I = 3
+                        then Bad
+                        else 1.0),
+                       (if I = 4 then (-1.0, 0.0, 100) else (0.0, 0.0, 1)))
+                  else
+                    N
+                      (0.0,
+                       2.0,
+                       (if I = 1
+                        then -1.0
+                        elsif I = 2
+                        then 3.0
+                        elsif I = 3
+                        then Bad
+                        else 1.0),
+                       (if I = 4 then (-1.0, 0.0, 100) else (0.0, 0.0, 1))));
                Assert
-                 (V.Status = Iteration_Limit
-                  and then Calls = 5
-                  and then abs (Points (4) - 0.11) < 2.0**(-52)
-                  and then Points (5) = (Points (4) + 1.0) / 2.0,
-                  "bisects after two steps without halving");
-            end if;
+                 ((if I <= 4
+                   then V.Status = Invalid_Input and then Calls = 0
+                   else
+                     V.Status = Iteration_Limit
+                     and then V.Error.Iterations = 1
+                     and then V.Error.Evaluations = 3),
+                  "invalid start/options or iteration limit");
+            end loop;
          end loop;
-         for I in 1 .. 6 loop
-            Calls := 0;
-            Mode := 0;
-            V :=
-              (if Halley
-               then
-                 H
-                   (0.0,
-                    2.0,
-                    (if I = 1
-                     then -1.0
-                     elsif I = 2
-                     then 3.0
-                     elsif I = 3
-                     then Bad
-                     else 1.0),
-                    (if I = 4 then (-1.0, 0.0, 100) else (0.0, 0.0, 1)))
-               else
-                 N
-                   (0.0,
-                    2.0,
-                    (if I = 1
-                     then -1.0
-                     elsif I = 2
-                     then 3.0
-                     elsif I = 3
-                     then Bad
-                     else 1.0),
-                    (if I = 4 then (-1.0, 0.0, 100) else (0.0, 0.0, 1))));
-            Assert
-              ((if I <= 4
-                then V.Status = Invalid_Input and then Calls = 0
-                else
-                  V.Status = Iteration_Limit
-                  and then V.Error.Iterations = 1
-                  and then V.Error.Evaluations = 3),
-               "invalid start/options or iteration limit");
-         end loop;
-      end loop;
-      Mode := 3;
-      V := H (-1.0, 1.0, 0.5);
-      Assert
-        (V.Status = Non_Finite_Value and then V.Error.X = 0.5,
-         "interior nonfinite value");
-      for I in 1 .. 3 loop
-         Calls := 0;
-         Mode := 5;
-         Bad :=
-           (if I = 3
-            then -2.0
-            else
-              Wide
-                (From_Bits
-                   ((if I = 1 then 16#7FC0_0000# else 16#7F80_0000#))));
-         V := H (0.0, 3.0, 0.0);
+         Mode := 3;
+         V := H (-1.0, 1.0, 0.5);
          Assert
-           (V.Status = Ok
-            and then abs (V.Root.Root - 1.0) < 1.0e-11
-            and then Points (4) = 1.5,
-            "Halley rejects correction");
-      end loop;
-      Mode := 6;
-      Calls := 0;
-      Br := E (2.0, 0.0, 2.0, 2);
-      Assert
-        (Br.Status = Ok
-         and then Br.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
-         and then Points (1 .. 6) = [0.0, 2.0, -1.0, 3.0, -3.0, 5.0],
-         "fixed centre and reversed ends");
-      Mode := 7;
-      Br := E (0.0, 2.0, 2.0, 2);
-      Assert
-        (Br.Status = No_Sign_Change
-         and then Br.Error.Lo = -3.0
-         and then Br.Error.Hi = 5.0,
-         "last interval");
-      for I in 1 .. 3 loop
-         Calls := 0;
-         Br :=
-           E
-             (0.0,
-              1.0,
-              (if I = 1
-               then 1.0
+           (V.Status = Non_Finite_Value and then V.Error.X = 0.5,
+            "interior nonfinite value");
+         for I in 1 .. 3 loop
+            Calls := 0;
+            Mode := 5;
+            Bad :=
+              (if I = 3
+               then -2.0
                else
                  Wide
                    (From_Bits
-                      ((if I = 2 then 16#7FC0_0000# else 16#7F80_0000#)))),
-              2);
+                      ((if I = 1 then 16#7FC0_0000# else 16#7F80_0000#))));
+            V := H (0.0, 3.0, 0.0);
+            Assert
+              (V.Status = Ok
+               and then abs (V.Root.Root - 1.0) < 1.0e-11
+               and then Points (4) = 1.5,
+               "Halley rejects correction");
+         end loop;
+      end Test_Derivatives;
+      procedure Test_Expansion;
+      procedure Test_Expansion is
+      begin
+         Mode := 6;
+         Calls := 0;
+         Br := E (2.0, 0.0, 2.0, 2);
          Assert
-           (Br.Status = Invalid_Input
-            and then Calls = 0
-            and then Br.Error.Reason = Bad_Factor,
-            "invalid factor");
-      end loop;
+           (Br.Status = Ok
+            and then Br.Bracket = (-3.0, 5.0, -6.5, 1.5, 6)
+            and then Points (1 .. 6) = [0.0, 2.0, -1.0, 3.0, -3.0, 5.0],
+            "fixed centre and reversed ends");
+         Mode := 7;
+         Br := E (0.0, 2.0, 2.0, 2);
+         Assert
+           (Br.Status = No_Sign_Change
+            and then Br.Error.Lo = -3.0
+            and then Br.Error.Hi = 5.0,
+            "last interval");
+         for I in 1 .. 3 loop
+            Calls := 0;
+            Br :=
+              E
+                (0.0,
+                 1.0,
+                 (if I = 1
+                  then 1.0
+                  else
+                    Wide
+                      (From_Bits
+                         ((if I = 2 then 16#7FC0_0000# else 16#7F80_0000#)))),
+                 2);
+            Assert
+              (Br.Status = Invalid_Input
+               and then Calls = 0
+               and then Br.Error.Reason = Bad_Factor,
+               "invalid factor");
+         end loop;
+      end Test_Expansion;
+   begin
+      Test_Derivatives; Test_Expansion;
    end Edges;
    procedure Every_Rust_Function_Has_An_Ada_Subprogram
      (T : in out AUnit.Test_Cases.Test_Case'Class);
