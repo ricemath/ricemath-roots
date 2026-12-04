@@ -151,6 +151,18 @@ with all catalog problems as lanes give the recorded roots and statuses.
 The numbers vary per machine and the gate does not compare them. Run it
 without `--quick` to print the table and the `Machine:` line for your machine.
 
+Measured without `--quick` (the last row compares a pyo3 loop with a pyo3
+batch call, each processing 10 000 lanes):
+
+| function | ctypes ns/call | pyo3 ns/call | ratio |
+|---|---|---|---|
+| bisect | 208430 | 12411 | 16.79 |
+| brent | 104101 | 7266 | 14.33 |
+| expand_bracket | 32217 | 2381 | 13.53 |
+| bisect x10000 (loop vs batch) | 206175263 | 154081339 | 1.34 |
+
+Machine: x86_64, Python 3.14.4, batch kernel x86-64-v3 avx2
+
 ## Example
 
 The complete program is [python/examples/example.py](../python/examples/example.py).
