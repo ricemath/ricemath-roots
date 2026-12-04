@@ -128,6 +128,7 @@ is
          Replay (Report);
          if M = 0 then
             Baseline := Report.Evaluations;
+            Assert (Report.Rows = Want, "same-row baseline");
          elsif M < 3 then
             Assert
               (Report.Rows = Want and then Report.Evaluations < Baseline,
@@ -262,6 +263,21 @@ is
          Assert
            (V.Status = Non_Finite_Value and then V.Error.X = 0.5,
             "interior nonfinite value");
+         for Infinity in Boolean loop
+            Bad :=
+              Wide
+                (From_Bits
+                   ((if Infinity then 16#7F80_0000# else 16#7FC0_0000#)));
+            Calls := 0;
+            Mode := 0;
+            V := N (Bad, 2.0, 1.0);
+            Assert (V.Status = Invalid_Input and then Calls = 0, "bad end");
+            V := H (0.0, 2.0, Bad);
+            Assert (V.Status = Invalid_Input and then Calls = 0, "bad start");
+            Mode := 2;
+            V := H (-1.0, 1.0, 0.0);
+            Assert (V.Status = Non_Finite_Value, "bad endpoint value");
+         end loop;
          for I in 1 .. 3 loop
             Calls := 0;
             Mode := 5;
@@ -298,6 +314,22 @@ is
             and then Br.Error.Lo = -3.0
             and then Br.Error.Hi = 5.0,
             "last interval");
+         Br := E (0.0, 2.0, 2.0, 0);
+         Assert
+           (Br.Status = No_Sign_Change
+            and then Br.Error.Lo = 0.0
+            and then Br.Error.Hi = 2.0
+            and then Br.Error.F_Lo = 1.0
+            and then Br.Error.F_Hi = 1.0,
+            "zero steps");
+         Br := E (-Wide'Last, Wide'Last, 2.0, 1);
+         Assert
+           (Br.Status = Invalid_Input and then Br.Error.Reason = Bad_Expansion,
+            "expansion overflow");
+         Bad := Wide (From_Bits (16#7FC0_0000#));
+         Calls := 0;
+         Br := E (Bad, 1.0, 2.0, 2);
+         Assert (Br.Status = Invalid_Input and then Calls = 0, "bad end");
          for I in 1 .. 3 loop
             Calls := 0;
             Br :=
