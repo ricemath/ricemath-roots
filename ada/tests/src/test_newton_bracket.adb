@@ -325,12 +325,30 @@ is
       function Itp is new R.ITP (F);
       function Ridders is new R.Ridders (F);
       function Toms748 is new R.TOMS748 (F);
+      procedure D1 (X : Long_Float; V, D : out Long_Float);
+      procedure D1 (X : Long_Float; V, D : out Long_Float) is
+      begin V := X; D := 1.0; end D1;
+      procedure D2 (X : Long_Float; V, D, DD : out Long_Float);
+      procedure D2 (X : Long_Float; V, D, DD : out Long_Float) is
+      begin D1 (X, V, D); DD := 0.0; end D2;
+      function Newton is new R.Newton (D1);
+      function Halley is new R.Halley (D2);
+      function Expand_Bracket is new R.Expand_Bracket (F);
       Names : constant String :=
         "|bisect|brent|chandrupatla|itp|ridders|toms748|newton|halley|"
         & "expand_bracket|";
       File  : File_Type;
       Count : Natural := 0;
    begin
+      Assert (Bisect (-1.0, 1.0).Status = Ok and then
+         Brent (-1.0, 1.0).Status = Ok and then
+         Chandrupatla (-1.0, 1.0).Status = Ok and then
+         Itp (-1.0, 1.0).Status = Ok and then
+         Ridders (-1.0, 1.0).Status = Ok and then
+         Toms748 (-1.0, 1.0).Status = Ok and then
+         Newton (-1.0, 1.0, 0.0).Status = Ok and then
+         Halley (-1.0, 1.0, 0.0).Status = Ok and then
+         Expand_Bracket (-1.0, 1.0, 2.0, 0).Status = Ok, "Ada names");
       Open (File, In_File, "../src/lib.rs");
       while not End_Of_File (File) loop
          declare

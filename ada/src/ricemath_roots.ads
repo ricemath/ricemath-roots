@@ -249,10 +249,6 @@ is
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Expand_Bracket
-     (A, B, Factor : Real; Max_Steps : Interfaces.Unsigned_32)
-      return Bracket_Outcome
-   is separate;
    function Log2_T (X : Real) return Real
    is (if Real'Digits <= 6
        then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
@@ -262,16 +258,20 @@ is
    begin
       return (Real (Xtol_64), 4.0 * Real'Model_Epsilon, 100);
    end Default_Options;
+   function Expand_Bracket
+     (A, B, Factor : Real; Max_Steps : Interfaces.Unsigned_32)
+      return Bracket_Outcome
+   is separate;
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
-   is separate;
    function Newton
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
+   is separate;
+   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
    is separate;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
