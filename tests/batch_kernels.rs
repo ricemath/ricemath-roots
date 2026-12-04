@@ -156,6 +156,6 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
     };
     // When only the override differs, then every result field has the same bits.
     let scalar = run(true);
-    assert!(!scalar.is_empty());
+    assert_eq!(scalar.len(), 4 * (1 + 3 + 4 + 8 + 17 + 65));
     assert_eq!(scalar, run(false));
 }
