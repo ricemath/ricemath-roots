@@ -120,7 +120,19 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
         return;
     }
     let run = |scalar| {
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        let executable = std::env::current_exe().unwrap();
+        #[cfg(target_arch = "aarch64")]
+        let runner = std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER").ok();
+        #[cfg(not(target_arch = "aarch64"))]
+        let runner: Option<String> = None;
+        let mut child = if let Some(runner) = runner {
+            let mut parts = runner.split_whitespace();
+            let mut command = std::process::Command::new(parts.next().unwrap());
+            command.args(parts).arg(executable);
+            command
+        } else {
+            std::process::Command::new(executable)
+        };
         child
             .args([
                 "--exact",

@@ -6,6 +6,12 @@ Rerun:
 cargo bench --offline --locked --bench batch --features simd -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
 
+For a scalar-only comparison, rerun without the feature:
+
+```sh
+cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+```
+
 Each lane k solves x*x*x - p_k = 0 on [0, 3], with p_k = 1 + 7 * k / lanes, separate multiplies and default options. For each solver, type and lane count, the three ways are scalar loop, batch, scalar kernel, and batch, SIMD kernel. Values are median nanoseconds per lane over 7 runs. --quick uses 100 and 1 000 lanes and 3 runs.
 
 Inputs, output allocation and bit checks are outside timing. Batch ways run in separate child processes, with the scalar override set or removed before kernel selection. SIMD speed-up is batch scalar time divided by batch SIMD time. Scalar loop calls one solver per lane.
