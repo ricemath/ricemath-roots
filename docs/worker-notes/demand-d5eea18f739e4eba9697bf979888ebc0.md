@@ -20,3 +20,5 @@ Ada binding found a toolchain mismatch: AUnit is GNAT 14, while auto-selection c
 Go checks now pass with writable caches; the remaining validation issue is selecting the matching GNAT 14 runtime and AUnit combination.
 Selected GNAT 14 through a temporary GPR configuration; rebuilding AUnit tests in an isolated temporary build root and repeating the gate with the same configuration.
 Validation continues under the matched system compiler; repository scope and the 400 inserted-line total remain unchanged.
+GNAT 14 compilation passed; corrected the temporary binder prefix and reran the focused AUnit executable build.
+Focused validation passed: all 22 AUnit tests, including ITP/TOMS748 fixture routes and edge cases for both types; waiting for the full gate.
