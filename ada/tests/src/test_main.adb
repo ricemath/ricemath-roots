@@ -176,8 +176,10 @@ package body Roots_Suite with SPARK_Mode => Off is
       Result.Add_Test (Bisect_Test);
       Result.Add_Test (Errors_Test);
       Result.Add_Test (Brent_Test);
-      Result.Add_Test (new Test_Ridders_Chandrupatla.Test);
-      Result.Add_Test (new Test_ITP_TOMS748.Test);
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_Ridders_Chandrupatla.Test));
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_ITP_TOMS748.Test));
       return Result;
    end Suite;
 end Roots_Suite;
