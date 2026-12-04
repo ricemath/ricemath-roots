@@ -89,7 +89,7 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
                     let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
                     let callback = |first: usize, xs: &[T], values: &mut [T]| {
                         for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
-                            *value = x * x * x - T::from_f64(1.0 + (first + i) as f64 / 10.0);
+                            *value = x * x * x - T::from_f64(1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0);
                         }
                     };
                     if interpolate {

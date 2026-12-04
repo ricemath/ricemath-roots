@@ -3,7 +3,7 @@
 Rerun:
 
 ```sh
-cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+cargo bench --offline --locked --bench batch --features simd -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
 
 Each lane k solves x*x*x - p_k = 0 on [0, 3], with p_k = 1 + 7 * k / lanes, separate multiplies and default options. For each solver, type and lane count, the three ways are scalar loop, batch, scalar kernel, and batch, SIMD kernel. Values are median nanoseconds per lane over 7 runs. --quick uses 100 and 1 000 lanes and 3 runs.
