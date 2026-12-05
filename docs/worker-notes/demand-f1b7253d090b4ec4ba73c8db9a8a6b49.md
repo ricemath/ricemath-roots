@@ -16,3 +16,5 @@ Rerunning the full gate with writable XDG and golangci cache paths after the env
 Gate rerun remains green through Rust, SIMD, ARM, C, and MATLAB/Octave; monitoring Go lint and remaining binding tests.
 Go staticcheck and golangci-lint passed with writable caches; gate reached Go race tests and benchmarks. No code changes since the focused suite passed.
 Go race tests and benchmark invocation passed; gate is cross-building Go targets before Ada and Python binding checks.
+Go cross-builds, Ada proof/tests, Python formatting/lint, and 89 ctypes tests passed. Gate reached the full PyO3 wheel build and tests.
+COMPLETE: all 52 focused batch tests and all 80 PyO3 package tests pass; full gate exited 0 with GATE GREEN using writable XDG/golangci cache paths. Empty typed buffers retain metadata/length validation and never call the callback; final diff whitespace check follows.
