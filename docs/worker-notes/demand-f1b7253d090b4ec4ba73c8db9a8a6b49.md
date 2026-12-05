@@ -8,3 +8,4 @@ Fixed compile-time method resolution with closures; extension builds. Extended e
 Focused batch suite: 52 passed in 0.28 s, including all eight reported failures and added empty-buffer validation cases. Full tools/gate.sh is running.
 Full gate passed fixture/spec checks, formatting, core clippy, lint checks, and reached workspace tests. Checking binding clippy as well; no further source changes needed so far.
 Binding clippy passed with warnings denied. Workspace tests and doctests passed; full gate is progressing through no_std and SIMD configurations.
+Full gate passed no_std, SIMD clippy/tests, and forced-scalar comparisons; ARM cross-builds are now running. No further source edits were required.
