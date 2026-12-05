@@ -6,3 +6,4 @@ The configured tsc check passed, but --listFiles showed roots.d.ts shadows roots
 Reproduced TS2339 at roots.js:94 with an explicit JavaScript type check, then fixed it with a JSDoc union assertion only. Explicit and configured tsc checks, Node syntax, and lint baseline check now pass; existing smoke tests cover both input forms.
 The gate has passed workspace clippy, lint checks, standard Rust/C replay tests, no_std tests, and documentation checks. SIMD and language binding checks are next; no baseline entry exists to lower for this TS finding.
 SIMD and forced-scalar tests passed, as did C smoke (202 checks) and MATLAB lint. Gate continues through binding tests; aarch64 checks are skipped because that Rust target is absent.
+- 2026-12-05T16:55:59Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-8e5b49065bfc4f15b7b23a6cb8eccaa9.md, wasm/js/roots.js.
