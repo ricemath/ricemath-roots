@@ -89,3 +89,23 @@ def test_errors(name: str, suffix: str, code: str) -> None:
                 solve(callback, *buffers)
             callback.assert_not_called()
             check(condition=before == (roots.tobytes(), statuses.tobytes()))
+    for index in range(4):
+        buffers = make_buffers(code, 0)
+        buffers[index].append(0)
+        callback = Mock()
+        before = [v.tobytes() for v in buffers]
+        with pytest.raises(native.LengthMismatchError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
+        equal(before, [v.tobytes() for v in buffers])
+        buffers[index] = array.array("b")
+        with pytest.raises(BufferError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
+    for index in (2, 3):
+        buffers = make_buffers(code, 0)
+        buffers[index] = memoryview(buffers[index]).toreadonly()
+        callback = Mock()
+        with pytest.raises(BufferError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
