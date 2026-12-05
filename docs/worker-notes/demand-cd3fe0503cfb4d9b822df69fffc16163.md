@@ -8,3 +8,5 @@ Compared old and new check_specs on 11 valid/error cases: exit status and ordere
 The initial differential harness used a citation replacement absent from the spec; corrected it to match any read value. All 11 cases now pass with identical diagnostics.
 Workspace Clippy, Rust fixture replay tests, dense-fixture rejection, no_std host tests, and documentation checks passed. Public API, Go sources, fixture bytes, and counted baseline are unchanged from the base.
 SIMD tests and forced-scalar comparisons passed; C smoke passed 202 checks. Gate continues through MATLAB and language bindings; unavailable aarch64 targets were reported as skipped.
+The gate is still in MATLAB/Octave package tests after successful MATLAB lint and MEX compilation; no code changes are needed so far.
+Gate passed Octave (12 tests), wasm smoke, and wasm replay with equal bits; stopped at staticcheck because its default cache is read-only. Rerunning the gate with writable temporary lint caches.
