@@ -90,7 +90,9 @@ export async function load(source) {
       new Float64Array(exports.memory.buffer, out >>> 0, 3).fill(NaN);
     }
   };
-  const instantiated = await WebAssembly.instantiate(source, { env: { rm_roots_host } });
+  // Module input returns an Instance; byte input returns an instance/module pair.
+  const instantiated = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
+    await WebAssembly.instantiate(source, { env: { rm_roots_host } }));
   const instance = instantiated instanceof WebAssembly.Instance ? instantiated : instantiated.instance;
   exports = /** @type {AbiExports} */ (instance.exports);
   /** @param {number} pointer */
