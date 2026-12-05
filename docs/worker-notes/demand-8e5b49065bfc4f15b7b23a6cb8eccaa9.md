@@ -11,3 +11,4 @@ WebAssembly checks passed: 34 smoke checks, declaration checks, and 3484 catalog
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE directed to writable /tmp paths; no repository configuration changes.
 The cache-adjusted gate rerun has passed all core, C, no_std, and SIMD checks again. Waiting for binding checks and final gate status; implementation is complete and no additional changes are planned.
 The writable cache resolved the staticcheck failure: Go linters report zero issues. Repeated WebAssembly smoke and bit-equality replay checks passed; Go race tests and remaining gate steps are running.
+Go race tests and benchmarks passed. Cross-platform Go builds are still running without new output; waiting for the unchanged gate to finish.
