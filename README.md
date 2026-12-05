@@ -3,23 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-04 15:55:56 UTC
+Updated: 2026-12-05 00:28:34 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 61
-Commits to the 500 close: 439
+Commits main..dev-003: 63
+Commits to the 500 close: 437
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 86 | 4 | 2 | 4 |
+| 88 | 5 | 2 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ROOTS-ADA-8-NEWTON-HALLEY-AND-EXPAND-BRACKET`
 - `ROOTS-CI-RUNS-THE-GATE-SCRIPT`
-- `ROOTS-D58-SIMD-FEATURE-GATE`
-- `ROOTS-PYO3-3-REPLAY-WHEEL-DOCS-AND-OVERHEAD-BENCH`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
