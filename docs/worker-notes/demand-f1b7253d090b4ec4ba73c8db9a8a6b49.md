@@ -9,3 +9,5 @@ Focused batch suite: 52 passed in 0.28 s, including all eight reported failures 
 Full gate passed fixture/spec checks, formatting, core clippy, lint checks, and reached workspace tests. Checking binding clippy as well; no further source changes needed so far.
 Binding clippy passed with warnings denied. Workspace tests and doctests passed; full gate is progressing through no_std and SIMD configurations.
 Full gate passed no_std, SIMD clippy/tests, and forced-scalar comparisons; ARM cross-builds are now running. No further source edits were required.
+Gate continues through cross-platform and language-binding checks; focused batch suite and binding clippy remain green.
+ARM batch tests, C smoke coverage, and MATLAB/Octave tests passed. Gate is checking WebAssembly and remaining language bindings.
