@@ -7,3 +7,4 @@ Focused checks pass: check_specs, check_fixtures, Ruff, and check_lints (99 unch
 Compared old and new check_specs on 11 valid/error cases: exit status and ordered stdout/stderr are identical. Full gate is progressing through C lint.
 The initial differential harness used a citation replacement absent from the spec; corrected it to match any read value. All 11 cases now pass with identical diagnostics.
 Workspace Clippy, Rust fixture replay tests, dense-fixture rejection, no_std host tests, and documentation checks passed. Public API, Go sources, fixture bytes, and counted baseline are unchanged from the base.
+SIMD tests and forced-scalar comparisons passed; C smoke passed 202 checks. Gate continues through MATLAB and language bindings; unavailable aarch64 targets were reported as skipped.
