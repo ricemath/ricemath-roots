@@ -10,3 +10,4 @@ SIMD and forced-scalar tests passed, as did C smoke (202 checks) and MATLAB lint
 WebAssembly checks passed: 34 smoke checks, declaration checks, and 3484 catalog plus 378 JavaScript calls with equal f64/f32 bits. MATLAB/Octave also passed 12 tests; gate is continuing through remaining language bindings.
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE directed to writable /tmp paths; no repository configuration changes.
 The cache-adjusted gate rerun has passed all core, C, no_std, and SIMD checks again. Waiting for binding checks and final gate status; implementation is complete and no additional changes are planned.
+The writable cache resolved the staticcheck failure: Go linters report zero issues. Repeated WebAssembly smoke and bit-equality replay checks passed; Go race tests and remaining gate steps are running.
