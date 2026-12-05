@@ -12,3 +12,4 @@ Gate stopped at Go staticcheck because its default cache is read-only in this sa
 The cache-adjusted gate rerun has passed all core, C, no_std, and SIMD checks again. Waiting for binding checks and final gate status; implementation is complete and no additional changes are planned.
 The writable cache resolved the staticcheck failure: Go linters report zero issues. Repeated WebAssembly smoke and bit-equality replay checks passed; Go race tests and remaining gate steps are running.
 Go race tests and benchmarks passed. Cross-platform Go builds are still running without new output; waiting for the unchanged gate to finish.
+- 2026-12-05T17:00:31Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: docs/worker-notes/demand-8e5b49065bfc4f15b7b23a6cb8eccaa9.md, wasm/js/roots.js.
