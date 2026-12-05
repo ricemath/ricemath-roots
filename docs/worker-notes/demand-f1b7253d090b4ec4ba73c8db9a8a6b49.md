@@ -15,3 +15,4 @@ Gate stopped at Go staticcheck because its default cache is outside writable roo
 Rerunning the full gate with writable XDG and golangci cache paths after the environmental staticcheck failure; cached Rust checks pass again.
 Gate rerun remains green through Rust, SIMD, ARM, C, and MATLAB/Octave; monitoring Go lint and remaining binding tests.
 Go staticcheck and golangci-lint passed with writable caches; gate reached Go race tests and benchmarks. No code changes since the focused suite passed.
+Go race tests and benchmark invocation passed; gate is cross-building Go targets before Ada and Python binding checks.
