@@ -32,8 +32,11 @@ def test_batch(name: str, suffix: str, code: str, n: int, *, view: bool) -> None
         check(condition=0 < len(xs) <= BATCH_CHUNK)
         return [x * x * x - parameters[first + j] for j, x in enumerate(xs)]
 
+    callback = Mock(side_effect=callback)
     args = [memoryview(v) if view else v for v in (a, b, roots, statuses)]
     check(condition=getattr(native, name + "_batch" + suffix)(callback, *args) is None)
+    if n == 0:
+        callback.assert_not_called()
     for k, root in enumerate(roots):
         equal(
             root,
