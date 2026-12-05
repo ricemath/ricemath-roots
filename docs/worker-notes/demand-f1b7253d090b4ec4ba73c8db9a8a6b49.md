@@ -12,3 +12,4 @@ Full gate passed no_std, SIMD clippy/tests, and forced-scalar comparisons; ARM c
 Gate continues through cross-platform and language-binding checks; focused batch suite and binding clippy remain green.
 ARM batch tests, C smoke coverage, and MATLAB/Octave tests passed. Gate is checking WebAssembly and remaining language bindings.
 Gate stopped at Go staticcheck because its default cache is outside writable roots. Rerunning with cache directories redirected to target; no repository configuration change.
+Rerunning the full gate with writable XDG and golangci cache paths after the environmental staticcheck failure; cached Rust checks pass again.
