@@ -144,6 +144,7 @@ fn length_mismatch() {
     }
 }
 
+#[cfg(feature = "simd")]
 #[test]
 fn kernel_name() {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
@@ -171,4 +172,11 @@ fn kernel_name() {
         "scalar"
     };
     assert_eq!(batch_kernel(), expected);
+}
+
+// Given the default feature set, when a kernel is requested, then it is scalar.
+#[cfg(not(feature = "simd"))]
+#[test]
+fn default_kernel_is_scalar() {
+    assert_eq!(batch_kernel(), "scalar");
 }
