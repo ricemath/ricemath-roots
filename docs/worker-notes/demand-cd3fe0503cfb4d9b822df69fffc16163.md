@@ -17,3 +17,5 @@ Go staticcheck and golangci-lint passed (0 issues), and both Go and cgo race tes
 Go race tests and benchmarks are green; gate is running cross builds. All assigned code changes remain complete and behavior checks passed so far.
 Go cross builds passed; the gate has advanced to Ada builds with warnings, style checks and assertions enabled.
 Ada build/format/proof checks passed, but AUnit project was unavailable; gate continued. Python ctypes tests passed (89); pyo3 build and tests are next.
+pyo3 fmt, Clippy, wheel build and all 80 tests passed; Perl lint passed and its final test suite is running.
+Completed: full tools/gate.sh exited 0 and ended GATE GREEN with writable temporary lint caches. Cleared all 16 Python findings and both Ruff baseline rows; listed Go sites already pass. Fixture bytes, public APIs and arithmetic are unchanged. Ada AUnit remained unavailable.
