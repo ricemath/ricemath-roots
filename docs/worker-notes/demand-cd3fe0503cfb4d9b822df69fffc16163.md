@@ -12,3 +12,4 @@ The gate is still in MATLAB/Octave package tests after successful MATLAB lint an
 Gate passed Octave (12 tests), wasm smoke, and wasm replay with equal bits; stopped at staticcheck because its default cache is read-only. Rerunning the gate with writable temporary lint caches.
 Rerun with writable lint caches has passed Rust, SIMD, C and MATLAB lint again; waiting for Octave and the remaining binding checks.
 Octave package checks are still running on the full-gate rerun; no additional edits or test failures have occurred.
+Octave and wasm replay passed again; the gate has reached Go static analysis with writable caches and is continuing.
