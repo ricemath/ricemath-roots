@@ -5,3 +5,4 @@ Reproduced the 16 Python lint findings; split spec validation and removed both R
 Ruff now passes both checkers. Go golangci-lint reports 0 issues on the unchanged base files; their listed sites are skipped as already clear.
 Focused checks pass: check_specs, check_fixtures, Ruff, and check_lints (99 unchanged counted exceptions). Started the complete project gate.
 Compared old and new check_specs on 11 valid/error cases: exit status and ordered stdout/stderr are identical. Full gate is progressing through C lint.
+The initial differential harness used a citation replacement absent from the spec; corrected it to match any read value. All 11 cases now pass with identical diagnostics.
