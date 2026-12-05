@@ -13,3 +13,4 @@ Gate passed Octave (12 tests), wasm smoke, and wasm replay with equal bits; stop
 Rerun with writable lint caches has passed Rust, SIMD, C and MATLAB lint again; waiting for Octave and the remaining binding checks.
 Octave package checks are still running on the full-gate rerun; no additional edits or test failures have occurred.
 Octave and wasm replay passed again; the gate has reached Go static analysis with writable caches and is continuing.
+Go staticcheck and golangci-lint passed (0 issues), and both Go and cgo race tests passed. Remaining gate checks are in progress.
