@@ -11,3 +11,4 @@ Binding clippy passed with warnings denied. Workspace tests and doctests passed;
 Full gate passed no_std, SIMD clippy/tests, and forced-scalar comparisons; ARM cross-builds are now running. No further source edits were required.
 Gate continues through cross-platform and language-binding checks; focused batch suite and binding clippy remain green.
 ARM batch tests, C smoke coverage, and MATLAB/Octave tests passed. Gate is checking WebAssembly and remaining language bindings.
+Gate stopped at Go staticcheck because its default cache is outside writable roots. Rerunning with cache directories redirected to target; no repository configuration change.
