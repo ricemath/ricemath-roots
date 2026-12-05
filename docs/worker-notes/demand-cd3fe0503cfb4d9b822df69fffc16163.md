@@ -15,3 +15,5 @@ Octave package checks are still running on the full-gate rerun; no additional ed
 Octave and wasm replay passed again; the gate has reached Go static analysis with writable caches and is continuing.
 Go staticcheck and golangci-lint passed (0 issues), and both Go and cgo race tests passed. Remaining gate checks are in progress.
 Go race tests and benchmarks are green; gate is running cross builds. All assigned code changes remain complete and behavior checks passed so far.
+Go cross builds passed; the gate has advanced to Ada builds with warnings, style checks and assertions enabled.
+Ada build/format/proof checks passed, but AUnit project was unavailable; gate continued. Python ctypes tests passed (89); pyo3 build and tests are next.
