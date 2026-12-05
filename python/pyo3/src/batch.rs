@@ -3,6 +3,7 @@ use pyo3::{
     buffer::{Element, PyBuffer},
     exceptions::{PyBufferError, PyValueError},
     prelude::*,
+    types::PyMemoryView,
 };
 use ricemath_roots::{Error, Float, batch as core_batch};
 
@@ -11,7 +12,21 @@ fn buffer<T: Element>(
     name: &str,
     writable: bool,
     format: &[u8],
-) -> PyResult<PyBuffer<T>> {
+) -> PyResult<Option<PyBuffer<T>>> {
+    // Empty exporters may use a null pointer, which PyBuffer rejects as unaligned.
+    // Validate their metadata without acquiring a typed pointer to any elements.
+    let view = PyMemoryView::from(obj)?;
+    if view.getattr("nbytes")?.extract::<usize>()? == 0 {
+        if !view.getattr("c_contiguous")?.extract::<bool>()?
+            || (writable && view.getattr("readonly")?.extract::<bool>()?)
+            || view.getattr("format")?.extract::<String>()?.as_bytes() != format
+        {
+            return Err(PyBufferError::new_err(format!(
+                "{name}: invalid buffer format, layout or access"
+            )));
+        }
+        return Ok(None);
+    }
     let buffer = PyBuffer::get(obj)?;
     if !buffer.is_c_contiguous()
         || (writable && buffer.readonly())
@@ -21,7 +36,7 @@ fn buffer<T: Element>(
             "{name}: invalid buffer format, layout or access"
         )));
     }
-    Ok(buffer)
+    Ok(Some(buffer))
 }
 fn run<T: Float + Element>(
     f: &Bound<'_, PyAny>,
@@ -36,14 +51,19 @@ fn run<T: Float + Element>(
     let b = buffer::<T>(b, "b", false, format)?;
     let root = buffer::<T>(root, "out_root", true, format)?;
     let status = buffer::<i32>(status, "out_status", true, b"i")?;
-    for n in [root.item_count(), status.item_count()] {
-        if a.item_count() != n || b.item_count() != n {
-            return errors::length(py, a.item_count(), b.item_count(), n);
+    let a_len = a.as_ref().map_or(0, |buffer| buffer.item_count());
+    let b_len = b.as_ref().map_or(0, |buffer| buffer.item_count());
+    for n in [
+        root.as_ref().map_or(0, |buffer| buffer.item_count()),
+        status.as_ref().map_or(0, |buffer| buffer.item_count()),
+    ] {
+        if a_len != n || b_len != n {
+            return errors::length(py, a_len, b_len, n);
         }
     }
-    if a.item_count() == 0 {
+    let (Some(a), Some(b), Some(root), Some(status)) = (a, b, root, status) else {
         return Ok(());
-    }
+    };
     let (a, b) = (a.to_vec(py)?, b.to_vec(py)?);
     let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
     let mut failure = None;

@@ -32,8 +32,11 @@ def test_batch(name: str, suffix: str, code: str, n: int, *, view: bool) -> None
         check(condition=0 < len(xs) <= BATCH_CHUNK)
         return [x * x * x - parameters[first + j] for j, x in enumerate(xs)]
 
+    callback = Mock(side_effect=callback)
     args = [memoryview(v) if view else v for v in (a, b, roots, statuses)]
     check(condition=getattr(native, name + "_batch" + suffix)(callback, *args) is None)
+    if n == 0:
+        callback.assert_not_called()
     for k, root in enumerate(roots):
         equal(
             root,
@@ -86,3 +89,23 @@ def test_errors(name: str, suffix: str, code: str) -> None:
                 solve(callback, *buffers)
             callback.assert_not_called()
             check(condition=before == (roots.tobytes(), statuses.tobytes()))
+    for index in range(4):
+        buffers = make_buffers(code, 0)
+        buffers[index].append(0)
+        callback = Mock()
+        before = [v.tobytes() for v in buffers]
+        with pytest.raises(native.LengthMismatchError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
+        equal(before, [v.tobytes() for v in buffers])
+        buffers[index] = array.array("b")
+        with pytest.raises(BufferError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
+    for index in (2, 3):
+        buffers = make_buffers(code, 0)
+        buffers[index] = memoryview(buffers[index]).toreadonly()
+        callback = Mock()
+        with pytest.raises(BufferError):
+            solve(callback, *buffers)
+        callback.assert_not_called()
