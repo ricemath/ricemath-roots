@@ -57,6 +57,34 @@ fn zero_endpoint<T: Float>() {
     }
 }
 
+fn zero_second_endpoint<T: Float>() {
+    for value in [T::ZERO, -T::ZERO] {
+        let mut calls = 0;
+        // Given a signed zero at the second endpoint, when solving, then return
+        // it after two evaluations without reaching the correction.
+        let root = ridders(
+            |_| {
+                calls += 1;
+                match calls {
+                    1 => T::ONE,
+                    2 => value,
+                    _ => panic!("zero must return before the correction"),
+                }
+            },
+            T::ZERO,
+            T::ONE,
+            &Options::default(),
+        )
+        .unwrap();
+        assert_eq!(root.root, T::ONE);
+        assert_eq!(root.value, T::ZERO);
+        assert_eq!(root.value.is_sign_negative(), value.is_sign_negative());
+        assert_eq!(root.bracket, (T::ONE, T::ONE));
+        assert_eq!(root.stop, Stop::ExactZero);
+        assert_eq!((root.iterations, root.evaluations, calls), (0, 2, 2));
+    }
+}
+
 #[test]
 fn equal_nonzero_endpoints_never_reach_the_correction() {
     equal_nonzero_endpoints::<f32>();
@@ -67,4 +95,6 @@ fn equal_nonzero_endpoints_never_reach_the_correction() {
 fn signed_zero_returns_before_the_correction() {
     zero_endpoint::<f32>();
     zero_endpoint::<f64>();
+    zero_second_endpoint::<f32>();
+    zero_second_endpoint::<f64>();
 }
