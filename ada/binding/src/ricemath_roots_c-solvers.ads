@@ -4,6 +4,7 @@ generic
    type Real is digits <>;
    with package R is new Ricemath_Roots.Generic_Roots (Real);
 package Ricemath_Roots_C.Generic_Solvers with SPARK_Mode => Off is
+   --  Foreign callbacks and context addresses are outside SPARK.
    generic
       with function F (X : Real) return Real;
    function Bisect
