@@ -198,3 +198,29 @@ fn next_point<T: Float>(
     }
     (x, step, previous_step, interpolation_width)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::next_point;
+    use crate::Options;
+
+    #[test]
+    fn tolerance_reduces_the_inverse_step_acceptance_limit() {
+        // Given inverse data with zero at 92/35 inside [0,4], and xtol 15/4,
+        // when the safety margin refuses interpolation, then the proposal bisects at 2.
+        let options = Options {
+            xtol: 3.75,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        let (point, step, previous, width) = next_point(
+            (-8.0, 0.0, 4.0),
+            (-0.75, -0.25, 1.0),
+            (8.0, 10.0, 12.0),
+            0,
+            &options,
+        );
+        assert_eq!((point, step, previous), (2.0, 2.0, 2.0));
+        assert!(width.is_infinite());
+    }
+}
