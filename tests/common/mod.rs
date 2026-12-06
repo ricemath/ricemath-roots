@@ -122,6 +122,36 @@ fn pow(x: f64, y: f64) -> f64 {
     libm::pow(x, y)
 }
 
+/// The value of the Chandrupatla families (`Fun1` to `Fun9`); NaN for any other family.
+fn fun_value(family: Family, x: f64) -> f64 {
+    use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+    match family {
+        Fun1 => x * x * x - 2.0 * x - 5.0,
+        Fun2 => 1.0 - 1.0 / (x * x),
+        Fun3 => {
+            let d = x - 3.0;
+            d * d * d
+        }
+        Fun4 => 6.0 * pow(x - 2.0, 5.0),
+        Fun5 => pow(x, 9.0),
+        Fun6 => pow(x, 19.0),
+        Fun7 => {
+            if x.abs() < 3.8e-4 {
+                0.0
+            } else {
+                x * exp(-1.0 / (x * x))
+            }
+        }
+        Fun8 => {
+            let xi = 0.61489;
+            let e = exp(-x);
+            -(3062.0 * (1.0 - xi) * e) / (xi + (1.0 - xi) * e) - 1013.0 + 1628.0 / x
+        }
+        Fun9 => exp(x) - 2.0 - 0.01 / (x * x) + 0.000_002 / (x * x * x),
+        _ => f64::NAN,
+    }
+}
+
 impl Problem {
     /// The function value (f64 code).
     /// Parameter `i`, or NaN when the problem has fewer parameters (never for catalog rows).
@@ -132,8 +162,7 @@ impl Problem {
     pub(crate) fn f(&self, x: f64) -> f64 {
         use Family::{
             Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
-            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7,
-            Fun8, Fun9,
+            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5,
         };
         let p0 = self.param(0);
         let p1 = self.param(1);
@@ -151,7 +180,7 @@ impl Problem {
                 }
             }
             F5 => {
-                if x == 1.0 {
+                if x.to_bits() == 1.0_f64.to_bits() {
                     0.0
                 } else {
                     1.0 / (1.0 - x)
@@ -202,28 +231,7 @@ impl Problem {
                     exp((p0 + 1.0) * x / 2.0 * 1000.0) - 1.859
                 }
             }
-            Fun1 => x * x * x - 2.0 * x - 5.0,
-            Fun2 => 1.0 - 1.0 / (x * x),
-            Fun3 => {
-                let d = x - 3.0;
-                d * d * d
-            }
-            Fun4 => 6.0 * pow(x - 2.0, 5.0),
-            Fun5 => pow(x, 9.0),
-            Fun6 => pow(x, 19.0),
-            Fun7 => {
-                if x.abs() < 3.8e-4 {
-                    0.0
-                } else {
-                    x * exp(-1.0 / (x * x))
-                }
-            }
-            Fun8 => {
-                let xi = 0.61489;
-                let e = exp(-x);
-                -(3062.0 * (1.0 - xi) * e) / (xi + (1.0 - xi) * e) - 1013.0 + 1628.0 / x
-            }
-            Fun9 => exp(x) - 2.0 - 0.01 / (x * x) + 0.000002 / (x * x * x),
+            _ => fun_value(self.family, x),
         }
     }
 
