@@ -3,7 +3,8 @@ with AUnit.Assertions, AUnit.Test_Fixtures, AUnit.Test_Caller;
 with AUnit.Test_Suites, AUnit.Run, AUnit.Reporter.Text;
 with Catalog, Generic_Replay, Interfaces;
 with Ricemath_Roots.Generic_Roots;
-with Ricemath_Roots_C.Solvers;
+with Ricemath_Roots_C.Solvers, Ricemath_Roots_C.Generic_Solvers;
+with Ricemath_Roots.Long_Float_Roots, Ricemath_Roots.Float_Roots;
 procedure Binding_Tests with SPARK_Mode => Off is
    --  AUnit, fixture I/O and non-finite callback inputs.
    use AUnit.Assertions; use Ricemath_Roots;
@@ -12,7 +13,7 @@ procedure Binding_Tests with SPARK_Mode => Off is
    generic
       type Real is digits <>;
       with package R is new Generic_Roots (Real);
-      with package B is new Ricemath_Roots_C.Solvers.Generic_Solvers (Real, R);
+      with package B is new Ricemath_Roots_C.Generic_Solvers (Real, R);
       Path : String; Want, Derivatives : Positive;
    procedure Check;
    procedure Check is

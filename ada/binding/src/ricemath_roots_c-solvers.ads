@@ -1,11 +1,8 @@
 with Ricemath_Roots.Generic_Roots;
-with Ricemath_Roots.Long_Float_Roots, Ricemath_Roots.Float_Roots;
-package Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
-   --  Per-call addresses, callbacks and saved exceptions cross the C ABI.
-   generic
+generic
       type Real is digits <>;
       with package R is new Ricemath_Roots.Generic_Roots (Real);
-   package Generic_Solvers is
+package Ricemath_Roots_C.Generic_Solvers with SPARK_Mode => Off is
       generic with function F (X : Real) return Real;
       function Bisect
         (A, B : Real; O : R.Options := R.Default_Options)
@@ -42,7 +39,12 @@ package Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
       function Expand_Bracket
         (A, B, Factor : Real; Max_Steps : U32)
          return R.Bracket_Outcome;
-   end Generic_Solvers;
+end Ricemath_Roots_C.Generic_Solvers;
+
+with Ricemath_Roots_C.Generic_Solvers;
+with Ricemath_Roots.Long_Float_Roots, Ricemath_Roots.Float_Roots;
+package Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
+   --  These library-level instances provide C callback entry points.
    package Long_Float_Roots is new Generic_Solvers
      (Long_Float, Ricemath_Roots.Long_Float_Roots);
    package Float_Roots is new Generic_Solvers
