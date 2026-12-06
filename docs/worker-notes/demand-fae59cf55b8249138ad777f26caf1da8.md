@@ -30,3 +30,4 @@ Repeat sweep again reports only the expected > to >= survivor at correction line
 Repeat sweep completed identically: 55 tested, 45 caught, 9 unviable, 1 equivalent survivor, no timeouts. Gate stopped at staticcheck because its default cache is read-only; rerunning the full gate with XDG and Go lint caches in target/.
 Final documentation records both identical mutation sweeps. Full gate rerun is active with writable temporary lint caches; production source diff remains empty and diff whitespace checks passed.
 Gate rerun passed workspace tests, no_std tests, documentation, and microcontroller build using cached artifacts. It is rerunning SIMD and emulated target checks before reaching the relocated Go lint cache.
+Host SIMD suites passed again. Gate rerun is in the existing AArch64 emulated random tests; waiting for those to finish before bindings and Go lint.
