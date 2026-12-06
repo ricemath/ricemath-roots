@@ -11,18 +11,18 @@ procedure Example with SPARK_Mode => Off is
    package Real_IO is new Ada.Text_IO.Float_IO (Long_Float);
    Calls : Natural := 0;
    function F (X : Long_Float) return Long_Float;
-   function F (X : Long_Float) return Long_Float is
-   begin
-      Calls := Calls + 1;
-      return X * X - 2.0;
-   end F;
-   function No_Root (X : Long_Float) return Long_Float is (X * X + 1.0);
    procedure Derivative (X : Long_Float; Value, D1 : out Long_Float);
    procedure Derivative (X : Long_Float; Value, D1 : out Long_Float) is
    begin
       Value := F (X);
       D1 := 2.0 * X;
    end Derivative;
+   function F (X : Long_Float) return Long_Float is
+   begin
+      Calls := Calls + 1;
+      return X * X - 2.0;
+   end F;
+   function No_Root (X : Long_Float) return Long_Float is (X * X + 1.0);
    function Bisect is new R.Bisect (F);
    function Brent is new R.Brent (F);
    function Newton is new R.Newton (Derivative);
