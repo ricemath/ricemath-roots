@@ -141,6 +141,7 @@ See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to r
 
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
+- [Ada port](docs/ada.md): `ada/` (Alire crate `ricemath_roots`) provides every solver in Ada 2022, generic over the float type.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
 - [Python bindings](python/ricemath_roots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
 - [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
