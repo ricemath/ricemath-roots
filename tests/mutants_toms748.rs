@@ -1,8 +1,4 @@
 //! Public observations of interpolation, safeguards, and cycle accounting.
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::toms748::toms748;
 use ricemath_roots::{Error, Options, Stop};
 fn options(xtol: f64, max_iter: u32) -> Options<f64> {

@@ -1,9 +1,4 @@
 //! Public boundary and evaluation-sequence contracts for the solver mutation audit.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{
     Error, Float, Options, Stop, bisect, chandrupatla, expand_bracket, halley, itp, newton, ridders,
 };
