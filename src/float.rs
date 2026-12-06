@@ -315,7 +315,7 @@ mod tests {
                 let bits = (exponent << 23) | fraction;
                 let lo = f32::from_bits(bits);
                 let hi = f32::from_bits(bits + 1);
-                let midpoint = (f64::from(lo) + f64::from(hi)) * 0.5;
+                let midpoint = <f64 as Float>::midpoint(f64::from(lo), f64::from(hi));
                 let even = if bits & 1 == 0 { bits } else { bits + 1 };
                 for sign in [1.0, -1.0] {
                     let expected_sign = if sign < 0.0 { 1 << 31 } else { 0 };
@@ -368,7 +368,7 @@ mod tests {
         for (input, expected) in [
             (16_777_217, 16_777_216.0_f32),
             (16_777_219, 16_777_220.0),
-            (u32::MAX, 4_294_967_296.0),
+            (u32::MAX, f32::from_bits(0x4f80_0000)),
         ] {
             assert_eq!(
                 <f32 as Float>::from_u32(input).to_bits(),
