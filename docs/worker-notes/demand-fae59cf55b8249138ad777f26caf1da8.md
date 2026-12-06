@@ -19,3 +19,4 @@ First full mutation sweep finished: 55 tested, 45 caught, 9 unviable, 1 missed (
 Repeat sweep is running against the final tests and documentation. First gate remains green through host SIMD checks and AArch64 builds; waiting for its remaining language bindings and target checks.
 Repeat mutation baseline passed (34 s build, 7 s tests), with 55 mutations scheduled. AArch64 emulated tests are running in the gate; no test failures reported.
 All 30 AArch64 unit tests passed under emulation; the gate continues with AArch64 batch tests. Repeat mutation sweep remains in progress without additional reported survivors.
+AArch64 unit and batch suites, C smoke (202 checks), and C documentation examples passed. MATLAB lint checks passed; gate is checking the MEX gateway while the repeat sweep runs.
