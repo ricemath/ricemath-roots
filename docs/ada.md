@@ -148,3 +148,12 @@ Choose the binding to use the Rust implementation and obtain the Rust bits
 for the same callback values. Every function evaluation crosses from C to Ada.
 Choose the native Ada port for an Ada-only build and direct Ada callbacks.
 The binding requires the Rust C library and its standard-library runtime.
+
+The AUnit agreement test in `ada/binding/tests/binding_tests.adb` compares both
+precisions against the native port on the generated fixtures, including all
+nine operations (derivative solvers use rows with derivatives). It checks the
+route O agreement bound and equal stop reasons, detailed error fields, nested
+callback contexts, and saved callback exceptions. Build it with
+`gprbuild -P ada/binding/tests/binding_tests.gpr -p -j2` and run the resulting
+`binding_tests` executable from `ada/`. It reports equal root-bit counts for
+each fixture file; the current counts are 1,742 for f64 and 1,645 for f32.
