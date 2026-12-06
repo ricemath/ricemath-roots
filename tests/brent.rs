@@ -1,10 +1,5 @@
 //! Brent against the fixture routes O, X and P, plus API edge cases.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::{Error, Float, Options, Stop, brent::brent};
