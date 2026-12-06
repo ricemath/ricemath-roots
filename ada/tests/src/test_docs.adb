@@ -13,18 +13,6 @@ package body Test_Docs with SPARK_Mode => Off is
    LF : constant Character := Ada.Characters.Latin_1.LF;
 
    function Read_Text (Path : String) return String;
-   function Read_Text (Path : String) return String is
-      File : Ada.Text_IO.File_Type;
-      Text : Unbounded_String;
-   begin
-      Assert (Ada.Directories.Exists (Path), "missing " & Path);
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
-      while not Ada.Text_IO.End_Of_File (File) loop
-         Append (Text, Ada.Text_IO.Get_Line (File) & LF);
-      end loop;
-      Ada.Text_IO.Close (File);
-      return To_String (Text);
-   end Read_Text;
 
    procedure Docs_Hold_The_Example
      (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -150,6 +138,19 @@ package body Test_Docs with SPARK_Mode => Off is
    begin
       return AUnit.Format ("Ada documentation");
    end Name;
+   function Read_Text (Path : String) return String is
+      File : Ada.Text_IO.File_Type;
+      Text : Unbounded_String;
+   begin
+      Assert (Ada.Directories.Exists (Path), "missing " & Path);
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         Append (Text, Ada.Text_IO.Get_Line (File) & LF);
+      end loop;
+      Ada.Text_IO.Close (File);
+      return To_String (Text);
+   end Read_Text;
+
    overriding procedure Register_Tests (T : in out Test) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine

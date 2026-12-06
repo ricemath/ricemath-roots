@@ -10,6 +10,10 @@ procedure Example with SPARK_Mode => Off is
    package Images is new R.Images;
    package Real_IO is new Ada.Text_IO.Float_IO (Long_Float);
    Calls : Natural := 0;
+   function Count (N : Interfaces.Unsigned_32) return String;
+   function Count (N : Interfaces.Unsigned_32) return String is
+     (Ada.Strings.Fixed.Trim
+        (Interfaces.Unsigned_32'Image (N), Ada.Strings.Both));
    function F (X : Long_Float) return Long_Float;
    procedure Derivative (X : Long_Float; Value, D1 : out Long_Float);
    procedure Derivative (X : Long_Float; Value, D1 : out Long_Float) is
@@ -28,10 +32,6 @@ procedure Example with SPARK_Mode => Off is
    function Newton is new R.Newton (Derivative);
    function Expand is new R.Expand_Bracket (F);
    function Reject is new R.Brent (No_Root);
-   function Count (N : Interfaces.Unsigned_32) return String;
-   function Count (N : Interfaces.Unsigned_32) return String is
-     (Ada.Strings.Fixed.Trim
-        (Interfaces.Unsigned_32'Image (N), Ada.Strings.Both));
    procedure Show (Label : String; Result : R.Root_Outcome);
    procedure Show (Label : String; Result : R.Root_Outcome) is
    begin
