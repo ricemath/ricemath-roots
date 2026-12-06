@@ -5,11 +5,6 @@
 //! to shared buffers only at the end. Copy a result before the next successful call.
 //! A Rust panic in WebAssembly stops the instance with a trap; capi's `catch_unwind`
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
-#![expect(
-    clippy::cast_possible_truncation,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
@@ -24,13 +19,6 @@ use ricemath_roots_capi::{
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    dead_code,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 #[cfg(feature = "catalog")]
 static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
@@ -242,11 +230,6 @@ pub extern "C" fn rm_roots_wasm_version() -> u32 {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod tests {
     use super::*;
     use ricemath_roots::{Options, Stop};
