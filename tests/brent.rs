@@ -72,7 +72,13 @@ fn reports_sign_and_nonfinite_errors() {
         ));
         assert!(matches!(
             brent(
-                |x| if x == -1.0 || x == 1.0 { x } else { value },
+                |x: f64| {
+                    if x.to_bits() == (-1.0f64).to_bits() || x.to_bits() == 1.0f64.to_bits() {
+                        x
+                    } else {
+                        value
+                    }
+                },
                 -1.0,
                 1.0,
                 &o
