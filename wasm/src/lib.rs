@@ -19,6 +19,10 @@ use ricemath_roots_capi::{
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    dead_code,
+    reason = "shared test catalog and replay helpers are only partly used here"
+)]
 mod common;
 #[cfg(feature = "catalog")]
 static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
