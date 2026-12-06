@@ -1,13 +1,6 @@
 //! Optional catalog callbacks for binding tests; not part of the C API or its header.
 
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    dead_code,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
-    reason = "shared test catalog and replay helpers are only partly used here"
-)]
 mod common;
 use core::ffi::c_void;
 use ricemath_roots::Float;
