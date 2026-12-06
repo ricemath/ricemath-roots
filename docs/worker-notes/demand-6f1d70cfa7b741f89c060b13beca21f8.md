@@ -9,3 +9,4 @@ Restored baseline passes formatting, workspace Clippy, lint checks, C lint, and 
 - 2026-12-06T16:52:51Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-6f1d70cfa7b741f89c060b13beca21f8.md.
 All workspace tests passed, including C catalog bit comparisons and the WebAssembly boundary test. Validation report matches; gate continues with no_std and optional platform checks.
 no_std tests, documentation, and thumbv7em-none-eabihf build passed; gate continues through SIMD validation. No source or baseline changes retained.
+Native SIMD tests and forced scalar comparisons passed; ARM NEON Clippy and no_std build passed. Gate now runs ARM batch tests under QEMU.
