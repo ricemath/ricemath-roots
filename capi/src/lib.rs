@@ -1,4 +1,10 @@
 //! C types and allocation-free C boundary wrappers for root finding.
+#![expect(
+    clippy::cast_possible_wrap,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(feature = "catalog")]
 pub mod catalog;
 use core::ffi::{CStr, c_char, c_void};
@@ -487,6 +493,15 @@ pub extern "C" fn rm_roots_version() -> *const c_char {
     CORE_VERSION.as_ptr()
 }
 #[cfg(test)]
+#[expect(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cognitive_complexity,
+    clippy::borrow_as_ptr,
+    clippy::undocumented_unsafe_blocks,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use core::mem::{offset_of, size_of};
