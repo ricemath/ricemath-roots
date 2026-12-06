@@ -72,14 +72,6 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
         Start::Done(root) => return Ok(root),
         Start::Bracket { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
     };
-    let half_width = |lo: T, hi: T| {
-        let width = hi - lo;
-        if width.is_finite() {
-            width * T::HALF
-        } else {
-            hi * T::HALF - lo * T::HALF
-        }
-    };
     let initial_half = half_width(lo, hi);
     let epsilon = if options.xtol > T::ZERO {
         options.xtol * T::HALF
@@ -123,22 +115,7 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
                 evaluations,
             });
         }
-        let half = half_width(lo, hi);
-        // Scale the opposite-sign ordinates before forming the secant fraction.
-        let scale = f_lo.abs().max(f_hi.abs());
-        let left = f_lo.abs() / scale;
-        let right = f_hi.abs() / scale;
-        let fraction = left / (left + right);
-        let interpolated = lo * (T::ONE - fraction) + hi * fraction;
-        // kappa1 * width^2 = 0.4 * half * (half / initial_half).
-        let delta = T::from_f64(0.4) * (half / initial_half) * half;
-        let offset = midpoint - interpolated;
-        let truncated = interpolated + delta.min(offset.abs()).copysign(offset);
-        let radius = (budget - half).max(T::ZERO);
-        let offset = truncated - midpoint;
-        let candidate = midpoint + offset.abs().min(radius).copysign(offset);
-        // Rounding near an end must still produce a strictly interior point.
-        let candidate = candidate.max(lo.next_up()).min(hi.next_down());
+        let candidate = next_point((lo, hi), (f_lo, f_hi), midpoint, initial_half, budget);
         iterations += 1;
         let value = eval(&mut f, candidate, &mut evaluations)?;
         if value == T::ZERO {
@@ -159,5 +136,40 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
             f_lo = value;
         }
         budget = budget * T::HALF;
+    }
+}
+
+fn next_point<T: Float>(
+    (lo, hi): (T, T),
+    (f_lo, f_hi): (T, T),
+    midpoint: T,
+    initial_half: T,
+    budget: T,
+) -> T {
+    let half = half_width(lo, hi);
+    // Scale the opposite-sign ordinates before forming the secant fraction.
+    let scale = f_lo.abs().max(f_hi.abs());
+    let left = f_lo.abs() / scale;
+    let right = f_hi.abs() / scale;
+    let fraction = left / (left + right);
+    let interpolated = lo * (T::ONE - fraction) + hi * fraction;
+    // kappa1 * width^2 = 0.4 * half * (half / initial_half).
+    let delta = T::from_f64(0.4) * (half / initial_half) * half;
+    let offset = midpoint - interpolated;
+    let truncated = interpolated + delta.min(offset.abs()).copysign(offset);
+    let radius = (budget - half).max(T::ZERO);
+    let offset = truncated - midpoint;
+    let candidate = midpoint + offset.abs().min(radius).copysign(offset);
+    // Rounding near an end must still produce a strictly interior point.
+    let candidate = candidate.max(lo.next_up()).min(hi.next_down());
+    candidate
+}
+
+fn half_width<T: Float>(lo: T, hi: T) -> T {
+    let width = hi - lo;
+    if width.is_finite() {
+        width * T::HALF
+    } else {
+        hi * T::HALF - lo * T::HALF
     }
 }

@@ -138,8 +138,44 @@ pub trait Float:
     }
 }
 
+// Round the binary64 significand to binary32 with ties to even, including
+// subnormal results. Integer operations avoid a lossy numeric cast.
+fn narrow_f64(value: f64) -> f32 {
+    let bits = value.to_bits();
+    let sign = u32::try_from(bits >> 32).unwrap_or(0) & 0x8000_0000;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    let magnitude = if exponent == 0x7ff {
+        let payload = u32::try_from(fraction >> 29).unwrap_or(0);
+        0x7f80_0000 | payload | if fraction == 0 { 0 } else { 0x0040_0000 }
+    } else if exponent > 1150 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        let significand = fraction | (1 << 52);
+        let shift = if exponent < 897 { 926 - exponent } else { 29 };
+        let retained = significand >> shift;
+        let discarded = significand & ((1 << shift) - 1);
+        let halfway = 1 << (shift - 1);
+        let rounded = retained
+            + u64::from(discarded > halfway || (discarded == halfway && retained & 1 != 0));
+        let biased = if exponent < 897 {
+            0
+        } else {
+            (exponent - 897) << 23
+        };
+        u32::try_from(biased + rounded).unwrap_or(0)
+    };
+    f32::from_bits(sign | magnitude)
+}
+
+fn u32_to_f32(value: u32) -> f32 {
+    narrow_f64(f64::from(value))
+}
+
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $sqrt:path, $pow:path, $log2:path, $ceil:path, $floor:path, $copysign:path) => {
+    ($t:ty, $bits:ty, $from_f64:path, $from_u32:path, $sqrt:path, $pow:path, $log2:path, $ceil:path, $floor:path, $copysign:path) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -154,7 +190,7 @@ macro_rules! impl_float {
 
             #[inline]
             fn from_f64(v: f64) -> Self {
-                v as $t
+                $from_f64(v)
             }
             #[inline]
             fn to_f64(self) -> f64 {
@@ -162,7 +198,7 @@ macro_rules! impl_float {
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
-                v as $t
+                $from_u32(v)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -244,6 +280,8 @@ macro_rules! impl_float {
 impl_float!(
     f32,
     u32,
+    narrow_f64,
+    u32_to_f32,
     libm::sqrtf,
     libm::powf,
     libm::log2f,
@@ -254,6 +292,8 @@ impl_float!(
 impl_float!(
     f64,
     u64,
+    core::convert::identity,
+    f64::from,
     libm::sqrt,
     libm::pow,
     libm::log2,
