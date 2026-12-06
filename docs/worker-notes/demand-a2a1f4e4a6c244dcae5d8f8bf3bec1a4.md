@@ -9,3 +9,4 @@ Host no_std tests, microcontroller build, SIMD tests, forced-scalar tests and AR
 ARM emulation tests and C smoke/header/example checks passed; MATLAB lint passed. The gate is still running MATLAB/Octave and subsequent binding checks; no code changes needed.
 MATLAB/Octave passed 12 tests and fixture replay; WebAssembly passed smoke/type checks and 3484 catalog plus 378 JavaScript calls with equal bits. Gate has reached Go and remaining bindings.
 Gate stopped at Go staticcheck: its default cache directory is read-only. Rerunning the full gate with XDG and golangci caches redirected to writable temporary directories; no repository configuration change.
+- 2026-12-06T22:05:36Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: docs/worker-notes/demand-a2a1f4e4a6c244dcae5d8f8bf3bec1a4.md, tests/newton.rs, tests/replay_guard.rs, tests/toms748.rs, tools/lint/baseline.txt.
