@@ -196,6 +196,55 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
     }
 }
 
+
+fn next_point<T: Float>(
+    (a, b): (Point<T>, Point<T>),
+    (d, e): (Option<Point<T>>, Option<Point<T>>),
+    best: Point<T>,
+    phase: u32,
+    options: &Options<T>,
+) -> T {
+    let midpoint = T::midpoint(a.0, b.0);
+    let mut x = match phase {
+        0 => secant(a, b),
+        1 | 2 => {
+            let mut candidate = match (d, e) {
+                (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
+                _ => T::NAN,
+            };
+            if !(a.0 < candidate && candidate < b.0) {
+                candidate = match d {
+                    Some(d) => quadratic(a, b, d, phase + 1),
+                    None => secant(a, b),
+                };
+            }
+            candidate
+        }
+        3 => {
+            let step = T::TWO * (secant(a, b) - best.0);
+            let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
+            // Refuse both overshoots and steps that leave most of the bracket.
+            if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
+                midpoint
+            } else {
+                best.0 + step
+            }
+        }
+        _ => midpoint,
+    };
+    if !x.is_finite() || x < a.0 || x > b.0 {
+        x = midpoint;
+    }
+    // Keep a tolerance-sized distance from either end. Without this safeguard,
+    // a flat function can spend whole cycles moving by just one ulp.
+    let margin =
+        (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
+    x = x
+        .max((a.0 + margin).max(a.0.next_up()))
+        .min((b.0 - margin).min(b.0.next_down()));
+    x
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Options, Stop, inverse_cubic, quadratic, secant, toms748};
@@ -313,52 +362,4 @@ mod tests {
 
     helper_cases!(helpers_f64, f64);
     helper_cases!(helpers_f32, f32);
-}
-
-fn next_point<T: Float>(
-    (a, b): (Point<T>, Point<T>),
-    (d, e): (Option<Point<T>>, Option<Point<T>>),
-    best: Point<T>,
-    phase: u32,
-    options: &Options<T>,
-) -> T {
-    let midpoint = T::midpoint(a.0, b.0);
-    let mut x = match phase {
-        0 => secant(a, b),
-        1 | 2 => {
-            let mut candidate = match (d, e) {
-                (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
-                _ => T::NAN,
-            };
-            if !(a.0 < candidate && candidate < b.0) {
-                candidate = match d {
-                    Some(d) => quadratic(a, b, d, phase + 1),
-                    None => secant(a, b),
-                };
-            }
-            candidate
-        }
-        3 => {
-            let step = T::TWO * (secant(a, b) - best.0);
-            let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
-            // Refuse both overshoots and steps that leave most of the bracket.
-            if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
-                midpoint
-            } else {
-                best.0 + step
-            }
-        }
-        _ => midpoint,
-    };
-    if !x.is_finite() || x < a.0 || x > b.0 {
-        x = midpoint;
-    }
-    // Keep a tolerance-sized distance from either end. Without this safeguard,
-    // a flat function can spend whole cycles moving by just one ulp.
-    let margin =
-        (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
-    x = x
-        .max((a.0 + margin).max(a.0.next_up()))
-        .min((b.0 - margin).min(b.0.next_down()));
-    x
 }
