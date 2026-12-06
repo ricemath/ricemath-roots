@@ -26,3 +26,4 @@ Octave checks emitted package help-cache and exit messages; waiting for the gate
 Both long-running checks are still active; continuing to wait for their final statuses. No further edits needed to the boundary tests or equivalence documentation.
 Repeat sweep structured summary shows 31/55 completed: 23 caught, 8 unviable, no timeouts. Gate remains in binding checks; no source changes are warranted.
 Octave passed 12 tests and its 3484-line catalog replay; prior exit messages did not block the gate. WebAssembly smoke/types passed; catalog replay and remaining language checks continue.
+Repeat sweep again reports only the expected > to >= survivor at correction line 162 so far. WebAssembly catalog replay passed with equal bits (3484 catalog calls and 378 JavaScript calls); gate moved to Go checks.
