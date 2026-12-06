@@ -29,3 +29,4 @@ Octave passed 12 tests and its 3484-line catalog replay; prior exit messages did
 Repeat sweep again reports only the expected > to >= survivor at correction line 162 so far. WebAssembly catalog replay passed with equal bits (3484 catalog calls and 378 JavaScript calls); gate moved to Go checks.
 Repeat sweep completed identically: 55 tested, 45 caught, 9 unviable, 1 equivalent survivor, no timeouts. Gate stopped at staticcheck because its default cache is read-only; rerunning the full gate with XDG and Go lint caches in target/.
 Final documentation records both identical mutation sweeps. Full gate rerun is active with writable temporary lint caches; production source diff remains empty and diff whitespace checks passed.
+Gate rerun passed workspace tests, no_std tests, documentation, and microcontroller build using cached artifacts. It is rerunning SIMD and emulated target checks before reaching the relocated Go lint cache.
