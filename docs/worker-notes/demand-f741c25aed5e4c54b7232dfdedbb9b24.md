@@ -6,3 +6,4 @@ The gate has passed fixture/spec checks, lint, Rust workspace tests, no_std test
 The full gate passed through Rust, C, MATLAB and WebAssembly but stopped because staticcheck's default cache is read-only here. I will rerun with XDG_CACHE_HOME pointing to writable temporary storage; no source change is needed.
 The rerun with a writable cache has passed aarch64 SIMD checks and reached the remaining language checks; the Ada source change remains limited to postcondition formatting.
 The writable-cache rerun stopped at Go checks with disk quota exceeded. Full-gate completion is blocked by environment storage; I will verify the Ada formatter and build directly before handing in.
+Final: Ada project-wide gnatformat --check and gprbuild both pass; git diff --check passes. AUnit tests cannot build because aunit.gpr is absent. The full gate cannot reach GATE GREEN because Go checks exhaust the disk quota. The requested formatting fix is complete.
