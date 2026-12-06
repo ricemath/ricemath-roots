@@ -19,10 +19,16 @@ Production code is unchanged. Original locations below refer to the work packet;
 | `src/chandrupatla.rs:119`, interpolation eligibility | `xi > 0` to `>=` | At xi zero the other strict phi bounds are contradictory. |
 | `src/chandrupatla.rs:119`, interpolation eligibility | `xi < 1` to `<=` | At xi one the other strict phi bounds are contradictory. |
 
-## Boundaries still under review
+## Additional Brent invariants
 
-The previous-step/minimum-step equality and the two strict interior comparisons in Brent need
-a completed mutation measurement and a reachability argument before they can be called equivalent.
+| Original location | Mutation | Code fact |
+|---|---|---|
+| `src/brent.rs:129` (now `159`), eligibility | `>` to `>=` | In reachable states the saved previous step bounds half the live bracket, so equality with half the tolerance has already stopped at the width check. |
+| `src/brent.rs:131` (now `161`), residual improvement | `>` to `>=` | Equal same-sign residuals make inverse differences zero, while equal opposite-sign residuals reset to a secant midpoint rejected by the strict half-previous-step limit. |
+
+The three interior-check mutations at original `src/brent.rs:166` (now `196`) remain under
+review: the direction and size safeguards appear to keep proposals strictly interior after
+the explicit `x == b` repair, but a complete floating-point reachability proof is not recorded.
 
 ## Regression coverage
 
@@ -30,6 +36,8 @@ a completed mutation measurement and a reachability argument before they can be 
 interpolation clamping, an underflowed interpolation fraction, derivative fallback, fresh-process
 kernel selection, and Brent step history at the acceptance limit and at equal residuals.
 The private Newton test checks that each nonfinite derivative produces a NaN proposal.
+The private Brent test uses inverse data with exact zero 92/35 and checks that the tolerance
+margin instead selects the midpoint 2, including the saved bisection step history.
 The existing scalar-kernel unit tests check exact phi admissibility boundaries.
 
 ## Measurement and coverage gaps
