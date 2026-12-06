@@ -1,4 +1,4 @@
-29 previously uncaught mutants; killed count pending final sweep; equivalent count pending final sweep.
+29 previously uncaught mutants; 17 killed; 12 equivalent.
 
 This audit uses cargo-mutants 27.1.0 and the existing regression tests carried into this checkout.
 Production code is unchanged. Original locations below refer to the work packet; extraction of
@@ -45,4 +45,34 @@ The existing scalar-kernel unit tests check exact phi admissibility boundaries.
 The requested default-feature sweep also generates SIMD mutations even though that module is
 feature-disabled; these results are coverage gaps rather than evidence of equivalence.
 A separate `--features simd` sweep exercises the seven SIMD-selection mutants.
-Final sweep totals and remaining survivors will be recorded here when execution finishes.
+All 29 listed mutations were measured: the 21-mutation scalar run caught six; its fifteen
+survivors included eleven equivalents and four Brent cases subsequently caught by the new
+private tests (one tolerance-limit mutant and three endpoint-rounding mutants).
+The feature-enabled eight-mutation run caught all seven SIMD mutations and left the remaining
+Chandrupatla ordering equivalent. The two Newton mutations were also independently caught.
+No listed mutation timed out.
+
+The full 491-mutation before/after sweeps were started but interrupted because rebuilds took
+up to 144 seconds each; the required complete broad comparison remains unfinished.
+The narrower runs above establish the counts for the original 29, not a claim that every
+mutation generated from the six entire modules has been assessed.
+
+The native x86-64 dispatch and both partial AVX2/FMA feature combinations were exercised;
+partial feature combinations use optional `qemu-x86_64` and are skipped where it is absent.
+These runs do not execute native aarch64 NEON dispatch; that architecture remains a native
+hardware coverage gap, with cross-target validation delegated to the project gate.
+
+## Killed mutations and proving tests
+
+| Original location | Mutation | Test |
+|---|---|---|
+| `batch/kernel.rs:24:33` | `<` to `<=` | `batch_adjacency_stops_for_both_midpoint_rounding_directions` |
+| `batch/kernel.rs:60:51` | `>` to `>=` | `an_underflowed_interpolation_fraction_uses_the_midpoint` |
+| `batch/kernel.rs:65:38` | `-` to `+`, `-` to `/` | `chandrupatla_clamps_interpolation_to_the_tolerance_margin` |
+| `brent.rs:146:44` | `-` to `+` | `brent::tests::tolerance_reduces_the_inverse_step_acceptance_limit` |
+| `brent.rs:166:17,21,26` | `<` to `<=` (both), `&&` to `||` | `brent::tests::rounded_interpolation_at_either_endpoint_returns_the_midpoint` |
+| `newton.rs:227:38,57` | `||` to `&&` (both) | `newton::tests::nonfinite_derivatives_produce_an_unusable_proposal` |
+| `simd/mod.rs:8` | return `false`, return `true` | `kernel_selection_obeys_override_in_a_fresh_process` |
+| `simd/mod.rs:20:55` | `&&` to `||` | Same test, QEMU with exactly one CPU feature disabled |
+| `simd/mod.rs:23:69,85` | `!=` to `==`, `&&` to `||` | Same test, fresh processes with absent, exact, and inexact overrides |
+| `simd/mod.rs:38` | return `""`, return `"xyzzy"` | Same test, exact public kernel name |
