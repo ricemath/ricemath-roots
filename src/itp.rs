@@ -161,8 +161,7 @@ fn next_point<T: Float>(
     let offset = truncated - midpoint;
     let candidate = midpoint + offset.abs().min(radius).copysign(offset);
     // Rounding near an end must still produce a strictly interior point.
-    let candidate = candidate.max(lo.next_up()).min(hi.next_down());
-    candidate
+    candidate.max(lo.next_up()).min(hi.next_down())
 }
 
 fn half_width<T: Float>(lo: T, hi: T) -> T {
