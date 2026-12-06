@@ -306,6 +306,77 @@ impl_float!(
 mod tests {
     use super::Float;
 
+    // Given adjacent binary32 values, narrowing their midpoint uses ties to even;
+    // values one binary64 step to either side round to the corresponding neighbor.
+    #[test]
+    fn narrowing_rounds_boundaries_and_midpoints() {
+        for exponent in 0..255_u32 {
+            for fraction in [0, 1, 0x003f_ffff, 0x007f_fffe] {
+                let bits = (exponent << 23) | fraction;
+                let lo = f32::from_bits(bits);
+                let hi = f32::from_bits(bits + 1);
+                let midpoint = (f64::from(lo) + f64::from(hi)) * 0.5;
+                let even = if bits & 1 == 0 { bits } else { bits + 1 };
+                for sign in [1.0, -1.0] {
+                    let expected_sign = if sign < 0.0 { 1 << 31 } else { 0 };
+                    for (input, expected) in [
+                        (f64::from(lo), bits),
+                        (f64::from(hi), bits + 1),
+                        (midpoint, even),
+                        (Float::next_down(midpoint), bits),
+                        (Float::next_up(midpoint), bits + 1),
+                    ] {
+                        assert_eq!(
+                            <f32 as Float>::from_f64(input * sign).to_bits(),
+                            expected | expected_sign,
+                        );
+                    }
+                }
+            }
+        }
+        for value in [
+            0.0,
+            -0.0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::MAX,
+            -f64::MAX,
+        ] {
+            let expected = if value == 0.0 {
+                value
+            } else {
+                f64::INFINITY.copysign(value)
+            };
+            assert_eq!(
+                f64::from(<f32 as Float>::from_f64(value)).to_bits(),
+                expected.to_bits()
+            );
+        }
+        assert!(<f32 as Float>::from_f64(f64::NAN).is_nan());
+        assert_eq!(
+            <f64 as Float>::from_f64(-0.0).to_bits(),
+            (-0.0_f64).to_bits()
+        );
+    }
+
+    #[test]
+    fn integer_conversion_rounds_at_binary32_precision() {
+        for value in [0_u32, 1, 65535, 65536, 16_777_215, 16_777_216] {
+            assert_eq!(f64::from(<f32 as Float>::from_u32(value)), f64::from(value));
+            assert_eq!(<f64 as Float>::from_u32(value), f64::from(value));
+        }
+        for (input, expected) in [
+            (16_777_217, 16_777_216.0_f32),
+            (16_777_219, 16_777_220.0),
+            (u32::MAX, 4_294_967_296.0),
+        ] {
+            assert_eq!(
+                <f32 as Float>::from_u32(input).to_bits(),
+                expected.to_bits()
+            );
+        }
+    }
+
     #[test]
     fn next_up_and_down_step_one_value() {
         assert_eq!(Float::next_up(1.0_f64), 1.0 + f64::EPSILON);
