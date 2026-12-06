@@ -118,6 +118,7 @@ package body Test_Docs with SPARK_Mode => Off is
    is
       pragma Unreferenced (T);
       Doc : constant String := Read_Text ("../docs/ada.md");
+      type Sections is array (Positive range <>) of Unbounded_String;
       procedure Names (S : String);
       procedure Names (S : String) is
       begin
@@ -129,7 +130,7 @@ package body Test_Docs with SPARK_Mode => Off is
       Names ("Newton"); Names ("Halley"); Names ("Expand_Bracket");
       Names ("Long_Float_Roots"); Names ("Float_Roots");
       Names ("Ricemath_Roots"); Names ("-gnatVF");
-      for Section of [To_Unbounded_String ("Status"),
+      for Section of Sections'[To_Unbounded_String ("Status"),
                       To_Unbounded_String ("Use"),
                       To_Unbounded_String ("API"),
                       To_Unbounded_String ("Errors"),

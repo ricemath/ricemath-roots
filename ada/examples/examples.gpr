@@ -1,0 +1,9 @@
+with "../ricemath_roots.gpr";
+project Examples is
+   Build_Root := external ("RICEMATH_ROOTS_BUILD_ROOT", "../build");
+   for Source_Dirs use (".");
+   for Object_Dir use Build_Root & "/examples/obj";
+   for Exec_Dir use Build_Root & "/examples";
+   for Main use ("example.adb");
+   package Compiler renames Ricemath_Roots.Compiler;
+end Examples;
