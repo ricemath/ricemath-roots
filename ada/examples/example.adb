@@ -57,7 +57,7 @@ begin
    --  docs:end
    Show ("newton", Newton (0.0, 2.0, 1.0));
    declare
-      Result : constant R.Bracket_Outcome := Expand (0.0, 0.5, 2.0, 10);
+      Result : constant R.Bracket_Outcome := Expand (0.5, 1.0, 2.0, 10);
    begin
       if Result.Status /= Ok then
          raise Program_Error with Images.Image (Result.Error);
