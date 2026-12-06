@@ -1,9 +1,8 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/src/catalog.rs 4
-capi/src/lib.rs 9
-capi/tests/replay.rs 9
-capi/tests/threads.rs 7
-examples/validation_report.rs 5
+capi/src/catalog.rs 1
+capi/tests/replay.rs 6
+capi/tests/threads.rs 4
+examples/validation_report.rs 2
 go/internal/fixture/fixture.go 1
 src/bisect.rs 1
 src/lib.rs 1
@@ -27,5 +26,5 @@ tests/properties.rs 5
 tests/replay_guard.rs 1
 tests/ridders.rs 2
 tests/toms748.rs 1
-wasm/examples/catalog_results.rs 9
-wasm/src/lib.rs 8
+wasm/examples/catalog_results.rs 6
+wasm/src/lib.rs 1
