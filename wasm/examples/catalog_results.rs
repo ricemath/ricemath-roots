@@ -8,13 +8,7 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    dead_code,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 

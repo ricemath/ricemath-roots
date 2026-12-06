@@ -3,9 +3,6 @@
 #[path = "../../tests/common/mod.rs"]
 #[expect(
     dead_code,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
     reason = "shared test catalog and replay helpers are only partly used here"
 )]
 mod common;
