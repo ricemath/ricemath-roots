@@ -12,3 +12,5 @@ No additional check output yet; waiting for ongoing mutation and gate processes.
 Workspace tests and doctests passed, including all Ridders regression tests; validation report matches. Gate is testing no-default-features; mutation sweep is still in progress.
 Verification continues with no reported failures. Checking the structured mutation outcome summary for progress rather than reading mutation logfiles.
 - 2026-12-06T23:25:05Z launcher: no commit for 60 s; 642 s elapsed. Files changed so far: docs/mutants/8-ridders.md, docs/worker-notes/demand-fae59cf55b8249138ad777f26caf1da8.md, tests/mutants_8_ridders.rs.
+Still waiting for running verification commands; no production code changed and no dependency or fixture changes made. Structured mutation summary has not been emitted yet.
+Cargo-mutants reports the expected equivalent survivor at src/ridders.rs:162 (> to >= in correction). Host no_std tests and documentation passed; gate continues to target builds.
