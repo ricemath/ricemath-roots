@@ -189,3 +189,38 @@ and bracket expansion. These two parts between `--  docs:start` and
 `--  docs:end` are checked against the source by `Docs_Hold_The_Example`.
 They use the declarations and `Show` procedure in the complete program.
 
+```ada
+declare
+   Result : constant R.Root_Outcome := Brent (0.0, 2.0);
+begin
+   Show ("brent", Result);
+end;
+```
+
+```ada
+declare
+   Result : constant R.Root_Outcome := Reject (-1.0, 1.0);
+begin
+   Put_Line ("error " & Status_Kind'Image (Result.Status));
+   if Result.Status = No_Sign_Change then
+      Put_Line (Images.Image (Result.Error));
+   end if;
+end;
+```
+
+<!-- expected output of ada/examples/example.adb -->
+```text
+bisect root 1.41421356237
+stop TOLERANCE
+iterations 40 evaluations 42
+brent root 1.41421356237
+stop TOLERANCE
+iterations 16 evaluations 18
+newton root 1.41421356237
+stop TOLERANCE
+iterations 36 evaluations 38
+expanded [-0.25000000000, 1.75000000000] evaluations 6
+error NO_SIGN_CHANGE
+no sign change in the bracket [-1, 1]: f(lo) = 2, f(hi) = 2
+callback calls 104
+```
