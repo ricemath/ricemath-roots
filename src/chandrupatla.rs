@@ -62,10 +62,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// [`crate::brent()`] uses a different interpolation safeguard;
 /// [`crate::batch::chandrupatla_batch()`] solves multiple brackets with a slice callback.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -110,33 +106,7 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
             });
         }
 
-        let mut t = T::HALF;
-        // Scaling the ordinates avoids overflow in their differences and products.
-        let scale = fa.abs().max(fb.abs()).max(fc.abs());
-        let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
-        let xi = (a - b) / (c - b);
-        let phi = (ya - yb) / (yc - yb);
-        if xi > T::ZERO && xi < T::ONE && phi > T::ONE - (T::ONE - xi).sqrt() && phi < xi.sqrt() {
-            let candidate = ya / (ya - yb) * (yc / (yc - yb))
-                + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc));
-            if candidate.is_finite() && candidate > T::ZERO && candidate < T::ONE {
-                t = candidate;
-            }
-        }
-        // Keep a tolerance-sized distance from either end so interpolation cannot stall.
-        let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
-        t = t.max(margin).min(T::ONE - margin);
-        let mut next = if t == T::HALF {
-            T::midpoint(a, b)
-        } else {
-            a * (T::ONE - t) + b * t
-        };
-        // Rounding can put the interpolant on an end even with zero tolerances.
-        if next <= lo {
-            next = lo.next_up();
-        } else if next >= hi {
-            next = hi.next_down();
-        }
+        let next = next_point((a, b, c), (fa, fb, fc), (lo, hi), x, options);
         iterations += 1;
         let value = eval(&mut f, next, &mut evaluations)?;
         if value == T::ZERO {
@@ -161,4 +131,41 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
         a = next;
         fa = value;
     }
+}
+
+fn next_point<T: Float>(
+    (a, b, c): (T, T, T),
+    (fa, fb, fc): (T, T, T),
+    (lo, hi): (T, T),
+    x: T,
+    options: &Options<T>,
+) -> T {
+    let mut t = T::HALF;
+    // Scaling the ordinates avoids overflow in their differences and products.
+    let scale = fa.abs().max(fb.abs()).max(fc.abs());
+    let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
+    let xi = (a - b) / (c - b);
+    let phi = (ya - yb) / (yc - yb);
+    if xi > T::ZERO && xi < T::ONE && phi > T::ONE - (T::ONE - xi).sqrt() && phi < xi.sqrt() {
+        let candidate = ya / (ya - yb) * (yc / (yc - yb))
+            + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc));
+        if candidate.is_finite() && candidate > T::ZERO && candidate < T::ONE {
+            t = candidate;
+        }
+    }
+    // Keep a tolerance-sized distance from either end so interpolation cannot stall.
+    let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
+    t = t.max(margin).min(T::ONE - margin);
+    let mut next = if t == T::HALF {
+        T::midpoint(a, b)
+    } else {
+        a * (T::ONE - t) + b * t
+    };
+    // Rounding can put the interpolant on an end even with zero tolerances.
+    if next <= lo {
+        next = lo.next_up();
+    } else if next >= hi {
+        next = hi.next_down();
+    }
+    next
 }

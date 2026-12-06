@@ -25,10 +25,6 @@
 //! Evaluation bound in the test: at most 2 times the bisection bound plus 1 per problem; fewer
 //! evaluations than bisection in total over the rows with derivatives.
 
-#![expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
@@ -141,11 +137,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
     x0: T,
     options: &Options<T>,
 ) -> Result<Root<T>, Error<T>> {
-    if !x0.is_finite() || x0 < a.min(b) || x0 > a.max(b) {
-        return Err(Error::InvalidInput {
-            reason: "x0 must be finite and inside the bracket",
-        });
-    }
+    validate_start(a, b, x0)?;
     let mut value = |x| f(x).0;
     let mut evaluations = 0;
     let (mut lo, mut hi, mut f_lo, mut f_hi) =
@@ -221,15 +213,28 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
             lo = candidate;
             f_lo = fx;
         }
-        let (d1, d2) = derivatives;
-        let step = fx / d1;
-        let correction = T::ONE - (step * T::HALF) * (d2 / d1);
-        candidate = if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
-            T::NAN
-        } else {
-            candidate - step / correction
-        };
+        candidate = next_point(candidate, fx, derivatives);
         two_ago = previous;
         previous = width;
     }
+}
+
+fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
+    let (d1, d2) = derivatives;
+    let step = fx / d1;
+    let correction = T::ONE - (step * T::HALF) * (d2 / d1);
+    if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
+        T::NAN
+    } else {
+        candidate - step / correction
+    }
+}
+
+fn validate_start<T: Float>(a: T, b: T, x0: T) -> Result<(), Error<T>> {
+    if !x0.is_finite() || x0 < a.min(b) || x0 > a.max(b) {
+        return Err(Error::InvalidInput {
+            reason: "x0 must be finite and inside the bracket",
+        });
+    }
+    Ok(())
 }

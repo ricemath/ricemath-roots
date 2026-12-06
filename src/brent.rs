@@ -61,10 +61,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn brent<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -116,56 +112,16 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
                 evaluations,
             });
         }
-        let midpoint = T::midpoint(b, c);
-        let half = midpoint - b;
-        let min_step = options.tolerance(b) * T::HALF;
-        // Reserve enough of the remaining budget to finish by bisection when
-        // a positive absolute tolerance gives a finite halving bound.
-        let width = hi - lo;
-        let halvings = (width / options.xtol).log2().ceil();
-        let reserve = options.xtol > T::ZERO
-            && T::from_u32(options.max_iter - iterations) <= halvings + T::TWO;
-        let mut proposal = T::NAN;
-        if previous_step.abs() > min_step
-            && !reserve
-            && fa.abs() > fb.abs()
-            && (hi - lo) <= interpolation_width * T::HALF
-        {
-            // Normalize ordinates before forming differences to avoid their overflow.
-            let scale = fa.abs().max(fb.abs()).max(fc.abs());
-            let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
-            proposal = if a == c {
-                (c - b) * (yb / (yb - yc))
-            } else {
-                // Lagrange interpolation of x as a function of f, evaluated at zero.
-                (a - b) * (yb / (yb - ya)) * (yc / (yc - ya))
-                    + (c - b) * (yb / (yb - yc)) * (ya / (ya - yc))
-            };
-        }
-        let limit =
-            (T::from_f64(1.5) * half.abs() - min_step * T::HALF).min(previous_step.abs() * T::HALF);
-        if proposal.is_finite() && proposal.abs() < limit && proposal * half > T::ZERO {
-            interpolation_width = hi - lo;
-            previous_step = step;
-            step = proposal;
-        } else {
-            interpolation_width = T::INFINITY;
-            step = half;
-            previous_step = half;
-        }
-        let movement = if step.abs() < min_step {
-            min_step.copysign(half)
-        } else {
-            step
-        };
-        let mut x = b + movement;
-        if x == b {
-            x = if b < c { b.next_up() } else { b.next_down() };
-        }
-        // Also handles overflow in the arithmetic of an interpolation proposal.
-        if !(lo < x && x < hi) {
-            x = midpoint;
-        }
+        let (x, next_step, next_previous, next_width) = next_point(
+            (a, b, c),
+            (fa, fb, fc),
+            (step, previous_step, interpolation_width),
+            iterations,
+            options,
+        );
+        step = next_step;
+        previous_step = next_previous;
+        interpolation_width = next_width;
         iterations += 1;
         let fx = eval(&mut f, x, &mut evaluations)?;
         if fx == T::ZERO {
@@ -180,4 +136,65 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
         }
         (a, fa, b, fb) = (b, fb, x, fx);
     }
+}
+
+fn next_point<T: Float>(
+    (a, b, c): (T, T, T),
+    (fa, fb, fc): (T, T, T),
+    (mut step, mut previous_step, mut interpolation_width): (T, T, T),
+    iterations: u32,
+    options: &Options<T>,
+) -> (T, T, T, T) {
+    let (lo, hi) = if b < c { (b, c) } else { (c, b) };
+    let midpoint = T::midpoint(b, c);
+    let half = midpoint - b;
+    let min_step = options.tolerance(b) * T::HALF;
+    // Reserve enough of the remaining budget to finish by bisection when
+    // a positive absolute tolerance gives a finite halving bound.
+    let width = hi - lo;
+    let halvings = (width / options.xtol).log2().ceil();
+    let reserve =
+        options.xtol > T::ZERO && T::from_u32(options.max_iter - iterations) <= halvings + T::TWO;
+    let mut proposal = T::NAN;
+    if previous_step.abs() > min_step
+        && !reserve
+        && fa.abs() > fb.abs()
+        && (hi - lo) <= interpolation_width * T::HALF
+    {
+        // Normalize ordinates before forming differences to avoid their overflow.
+        let scale = fa.abs().max(fb.abs()).max(fc.abs());
+        let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
+        proposal = if a == c {
+            (c - b) * (yb / (yb - yc))
+        } else {
+            // Lagrange interpolation of x as a function of f, evaluated at zero.
+            (a - b) * (yb / (yb - ya)) * (yc / (yc - ya))
+                + (c - b) * (yb / (yb - yc)) * (ya / (ya - yc))
+        };
+    }
+    let limit =
+        (T::from_f64(1.5) * half.abs() - min_step * T::HALF).min(previous_step.abs() * T::HALF);
+    if proposal.is_finite() && proposal.abs() < limit && proposal * half > T::ZERO {
+        interpolation_width = hi - lo;
+        previous_step = step;
+        step = proposal;
+    } else {
+        interpolation_width = T::INFINITY;
+        step = half;
+        previous_step = half;
+    }
+    let movement = if step.abs() < min_step {
+        min_step.copysign(half)
+    } else {
+        step
+    };
+    let mut x = b + movement;
+    if x == b {
+        x = if b < c { b.next_up() } else { b.next_down() };
+    }
+    // Also handles overflow in the arithmetic of an interpolation proposal.
+    if !(lo < x && x < hi) {
+        x = midpoint;
+    }
+    (x, step, previous_step, interpolation_width)
 }

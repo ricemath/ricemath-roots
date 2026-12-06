@@ -4,12 +4,6 @@
 //! Every function that is not exact in IEEE 754 arithmetic (`sqrt`, `powf`, `log2`) goes
 //! through the crate `libm`, so a solver gives the same bits on every platform.
 
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -144,8 +138,46 @@ pub trait Float:
     }
 }
 
+// Round the binary64 significand to binary32 with ties to even, including
+// subnormal results. Integer operations avoid a lossy numeric cast.
+fn narrow_f64(value: f64) -> f32 {
+    let bits = value.to_bits();
+    let sign = u32::try_from(bits >> 32).unwrap_or(0) & 0x8000_0000;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    // Biased binary64 exponents 897 and 1150 bound binary32 normal values;
+    // 873 includes the midpoint between zero and its smallest subnormal.
+    let magnitude = if exponent == 0x7ff {
+        let payload = u32::try_from(fraction >> 29).unwrap_or(0);
+        0x7f80_0000 | payload | if fraction == 0 { 0 } else { 0x0040_0000 }
+    } else if exponent > 1150 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        let significand = fraction | (1 << 52);
+        let shift = if exponent < 897 { 926 - exponent } else { 29 };
+        let retained = significand >> shift;
+        let discarded = significand & ((1 << shift) - 1);
+        let halfway = 1 << (shift - 1);
+        let rounded = retained
+            + u64::from(discarded > halfway || (discarded == halfway && retained & 1 != 0));
+        let biased = if exponent < 897 {
+            0
+        } else {
+            (exponent - 897) << 23
+        };
+        u32::try_from(biased + rounded).unwrap_or(0)
+    };
+    f32::from_bits(sign | magnitude)
+}
+
+fn u32_to_f32(value: u32) -> f32 {
+    narrow_f64(f64::from(value))
+}
+
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $sqrt:path, $pow:path, $log2:path, $ceil:path, $floor:path, $copysign:path) => {
+    ($t:ty, $bits:ty, $from_f64:path, $from_u32:path, $sqrt:path, $pow:path, $log2:path, $ceil:path, $floor:path, $copysign:path) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -160,7 +192,7 @@ macro_rules! impl_float {
 
             #[inline]
             fn from_f64(v: f64) -> Self {
-                v as $t
+                $from_f64(v)
             }
             #[inline]
             fn to_f64(self) -> f64 {
@@ -168,7 +200,7 @@ macro_rules! impl_float {
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
-                v as $t
+                $from_u32(v)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -250,6 +282,8 @@ macro_rules! impl_float {
 impl_float!(
     f32,
     u32,
+    narrow_f64,
+    u32_to_f32,
     libm::sqrtf,
     libm::powf,
     libm::log2f,
@@ -260,6 +294,8 @@ impl_float!(
 impl_float!(
     f64,
     u64,
+    core::convert::identity,
+    f64::from,
     libm::sqrt,
     libm::pow,
     libm::log2,
@@ -271,6 +307,63 @@ impl_float!(
 #[cfg(test)]
 mod tests {
     use super::Float;
+
+    // Given adjacent binary32 values, narrowing their midpoint uses ties to even;
+    // values one binary64 step to either side round to the corresponding neighbor.
+    #[test]
+    fn narrowing_rounds_boundaries_and_midpoints() {
+        for exponent in 0..255_u32 {
+            for fraction in [0, 1, 0x003f_ffff, 0x007f_fffe] {
+                let bits = (exponent << 23) | fraction;
+                let lo = f32::from_bits(bits);
+                let hi = f32::from_bits(bits + 1);
+                let midpoint = <f64 as Float>::midpoint(f64::from(lo), f64::from(hi));
+                let even = if bits & 1 == 0 { bits } else { bits + 1 };
+                for sign in [1.0, -1.0] {
+                    let expected_sign = if sign < 0.0 { 1 << 31 } else { 0 };
+                    for (input, expected) in [
+                        (f64::from(lo), bits),
+                        (f64::from(hi), bits + 1),
+                        (midpoint, even),
+                        (Float::next_down(midpoint), bits),
+                        (Float::next_up(midpoint), bits + 1),
+                    ] {
+                        assert_eq!(
+                            <f32 as Float>::from_f64(input * sign).to_bits(),
+                            expected | expected_sign,
+                        );
+                    }
+                }
+            }
+        }
+        for value in [f64::MAX, f64::INFINITY] {
+            for negative in [false, true] {
+                let input = if negative { -value } else { value };
+                let actual = <f32 as Float>::from_f64(input);
+                assert!(actual.is_infinite());
+                assert_eq!(actual.is_sign_negative(), negative);
+            }
+        }
+        assert!(<f32 as Float>::from_f64(f64::NAN).is_nan());
+    }
+
+    #[test]
+    fn integer_conversion_rounds_at_binary32_precision() {
+        for value in [0_u32, 1, 65535, 65536, 16_777_215, 16_777_216] {
+            assert_eq!(f64::from(<f32 as Float>::from_u32(value)), f64::from(value));
+            assert_eq!(<f64 as Float>::from_u32(value), f64::from(value));
+        }
+        for (input, expected) in [
+            (16_777_217, 16_777_216.0_f32),
+            (16_777_219, 16_777_220.0),
+            (u32::MAX, f32::from_bits(0x4f80_0000)),
+        ] {
+            assert_eq!(
+                <f32 as Float>::from_u32(input).to_bits(),
+                expected.to_bits()
+            );
+        }
+    }
 
     #[test]
     fn next_up_and_down_step_one_value() {
