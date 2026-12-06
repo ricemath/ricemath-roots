@@ -8,3 +8,5 @@ Mutation baseline passed (32 s build, 9 s tests). Documented the current compari
 Gate advanced through C, JavaScript, Python, and shell checks and is now running workspace tests. Mutation checks remain in progress; no further source or test changes are needed.
 Workspace test compilation and the 55-mutant sweep are still running. Continuing verification without widening scope or modifying production code.
 - 2026-12-06T23:22:03Z launcher: no commit for 62 s; 460 s elapsed. Files changed so far: docs/mutants/8-ridders.md, docs/worker-notes/demand-fae59cf55b8249138ad777f26caf1da8.md, tests/mutants_8_ridders.rs.
+No additional check output yet; waiting for ongoing mutation and gate processes. The equivalent-mutant argument is complete and focused regression tests remain green.
+Workspace tests and doctests passed, including all Ridders regression tests; validation report matches. Gate is testing no-default-features; mutation sweep is still in progress.
