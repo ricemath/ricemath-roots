@@ -3,20 +3,21 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 06:59:33 UTC
+Updated: 2026-12-06 13:01:16 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 71
-Commits to the 500 close: 429
+Commits main..dev-003: 72
+Commits to the 500 close: 428
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 96 | 5 | 3 | 1 |
+| 97 | 4 | 3 | 2 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
 - `ROOTS-CI-RUNS-THE-GATE-SCRIPT`
+- `ROOTS-REFACTORY-6-RIDDERS-ROOTS-TOMS748`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
