@@ -1,5 +1,6 @@
 //! Concurrent C calls compared bit for bit with serial catalog results.
 #[path = "../../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;
