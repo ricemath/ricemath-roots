@@ -41,7 +41,6 @@ is
    with Convention => C;
    function Eval (X : Real; Ctx : System.Address) return Values;
 
-
    type Outcomes is record
       Root    : R.Root_Outcome;
       Bracket : R.Bracket_Outcome;
@@ -52,17 +51,6 @@ is
       A, B, X : Real;
       O       : R.Options;
       Steps   : U32 := 0) return Outcomes;
-
-
-
-
-
-
-
-
-
-
-
 
    function Bisect
      (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
