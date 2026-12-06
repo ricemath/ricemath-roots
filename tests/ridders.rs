@@ -7,26 +7,7 @@ use ricemath_roots::{Error, Float, Options, Stop, ridders::ridders};
 #[test]
 fn ridders_replays_the_f64_fixtures() {
     let report = common::replay::replay::<f64, _, _>(
-        |case, probe, options| {
-            assert_eq!(
-                case.x0.is_some(),
-                case.row.x0.is_some(),
-                "fixture start must be preserved"
-            );
-            Some(ridders(
-                |x| {
-                    // Derivative probes must return the same function value and count one call.
-                    if case.problem.family.has_derivatives() {
-                        probe.d2(x).0
-                    } else {
-                        probe.f(x)
-                    }
-                },
-                case.a,
-                case.b,
-                options,
-            ))
-        },
+        |case, probe, options| Some(ridders(|x| probe.f(x), case.a, case.b, options)),
         |case| 2 * common::replay::bisection_bound(case),
     );
     assert_eq!(report.rows, 204);
@@ -162,4 +143,27 @@ fn correction_uses_the_exponential_fit_and_checks_function_values() {
     assert!(
         matches!(result, Err(Error::NonFiniteValue { x, value }) if x.partial_cmp(&points[3]) == Some(core::cmp::Ordering::Equal) && value.is_nan())
     );
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }

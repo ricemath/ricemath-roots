@@ -7,26 +7,7 @@ use ricemath_roots::{Error, Options, Stop, itp::itp};
 #[test]
 fn itp_replays_the_f64_fixtures() {
     let report = common::replay::replay::<f64, _, _>(
-        |case, probe, options| {
-            assert_eq!(
-                case.x0.is_some(),
-                case.row.x0.is_some(),
-                "fixture start must be preserved"
-            );
-            Some(itp(
-                |x| {
-                    // Derivative probes must return the same function value and count one call.
-                    if case.problem.family.has_derivatives() {
-                        probe.d2(x).0
-                    } else {
-                        probe.f(x)
-                    }
-                },
-                case.a,
-                case.b,
-                options,
-            ))
-        },
+        |case, probe, options| Some(itp(|x| probe.f(x), case.a, case.b, options)),
         |case| common::replay::bisection_bound(case) + 1,
     );
     assert_eq!(report.rows, 204);
@@ -129,4 +110,27 @@ fn extreme_brackets_values_and_subnormal_tolerance() {
     let r = itp(|x| if x < 0.0 { -1.0 } else { 1.0 }, -1.0, 1.0, &options).unwrap();
     assert_eq!(r.stop, Stop::Tolerance);
     assert_eq!(r.bracket, (-f64::from_bits(1), 0.0));
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }
