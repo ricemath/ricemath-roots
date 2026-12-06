@@ -812,22 +812,17 @@ mod tests {
     fn names_and_version() {
         let names = "ok,no_sign_change,non_finite_value,invalid_input,iteration_limit,null_pointer,panic,unknown_error";
         for (code, name) in names.split(',').enumerate() {
+            let status = rm_roots_status_name(i32::try_from(code).unwrap());
             // SAFETY: status_name returns a static nul-terminated string.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_roots_status_name(i32::try_from(code).unwrap())) }
-                    .to_str()
-                    .unwrap(),
-                name
-            );
+            let text = unsafe { CStr::from_ptr(status) };
+            assert_eq!(text.to_str().unwrap(), name);
         }
-        // SAFETY: both functions return static nul-terminated strings.
-        unsafe {
-            assert_eq!(CStr::from_ptr(rm_roots_status_name(99)), c"unknown");
-            assert_eq!(
-                CStr::from_ptr(rm_roots_version()).to_str().unwrap(),
-                ricemath_roots::VERSION
-            );
-        }
+        // SAFETY: status_name returns a static nul-terminated string.
+        let unknown = unsafe { CStr::from_ptr(rm_roots_status_name(99)) };
+        assert_eq!(unknown, c"unknown");
+        // SAFETY: the version is a static nul-terminated string.
+        let version = unsafe { CStr::from_ptr(rm_roots_version()) };
+        assert_eq!(version.to_str().unwrap(), ricemath_roots::VERSION);
         assert_eq!(stop_code(Stop::ExactZero), RM_ROOTS_STOP_EXACT_ZERO);
         assert_eq!(stop_code(Stop::NoProgress), RM_ROOTS_STOP_NO_PROGRESS);
     }
@@ -835,8 +830,10 @@ mod tests {
     fn layouts() {
         macro_rules! layout {
             ($s:ty, $size:expr, $($field:ident: $offset:expr),+) => {
-                assert_eq!(size_of::<$s>(), $size);
-                $(assert_eq!(offset_of!($s, $field), $offset);)+
+                assert_eq!(
+                    (size_of::<$s>(), [$(offset_of!($s, $field)),+]),
+                    ($size, [$($offset),+])
+                );
             };
         }
         layout!(RmRootsOptions<f64>, 24, xtol: 0, rtol: 8, max_iter: 16);
