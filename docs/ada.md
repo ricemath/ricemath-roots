@@ -1,7 +1,5 @@
 # Ada library ricemath_roots
 
-`ada/` provides every solver in Ada 2022, generic over the float type, without allocation or dependencies.
-
 ## Status
 
 | Part | Content | State |
@@ -25,11 +23,7 @@ Use GNAT with Ada 2022 support and `gprbuild`. The crate is not in the Alire ind
 alr with ricemath_roots --use=<path to ada/>
 ```
 
-Alternatively, put `ada/` on `GPR_PROJECT_PATH` and import it in your GPR project:
-
-```ada
-with "ricemath_roots.gpr";
-```
+Alternatively, put `ada/` on `GPR_PROJECT_PATH` and add `with "ricemath_roots.gpr";` to your GPR project.
 
 Build the standalone example from the repository root with `gprbuild -P ada/examples/examples.gpr -p -j2`, then run `ada/build/examples/example`. The library needs no external Ada package; only tests need AUnit.
 
@@ -97,8 +91,6 @@ AUnit tests build with `ada/tests/ricemath_roots_tests.gpr` and run from `ada/`.
 Justified lint exceptions use `pragma Warnings (Off, "<text>", Reason => "<why>")` or `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<why>")` paired with `pragma Annotate (GNATcheck, Exempt_Off, "<rule>")`.
 
 ## Example
-
-The complete program instantiates bisection, Brent, Newton with its derivative, and bracket expansion. `Docs_Hold_The_Example` checks these two parts between `--  docs:start` and `--  docs:end` against the source. They use the complete program's declarations and `Show` procedure.
 
 ```ada
 declare
