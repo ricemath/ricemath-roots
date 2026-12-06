@@ -12,12 +12,12 @@ unsafe extern "C" fn value(x: f64, ctx: *mut c_void) -> f64 {
     unsafe { (&*ctx.cast::<Problem>()).f(x) }
 }
 unsafe extern "C" fn derivative(x: f64, ctx: *mut c_void, f: *mut f64, d: *mut f64) {
-    // SAFETY: ctx is live; C supplies distinct writable output pointers.
-    unsafe {
-        let p = &*ctx.cast::<Problem>();
-        f.write(p.f(x));
-        d.write(p.d1(x).unwrap());
-    }
+    // SAFETY: ctx is live for the call.
+    let p = unsafe { &*ctx.cast::<Problem>() };
+    // SAFETY: C supplies a distinct writable output pointer for the value.
+    unsafe { f.write(p.f(x)) };
+    // SAFETY: C supplies a distinct writable output pointer for the derivative.
+    unsafe { d.write(p.d1(x).unwrap_or(f64::NAN)) };
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -43,21 +43,28 @@ fn results(p: &Problem) -> Vec<Snapshot> {
             continue;
         }
         let mut out = RmRootsResult::default();
-        // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
-        let status = unsafe {
-            match solver {
-                0 => rm_roots_brent(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out),
-                1 => rm_roots_toms748(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out),
-                _ => rm_roots_newton(
+        let x0 = p.x0.unwrap_or(f64::NAN);
+        let status = match solver {
+            // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
+            0 => unsafe {
+                rm_roots_brent(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out)
+            },
+            // SAFETY: same as above.
+            1 => unsafe {
+                rm_roots_toms748(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out)
+            },
+            // SAFETY: same as above.
+            _ => unsafe {
+                rm_roots_newton(
                     Some(derivative),
                     ctx,
                     p.a,
                     p.b,
-                    p.x0.unwrap(),
+                    x0,
                     &raw const options,
                     &raw mut out,
-                ),
-            }
+                )
+            },
         };
         results.push(Snapshot {
             status,
