@@ -116,15 +116,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
             });
         }
 
-        // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
-        // make this a sum of nonnegative terms; if both underflow, bisect.
-        let scale = fm.abs().max(f_lo.abs()).max(f_hi.abs());
-        let u = fm / scale;
-        let v = f_lo / scale;
-        let w = f_hi / scale;
-        let denominator = (u * u - v * w).sqrt();
-        let direction = if f_lo > f_hi { T::ONE } else { -T::ONE };
-        let candidate = mid + (mid - lo) * (direction * (u / denominator));
+        let (candidate, denominator) = correction(lo, mid, f_lo, f_hi, fm);
 
         // Retain the midpoint half first, so even an unusable correction makes
         // progress. A valid Ridders correction lies in this half.
@@ -157,4 +149,17 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
             f_lo = fc;
         }
     }
+}
+
+fn correction<T: Float>(lo: T, mid: T, f_lo: T, f_hi: T, fm: T) -> (T, T) {
+    // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
+    // make this a sum of nonnegative terms; if both underflow, bisect.
+    let scale = fm.abs().max(f_lo.abs()).max(f_hi.abs());
+    let u = fm / scale;
+    let v = f_lo / scale;
+    let w = f_hi / scale;
+    let denominator = (u * u - v * w).sqrt();
+    let direction = if f_lo > f_hi { T::ONE } else { -T::ONE };
+    let candidate = mid + (mid - lo) * (direction * (u / denominator));
+    (candidate, denominator)
 }

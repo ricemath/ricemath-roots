@@ -113,8 +113,11 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
             });
         }
         let (x, next_step, next_previous, next_width) = next_point(
-            (a, b, c), (fa, fb, fc), (step, previous_step, interpolation_width),
-            iterations, options,
+            (a, b, c),
+            (fa, fb, fc),
+            (step, previous_step, interpolation_width),
+            iterations,
+            options,
         );
         step = next_step;
         previous_step = next_previous;
@@ -150,8 +153,8 @@ fn next_point<T: Float>(
     // a positive absolute tolerance gives a finite halving bound.
     let width = hi - lo;
     let halvings = (width / options.xtol).log2().ceil();
-    let reserve = options.xtol > T::ZERO
-        && T::from_u32(options.max_iter - iterations) <= halvings + T::TWO;
+    let reserve =
+        options.xtol > T::ZERO && T::from_u32(options.max_iter - iterations) <= halvings + T::TWO;
     let mut proposal = T::NAN;
     if previous_step.abs() > min_step
         && !reserve

@@ -217,15 +217,20 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
             lo = candidate;
             f_lo = fx;
         }
-        let (d1, d2) = derivatives;
-        let step = fx / d1;
-        let correction = T::ONE - (step * T::HALF) * (d2 / d1);
-        candidate = if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
-            T::NAN
-        } else {
-            candidate - step / correction
-        };
+        candidate = next_point(candidate, fx, derivatives);
         two_ago = previous;
         previous = width;
     }
+}
+
+fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
+    let (d1, d2) = derivatives;
+    let step = fx / d1;
+    let correction = T::ONE - (step * T::HALF) * (d2 / d1);
+    let candidate = if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
+        T::NAN
+    } else {
+        candidate - step / correction
+    };
+    candidate
 }

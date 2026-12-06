@@ -43,12 +43,18 @@ fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
     let y = points.map(|p| p.1 / scale);
     let mut x = points.map(|p| p.0);
     for order in 1..4 {
-        for i in 0..4 - order {
-            let delta = y[i + order] - y[i];
-            if delta.abs() <= T::from_u32(32) * T::EPSILON * y[i].abs().max(y[i + order].abs()) {
+        for (i, (&yi, &yj)) in y.iter().zip(y.iter().skip(order)).enumerate() {
+            let delta = yj - yi;
+            if delta.abs() <= T::from_u32(32) * T::EPSILON * yi.abs().max(yj.abs()) {
                 return T::NAN;
             }
-            x[i] = x[i] + (x[i] - x[i + 1]) * (y[i] / delta);
+            let Some(&next) = x.get(i + 1) else {
+                return T::NAN;
+            };
+            let Some(current) = x.get_mut(i) else {
+                return T::NAN;
+            };
+            *current = *current + (*current - next) * (yi / delta);
         }
     }
     x[0]
@@ -160,44 +166,7 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             iterations += 1;
             old_halfwidth = b.0 * T::HALF - a.0 * T::HALF;
         }
-        let midpoint = T::midpoint(a.0, b.0);
-        let mut x = match phase {
-            0 => secant(a, b),
-            1 | 2 => {
-                let mut candidate = match (d, e) {
-                    (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
-                    _ => T::NAN,
-                };
-                if !(a.0 < candidate && candidate < b.0) {
-                    candidate = match d {
-                        Some(d) => quadratic(a, b, d, phase + 1),
-                        None => secant(a, b),
-                    };
-                }
-                candidate
-            }
-            3 => {
-                let step = T::TWO * (secant(a, b) - best.0);
-                let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
-                // Refuse both overshoots and steps that leave most of the bracket.
-                if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
-                    midpoint
-                } else {
-                    best.0 + step
-                }
-            }
-            _ => midpoint,
-        };
-        if !x.is_finite() || x < a.0 || x > b.0 {
-            x = midpoint;
-        }
-        // Keep a tolerance-sized distance from either end. Without this safeguard,
-        // a flat function can spend whole cycles moving by just one ulp.
-        let margin =
-            (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
-        x = x
-            .max((a.0 + margin).max(a.0.next_up()))
-            .min((b.0 - margin).min(b.0.next_down()));
+        let x = next_point((a, b), (d, e), best, phase, options);
         let fx = eval(&mut f, x, &mut evaluations)?;
         if fx == T::ZERO {
             return Ok(Root {
@@ -344,4 +313,52 @@ mod tests {
 
     helper_cases!(helpers_f64, f64);
     helper_cases!(helpers_f32, f32);
+}
+
+fn next_point<T: Float>(
+    (a, b): (Point<T>, Point<T>),
+    (d, e): (Option<Point<T>>, Option<Point<T>>),
+    best: Point<T>,
+    phase: u32,
+    options: &Options<T>,
+) -> T {
+    let midpoint = T::midpoint(a.0, b.0);
+    let mut x = match phase {
+        0 => secant(a, b),
+        1 | 2 => {
+            let mut candidate = match (d, e) {
+                (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
+                _ => T::NAN,
+            };
+            if !(a.0 < candidate && candidate < b.0) {
+                candidate = match d {
+                    Some(d) => quadratic(a, b, d, phase + 1),
+                    None => secant(a, b),
+                };
+            }
+            candidate
+        }
+        3 => {
+            let step = T::TWO * (secant(a, b) - best.0);
+            let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
+            // Refuse both overshoots and steps that leave most of the bracket.
+            if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
+                midpoint
+            } else {
+                best.0 + step
+            }
+        }
+        _ => midpoint,
+    };
+    if !x.is_finite() || x < a.0 || x > b.0 {
+        x = midpoint;
+    }
+    // Keep a tolerance-sized distance from either end. Without this safeguard,
+    // a flat function can spend whole cycles moving by just one ulp.
+    let margin =
+        (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
+    x = x
+        .max((a.0 + margin).max(a.0.next_up()))
+        .min((b.0 - margin).min(b.0.next_down()));
+    x
 }
