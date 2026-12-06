@@ -1,8 +1,4 @@
 //! Given identical lanes, dispatched batch solvers must reproduce scalar outcomes.
-#[expect(
-    dead_code,
-    reason = "shared catalog includes unused derivative helpers"
-)]
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
 use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
@@ -168,4 +164,27 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
     let scalar = run(true);
     assert_eq!(scalar.len(), 4 * (1 + 3 + 4 + 8 + 17 + 65));
     assert_eq!(scalar, run(false));
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }

@@ -1,5 +1,4 @@
 //! Batch length validation, scalar kernel selection and lane equality with the scalar solvers.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
@@ -179,4 +178,27 @@ fn kernel_name() {
 #[test]
 fn default_kernel_is_scalar() {
     assert_eq!(batch_kernel(), "scalar");
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }
