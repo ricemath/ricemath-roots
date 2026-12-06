@@ -6,3 +6,4 @@ Separated five library units into conventional source files and removed indexed 
 The full gate has passed Rust tests, fixture integrity, and initial lint/build checks so far. No solver arithmetic changed; the fix only separates Ada compilation units and their project naming.
 Rust host and AArch64 SIMD tests, C smoke checks, and MATLAB lint checks have passed. The gate is still running the remaining language checks; the Ada proof failure is resolved by the source-file split.
 The full gate stopped at Go staticcheck because its default cache is read-only in this sandbox. I will rerun with XDG_CACHE_HOME directed to target/cache, without changing gate checks.
+The rerun passed Go staticcheck and golangci-lint with the writable cache; Go race tests also passed. Waiting for the Ada and remaining checks to complete.
