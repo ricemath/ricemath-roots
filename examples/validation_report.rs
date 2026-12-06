@@ -9,9 +9,6 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #[path = "../tests/common/mod.rs"]
-#[expect(
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use std::io::{self, Write};
