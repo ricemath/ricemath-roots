@@ -198,3 +198,40 @@ fn unusable_derivatives_bisect_before_the_next_evaluation() {
         }
     }
 }
+
+#[test]
+fn an_underflowed_interpolation_fraction_uses_the_midpoint() {
+    // Given residuals -1, 1 and the least positive subnormal at midpoint 2,
+    // both terms of the inverse fraction round to zero (a half-subnormal).
+    // When that fraction is rejected, then the next callback sees midpoint 1.
+    let mut o = Options::<f64>::default();
+    o.xtol = 0.0;
+    o.rtol = 0.0;
+    let mut probes = Vec::new();
+    let mut out = [Err(Error::InvalidInput { reason: "unset" })];
+    chandrupatla_batch(
+        |_, xs, values| {
+            for (&x, value) in xs.iter().zip(values) {
+                probes.push(x.to_bits());
+                *value = if x.to_bits() == 0.0_f64.to_bits() {
+                    -1.0
+                } else if x.to_bits() == 4.0_f64.to_bits() {
+                    1.0
+                } else if x.to_bits() == 2.0_f64.to_bits() {
+                    f64::from_bits(1)
+                } else {
+                    f64::NAN
+                };
+            }
+        },
+        &[0.0],
+        &[4.0],
+        &o,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(probes, [0.0_f64, 4.0, 2.0, 1.0].map(f64::to_bits));
+    let result = out.into_iter().next().unwrap();
+    assert!(matches!(result, Err(Error::NonFiniteValue { x, value })
+        if x.to_bits() == 1.0_f64.to_bits() && value.is_nan()));
+}
