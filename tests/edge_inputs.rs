@@ -126,16 +126,28 @@ macro_rules! edge_inputs {
 
             // Given a nonfinite endpoint value, when evaluated, then its end is reported.
             #[test]
-                        fn nonfinite_values() {
+            fn nonfinite_values() {
                 for name in SOLVERS {
                     for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {
                         for end in [-1.0, 1.0] {
-                            let result = run(name, |x| if x == end { bad } else { x }, -1.0, 1.0);
+                            let result = run(
+                                name,
+                                |x| {
+                                    if x.partial_cmp(&end) == Some(core::cmp::Ordering::Equal) {
+                                        bad
+                                    } else {
+                                        x
+                                    }
+                                },
+                                -1.0,
+                                1.0,
+                            );
                             match result {
                                 Err(Error::NonFiniteValue { x, value }) => {
                                     assert_eq!(x, end, "{name}");
                                     assert!(
-                                        value == bad || (value.is_nan() && bad.is_nan()),
+                                        value.partial_cmp(&bad) == Some(core::cmp::Ordering::Equal)
+                                            || (value.is_nan() && bad.is_nan()),
                                         "{name}: {value:?}, expected {bad:?}"
                                     );
                                 }

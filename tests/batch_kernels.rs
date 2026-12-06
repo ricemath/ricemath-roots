@@ -165,3 +165,26 @@ fn simd_and_forced_scalar_results_have_equal_bits() {
     assert_eq!(scalar.len(), 4 * (1 + 3 + 4 + 8 + 17 + 65));
     assert_eq!(scalar, run(false));
 }
+
+// Given catalog probes, when replayed as function callbacks, then O, X and P hold.
+#[test]
+fn catalog_probes_replay_function_values() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            Some(ricemath_roots::bisect(
+                |x| {
+                    if case.problem.family.has_derivatives() {
+                        probe.d2(x).0
+                    } else {
+                        probe.f(x)
+                    }
+                },
+                case.a,
+                case.b,
+                options,
+            ))
+        },
+        common::replay::bisection_bound,
+    );
+    assert_eq!(report.rows, 204);
+}

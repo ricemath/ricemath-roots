@@ -42,7 +42,7 @@ fn first_secant_and_iteration_limit_are_exact() {
 fn tolerance_selects_the_smaller_residual_including_ties() {
     for (left, right, expected) in [(-1.0, 1.0, 0.0), (-2.0, 1.0, 4.0), (-1.0, 2.0, 0.0)] {
         let r = toms748(
-            |x| if x == 0.0 { left } else { right },
+            |x| if matches!(x, 0.0) { left } else { right },
             0.0,
             4.0,
             &options(4.0, 1),
@@ -115,7 +115,7 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
             2.0,
             &options(0.0, 2),
         );
-        let expected = if last_value == 2.0 {
+        let expected = if matches!(last_value, 2.0) {
             1.0 + (2.0 / 5.0) * (181.0 / 135.0 - 1.0)
         } else {
             f64::midpoint(1.0, 181.0 / 135.0)
@@ -221,7 +221,7 @@ fn a_rounded_endpoint_secant_is_clamped_to_the_next_float() {
                 calls.push(x);
                 if calls.len() == 3 {
                     f64::NAN
-                } else if (x == 0.0) != reverse {
+                } else if (matches!(x, 0.0)) != reverse {
                     -f64::from_bits(1)
                 } else {
                     f64::MAX
