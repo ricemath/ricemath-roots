@@ -22,11 +22,6 @@
 //! Evaluation bound in the test: at most 3 times the bisection bound per problem; fewer
 //! evaluations than bisection in total over the fixture rows.
 
-#![expect(
-    clippy::indexing_slicing,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};

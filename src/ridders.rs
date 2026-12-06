@@ -61,10 +61,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn ridders<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
