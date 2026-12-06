@@ -119,7 +119,15 @@ macro_rules! solver_tests {
                 ));
                 assert!(matches!(
                     run(
-                        |x| (if x == 0.5 { f64::NAN } else { x }, 1.0, 0.0),
+                        |x| (
+                            if x.to_bits() == 0.5_f64.to_bits() {
+                                f64::NAN
+                            } else {
+                                x
+                            },
+                            1.0,
+                            0.0
+                        ),
                         -1.0,
                         1.0,
                         0.5,
@@ -172,7 +180,17 @@ macro_rules! solver_tests {
                 zero.rtol = 0.0;
                 let hi = <f64 as Float>::next_up(1.0);
                 let r = run(
-                    |x| (if x == 1.0 { -1.0 } else { 1.0 }, 0.0, 0.0),
+                    |x| {
+                        (
+                            if x.to_bits() == 1.0_f64.to_bits() {
+                                -1.0
+                            } else {
+                                1.0
+                            },
+                            0.0,
+                            0.0,
+                        )
+                    },
                     1.0,
                     hi,
                     1.0,

@@ -8,8 +8,5 @@ src/lib.rs 1
 src/outcome.rs 1
 tests/bracket.rs 1
 tests/brent.rs 1
-tests/newton.rs 1
-tests/replay_guard.rs 1
-tests/toms748.rs 1
 wasm/examples/catalog_results.rs 1
 wasm/src/lib.rs 1

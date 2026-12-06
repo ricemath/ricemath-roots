@@ -59,3 +59,24 @@ fn a_loose_tolerance_fails() {
         bisection_bound,
     );
 }
+
+// Given derivative probes, when the solver overcounts calls, then replay rejects it.
+#[test]
+#[should_panic(expected = "failed rows")]
+fn a_wrong_derivative_evaluation_count_fails() {
+    replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            assert!(case.x0.is_some(), "derivative row has a starting point");
+            Some(
+                bisect(|x| probe.d2(x).0, case.a, case.b, options).map(|mut r| {
+                    r.evaluations += 1;
+                    r
+                }),
+            )
+        },
+        |case| bisection_bound(case) + 1,
+    );
+}
