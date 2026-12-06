@@ -32,3 +32,4 @@ Final documentation records both identical mutation sweeps. Full gate rerun is a
 Gate rerun passed workspace tests, no_std tests, documentation, and microcontroller build using cached artifacts. It is rerunning SIMD and emulated target checks before reaching the relocated Go lint cache.
 Host SIMD suites passed again. Gate rerun is in the existing AArch64 emulated random tests; waiting for those to finish before bindings and Go lint.
 Final gate passed AArch64 unit/batch tests, C smoke/examples, and MATLAB lint again. Octave replay is running; the known help-cache warning reappeared, as in the previously passing replay.
+Octave (12 tests) and WebAssembly smoke/types/replay passed again. Gate has reached Go lint with writable cache overrides; waiting for that check and the remaining bindings.
