@@ -9,12 +9,6 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use std::io::{self, Write};

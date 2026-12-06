@@ -57,9 +57,9 @@ pub(crate) struct Row {
 }
 
 fn num(field: &str, id: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("row {id}: bad number {field:?}: {e}"))
+    let parsed = field.parse::<f64>();
+    assert!(parsed.is_ok(), "row {id}: bad number {field:?}: {parsed:?}");
+    parsed.unwrap_or(f64::NAN)
 }
 
 fn opt(field: &str, id: &str) -> Option<f64> {
@@ -71,7 +71,9 @@ pub(crate) fn read_fixture(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let read = fs::read_to_string(&path);
+    assert!(read.is_ok(), "{}: {read:?}", path.display());
+    let text = read.unwrap_or_default();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns = "id\tfamily\tparams\ta\tb\tx0\troot\troot_dec\tx_brentq\tx_toms748\thalfwidth";
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
@@ -79,23 +81,35 @@ pub(crate) fn read_fixture(name: &str) -> Vec<Row> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 11, "{name}: bad row {line:?}");
-            let id = f[0];
-            let params = if f[2] == "-" {
+            let [
+                id,
+                family,
+                params_field,
+                a,
+                b,
+                x0,
+                root,
+                _root_dec,
+                x_brentq,
+                x_toms748,
+                halfwidth,
+            ] = <[&str; 11]>::try_from(f).unwrap_or_default();
+            let params = if params_field == "-" {
                 Vec::new()
             } else {
-                f[2].split(',').map(|p| num(p, id)).collect()
+                params_field.split(',').map(|p| num(p, id)).collect()
             };
             Row {
                 id: id.to_string(),
-                family: f[1].to_string(),
+                family: family.to_string(),
                 params,
-                a: num(f[3], id),
-                b: num(f[4], id),
-                x0: opt(f[5], id),
-                root: num(f[6], id),
-                x_brentq: opt(f[8], id),
-                x_toms748: opt(f[9], id),
-                halfwidth: num(f[10], id),
+                a: num(a, id),
+                b: num(b, id),
+                x0: opt(x0, id),
+                root: num(root, id),
+                x_brentq: opt(x_brentq, id),
+                x_toms748: opt(x_toms748, id),
+                halfwidth: num(halfwidth, id),
             }
         })
         .collect()
@@ -143,19 +157,17 @@ impl<'a, T: Float> Probe<'a, T> {
     /// `(f(x), f'(x))`. Panics for a family without derivatives
     /// (see `Family::has_derivatives`).
     pub(crate) fn d1(&self, x: T) -> (T, T) {
-        let d = self
-            .problem
-            .d1(x.to_f64())
-            .expect("family has no derivatives");
+        let d = self.problem.d1(x.to_f64());
+        assert!(d.is_some(), "family has no derivatives");
+        let d = d.unwrap_or(f64::NAN);
         (self.f(x), T::from_f64(d))
     }
 
     /// `(f(x), f'(x), f''(x))`. Panics for a family without derivatives.
     pub(crate) fn d2(&self, x: T) -> (T, T, T) {
-        let d2 = self
-            .problem
-            .d2(x.to_f64())
-            .expect("family has no derivatives");
+        let d2 = self.problem.d2(x.to_f64());
+        assert!(d2.is_some(), "family has no derivatives");
+        let d2 = d2.unwrap_or(f64::NAN);
         let (f, d1) = self.d1(x);
         (f, d1, T::from_f64(d2))
     }
