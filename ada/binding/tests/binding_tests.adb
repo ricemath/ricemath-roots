@@ -129,11 +129,11 @@ procedure Binding_Tests with SPARK_Mode => Off is
                   Wn : constant Long_Float :=
                     (if N.Root.Stop = Exact_Zero
                      then 0.0
-                     else Long_Float (N.Root.Hi - N.Root.Lo));
+                     else Long_Float (N.Root.Hi) - Long_Float (N.Root.Lo));
                   Wc : constant Long_Float :=
                     (if V.Root.Stop = Exact_Zero
                      then 0.0
-                     else Long_Float (V.Root.Hi - V.Root.Lo));
+                     else Long_Float (V.Root.Hi) - Long_Float (V.Root.Lo));
                   S  : constant Long_Float :=
                     2.0
                     * Long_Float'Max
