@@ -208,7 +208,7 @@ mod tests {
     fn tolerance_reduces_the_inverse_step_acceptance_limit() {
         // Given inverse data with zero at 92/35 inside [0,4], and xtol 15/4,
         // when the safety margin refuses interpolation, then the proposal bisects at 2.
-        let options = Options {
+        let options = Options::<f64> {
             xtol: 3.75,
             rtol: 0.0,
             ..Options::default()
