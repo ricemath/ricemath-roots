@@ -83,7 +83,7 @@ package body Test_Docs with SPARK_Mode => Off is
                Assert (Want_End > 0 and then Want_End < Last,
                        "unterminated expected output line");
                Assert (Got_End > 0, "missing output line"
-                       & Positive'Image (Line_No));
+                       & Positive'Image (Line_No) & ": captured [" & Output & "]");
                Assert
                  (Doc (Want_Pos .. Want_End) = Output (Pos .. Got_End),
                   "output line" & Positive'Image (Line_No)
