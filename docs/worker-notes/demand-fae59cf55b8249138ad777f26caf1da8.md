@@ -24,3 +24,4 @@ MEX gateway lint passed; Octave build/tests are running. Repeat mutation sweep c
 - 2026-12-06T23:32:16Z launcher: no commit for 61 s; 1073 s elapsed. Files changed so far: docs/mutants/8-ridders.md, docs/worker-notes/demand-fae59cf55b8249138ad777f26caf1da8.md, tests/mutants_8_ridders.rs.
 Octave checks emitted package help-cache and exit messages; waiting for the gate's exit status before deciding whether they block validation. Repeat mutation sweep remains in progress.
 Both long-running checks are still active; continuing to wait for their final statuses. No further edits needed to the boundary tests or equivalence documentation.
+Repeat sweep structured summary shows 31/55 completed: 23 caught, 8 unviable, no timeouts. Gate remains in binding checks; no source changes are warranted.
