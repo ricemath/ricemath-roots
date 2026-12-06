@@ -26,9 +26,9 @@ Production code is unchanged. Original locations below refer to the work packet;
 | `src/brent.rs:129` (now `159`), eligibility | `>` to `>=` | In reachable states the saved previous step bounds half the live bracket, so equality with half the tolerance has already stopped at the width check. |
 | `src/brent.rs:131` (now `161`), residual improvement | `>` to `>=` | Equal same-sign residuals make inverse differences zero, while equal opposite-sign residuals reset to a secant midpoint rejected by the strict half-previous-step limit. |
 
-The three interior-check mutations at original `src/brent.rs:166` (now `196`) remain under
-review: the direction and size safeguards appear to keep proposals strictly interior after
-the explicit `x == b` repair, but a complete floating-point reachability proof is not recorded.
+The three interior-check mutations at original `src/brent.rs:166` (now `196`) are covered
+by mirrored unit tests around 1 and -1: unequal ulp sizes allow an inverse proposal to round
+onto the opposite bracket end, and the observable proposal must instead be the midpoint.
 
 ## Regression coverage
 
