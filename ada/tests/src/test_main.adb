@@ -155,6 +155,7 @@ with Test_Options;
 with Test_Brent;
 with Test_Ridders_Chandrupatla;
 with Test_ITP_TOMS748;
+with Test_Newton_Bracket;
 package body Roots_Suite with SPARK_Mode => Off is
    --  AUnit allocates the test suite.
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -181,6 +182,8 @@ package body Roots_Suite with SPARK_Mode => Off is
            (new Test_Ridders_Chandrupatla.Test));
       Result.Add_Test
         (AUnit.Test_Cases.Test_Case_Access'(new Test_ITP_TOMS748.Test));
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_Newton_Bracket.Test));
       return Result;
    end Suite;
 end Roots_Suite;
