@@ -2,3 +2,5 @@ I will inspect the plan, provenance rules, and the three C API/WebAssembly/catal
 I will clear applicable lint findings while preserving public signatures and arithmetic order.
 I will adjust existing lint baselines only for the cleared sites, if present.
 I will run focused checks and the project gate, recording results and any environment limits.
+Baseline workspace Clippy passed. Removing expectations exposed catalog findings in protected tests/common/mod.rs and replay.rs; diagnostic edits restored.
+Full cleanup requires an owner scope decision: shared catalog fixes or a prerequisite shared catalog extraction. Running the baseline gate before stopping.
