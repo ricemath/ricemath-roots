@@ -223,4 +223,29 @@ mod tests {
         assert_eq!((point, step, previous), (2.0, 2.0, 2.0));
         assert!(width.is_infinite());
     }
+
+    #[test]
+    fn rounded_interpolation_at_either_endpoint_returns_the_midpoint() {
+        // Given three floats straddling a power of two, inverse interpolation rounds
+        // onto the opposite endpoint; then the strict interior guard must bisect.
+        let options = Options::<f64> {
+            xtol: 0.0,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        for sign in [-1.0, 1.0] {
+            let (point, _, _, _) = next_point(
+                (
+                    sign * (1.0 + 3.0 * f64::EPSILON),
+                    sign * (1.0 + f64::EPSILON),
+                    sign * (1.0 - f64::EPSILON * 0.5),
+                ),
+                (0.9375, 0.5, -1.0),
+                (f64::EPSILON, 8.0 * f64::EPSILON, f64::INFINITY),
+                0,
+                &options,
+            );
+            assert_eq!(point.to_bits(), sign.to_bits());
+        }
+    }
 }
