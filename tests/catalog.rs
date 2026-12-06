@@ -5,7 +5,6 @@
 //! (PLAN R8). Oracle `--density` output belongs in a separate directory, as described
 //! in tools/oracle/README.md: its extra IDs are outside this catalog contract.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::catalog;

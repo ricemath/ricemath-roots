@@ -126,8 +126,7 @@ macro_rules! edge_inputs {
 
             // Given a nonfinite endpoint value, when evaluated, then its end is reported.
             #[test]
-            #[expect(clippy::float_cmp, reason = "lint standard v1 baseline: exact endpoint and nonfinite values are intentional")]
-            fn nonfinite_values() {
+                        fn nonfinite_values() {
                 for name in SOLVERS {
                     for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {
                         for end in [-1.0, 1.0] {

@@ -1,6 +1,5 @@
 //! ITP against every fixture row through routes O, X and P.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::{Error, Options, Stop, itp::itp};

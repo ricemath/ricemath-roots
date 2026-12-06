@@ -1,8 +1,4 @@
 //! Given identical lanes, dispatched batch solvers must reproduce scalar outcomes.
-#[expect(
-    dead_code,
-    reason = "shared catalog includes unused derivative helpers"
-)]
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
 use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};

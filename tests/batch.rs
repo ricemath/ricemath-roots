@@ -1,5 +1,4 @@
 //! Batch length validation, scalar kernel selection and lane equality with the scalar solvers.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
