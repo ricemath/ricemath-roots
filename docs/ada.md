@@ -17,15 +17,11 @@
 
 ## Use
 
-Use GNAT with Ada 2022 support and `gprbuild`. The crate is not in the Alire index; use a clone:
+Use GNAT with Ada 2022 support and `gprbuild`; the library has no external Ada dependency. Only tests need AUnit.
 
-```sh
-alr with ricemath_roots --use=<path to ada/>
-```
-
-Alternatively, put `ada/` on `GPR_PROJECT_PATH` and add `with "ricemath_roots.gpr";` to your GPR project.
-
-Build the standalone example from the repository root with `gprbuild -P ada/examples/examples.gpr -p -j2`, then run `ada/build/examples/example`. The library needs no external Ada package; only tests need AUnit.
+- Alire: the crate is not in the index. From a clone, use `alr with ricemath_roots --use=<path to ada/>`.
+- GPR: put `ada/` on `GPR_PROJECT_PATH` and add `with "ricemath_roots.gpr";` to your project.
+- Example: from the repository root, run `gprbuild -P ada/examples/examples.gpr -p -j2`, then `ada/build/examples/example`.
 
 ## API
 
