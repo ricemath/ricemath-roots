@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn reason_is_truncated_and_terminated() {
         let bytes = reason_bytes(core::str::from_utf8(&[b'a'; 100]).unwrap());
-        assert_eq!(bytes.get(..63).unwrap(), &[c_char::from_ne_bytes([b'a']); 63]);
+        assert_eq!(bytes.get(..63).unwrap(), &[c_char::from_ne_bytes(*b"a"); 63]);
         assert_eq!(bytes.get(63), Some(&0));
     }
     macro_rules! precision_tests {

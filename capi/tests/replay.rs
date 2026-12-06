@@ -2,7 +2,6 @@
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::panic,
     clippy::too_many_lines,
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
@@ -10,9 +9,7 @@
 #[path = "../../tests/common/mod.rs"]
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 #[expect(
-    clippy::indexing_slicing,
     clippy::panic,
-    clippy::expect_used,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 mod common;
