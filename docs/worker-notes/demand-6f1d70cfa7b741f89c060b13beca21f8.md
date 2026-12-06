@@ -11,3 +11,4 @@ All workspace tests passed, including C catalog bit comparisons and the WebAssem
 no_std tests, documentation, and thumbv7em-none-eabihf build passed; gate continues through SIMD validation. No source or baseline changes retained.
 Native SIMD tests and forced scalar comparisons passed; ARM NEON Clippy and no_std build passed. Gate now runs ARM batch tests under QEMU.
 - 2026-12-06T16:56:33Z launcher: no commit for 60 s; 436 s elapsed. Files changed so far: docs/worker-notes/demand-6f1d70cfa7b741f89c060b13beca21f8.md.
+Baseline gate remains in progress; keeping all source files unchanged while the shared catalog scope decision is pending.
