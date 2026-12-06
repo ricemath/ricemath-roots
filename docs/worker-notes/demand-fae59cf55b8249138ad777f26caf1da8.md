@@ -25,3 +25,4 @@ MEX gateway lint passed; Octave build/tests are running. Repeat mutation sweep c
 Octave checks emitted package help-cache and exit messages; waiting for the gate's exit status before deciding whether they block validation. Repeat mutation sweep remains in progress.
 Both long-running checks are still active; continuing to wait for their final statuses. No further edits needed to the boundary tests or equivalence documentation.
 Repeat sweep structured summary shows 31/55 completed: 23 caught, 8 unviable, no timeouts. Gate remains in binding checks; no source changes are warranted.
+Octave passed 12 tests and its 3484-line catalog replay; prior exit messages did not block the gate. WebAssembly smoke/types passed; catalog replay and remaining language checks continue.
