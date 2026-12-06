@@ -3,3 +3,4 @@ Will preserve solver arithmetic and public API while removing obsolete or fixing
 Will run focused test targets, lint checks, and the declared project gate before handing in.
 Baseline clippy passed; removing expectations reproduced float comparisons and unused derivative probe/catalog items. Replaced exact comparisons with bits and added derivative-probe replay coverage; removed the three authorized baseline entries.
 Focused tests passed: 22 tests in 0.03 seconds total; workspace clippy and lint checker passed with 11 remaining baseline exceptions. Starting the full declared gate.
+Gate has passed fixture integrity, formatting, lint checks, workspace Rust tests, C catalog replay and thread tests, and the unchanged validation report; no_std and remaining platform checks are running.
