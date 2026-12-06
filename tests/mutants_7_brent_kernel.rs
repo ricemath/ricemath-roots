@@ -258,3 +258,26 @@ fn brent_acceptance_limit_preserves_the_following_bisection() {
     }
     assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
 }
+
+#[test]
+fn brent_equal_residuals_keep_bisection_history() {
+    // Given equal residuals at [0,4] followed by a smaller positive residual at 2,
+    // when the midpoint is retained, then another bisection probes 1.
+    let mut probes = Vec::new();
+    let result = brent(
+        |x: f64| {
+            probes.push(x);
+            match probes.len() {
+                1 => -1.0,
+                2 => 1.0,
+                3 => 0.5,
+                _ => f64::NAN,
+            }
+        },
+        0.0,
+        4.0,
+        &Options::default(),
+    );
+    assert_eq!(probes, [0.0, 4.0, 2.0, 1.0]);
+    assert!(matches!(result, Err(Error::NonFiniteValue { x: 1.0, .. })));
+}
