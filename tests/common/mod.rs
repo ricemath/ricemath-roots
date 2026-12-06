@@ -283,7 +283,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = (p0 + 1.0) / 2.0 * 1000.0;
+                let k = f64::midpoint(p0, 1.0) * 1000.0;
                 if (0.0..=aps15_cut(p0)).contains(&x) {
                     k * exp(k * x)
                 } else {
@@ -337,7 +337,7 @@ impl Problem {
                 }
             }
             Aps15 => {
-                let k = (p0 + 1.0) / 2.0 * 1000.0;
+                let k = f64::midpoint(p0, 1.0) * 1000.0;
                 if (0.0..=aps15_cut(p0)).contains(&x) {
                     k * k * exp(k * x)
                 } else {
@@ -402,10 +402,16 @@ fn push(
 
 /// Every problem of the catalog (204), in the order of `tests/fixtures/problems.tsv`.
 pub(crate) fn catalog() -> Vec<Problem> {
-    use Family::{
-        Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13,
-        Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9,
-    };
+    let mut v = catalog_original_aps_01_to_03();
+    v.extend(catalog_aps_04_to_11());
+    v.extend(catalog_aps_12_to_15());
+    v.extend(catalog_chandrupatla());
+    v
+}
+
+/// The five original problems and the problems `aps.01` to `aps.03`.
+fn catalog_original_aps_01_to_03() -> Vec<Problem> {
+    use Family::{Aps01, Aps02, Aps03, F1, F2, F3, F4, F5};
     let mut v = Vec::new();
     let sq3 = libm::sqrt(3.0);
     for (i, fam) in [F1, F2, F3, F4, F5].into_iter().enumerate() {
@@ -451,6 +457,13 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(-2.0),
         );
     }
+    v
+}
+
+/// The problems `aps.04` to `aps.11`.
+fn catalog_aps_04_to_11() -> Vec<Problem> {
+    use Family::{Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11};
+    let mut v = Vec::new();
     let mut j = 0;
     for a in [0.2, 1.0] {
         for n in [4.0, 6.0, 8.0, 10.0, 12.0] {
@@ -524,6 +537,14 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(1e-2),
         );
     }
+    v
+}
+
+/// The problems `aps.12` to `aps.15`.
+fn catalog_aps_12_to_15() -> Vec<Problem> {
+    use Family::{Aps12, Aps13, Aps14, Aps15};
+    let mut v = Vec::new();
+    let pi = core::f64::consts::PI;
     let n12 = [2, 3, 4, 5, 6, 7].into_iter().chain((9..34).step_by(2));
     for (j, n) in n12.enumerate() {
         push(
@@ -564,6 +585,13 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(-2.0),
         );
     }
+    v
+}
+
+/// The problems of Chandrupatla (1997), `fun1` to `fun9`.
+fn catalog_chandrupatla() -> Vec<Problem> {
+    use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+    let mut v = Vec::new();
     let zero_side: [(f64, f64); 5] = [
         (-1.0, 4.0),
         (-2.0, 5.0),
