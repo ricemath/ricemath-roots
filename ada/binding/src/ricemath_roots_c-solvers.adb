@@ -31,7 +31,8 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
         (X : F64; Ctx : System.Address) return F64 is
       begin return F64 (Eval (Real (X), Ctx).V); end Trampoline0;
       procedure Trampoline1
-        (X : F64; Ctx : System.Address; V, D : access F64) with Convention => C;
+        (X : F64; Ctx : System.Address;
+           V, D : access F64) with Convention => C;
       procedure Trampoline1
         (X : F64; Ctx : System.Address; V, D : access F64) is
          E : constant Values := Eval (Real (X), Ctx);
@@ -39,7 +40,8 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
          V.all := F64 (E.V); D.all := F64 (E.D);
       end Trampoline1;
       procedure Trampoline2
-        (X : F64; Ctx : System.Address; V, D, DD : access F64) with Convention => C;
+        (X : F64; Ctx : System.Address;
+           V, D, DD : access F64) with Convention => C;
       procedure Trampoline2
         (X : F64; Ctx : System.Address; V, D, DD : access F64) is
          E : constant Values := Eval (Real (X), Ctx);
@@ -52,7 +54,8 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
         (X : F32; Ctx : System.Address) return F32 is
       begin return F32 (Eval (Real (X), Ctx).V); end Trampoline0_F32;
       procedure Trampoline1_F32
-        (X : F32; Ctx : System.Address; V, D : access F32) with Convention => C;
+        (X : F32; Ctx : System.Address;
+           V, D : access F32) with Convention => C;
       procedure Trampoline1_F32
         (X : F32; Ctx : System.Address; V, D : access F32) is
          E : constant Values := Eval (Real (X), Ctx);
@@ -60,7 +63,8 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
          V.all := F32 (E.V); D.all := F32 (E.D);
       end Trampoline1_F32;
       procedure Trampoline2_F32
-        (X : F32; Ctx : System.Address; V, D, DD : access F32) with Convention => C;
+        (X : F32; Ctx : System.Address;
+           V, D, DD : access F32) with Convention => C;
       procedure Trampoline2_F32
         (X : F32; Ctx : System.Address; V, D, DD : access F32) is
          E : constant Values := Eval (Real (X), Ctx);
@@ -89,23 +93,32 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
             begin
                Status := (case Mode is
                   when 0 => Rm_Roots_Bisect_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 1 => Rm_Roots_Brent_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 2 => Rm_Roots_TOMS748_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 3 => Rm_Roots_Chandrupatla_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 4 => Rm_Roots_ITP_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 5 => Rm_Roots_Ridders_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 6 => Rm_Roots_Newton_Detail
-                    (Trampoline1'Access, C'Address, F64 (A), F64 (B), F64 (X), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline1'Access, C'Address, F64 (A), F64 (B),
+           F64 (X), Opt'Access, Res'Access, Detail'Access),
                   when 7 => Rm_Roots_Halley_Detail
-                    (Trampoline2'Access, C'Address, F64 (A), F64 (B), F64 (X), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline2'Access, C'Address, F64 (A), F64 (B),
+           F64 (X), Opt'Access, Res'Access, Detail'Access),
                   when others => Rm_Roots_Expand_Bracket_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B), F64 (X), Steps, Br'Access, Detail'Access));
+                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+           F64 (X), Steps, Br'Access, Detail'Access));
                if not C.Failed then
                   if Status = 0 or else Status = 4 then
                      if Mode = 8 then
@@ -135,23 +148,32 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
             begin
                Status := (case Mode is
                   when 0 => Rm_Roots_Bisect_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 1 => Rm_Roots_Brent_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 2 => Rm_Roots_TOMS748_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 3 => Rm_Roots_Chandrupatla_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 4 => Rm_Roots_ITP_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 5 => Rm_Roots_Ridders_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           Opt'Access, Res'Access, Detail'Access),
                   when 6 => Rm_Roots_Newton_Detail_F32
-                    (Trampoline1_F32'Access, C'Address, F32 (A), F32 (B), F32 (X), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline1_F32'Access, C'Address, F32 (A), F32 (B),
+           F32 (X), Opt'Access, Res'Access, Detail'Access),
                   when 7 => Rm_Roots_Halley_Detail_F32
-                    (Trampoline2_F32'Access, C'Address, F32 (A), F32 (B), F32 (X), Opt'Access, Res'Access, Detail'Access),
+                    (Trampoline2_F32'Access, C'Address, F32 (A), F32 (B),
+           F32 (X), Opt'Access, Res'Access, Detail'Access),
                   when others => Rm_Roots_Expand_Bracket_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B), F32 (X), Steps, Br'Access, Detail'Access));
+                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+           F32 (X), Steps, Br'Access, Detail'Access));
                if not C.Failed then
                   if Status = 0 or else Status = 4 then
                      if Mode = 8 then
