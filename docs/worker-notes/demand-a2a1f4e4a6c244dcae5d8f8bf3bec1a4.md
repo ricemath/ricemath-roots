@@ -7,3 +7,4 @@ Gate has passed fixture integrity, formatting, lint checks, workspace Rust tests
 Verified changes against task base: only assigned tests, authorized lint baseline, and required notes changed; all three baseline counts dropped from one to absent, no other count rose, and API/fixtures remain unchanged. Gate passed host no_std and microcontroller build and is checking SIMD.
 Host no_std tests, microcontroller build, SIMD tests, forced-scalar tests and ARM clippy/build passed. Waiting for ARM emulation and language binding checks in the gate.
 ARM emulation tests and C smoke/header/example checks passed; MATLAB lint passed. The gate is still running MATLAB/Octave and subsequent binding checks; no code changes needed.
+MATLAB/Octave passed 12 tests and fixture replay; WebAssembly passed smoke/type checks and 3484 catalog plus 378 JavaScript calls with equal bits. Gate has reached Go and remaining bindings.
