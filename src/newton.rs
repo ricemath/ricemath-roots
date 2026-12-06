@@ -25,10 +25,6 @@
 //! Evaluation bound in the test: at most 2 times the bisection bound plus 1 per problem; fewer
 //! evaluations than bisection in total over the rows with derivatives.
 
-#![expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};

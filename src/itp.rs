@@ -60,10 +60,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::brent()`] uses safeguarded interpolation.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn itp<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

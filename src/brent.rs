@@ -61,10 +61,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn brent<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

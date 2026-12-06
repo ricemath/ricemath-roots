@@ -62,10 +62,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// [`crate::brent()`] uses a different interpolation safeguard;
 /// [`crate::batch::chandrupatla_batch()`] solves multiple brackets with a slice callback.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
