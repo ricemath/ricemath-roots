@@ -68,7 +68,8 @@ package body Test_Docs with SPARK_Mode => Off is
          Last : constant Natural := Index (Doc, "```", First);
          Output : constant String := GNAT.Expect.Get_Command_Output
            ("../target/ada/tests/example", Args, "", Status'Access,
-            Err_To_Out => True);
+            Err_To_Out => True) & LF;
+         --  Get_Command_Output removes the final line terminator.
          Pos : Positive := Output'First;
          Line_No : Positive := 1;
          Want_Pos : Positive := First;
@@ -83,7 +84,7 @@ package body Test_Docs with SPARK_Mode => Off is
                Assert (Want_End > 0 and then Want_End < Last,
                        "unterminated expected output line");
                Assert (Got_End > 0, "missing output line"
-                       & Positive'Image (Line_No) & ": captured [" & Output & "]");
+                       & Positive'Image (Line_No));
                Assert
                  (Doc (Want_Pos .. Want_End) = Output (Pos .. Got_End),
                   "output line" & Positive'Image (Line_No)
