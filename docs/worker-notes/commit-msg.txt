@@ -1,0 +1,3 @@
+ROOTS-REFACTORY-9: fix fmt, float_cmp and cast lints in tests; shrink lint baseline
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
