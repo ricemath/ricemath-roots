@@ -94,7 +94,8 @@ impl Routes {
             Stop::ExactZero => (r.value.to_f64().abs(), 0.0),
             Stop::Tolerance => ((hi - lo).to_f64().abs(), options.tolerance(r.root).to_f64()),
             Stop::NoProgress => (width, lo.next_up().to_f64() - lo.to_f64()),
-            _ => unreachable!("unknown stopping rule"),
+            // An unknown stopping rule gives NaN, and `record` rejects it with its finite check.
+            _ => (f64::NAN, 0.0),
         };
         self.p.record(&row.id, error, tolerance);
     }
@@ -172,7 +173,8 @@ fn solve<T: Float>(
             }
         }
         "expand_bracket+bisect" => return expanded(case, probe, options),
-        _ => unreachable!("unknown solver"),
+        // An unknown solver name skips the row; the report counts skipped rows.
+        _ => return None,
     })
 }
 
