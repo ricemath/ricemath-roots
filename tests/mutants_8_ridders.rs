@@ -1,4 +1,9 @@
 //! Equality boundaries for the endpoint values used by Ridders' correction.
+//!
+//! The `f_lo > f_hi` to `f_lo >= f_hi` mutant in `correction` is equivalent:
+//! `start` admits only finite nonzero values of opposite signs, and each bracket
+//! update preserves that invariant, so the endpoint values cannot be equal.
+//! These tests cover the equality cases rejected before the correction runs.
 
 use ricemath_roots::{Error, Float, Options, Stop, ridders};
 
