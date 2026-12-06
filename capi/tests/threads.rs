@@ -1,12 +1,5 @@
 //! Concurrent C calls compared bit for bit with serial catalog results.
-#![expect(
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::std_instead_of_core,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[path = "../../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;
