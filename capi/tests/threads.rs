@@ -7,12 +7,6 @@
 )]
 #[path = "../../tests/common/mod.rs"]
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use common::Problem;
