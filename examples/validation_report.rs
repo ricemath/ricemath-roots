@@ -39,7 +39,7 @@ impl Maximum {
         assert!(error.is_finite() && tolerance.is_finite());
         assert!(error <= tolerance, "{row}: {error:e} > {tolerance:e}");
         if self.row.is_empty() || error > self.error {
-            self.row = row.to_owned();
+            row.clone_into(&mut self.row);
             self.error = error;
             self.tolerance = tolerance;
         }

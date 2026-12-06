@@ -1,5 +1,6 @@
 //! Catalog comparisons between the C exports and the core for both float types.
 #[path = "../../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;
@@ -109,7 +110,7 @@ macro_rules! replay {
                     .all(|(a, b)| a.to_bits() == b.to_bits())
                     && a.iterations == b.iterations && a.evaluations == b.evaluations && a.stop == b.stop
             }
-            fn c_options(options: &Options<$t>) -> RmRootsOptions {
+            fn c_options(options: &Options<$t>) -> RmRootsOptions<$t> {
                 RmRootsOptions { xtol: options.xtol, rtol: options.rtol, max_iter: options.max_iter }
             }
             /// Newton and Halley through the C exports, with and without the error detail.
