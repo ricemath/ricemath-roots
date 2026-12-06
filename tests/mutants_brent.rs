@@ -179,7 +179,11 @@ fn rounded_away_steps_advance_one_float_in_both_directions() {
         let r = brent(
             |x| {
                 path.push(x);
-                if x.to_bits() == best.to_bits() { -1e-100 } else { 1.0 }
+                if x.to_bits() == best.to_bits() {
+                    -1e-100
+                } else {
+                    1.0
+                }
             },
             best,
             other,
