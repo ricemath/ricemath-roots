@@ -102,7 +102,10 @@ fn kernel_selection_obeys_override_in_a_fresh_process() {
         let output = std::process::Command::new("qemu-x86_64")
             .args(["-cpu", cpu])
             .arg(std::env::current_exe().unwrap())
-            .args(["--exact", "kernel_selection_obeys_override_in_a_fresh_process"])
+            .args([
+                "--exact",
+                "kernel_selection_obeys_override_in_a_fresh_process",
+            ])
             .env(CHILD, "1")
             .env_remove("RICEMATH_ROOTS_BATCH_KERNEL")
             .output();
