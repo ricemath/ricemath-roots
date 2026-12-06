@@ -6,7 +6,21 @@ use ricemath_roots::{Error, Float, Options, Stop};
 
 fn replay<T: Float>() -> common::replay::Report {
     common::replay::replay::<T, _, _>(
-        |case, probe, options| Some(chandrupatla(|x| probe.f(x), case.a, case.b, options)),
+        |case, probe, options| {
+            Some(chandrupatla(
+                |x| {
+                    // Derivative probes must return the same function value and count one call.
+                    if case.problem.family.has_derivatives() {
+                        probe.d2(x).0
+                    } else {
+                        probe.f(x)
+                    }
+                },
+                case.a,
+                case.b,
+                options,
+            ))
+        },
         |case| 3 * common::replay::bisection_bound(case),
     )
 }

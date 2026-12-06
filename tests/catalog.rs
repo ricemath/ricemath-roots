@@ -139,3 +139,26 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+// Given catalog probes, when replayed as function callbacks, then O, X and P hold.
+#[test]
+fn catalog_probes_replay_function_values() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            Some(ricemath_roots::bisect(
+                |x| {
+                    if case.problem.family.has_derivatives() {
+                        probe.d2(x).0
+                    } else {
+                        probe.f(x)
+                    }
+                },
+                case.a,
+                case.b,
+                options,
+            ))
+        },
+        common::replay::bisection_bound,
+    );
+    assert_eq!(report.rows, 204);
+}
