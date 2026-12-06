@@ -238,3 +238,22 @@ fn validate_start<T: Float>(a: T, b: T, x0: T) -> Result<(), Error<T>> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::next_point;
+
+    #[test]
+    fn nonfinite_derivatives_produce_an_unusable_proposal() {
+        // Given a finite point and residual with one nonfinite derivative,
+        // when a derivative step is proposed, then the safeguard receives NaN.
+        for derivatives in [
+            (f64::INFINITY, 0.0),
+            (f64::NEG_INFINITY, 0.0),
+            (1.0, f64::INFINITY),
+            (1.0, f64::NEG_INFINITY),
+        ] {
+            assert!(next_point(0.5, -1.75, derivatives).is_nan());
+        }
+    }
+}
