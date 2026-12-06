@@ -14,3 +14,5 @@ Native SIMD tests and forced scalar comparisons passed; ARM NEON Clippy and no_s
 Baseline gate remains in progress; keeping all source files unchanged while the shared catalog scope decision is pending.
 Baseline gate remains in progress; keeping all source files unchanged while the shared catalog scope decision is pending.
 Baseline gate remains in progress; keeping all source files unchanged while the shared catalog scope decision is pending.
+Final: Rust, C, Octave and JavaScript replay checks passed, including 3484 catalog calls and 378 JavaScript calls with equal bits. Gate stopped at Go Staticcheck because its cache path is read-only; GATE GREEN was not reached.
+Stopped for the protected shared catalog scope conflict. NEEDS_OWNER.json records two scope choices and recommends a prerequisite catalog separation task. All three source files and the baseline match original base 9bd1a06e.
