@@ -196,7 +196,6 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
     }
 }
 
-
 fn next_point<T: Float>(
     (a, b): (Point<T>, Point<T>),
     (d, e): (Option<Point<T>>, Option<Point<T>>),
@@ -252,109 +251,128 @@ mod tests {
     // Run identical exact algebraic cases in each supported floating-point type.
     macro_rules! helper_cases {
         ($name:ident, $float:ty) => {
-            #[test]
-            fn $name() {
-                let bit_eq = |actual: $float, expected: $float| {
+            mod $name {
+                use super::*;
+
+                fn bit_eq(actual: $float, expected: $float) {
                     assert_eq!(
                         actual.to_bits(),
                         expected.to_bits(),
                         "{actual} != {expected}"
                     );
-                };
-                // A first secant step lands on the exact root of this line.
-                let result = toms748(|x: $float| x - 4.0, 2.0, 10.0, &Options::default()).unwrap();
-                bit_eq(result.root, 4.0);
-                bit_eq(result.value, 0.0);
-                assert_eq!(result.stop, Stop::ExactZero);
-                assert_eq!((result.iterations, result.evaluations), (1, 3));
-
-                // Equality at the width tolerance stops before interpolation or evaluation.
-                let mut options = Options::<$float>::default();
-                options.xtol = 1.0;
-                options.rtol = 0.0;
-                options.max_iter = 1;
-                let result = toms748(|x| x - 0.25, 0.0, 1.0, &options).unwrap();
-                bit_eq(result.root, 0.0);
-                bit_eq(result.value, -0.25);
-                assert_eq!(result.stop, Stop::Tolerance);
-                assert_eq!((result.iterations, result.evaluations), (0, 2));
-
-                // Lines through these points cross zero at the stated abscissae.
-                for (a, b, root) in [
-                    ((2.0, -2.0), (10.0, 2.0), 6.0),
-                    ((2.0, -1.0), (10.0, 3.0), 4.0),
-                    ((4.0, -3.0), (12.0, 1.0), 10.0),
-                    ((2.0, 1.0), (6.0, 2.0), -2.0),
-                    ((2.0, -2.0), (6.0, -1.0), 10.0),
-                    ((2.0, 0.0), (6.0, 2.0), 2.0),
-                    ((2.0, -2.0), (6.0, 0.0), 6.0),
-                ] {
-                    bit_eq(secant::<$float>(a, b), root);
-                    bit_eq(secant::<$float>(b, a), root);
                 }
-                assert!(!secant::<$float>((2.0, 1.0), (6.0, 1.0)).is_finite());
 
-                // Inverse polynomials x(y) = 5 + y + y^2 + y^3 and x(y) = 2 + y.
-                let cubic: [($float, $float); 4] =
-                    [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
-                bit_eq(inverse_cubic(cubic), 5.0);
-                // Uniform rescaling preserves this interpolant, even at extreme magnitudes.
-                for scale in [<$float>::MIN_POSITIVE, <$float>::MAX / 2.0] {
-                    bit_eq(inverse_cubic(cubic.map(|(x, y)| (x, y * scale))), 5.0);
-                }
-                bit_eq(inverse_cubic([cubic[3], cubic[2], cubic[1], cubic[0]]), 5.0);
-                bit_eq(
-                    inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]),
-                    2.0,
-                );
-                for i in 0..4 {
-                    for j in i + 1..4 {
-                        let mut repeated = cubic;
-                        repeated[j].1 = repeated[i].1;
-                        assert!(inverse_cubic(repeated).is_nan());
+                #[test]
+                fn start_and_secant() {
+                    // A first secant step lands on the exact root of this line.
+                    let result =
+                        toms748(|x: $float| x - 4.0, 2.0, 10.0, &Options::default()).unwrap();
+                    bit_eq(result.root, 4.0);
+                    bit_eq(result.value, 0.0);
+                    assert_eq!(result.stop, Stop::ExactZero);
+                    assert_eq!((result.iterations, result.evaluations), (1, 3));
+
+                    // Equality at the width tolerance stops before interpolation or evaluation.
+                    let mut options = Options::<$float>::default();
+                    options.xtol = 1.0;
+                    options.rtol = 0.0;
+                    options.max_iter = 1;
+                    let result = toms748(|x| x - 0.25, 0.0, 1.0, &options).unwrap();
+                    bit_eq(result.root, 0.0);
+                    bit_eq(result.value, -0.25);
+                    assert_eq!(result.stop, Stop::Tolerance);
+                    assert_eq!((result.iterations, result.evaluations), (0, 2));
+
+                    // Lines through these points cross zero at the stated abscissae.
+                    for (a, b, root) in [
+                        ((2.0, -2.0), (10.0, 2.0), 6.0),
+                        ((2.0, -1.0), (10.0, 3.0), 4.0),
+                        ((4.0, -3.0), (12.0, 1.0), 10.0),
+                        ((2.0, 1.0), (6.0, 2.0), -2.0),
+                        ((2.0, -2.0), (6.0, -1.0), 10.0),
+                        ((2.0, 0.0), (6.0, 2.0), 2.0),
+                        ((2.0, -2.0), (6.0, 0.0), 6.0),
+                    ] {
+                        bit_eq(secant::<$float>(a, b), root);
+                        bit_eq(secant::<$float>(b, a), root);
                     }
+                    assert!(!secant::<$float>((2.0, 1.0), (6.0, 1.0)).is_finite());
                 }
 
-                // The repeated-ordinate guard includes equality at 32 eps of the scale.
-                let eps = <$float>::EPSILON;
-                for magnitude in [1.0, 0.5] {
-                    for gap in [31.0, 32.0, 33.0] {
-                        let value = inverse_cubic::<$float>([
-                            (3.0, magnitude * (1.0 - gap * eps)),
-                            (3.0, magnitude),
-                            (3.0, -1.0),
-                            (3.0, -0.25),
-                        ]);
-                        if gap <= 32.0 {
-                            assert!(value.is_nan());
-                        } else {
-                            bit_eq(value, 3.0);
+                #[test]
+                fn inverse_polynomials() {
+                    // Inverse polynomials x(y) = 5 + y + y^2 + y^3 and x(y) = 2 + y.
+                    let cubic: [($float, $float); 4] =
+                        [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
+                    bit_eq(inverse_cubic(cubic), 5.0);
+                    // Uniform rescaling preserves this interpolant, even at extreme magnitudes.
+                    for scale in [<$float>::MIN_POSITIVE, <$float>::MAX / 2.0] {
+                        bit_eq(inverse_cubic(cubic.map(|(x, y)| (x, y * scale))), 5.0);
+                    }
+                    bit_eq(inverse_cubic([cubic[3], cubic[2], cubic[1], cubic[0]]), 5.0);
+                    bit_eq(
+                        inverse_cubic::<$float>([
+                            (-1.0, -3.0),
+                            (1.0, -1.0),
+                            (3.0, 1.0),
+                            (5.0, 3.0),
+                        ]),
+                        2.0,
+                    );
+                    for (i, point) in cubic.iter().enumerate() {
+                        for j in i + 1..4 {
+                            let mut repeated = cubic;
+                            if let Some(target) = repeated.get_mut(j) {
+                                target.1 = point.1;
+                            }
+                            assert!(inverse_cubic(repeated).is_nan());
+                        }
+                    }
+
+                    // The repeated-ordinate guard includes equality at 32 eps of the scale.
+                    let eps = <$float>::EPSILON;
+                    for magnitude in [1.0, 0.5] {
+                        for gap in [31.0, 32.0, 33.0] {
+                            let value = inverse_cubic::<$float>([
+                                (3.0, magnitude * (1.0 - gap * eps)),
+                                (3.0, magnitude),
+                                (3.0, -1.0),
+                                (3.0, -0.25),
+                            ]);
+                            if gap <= 32.0 {
+                                assert!(value.is_nan());
+                            } else {
+                                bit_eq(value, 3.0);
+                            }
                         }
                     }
                 }
 
-                // A line has zero curvature: one Newton step is already exact.
-                for steps in [1, 2, 3] {
+                #[test]
+                fn quadratic_steps() {
+                    // A line has zero curvature: one Newton step is already exact.
+                    for steps in [1, 2, 3] {
+                        bit_eq(
+                            quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (14.0, 4.0), steps),
+                            6.0,
+                        );
+                    }
+                    // y = (x - 2)^2 - 4 starts Newton at the right endpoint.
                     bit_eq(
-                        quadratic::<$float>((2.0, -2.0), (10.0, 2.0), (14.0, 4.0), steps),
+                        quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 0),
                         6.0,
                     );
-                }
-                // y = (x - 2)^2 - 4 starts Newton at the right endpoint.
-                bit_eq(
-                    quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 0),
-                    6.0,
-                );
-                bit_eq(
-                    quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 1),
-                    4.5,
-                );
-                // y = (x - 2)^2 on [0, 4]: Newton from zero halves the error.
-                for (steps, expected) in [(0, 0.0), (1, 1.0), (2, 1.5), (3, 1.75)] {
                     bit_eq(
-                        quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (6.0, 16.0), steps),
-                        expected,
+                        quadratic::<$float>((2.0, -4.0), (6.0, 12.0), (8.0, 32.0), 1),
+                        4.5,
                     );
+                    // y = (x - 2)^2 on [0, 4]: Newton from zero halves the error.
+                    for (steps, expected) in [(0, 0.0), (1, 1.0), (2, 1.5), (3, 1.75)] {
+                        bit_eq(
+                            quadratic::<$float>((0.0, 4.0), (4.0, 4.0), (6.0, 16.0), steps),
+                            expected,
+                        );
+                    }
                 }
             }
         };
