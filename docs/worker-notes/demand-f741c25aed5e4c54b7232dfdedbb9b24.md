@@ -5,3 +5,4 @@ The formatting check passes; focused GNATprove reproduces invalid representation
 Separated five library units into conventional source files and removed indexed naming overrides. The library builds and GNATprove proves all checks; AUnit test build is blocked by the missing aunit project. Next: full gate.
 The full gate has passed Rust tests, fixture integrity, and initial lint/build checks so far. No solver arithmetic changed; the fix only separates Ada compilation units and their project naming.
 Rust host and AArch64 SIMD tests, C smoke checks, and MATLAB lint checks have passed. The gate is still running the remaining language checks; the Ada proof failure is resolved by the source-file split.
+The full gate stopped at Go staticcheck because its default cache is read-only in this sandbox. I will rerun with XDG_CACHE_HOME directed to target/cache, without changing gate checks.
