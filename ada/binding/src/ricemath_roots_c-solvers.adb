@@ -1,10 +1,9 @@
 with Ada.Exceptions;
 with Ada.Unchecked_Conversion;
 with System.Address_To_Access_Conversions;
-package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
+package body Ricemath_Roots_C.Generic_Solvers with SPARK_Mode => Off is
    --  Contexts live until the synchronous C call and reraising complete.
-   use Ricemath_Roots; use Ada.Exceptions;
-   package body Generic_Solvers is
+   use Ricemath_Roots; use Ada.Exceptions; use type I32;
       type Values is record V, D, DD : Real; end record;
       type Callback is access function (X : Real) return Values;
       type Context is record
@@ -93,31 +92,31 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
             begin
                Status := (case Mode is
                   when 0 => Rm_Roots_Bisect_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 1 => Rm_Roots_Brent_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
-                  when 2 => Rm_Roots_TOMS748_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                  when 2 => Rm_Roots_Toms748_Detail
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 3 => Rm_Roots_Chandrupatla_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
-                  when 4 => Rm_Roots_ITP_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                  when 4 => Rm_Roots_Itp_Detail
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 5 => Rm_Roots_Ridders_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 6 => Rm_Roots_Newton_Detail
-                    (Trampoline1'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline1'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            F64 (X), Opt'Access, Res'Access, Detail'Access),
                   when 7 => Rm_Roots_Halley_Detail
-                    (Trampoline2'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline2'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            F64 (X), Opt'Access, Res'Access, Detail'Access),
                   when others => Rm_Roots_Expand_Bracket_Detail
-                    (Trampoline0'Access, C'Address, F64 (A), F64 (B),
+                    (Trampoline0'Unrestricted_Access, C'Address, F64 (A), F64 (B),
            F64 (X), Steps, Br'Access, Detail'Access));
                if not C.Failed then
                   if Status = 0 or else Status = 4 then
@@ -148,31 +147,31 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
             begin
                Status := (case Mode is
                   when 0 => Rm_Roots_Bisect_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 1 => Rm_Roots_Brent_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
-                  when 2 => Rm_Roots_TOMS748_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                  when 2 => Rm_Roots_Toms748_Detail_F32
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 3 => Rm_Roots_Chandrupatla_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
-                  when 4 => Rm_Roots_ITP_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                  when 4 => Rm_Roots_Itp_Detail_F32
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 5 => Rm_Roots_Ridders_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            Opt'Access, Res'Access, Detail'Access),
                   when 6 => Rm_Roots_Newton_Detail_F32
-                    (Trampoline1_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline1_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            F32 (X), Opt'Access, Res'Access, Detail'Access),
                   when 7 => Rm_Roots_Halley_Detail_F32
-                    (Trampoline2_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline2_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            F32 (X), Opt'Access, Res'Access, Detail'Access),
                   when others => Rm_Roots_Expand_Bracket_Detail_F32
-                    (Trampoline0_F32'Access, C'Address, F32 (A), F32 (B),
+                    (Trampoline0_F32'Unrestricted_Access, C'Address, F32 (A), F32 (B),
            F32 (X), Steps, Br'Access, Detail'Access));
                if not C.Failed then
                   if Status = 0 or else Status = 4 then
@@ -219,7 +218,16 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
             when others => raise Program_Error with
                Interfaces.C.Strings.Value (Rm_Roots_Status_Name (Status));
          end case;
-         return ((Error.Status, Error), (Error.Status, Error));
+         case Error.Status is
+            when No_Sign_Change =>
+               return ((No_Sign_Change, Error), (No_Sign_Change, Error));
+            when Non_Finite_Value =>
+               return ((Non_Finite_Value, Error), (Non_Finite_Value, Error));
+            when Invalid_Input =>
+               return ((Invalid_Input, Error), (Invalid_Input, Error));
+            when Iteration_Limit =>
+               return ((Iteration_Limit, Error), (Iteration_Limit, Error));
+         end case;
       end Execute;
       function Bisect (A, B : Real; O : R.Options := R.Default_Options)
          return R.Root_Outcome is
@@ -331,5 +339,4 @@ package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
          return Execute (8, Wrapper'Unrestricted_Access, A, B,
             Factor, R.Default_Options, Max_Steps).Bracket;
       end Expand_Bracket;
-   end Generic_Solvers;
-end Ricemath_Roots_C.Solvers;
+end Ricemath_Roots_C.Generic_Solvers;

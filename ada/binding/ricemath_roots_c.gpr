@@ -6,6 +6,14 @@ library project Ricemath_Roots_C is
    for Library_Dir use Build_Root & "/binding/lib";
    for Library_Name use "ricemath_roots_c";
    for Library_Kind use "static";
+   package Naming is
+      for Spec ("Ricemath_Roots_C.Generic_Solvers") use
+        "ricemath_roots_c-solvers.ads" at 1;
+      for Spec ("Ricemath_Roots_C.Solvers") use
+        "ricemath_roots_c-solvers.ads" at 2;
+      for Body ("Ricemath_Roots_C.Generic_Solvers") use
+        "ricemath_roots_c-solvers.adb";
+   end Naming;
    package Compiler renames Ricemath_Roots.Compiler;
    package Linker is
       for Linker_Options use
