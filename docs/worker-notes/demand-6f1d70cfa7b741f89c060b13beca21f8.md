@@ -7,3 +7,4 @@ Full cleanup requires an owner scope decision: shared catalog fixes or a prerequ
 The first restore used a truncated git shim response; corrected all three files from the original base with /usr/bin/git. Source files now match base; gate restarted.
 Restored baseline passes formatting, workspace Clippy, lint checks, C lint, and JavaScript syntax checks; gate is running Rust tests. Owner options recorded in NEEDS_OWNER.json.
 - 2026-12-06T16:52:51Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-6f1d70cfa7b741f89c060b13beca21f8.md.
+All workspace tests passed, including C catalog bit comparisons and the WebAssembly boundary test. Validation report matches; gate continues with no_std and optional platform checks.
