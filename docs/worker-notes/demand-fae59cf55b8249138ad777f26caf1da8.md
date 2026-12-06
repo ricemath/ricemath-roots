@@ -17,3 +17,4 @@ Cargo-mutants reports the expected equivalent survivor at src/ridders.rs:162 (> 
 First full mutation sweep finished: 55 tested, 45 caught, 9 unviable, 1 missed (the documented equivalent comparison), no timeouts. Starting the required repeat sweep; gate has passed SIMD tests as well.
 - 2026-12-06T23:28:08Z launcher: no commit for 60 s; 826 s elapsed. Files changed so far: docs/mutants/8-ridders.md, docs/worker-notes/demand-fae59cf55b8249138ad777f26caf1da8.md, tests/mutants_8_ridders.rs.
 Repeat sweep is running against the final tests and documentation. First gate remains green through host SIMD checks and AArch64 builds; waiting for its remaining language bindings and target checks.
+Repeat mutation baseline passed (34 s build, 7 s tests), with 55 mutations scheduled. AArch64 emulated tests are running in the gate; no test failures reported.
