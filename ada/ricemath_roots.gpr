@@ -5,18 +5,6 @@ library project Ricemath_Roots is
    for Library_Dir use Build_Root & "/lib";
    for Library_Name use "ricemath_roots";
    for Library_Kind use "static";
-   --  Indexed units share a source container while keeping their public names.
-   package Naming is
-      for Spec ("Ricemath_Roots") use "ricemath_roots.ads" at 1;
-      for Spec ("Ricemath_Roots.Generic_Roots")
-        use "ricemath_roots.ads" at 2;
-      for Body ("Ricemath_Roots.Generic_Roots")
-        use "ricemath_roots.ads" at 3;
-      for Spec ("Ricemath_Roots.Long_Float_Roots")
-        use "ricemath_roots.ads" at 4;
-      for Spec ("Ricemath_Roots.Float_Roots")
-        use "ricemath_roots.ads" at 5;
-   end Naming;
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatVa", "-gnatVF",
