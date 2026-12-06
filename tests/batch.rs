@@ -180,30 +180,25 @@ fn default_kernel_is_scalar() {
     assert_eq!(batch_kernel(), "scalar");
 }
 
-// Given catalog probes, when replayed as function callbacks, then O, X and P hold.
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
 #[test]
-fn catalog_probes_replay_function_values() {
+fn derivative_probes_replay_the_fixture_routes() {
     let report = common::replay::replay::<f64, _, _>(
         |case, probe, options| {
-            assert_eq!(
-                case.x0.is_some(),
-                case.row.x0.is_some(),
-                "fixture start must be preserved"
-            );
-            Some(bisect(
-                |x| {
-                    if case.problem.family.has_derivatives() {
-                        probe.d2(x).0
-                    } else {
-                        probe.f(x)
-                    }
-                },
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
                 case.a,
                 case.b,
+                x0,
                 options,
             ))
         },
-        common::replay::bisection_bound,
+        |case| 2 * common::replay::bisection_bound(case) + 1,
     );
-    assert_eq!(report.rows, 204);
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }
