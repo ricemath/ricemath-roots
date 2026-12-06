@@ -23,47 +23,86 @@ is
    Nan : constant Real := Real (As_Float (16#7FC0_0000#));
    function Trampoline0 (X : F64; Ctx : System.Address) return F64
    with Convention => C;
-   function Trampoline0 (X : F64; Ctx : System.Address) return F64 is
-   begin
-      return F64 (Eval (Real (X), Ctx).V);
-   end Trampoline0;
+
    procedure Trampoline1 (X : F64; Ctx : System.Address; V, D : access F64)
    with Convention => C;
-   procedure Trampoline1 (X : F64; Ctx : System.Address; V, D : access F64) is
-      E : constant Values := Eval (Real (X), Ctx);
-   begin
-      V.all := F64 (E.V);
-      D.all := F64 (E.D);
-   end Trampoline1;
+
    procedure Trampoline2 (X : F64; Ctx : System.Address; V, D, DD : access F64)
    with Convention => C;
-   procedure Trampoline2 (X : F64; Ctx : System.Address; V, D, DD : access F64)
-   is
-      E : constant Values := Eval (Real (X), Ctx);
-   begin
-      V.all := F64 (E.V);
-      D.all := F64 (E.D);
-      DD.all := F64 (E.DD);
-   end Trampoline2;
+
    function Trampoline0_F32 (X : F32; Ctx : System.Address) return F32
    with Convention => C;
-   function Trampoline0_F32 (X : F32; Ctx : System.Address) return F32 is
-   begin
-      return F32 (Eval (Real (X), Ctx).V);
-   end Trampoline0_F32;
+
    procedure Trampoline1_F32 (X : F32; Ctx : System.Address; V, D : access F32)
    with Convention => C;
-   procedure Trampoline1_F32 (X : F32; Ctx : System.Address; V, D : access F32)
-   is
-      E : constant Values := Eval (Real (X), Ctx);
-   begin
-      V.all := F32 (E.V);
-      D.all := F32 (E.D);
-   end Trampoline1_F32;
+
    procedure Trampoline2_F32
      (X : F32; Ctx : System.Address; V, D, DD : access F32)
    with Convention => C;
    function Eval (X : Real; Ctx : System.Address) return Values;
+
+
+   type Outcomes is record
+      Root    : R.Root_Outcome;
+      Bracket : R.Bracket_Outcome;
+   end record;
+   function Execute
+     (Mode    : Natural;
+      F       : Callback;
+      A, B, X : Real;
+      O       : R.Options;
+      Steps   : U32 := 0) return Outcomes;
+
+
+
+
+
+
+
+
+
+
+
+
+   function Bisect
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (0, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end Bisect;
+   function Brent
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (1, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end Brent;
+   function Chandrupatla
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (3, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end Chandrupatla;
    function Eval (X : Real; Ctx : System.Address) return Values is
       C : constant Addresses.Object_Pointer := Addresses.To_Pointer (Ctx);
    begin
@@ -77,25 +116,6 @@ is
          C.Failed := True;
          return (Nan, Nan, Nan);
    end Eval;
-   procedure Trampoline2_F32
-     (X : F32; Ctx : System.Address; V, D, DD : access F32)
-   is
-      E : constant Values := Eval (Real (X), Ctx);
-   begin
-      V.all := F32 (E.V);
-      D.all := F32 (E.D);
-      DD.all := F32 (E.DD);
-   end Trampoline2_F32;
-   type Outcomes is record
-      Root    : R.Root_Outcome;
-      Bracket : R.Bracket_Outcome;
-   end record;
-   function Execute
-     (Mode    : Natural;
-      F       : Callback;
-      A, B, X : Real;
-      O       : R.Options;
-      Steps   : U32 := 0) return Outcomes;
    function Execute
      (Mode    : Natural;
       F       : Callback;
@@ -420,114 +440,6 @@ is
             return ((Iteration_Limit, Error), (Iteration_Limit, Error));
       end case;
    end Execute;
-   function Bisect
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (0, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end Bisect;
-   function Brent
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (1, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end Brent;
-   function TOMS748
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (2, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end TOMS748;
-   function Chandrupatla
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (3, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end Chandrupatla;
-   function ITP
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (4, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end ITP;
-   function Ridders
-     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (F (X), 0.0, 0.0);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (5, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
-   end Ridders;
-   function Newton
-     (A, B, X0 : Real; O : R.Options := R.Default_Options)
-      return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (0.0, 0.0, 0.0);
-         F (X, V.V, V.D);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (6, Wrapper'Unrestricted_Access, A, B, X0, O).Root;
-   end Newton;
-   function Halley
-     (A, B, X0 : Real; O : R.Options := R.Default_Options)
-      return R.Root_Outcome
-   is
-      function Wrapper (X : Real) return Values;
-      function Wrapper (X : Real) return Values is
-         V : Values;
-      begin
-         V := (0.0, 0.0, 0.0);
-         F (X, V.V, V.D, V.DD);
-         return V;
-      end Wrapper;
-   begin
-      return Execute (7, Wrapper'Unrestricted_Access, A, B, X0, O).Root;
-   end Halley;
    function Expand_Bracket
      (A, B, Factor : Real; Max_Steps : U32) return R.Bracket_Outcome
    is
@@ -550,6 +462,113 @@ is
            Max_Steps)
           .Bracket;
    end Expand_Bracket;
+   function Halley
+     (A, B, X0 : Real; O : R.Options := R.Default_Options)
+      return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (0.0, 0.0, 0.0);
+         F (X, V.V, V.D, V.DD);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (7, Wrapper'Unrestricted_Access, A, B, X0, O).Root;
+   end Halley;
+   function ITP
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (4, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end ITP;
+   function Newton
+     (A, B, X0 : Real; O : R.Options := R.Default_Options)
+      return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (0.0, 0.0, 0.0);
+         F (X, V.V, V.D);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (6, Wrapper'Unrestricted_Access, A, B, X0, O).Root;
+   end Newton;
+   function Ridders
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (5, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end Ridders;
+   function TOMS748
+     (A, B : Real; O : R.Options := R.Default_Options) return R.Root_Outcome
+   is
+      function Wrapper (X : Real) return Values;
+      function Wrapper (X : Real) return Values is
+         V : Values;
+      begin
+         V := (F (X), 0.0, 0.0);
+         return V;
+      end Wrapper;
+   begin
+      return Execute (2, Wrapper'Unrestricted_Access, A, B, 0.0, O).Root;
+   end TOMS748;
+   function Trampoline0 (X : F64; Ctx : System.Address) return F64 is
+   begin
+      return F64 (Eval (Real (X), Ctx).V);
+   end Trampoline0;
+   function Trampoline0_F32 (X : F32; Ctx : System.Address) return F32 is
+   begin
+      return F32 (Eval (Real (X), Ctx).V);
+   end Trampoline0_F32;
+   procedure Trampoline1 (X : F64; Ctx : System.Address; V, D : access F64) is
+      E : constant Values := Eval (Real (X), Ctx);
+   begin
+      V.all := F64 (E.V);
+      D.all := F64 (E.D);
+   end Trampoline1;
+   procedure Trampoline1_F32 (X : F32; Ctx : System.Address; V, D : access F32)
+   is
+      E : constant Values := Eval (Real (X), Ctx);
+   begin
+      V.all := F32 (E.V);
+      D.all := F32 (E.D);
+   end Trampoline1_F32;
+   procedure Trampoline2 (X : F64; Ctx : System.Address; V, D, DD : access F64)
+   is
+      E : constant Values := Eval (Real (X), Ctx);
+   begin
+      V.all := F64 (E.V);
+      D.all := F64 (E.D);
+      DD.all := F64 (E.DD);
+   end Trampoline2;
+   procedure Trampoline2_F32
+     (X : F32; Ctx : System.Address; V, D, DD : access F32)
+   is
+      E : constant Values := Eval (Real (X), Ctx);
+   begin
+      V.all := F32 (E.V);
+      D.all := F32 (E.D);
+      DD.all := F32 (E.DD);
+   end Trampoline2_F32;
 end Ricemath_Roots_C.Generic_Solvers;
 
 package body Ricemath_Roots_C.Solvers
