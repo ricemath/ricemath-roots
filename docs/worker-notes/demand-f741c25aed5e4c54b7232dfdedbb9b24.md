@@ -4,3 +4,4 @@ I will run the focused formatting check and the declared full gate to verify the
 Reproduced the five formatter failures; gnatformat changed only line wrapping in Expand_Bracket's postcondition, and its project-wide check now passes. Next: run the full gate.
 The gate has passed fixture/spec checks, lint, Rust workspace tests, no_std tests, documentation, and the microcontroller build; SIMD and remaining language checks are running.
 The full gate passed through Rust, C, MATLAB and WebAssembly but stopped because staticcheck's default cache is read-only here. I will rerun with XDG_CACHE_HOME pointing to writable temporary storage; no source change is needed.
+The rerun with a writable cache has passed aarch64 SIMD checks and reached the remaining language checks; the Ada source change remains limited to postcondition formatting.
