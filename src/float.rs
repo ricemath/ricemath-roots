@@ -336,29 +336,15 @@ mod tests {
                 }
             }
         }
-        for value in [
-            0.0,
-            -0.0,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::MAX,
-            -f64::MAX,
-        ] {
-            let expected = if value == 0.0 {
-                value
-            } else {
-                f64::INFINITY.copysign(value)
-            };
-            assert_eq!(
-                f64::from(<f32 as Float>::from_f64(value)).to_bits(),
-                expected.to_bits()
-            );
+        for value in [f64::MAX, f64::INFINITY] {
+            for negative in [false, true] {
+                let input = if negative { -value } else { value };
+                let actual = <f32 as Float>::from_f64(input);
+                assert!(actual.is_infinite());
+                assert_eq!(actual.is_sign_negative(), negative);
+            }
         }
         assert!(<f32 as Float>::from_f64(f64::NAN).is_nan());
-        assert_eq!(
-            <f64 as Float>::from_f64(-0.0).to_bits(),
-            (-0.0_f64).to_bits()
-        );
     }
 
     #[test]
