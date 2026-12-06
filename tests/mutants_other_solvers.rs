@@ -47,7 +47,7 @@ fn adjacent_endpoints_stop_without_reevaluation() {
         for solve in [bisect, itp, ridders, chandrupatla] {
             let mut calls = 0;
             let r = solve(
-                move |x| {
+                move |x: f64| {
                     calls += 1;
                     assert!(calls <= 2);
                     if x.partial_cmp(&lo) == Some(core::cmp::Ordering::Equal) {

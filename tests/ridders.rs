@@ -8,6 +8,11 @@ use ricemath_roots::{Error, Float, Options, Stop, ridders::ridders};
 fn ridders_replays_the_f64_fixtures() {
     let report = common::replay::replay::<f64, _, _>(
         |case, probe, options| {
+            assert_eq!(
+                case.x0.is_some(),
+                case.row.x0.is_some(),
+                "fixture start must be preserved"
+            );
             Some(ridders(
                 |x| {
                     // Derivative probes must return the same function value and count one call.

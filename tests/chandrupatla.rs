@@ -7,6 +7,11 @@ use ricemath_roots::{Error, Float, Options, Stop};
 fn replay<T: Float>() -> common::replay::Report {
     common::replay::replay::<T, _, _>(
         |case, probe, options| {
+            assert_eq!(
+                case.x0.is_some(),
+                case.row.x0.is_some(),
+                "fixture start must be preserved"
+            );
             Some(chandrupatla(
                 |x| {
                     // Derivative probes must return the same function value and count one call.

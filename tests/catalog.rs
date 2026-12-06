@@ -145,6 +145,11 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
 fn catalog_probes_replay_function_values() {
     let report = common::replay::replay::<f64, _, _>(
         |case, probe, options| {
+            assert_eq!(
+                case.x0.is_some(),
+                case.row.x0.is_some(),
+                "fixture start must be preserved"
+            );
             Some(ricemath_roots::bisect(
                 |x| {
                     if case.problem.family.has_derivatives() {
