@@ -6,3 +6,4 @@ Confirmed the opposite-sign invariant makes > to >= equivalent; added documentat
 Focused tests passed: Ridders, Ridders equality boundaries, and the shared solver mutation tests (28 tests total, each binary at most 0.01 s). The full mutation run found 55 candidates; gate verification is running.
 Mutation baseline passed (32 s build, 9 s tests). Documented the current comparison at correction line 162; production source remains unchanged. Gate passed Rust formatting, clippy, and repository lint checks so far.
 Gate advanced through C, JavaScript, Python, and shell checks and is now running workspace tests. Mutation checks remain in progress; no further source or test changes are needed.
+Workspace test compilation and the 55-mutant sweep are still running. Continuing verification without widening scope or modifying production code.
