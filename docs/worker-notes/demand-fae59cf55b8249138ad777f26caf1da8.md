@@ -23,3 +23,4 @@ AArch64 unit and batch suites, C smoke (202 checks), and C documentation example
 MEX gateway lint passed; Octave build/tests are running. Repeat mutation sweep continues. Kept the survivor classified by the solver invariant rather than introducing invalid private-helper inputs.
 - 2026-12-06T23:32:16Z launcher: no commit for 61 s; 1073 s elapsed. Files changed so far: docs/mutants/8-ridders.md, docs/worker-notes/demand-fae59cf55b8249138ad777f26caf1da8.md, tests/mutants_8_ridders.rs.
 Octave checks emitted package help-cache and exit messages; waiting for the gate's exit status before deciding whether they block validation. Repeat mutation sweep remains in progress.
+Both long-running checks are still active; continuing to wait for their final statuses. No further edits needed to the boundary tests or equivalence documentation.
