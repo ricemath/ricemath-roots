@@ -188,7 +188,12 @@ pub(crate) struct Report {
 pub(crate) fn bisection_bound<T: Float>(case: &Case<'_, T>) -> u32 {
     let xtol = Options::<T>::default().xtol.to_f64();
     let w = (case.b.to_f64() - case.a.to_f64()).abs();
-    2 + libm::ceil(libm::log2(w / xtol)).max(0.0) as u32
+    let steps = libm::ceil(libm::log2(w / xtol)).max(0.0);
+    // `steps` is a whole number >= 0 (NaN becomes 0); a search over u16 avoids a lossy cast.
+    let count = (0..=u32::from(u16::MAX))
+        .find(|&n| f64::from(n) >= steps)
+        .unwrap_or(u32::MAX);
+    2 + count
 }
 
 fn ulp<T: Float>(v: f64) -> f64 {
@@ -263,6 +268,19 @@ fn check<T: Float>(case: &Case<'_, T>, options: &Options<T>, r: &Root<T>) -> Res
     Ok(())
 }
 
+/// Checks that the probe counted the evaluations the root reports, and that they fit the bound.
+fn check_evaluations(counted: u32, evaluations: u32, bound: u32) -> Result<(), String> {
+    if counted != evaluations {
+        Err(format!(
+            "evaluations {evaluations} but the probe counted {counted}"
+        ))
+    } else if evaluations > bound {
+        Err(format!("evaluations {evaluations} > bound {bound}"))
+    } else {
+        Ok(())
+    }
+}
+
 /// Replays every row of the fixture file of `T` through `solver`.
 ///
 /// `solver` gets the case, a counting probe of the function and the default options; it
@@ -297,8 +315,8 @@ where
         let x0 = problem.x0.map(T::from_f64);
         let same = problem.family.name() == row.family
             && problem.params == row.params
-            && a.to_f64() == row.a
-            && b.to_f64() == row.b
+            && a.to_f64().to_bits() == row.a.to_bits()
+            && b.to_f64().to_bits() == row.b.to_bits()
             && x0.map(T::to_f64) == row.x0;
         if !same {
             failures.push(format!(
@@ -328,19 +346,8 @@ where
             }
         };
         let bound = max_evals(&case);
-        let outcome = check(&case, &options, &r).and_then(|()| {
-            if probe.calls() != r.evaluations {
-                Err(format!(
-                    "evaluations {} but the probe counted {}",
-                    r.evaluations,
-                    probe.calls()
-                ))
-            } else if r.evaluations > bound {
-                Err(format!("evaluations {} > bound {bound}", r.evaluations))
-            } else {
-                Ok(())
-            }
-        });
+        let outcome = check(&case, &options, &r)
+            .and_then(|()| check_evaluations(probe.calls(), r.evaluations, bound));
         if let Err(msg) = outcome {
             failures.push(format!("{}: {msg}", row.id));
         }
