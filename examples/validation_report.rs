@@ -3,11 +3,6 @@
 //! width against the stopping bound (zero/value for `ExactZero`, one float gap for
 //! `NoProgress`). The replay helper also asserts every other P invariant and evaluation bound.
 
-#![expect(
-    clippy::assigning_clones,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[path = "../tests/common/mod.rs"]
 mod common;
 

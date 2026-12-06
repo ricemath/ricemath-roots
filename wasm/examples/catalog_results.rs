@@ -1,14 +1,5 @@
 //! Emit core catalog results as tab-separated bit patterns for the Node replay.
-#![expect(
-    trivial_numeric_casts,
-    clippy::cast_possible_truncation,
-    clippy::panic,
-    clippy::print_stdout,
-    clippy::map_unwrap_or,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[path = "../../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 

@@ -15,13 +15,6 @@
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! expected at each importing module that uses only part of the catalog.
 
-#![expect(
-    clippy::float_cmp,
-    clippy::manual_midpoint,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub(crate) mod replay;
 
 /// One family of test functions.

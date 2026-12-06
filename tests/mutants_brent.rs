@@ -1,9 +1,4 @@
 //! Public Brent regression tests for interpolation and boundary decisions.
-#![expect(
-    clippy::float_cmp,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{Error, Options, Stop, brent::brent};
 #[test]
 fn secant_finds_an_exact_affine_root_in_one_step() {
