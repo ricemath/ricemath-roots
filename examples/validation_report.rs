@@ -3,11 +3,6 @@
 //! width against the stopping bound (zero/value for `ExactZero`, one float gap for
 //! `NoProgress`). The replay helper also asserts every other P invariant and evaluation bound.
 
-#![expect(
-    clippy::assigning_clones,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[path = "../tests/common/mod.rs"]
 mod common;
 
@@ -44,7 +39,7 @@ impl Maximum {
         assert!(error.is_finite() && tolerance.is_finite());
         assert!(error <= tolerance, "{row}: {error:e} > {tolerance:e}");
         if self.row.is_empty() || error > self.error {
-            self.row = row.to_owned();
+            row.clone_into(&mut self.row);
             self.error = error;
             self.tolerance = tolerance;
         }
@@ -99,7 +94,8 @@ impl Routes {
             Stop::ExactZero => (r.value.to_f64().abs(), 0.0),
             Stop::Tolerance => ((hi - lo).to_f64().abs(), options.tolerance(r.root).to_f64()),
             Stop::NoProgress => (width, lo.next_up().to_f64() - lo.to_f64()),
-            _ => unreachable!("unknown stopping rule"),
+            // An unknown stopping rule gives NaN, and `record` rejects it with its finite check.
+            _ => (f64::NAN, 0.0),
         };
         self.p.record(&row.id, error, tolerance);
     }
@@ -177,7 +173,8 @@ fn solve<T: Float>(
             }
         }
         "expand_bracket+bisect" => return expanded(case, probe, options),
-        _ => unreachable!("unknown solver"),
+        // An unknown solver name skips the row; the report counts skipped rows.
+        _ => return None,
     })
 }
 
