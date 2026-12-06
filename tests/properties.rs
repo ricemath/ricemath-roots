@@ -1,12 +1,4 @@
 //! Seeded property route, independent of the fixture catalog and replay helper.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 
 const CASES: usize = 2000;
