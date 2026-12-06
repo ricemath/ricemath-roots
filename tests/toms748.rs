@@ -1,6 +1,5 @@
 //! TOMS 748 fixture replay (routes O, X and P) and boundary behavior.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::toms748::toms748;
