@@ -210,9 +210,8 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
         then
           (Expand_Bracket'Result.Bracket.F_Lo = 0.0
            or else Expand_Bracket'Result.Bracket.F_Hi = 0.0
-           or else
-             (Expand_Bracket'Result.Bracket.F_Lo < 0.0)
-             /= (Expand_Bracket'Result.Bracket.F_Hi < 0.0))
+           or else (Expand_Bracket'Result.Bracket.F_Lo < 0.0)
+                   /= (Expand_Bracket'Result.Bracket.F_Hi < 0.0))
           and then Interfaces.Unsigned_64
                      (Expand_Bracket'Result.Bracket.Evaluations)
                    <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps));
