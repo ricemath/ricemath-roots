@@ -5,6 +5,7 @@ with System.Address_To_Access_Conversions;
 package body Ricemath_Roots_C.Generic_Solvers
   with SPARK_Mode => Off
 is
+   --  Foreign callbacks and address conversion are outside SPARK.
    --  Contexts live until the synchronous C call and reraising complete.
    use Ricemath_Roots;
    use Ada.Exceptions;
@@ -562,4 +563,5 @@ end Ricemath_Roots_C.Generic_Solvers;
 package body Ricemath_Roots_C.Solvers
   with SPARK_Mode => Off
 is
+   --  Library-level C callback instances are outside SPARK.
 end Ricemath_Roots_C.Solvers;
