@@ -1,4 +1,4 @@
-"""Gate check of the fixtures (standard library only): python3 -I tools/check_fixtures.py
+"""Gate check of the fixtures (standard library only): python3 -I tools/check_fixtures.py.
 
 tests/fixtures/MANIFEST lists the sha256 of each fixture file and of the generator sources
 (tools/oracle/problems.py, tools/oracle/gen_fixtures.py), and the number of data rows of
@@ -36,7 +36,8 @@ def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
         errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
 
 
-def main():
+def main() -> None:
+    """Report fixture integrity errors and exit with a failing status if any exist."""
     errors, listed = [], set()
     lines = (FIX / "MANIFEST").read_text(encoding="utf-8").splitlines()
     for line in lines:
@@ -53,9 +54,11 @@ def main():
             errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
         if path.parent == FIX:
             check_fixture(data, rows, rel, errors)
-    for path in sorted(FIX.iterdir()):
-        if path.name != "MANIFEST" and path not in listed:
-            errors.append(f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST")
+    errors.extend(
+        f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST"
+        for path in sorted(FIX.iterdir())
+        if path.name != "MANIFEST" and path not in listed
+    )
     for e in errors:
         print(f"check_fixtures: {e}", file=sys.stderr)
     if errors:

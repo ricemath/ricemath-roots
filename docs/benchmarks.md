@@ -3,6 +3,12 @@
 Rerun:
 
 ```sh
+cargo bench --offline --locked --bench batch --features simd -- --write docs/benchmarks.md --note "$(rustc -V)"
+```
+
+For a scalar-only comparison, rerun without the feature:
+
+```sh
 cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
 

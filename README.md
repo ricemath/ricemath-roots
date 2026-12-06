@@ -3,20 +3,21 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 14:10:14 UTC
+Updated: 2026-12-06 13:01:16 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 36
-Commits to the 500 close: 464
+Commits main..dev-003: 72
+Commits to the 500 close: 428
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 61 | 3 | 1 | 0 |
+| 97 | 4 | 3 | 2 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `ROOTS-CI-RUNS-THE-GATE-SCRIPT`
+- `ROOTS-REFACTORY-6-RIDDERS-ROOTS-TOMS748`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -129,7 +130,9 @@ The gate regenerates and compares the report, and tests default and host `no_std
 slices in, slices out, with a callback that evaluates up to 64 lanes at once.
 Different slice lengths return `BatchError::LengthMismatch`.
 Results have the same bits as the scalar solvers.
-Kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
+The default build uses scalar kernels and forbids unsafe code; enable SIMD with
+`cargo add ricemath-roots --features simd` (unsafe code is confined to that opt-in feature).
+With `simd`, kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
 and in `no_std` without the target feature.
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar kernel.
 See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to rerun them.
