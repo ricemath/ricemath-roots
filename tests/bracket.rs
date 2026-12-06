@@ -205,7 +205,7 @@ fn nonfinite_values_at_initial_and_expanded_ends() {
             Err(Error::NonFiniteValue { x: 0.0, .. })
         ));
     }
-    for bad in [2.0, -1.0, 3.0] {
+    for bad in [2.0_f64, -1.0, 3.0] {
         assert!(
             matches!(expand_bracket(|x: f64| if x.to_bits() == bad.to_bits() { f64::NAN } else { 1.0 }, 0.0, 2.0, 2.0, 1),
             Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == bad.to_bits())
