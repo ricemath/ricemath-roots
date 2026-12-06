@@ -74,8 +74,8 @@ pub struct RmRootsError<T> {
 }
 fn reason_bytes(text: &str) -> [c_char; 64] {
     let mut reason = [0; 64];
-    for (i, byte) in reason.iter_mut().enumerate().take(text.len().min(63)) {
-        *byte = text.as_bytes()[i] as c_char;
+    for (dst, &byte) in reason.iter_mut().zip(text.as_bytes().iter().take(63)) {
+        *dst = c_char::from_ne_bytes([byte]);
     }
     reason
 }
@@ -147,8 +147,12 @@ unsafe fn run<T: Float, C>(
     detail: *mut RmRootsError<T>,
     solve: impl FnOnce(C, Options<T>) -> Result<Root<T>, Error<T>>,
 ) -> i32 {
-    // SAFETY: the caller guarantees valid detail, options and output storage.
-    unsafe { with_detail(detail, |data| run_solver(f, options, out, data, solve)) }
+    let body = |data: &mut RmRootsError<T>| {
+        // SAFETY: the caller guarantees valid options and output storage; data is from with_detail.
+        unsafe { run_solver(f, options, out, data, solve) }
+    };
+    // SAFETY: the caller guarantees valid detail storage.
+    unsafe { with_detail(detail, body) }
 }
 // The caller guarantees valid pointers and a callable callback, as for run.
 unsafe fn run_solver<T: Float, C>(
@@ -580,8 +584,8 @@ mod tests {
     #[test]
     fn reason_is_truncated_and_terminated() {
         let bytes = reason_bytes(core::str::from_utf8(&[b'a'; 100]).unwrap());
-        assert_eq!(&bytes[..63], &[b'a' as c_char; 63]);
-        assert_eq!(bytes[63], 0);
+        assert_eq!(bytes.get(..63).unwrap(), &[c_char::from_ne_bytes([b'a']); 63]);
+        assert_eq!(bytes.get(63), Some(&0));
     }
     macro_rules! precision_tests {
         ($name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
@@ -599,7 +603,7 @@ mod tests {
                     <$t>::NAN
                 }
                 let mut count = 0u32;
-                let ctx = (&mut count as *mut u32).cast();
+                let ctx = (&raw mut count).cast();
                 let mut options = RmRootsOptions::<$t>::default();
                 let mut out = RmRootsResult::<$t>::default();
                 let core = Options::<$t>::default();
@@ -788,7 +792,7 @@ mod tests {
         for (code, name) in names.split(',').enumerate() {
             // SAFETY: status_name returns a static nul-terminated string.
             assert_eq!(
-                unsafe { CStr::from_ptr(rm_roots_status_name(code as i32)) }
+                unsafe { CStr::from_ptr(rm_roots_status_name(i32::try_from(code).unwrap())) }
                     .to_str()
                     .unwrap(),
                 name
