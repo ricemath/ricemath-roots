@@ -28,6 +28,15 @@ procedure Binding_Tests with SPARK_Mode => Off is
       Nan    : constant Real := Real (From_Bits (16#7FC0_0000#));
       Counts : array (0 .. 8) of Natural := [others => 0];
       Equal  : Natural := 0;
+      Mode   : Natural := 0;
+      function F (X : Real) return Real;
+      function F (X : Real) return Real is
+      begin
+         if Mode = 1 then
+            raise Constraint_Error with "callback";
+         end if;
+         return X * X + 1.0;
+      end F;
       procedure Visit (C : G.Case_Data);
       procedure Visit (C : G.Case_Data) is
          P      : G.Probe := (C.P, 0);
@@ -149,15 +158,6 @@ procedure Binding_Tests with SPARK_Mode => Off is
          end loop;
       end Visit;
       procedure Read_All is new G.Read_Rows (Visit);
-      Mode   : Natural := 0;
-      function F (X : Real) return Real;
-      function F (X : Real) return Real is
-      begin
-         if Mode = 1 then
-            raise Constraint_Error with "callback";
-         end if;
-         return X * X + 1.0;
-      end F;
       function Native is new R.Brent (F);
       function Bound is new B.Brent (F);
       N, V   : R.Root_Outcome;
@@ -209,24 +209,24 @@ procedure Binding_Tests with SPARK_Mode => Off is
         "problems_f32.tsv",
         193,
         147);
-   procedure All_Checks (T : in out Test);
-   procedure All_Checks (T : in out Test) is
+   procedure Z_Checks (T : in out Test);
+   procedure Z_Checks (T : in out Test) is
       pragma Unreferenced (T);
    begin
       Check_Long;
       Check_Float;
-   end All_Checks;
+   end Z_Checks;
    package Caller is new AUnit.Test_Caller (Test);
-   function Suite return AUnit.Test_Suites.Access_Test_Suite;
-   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+   function Z_Suite return AUnit.Test_Suites.Access_Test_Suite;
+   function Z_Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
       S.Add_Test
-        (Caller.Create ("binding agreement and errors", All_Checks'Access));
+        (Caller.Create ("binding agreement and errors", Z_Checks'Access));
       return S;
-   end Suite;
-   function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
+   end Z_Suite;
+   function Run is new AUnit.Run.Test_Runner_With_Status (Z_Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    use type AUnit.Status;
 begin
