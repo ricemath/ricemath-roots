@@ -4,3 +4,4 @@ Verify the mutation with the available tool or a temporary manual mutation, then
 Keep changes within the authorized tests, mutant documentation, and this required work record.
 Confirmed the opposite-sign invariant makes > to >= equivalent; added documentation and extended signed-zero coverage to the second endpoint. First mutation run needed its target parent directory; created it and restarted.
 Focused tests passed: Ridders, Ridders equality boundaries, and the shared solver mutation tests (28 tests total, each binary at most 0.01 s). The full mutation run found 55 candidates; gate verification is running.
+Mutation baseline passed (32 s build, 9 s tests). Documented the current comparison at correction line 162; production source remains unchanged. Gate passed Rust formatting, clippy, and repository lint checks so far.
