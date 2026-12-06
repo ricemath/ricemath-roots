@@ -145,6 +145,8 @@ fn narrow_f64(value: f64) -> f32 {
     let sign = u32::try_from(bits >> 32).unwrap_or(0) & 0x8000_0000;
     let exponent = (bits >> 52) & 0x7ff;
     let fraction = bits & 0x000f_ffff_ffff_ffff;
+    // Biased binary64 exponents 897 and 1150 bound binary32 normal values;
+    // 873 includes the midpoint between zero and its smallest subnormal.
     let magnitude = if exponent == 0x7ff {
         let payload = u32::try_from(fraction >> 29).unwrap_or(0);
         0x7f80_0000 | payload | if fraction == 0 { 0 } else { 0x0040_0000 }

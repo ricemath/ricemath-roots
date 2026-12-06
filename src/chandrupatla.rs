@@ -106,7 +106,7 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
             });
         }
 
-        let next = next_point((a, b, c), (fa, fb, fc), (lo, hi), options.tolerance(x));
+        let next = next_point((a, b, c), (fa, fb, fc), (lo, hi), x, options);
         iterations += 1;
         let value = eval(&mut f, next, &mut evaluations)?;
         if value == T::ZERO {
@@ -137,7 +137,8 @@ fn next_point<T: Float>(
     (a, b, c): (T, T, T),
     (fa, fb, fc): (T, T, T),
     (lo, hi): (T, T),
-    tolerance: T,
+    x: T,
+    options: &Options<T>,
 ) -> T {
     let mut t = T::HALF;
     // Scaling the ordinates avoids overflow in their differences and products.
@@ -153,7 +154,7 @@ fn next_point<T: Float>(
         }
     }
     // Keep a tolerance-sized distance from either end so interpolation cannot stall.
-    let margin = (tolerance / (hi - lo)) * T::HALF;
+    let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
     t = t.max(margin).min(T::ONE - margin);
     let mut next = if t == T::HALF {
         T::midpoint(a, b)
