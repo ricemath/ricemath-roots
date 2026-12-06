@@ -235,3 +235,26 @@ fn an_underflowed_interpolation_fraction_uses_the_midpoint() {
     assert!(matches!(result, Err(Error::NonFiniteValue { x, value })
         if x.to_bits() == 1.0_f64.to_bits() && value.is_nan()));
 }
+
+#[test]
+fn brent_acceptance_limit_preserves_the_following_bisection() {
+    // Given inverse interpolation exactly at the acceptance limit,
+    // when that proposal is refused, then the following evaluation halves the bracket again.
+    let expected = [0.0, 4.0, 1.5, 2.75, 3.375, 3.6875];
+    let values = [-3.0, 5.0, -2.5, -1.0, -0.375, f64::NAN];
+    let mut probes = Vec::new();
+    let result = brent(
+        |x: f64| {
+            probes.push(x);
+            values[probes.len() - 1]
+        },
+        0.0,
+        4.0,
+        &Options::default(),
+    );
+    assert_eq!(probes.len(), expected.len());
+    for (got, want) in probes.into_iter().zip(expected) {
+        assert!((got - want).abs() <= 4.0 * f64::EPSILON);
+    }
+    assert!(matches!(result, Err(Error::NonFiniteValue { .. })));
+}
