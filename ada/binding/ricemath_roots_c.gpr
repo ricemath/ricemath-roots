@@ -12,7 +12,9 @@ library project Ricemath_Roots_C is
       for Spec ("Ricemath_Roots_C.Solvers") use
         "ricemath_roots_c-solvers.ads" at 2;
       for Body ("Ricemath_Roots_C.Generic_Solvers") use
-        "ricemath_roots_c-solvers.adb";
+        "ricemath_roots_c-solvers.adb" at 1;
+      for Body ("Ricemath_Roots_C.Solvers") use
+        "ricemath_roots_c-solvers.adb" at 2;
    end Naming;
    package Compiler renames Ricemath_Roots.Compiler;
    package Linker is

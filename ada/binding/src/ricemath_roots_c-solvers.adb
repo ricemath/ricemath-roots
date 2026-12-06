@@ -340,3 +340,6 @@ package body Ricemath_Roots_C.Generic_Solvers with SPARK_Mode => Off is
             Factor, R.Default_Options, Max_Steps).Bracket;
       end Expand_Bracket;
 end Ricemath_Roots_C.Generic_Solvers;
+
+package body Ricemath_Roots_C.Solvers with SPARK_Mode => Off is
+end Ricemath_Roots_C.Solvers;
