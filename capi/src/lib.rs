@@ -584,11 +584,14 @@ mod tests {
     #[test]
     fn reason_is_truncated_and_terminated() {
         let bytes = reason_bytes(core::str::from_utf8(&[b'a'; 100]).unwrap());
-        assert_eq!(bytes.get(..63).unwrap(), &[c_char::from_ne_bytes(*b"a"); 63]);
+        assert_eq!(
+            bytes.get(..63).unwrap(),
+            &[c_char::from_ne_bytes(*b"a"); 63]
+        );
         assert_eq!(bytes.get(63), Some(&0));
     }
     macro_rules! precision_tests {
-        ($name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
+        ($name:ident, $panic_name:ident, $t:ty, $bisect:ident, $defaults:ident) => {
             #[test]
             fn $name() {
                 unsafe extern "C" fn cubic(x: $t, ctx: *mut c_void) -> $t {
@@ -670,19 +673,38 @@ mod tests {
                     );
                     assert!(out.value.is_nan());
                     assert_eq!(count, evaluations);
-                    out = sentinel;
-                    assert_eq!(
-                        run(Some(cubic), &options, &mut out, null_mut(), |_, _| panic!("core panic")),
-                        RM_ROOTS_PANIC
-                    );
-                    assert_eq!(out, sentinel);
                 }
+            }
+            #[test]
+            fn $panic_name() {
+                unsafe extern "C" fn value(x: $t, _: *mut c_void) -> $t {
+                    x
+                }
+                let mut options = RmRootsOptions::<$t>::default();
+                let mut out = RmRootsResult::<$t>::default();
+                let sentinel = out;
+                // SAFETY: all pointers refer to live aligned locals; the callback is never called.
+                let defaults = unsafe { $defaults(&mut options) };
+                assert_eq!(defaults, RM_ROOTS_OK);
+                // SAFETY: as above; run catches the panic of the solver closure.
+                let status = unsafe {
+                    run(Some(value), &options, &mut out, null_mut(), |_, _| panic!("core panic"))
+                };
+                assert_eq!(status, RM_ROOTS_PANIC);
+                assert_eq!(out, sentinel);
             }
         };
     }
-    precision_tests!(f64_boundary, f64, rm_roots_bisect, rm_roots_options_default);
+    precision_tests!(
+        f64_boundary,
+        f64_core_panic,
+        f64,
+        rm_roots_bisect,
+        rm_roots_options_default
+    );
     precision_tests!(
         f32_boundary,
+        f32_core_panic,
         f32,
         rm_roots_bisect_f32,
         rm_roots_options_default_f32
