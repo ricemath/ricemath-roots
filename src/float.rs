@@ -21,12 +21,24 @@ mod private {
         const CHANDRUPATLA: Propose<Self, 6>;
     }
     impl Sealed for f32 {
+        #[cfg(feature = "simd")]
         const BISECT: Propose<Self, 4> = crate::simd::bisect_propose_f32;
+        #[cfg(not(feature = "simd"))]
+        const BISECT: Propose<Self, 4> = crate::batch::kernel::bisect_propose;
+        #[cfg(feature = "simd")]
         const CHANDRUPATLA: Propose<Self, 6> = crate::simd::chandrupatla_propose_f32;
+        #[cfg(not(feature = "simd"))]
+        const CHANDRUPATLA: Propose<Self, 6> = crate::batch::kernel::chandrupatla_propose;
     }
     impl Sealed for f64 {
+        #[cfg(feature = "simd")]
         const BISECT: Propose<Self, 4> = crate::simd::bisect_propose_f64;
+        #[cfg(not(feature = "simd"))]
+        const BISECT: Propose<Self, 4> = crate::batch::kernel::bisect_propose;
+        #[cfg(feature = "simd")]
         const CHANDRUPATLA: Propose<Self, 6> = crate::simd::chandrupatla_propose_f64;
+        #[cfg(not(feature = "simd"))]
+        const CHANDRUPATLA: Propose<Self, 6> = crate::batch::kernel::chandrupatla_propose;
     }
 }
 
