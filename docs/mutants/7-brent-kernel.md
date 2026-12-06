@@ -13,12 +13,16 @@ Production code is unchanged. Original locations below refer to the work packet;
 | `src/batch/kernel.rs:57`, `chandrupatla_propose` | `xi > 0` to `xi >= 0` | At xi zero the remaining strict phi bounds require phi both greater than zero and less than zero. |
 | `src/batch/kernel.rs:57`, `chandrupatla_propose` | `xi < 1` to `xi <= 1` | At xi one the remaining strict phi bounds require phi both greater than one and less than one. |
 | `src/brent.rs:96`, bracket ordering | `<` to `<=` | Opposite-sign bracket ends are distinct whenever this ordering runs. |
-| `src/brent.rs:129`, interpolation eligibility | `previous_step.abs() > min_step` to `>=` | At equality an accepted proposal has magnitude below half min_step, so the minimum movement overrides it; further history equivalence is still under review. |
 | `src/brent.rs:156`, minimum movement | `<` to `<=` | At equality copying the direction of half preserves the already correctly directed nonzero step, while zero movement is repaired by the same next-float branch. |
 | `src/brent.rs:163`, next-float direction | `<` to `<=` | The bracket ends b and c are distinct at this branch. |
 | `src/chandrupatla.rs:84`, bracket ordering | `<` to `<=` | Opposite-sign live ends a and b are distinct. |
 | `src/chandrupatla.rs:119`, interpolation eligibility | `xi > 0` to `>=` | At xi zero the other strict phi bounds are contradictory. |
 | `src/chandrupatla.rs:119`, interpolation eligibility | `xi < 1` to `<=` | At xi one the other strict phi bounds are contradictory. |
+
+## Boundaries still under review
+
+The previous-step/minimum-step equality and the two strict interior comparisons in Brent need
+a completed mutation measurement and a reachability argument before they can be called equivalent.
 
 ## Regression coverage
 
