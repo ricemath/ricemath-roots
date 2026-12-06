@@ -1,0 +1,10 @@
+with "aunit";
+with "../ricemath_roots_c.gpr";
+project Binding_Tests is
+   Build_Root := external ("RICEMATH_ROOTS_BUILD_ROOT", "../../../target/ada");
+   for Source_Dirs use (".", "../../tests/src");
+   for Object_Dir use Build_Root & "/binding/tests/obj";
+   for Exec_Dir use Build_Root & "/binding";
+   for Main use ("binding_tests.adb");
+   package Compiler renames Ricemath_Roots_C.Compiler;
+end Binding_Tests;
