@@ -118,3 +118,20 @@ fn extreme_scales_and_repeated_values() {
     let r = toms748(|x| x, -f64::MAX, f64::MAX, &o).unwrap();
     assert_eq!((r.root, r.stop), (0.0, Stop::ExactZero));
 }
+
+// Given derivative probes, when TOMS 748 replays them, then O, X, P and call counts hold.
+#[test]
+fn derivative_probes_preserve_function_values_and_evaluation_counts() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            assert!(case.x0.is_some(), "derivative row has a starting point");
+            Some(toms748(|x| probe.d2(x).0, case.a, case.b, options))
+        },
+        |case| 3 * common::replay::bisection_bound(case),
+    );
+    assert_eq!(report.rows, 157);
+    assert_eq!(report.skipped, 47);
+}

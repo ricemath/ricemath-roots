@@ -1,3 +1,5 @@
 Will inspect the three assigned test files and their lint suppressions against the current base.
 Will preserve solver arithmetic and public API while removing obsolete or fixing active lint sites.
 Will run focused test targets, lint checks, and the declared project gate before handing in.
+Baseline clippy passed; removing expectations reproduced float comparisons and unused derivative probe/catalog items. Replaced exact comparisons with bits and added derivative-probe replay coverage; removed the three authorized baseline entries.
+Focused tests passed: 22 tests in 0.03 seconds total; workspace clippy and lint checker passed with 11 remaining baseline exceptions. Starting the full declared gate.
