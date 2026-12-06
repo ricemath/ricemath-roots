@@ -4,3 +4,4 @@ I will adjust existing lint baselines only for the cleared sites, if present.
 I will run focused checks and the project gate, recording results and any environment limits.
 Baseline workspace Clippy passed. Removing expectations exposed catalog findings in protected tests/common/mod.rs and replay.rs; diagnostic edits restored.
 Full cleanup requires an owner scope decision: shared catalog fixes or a prerequisite shared catalog extraction. Running the baseline gate before stopping.
+The first restore used a truncated git shim response; corrected all three files from the original base with /usr/bin/git. Source files now match base; gate restarted.
