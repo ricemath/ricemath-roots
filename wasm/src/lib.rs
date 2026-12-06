@@ -263,20 +263,19 @@ mod tests {
     }
     macro_rules! precision {
         ($t:ty; $solve:ident, $expand:ident; $r:tt, $b:tt; $xt:ident, $rt:ident, $mi:ident) => {{
-            let o = Options::<$t>::default();
-            assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
-            let f = |x: $t| {
+            fn f(x: $t) -> $t {
                 let x = f64::from(x);
                 <$t as Float>::from_f64(x * x * x - 2.0 * x - 5.0)
-            };
+            }
+            fn methods(o: &Options<$t>) {
             for method in 0..8 {
                 let expected = match method {
-                    0 => ricemath_roots::bisect(f, 2.0, 3.0, &o),
-                    1 => ricemath_roots::brent(f, 2.0, 3.0, &o),
-                    2 => ricemath_roots::toms748(f, 2.0, 3.0, &o),
-                    3 => ricemath_roots::chandrupatla(f, 2.0, 3.0, &o),
-                    4 => ricemath_roots::itp(f, 2.0, 3.0, &o),
-                    5 => ricemath_roots::ridders(f, 2.0, 3.0, &o),
+                    0 => ricemath_roots::bisect(f, 2.0, 3.0, o),
+                    1 => ricemath_roots::brent(f, 2.0, 3.0, o),
+                    2 => ricemath_roots::toms748(f, 2.0, 3.0, o),
+                    3 => ricemath_roots::chandrupatla(f, 2.0, 3.0, o),
+                    4 => ricemath_roots::itp(f, 2.0, 3.0, o),
+                    5 => ricemath_roots::ridders(f, 2.0, 3.0, o),
                     6 => ricemath_roots::newton(
                         |x| {
                             let y = f64::from(x);
@@ -285,7 +284,7 @@ mod tests {
                         2.0,
                         3.0,
                         2.5,
-                        &o,
+                        o,
                     ),
                     _ => ricemath_roots::halley(
                         |x| {
@@ -295,7 +294,7 @@ mod tests {
                         2.0,
                         3.0,
                         2.5,
-                        &o,
+                        o,
                     ),
                 }
                 .unwrap();
@@ -322,6 +321,8 @@ mod tests {
                 );
                 assert_eq!(LAST.get(), u32::MAX);
             }
+            }
+            fn errors(o: &Options<$t>) {
             // SAFETY: no other test accesses the buffers.
             let before = unsafe { (*BUFFERS.0.get()).$r };
             LAST.set(0);
@@ -339,6 +340,8 @@ mod tests {
             let partial = unsafe { (*BUFFERS.0.get()).$r };
             assert!(partial.value.is_nan());
             assert_eq!((partial.iterations, partial.stop), (1, 0));
+            }
+            fn expand() {
             assert_eq!($expand(17, 0.0, 1.0, 2.0, 10), 0);
             let expected = ricemath_roots::expand_bracket(f, 0.0, 1.0, 2.0, 10).unwrap();
             // SAFETY: exclusive test access.
@@ -349,6 +352,12 @@ mod tests {
             assert_eq!($expand(17, 0.0, 1.0, 1.0, 10), 3);
             // SAFETY: exclusive test access.
             assert_eq!(unsafe { (*BUFFERS.0.get()).$b }, bracket);
+            }
+            let o = Options::<$t>::default();
+            assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
+            methods(&o);
+            errors(&o);
+            expand();
         }};
     }
     #[test]
@@ -370,21 +379,20 @@ mod tests {
         NATIVE_HOST.set(Some(cubic));
         assert_eq!(solve(), 0);
         // SAFETY: this test alone accesses the static buffers.
-        unsafe {
-            assert_eq!(outer, (*BUFFERS.0.get()).0);
-            macro_rules! pointer {
-                ($export:ident, $field:tt) => {
-                    assert_eq!(
-                        $export(),
-                        addr32(core::ptr::addr_of!((*BUFFERS.0.get()).$field) as usize)
-                    );
-                };
-            }
-            pointer!(rm_roots_wasm_result_ptr, 0);
-            pointer!(rm_roots_wasm_result_ptr_f32, 1);
-            pointer!(rm_roots_wasm_bracket_ptr, 2);
-            pointer!(rm_roots_wasm_bracket_ptr_f32, 3);
+        assert_eq!(outer, unsafe { (*BUFFERS.0.get()).0 });
+        macro_rules! pointer {
+            ($export:ident, $field:tt) => {
+                assert_eq!(
+                    $export(),
+                    // SAFETY: only an address is formed; the static lives for the whole run.
+                    addr32(unsafe { core::ptr::addr_of!((*BUFFERS.0.get()).$field) } as usize)
+                );
+            };
         }
+        pointer!(rm_roots_wasm_result_ptr, 0);
+        pointer!(rm_roots_wasm_result_ptr_f32, 1);
+        pointer!(rm_roots_wasm_bracket_ptr, 2);
+        pointer!(rm_roots_wasm_bracket_ptr_f32, 3);
         for status in 0..8 {
             assert_eq!(
                 rm_roots_wasm_status_name(status),
