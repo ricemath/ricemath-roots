@@ -27,3 +27,4 @@ Both long-running checks are still active; continuing to wait for their final st
 Repeat sweep structured summary shows 31/55 completed: 23 caught, 8 unviable, no timeouts. Gate remains in binding checks; no source changes are warranted.
 Octave passed 12 tests and its 3484-line catalog replay; prior exit messages did not block the gate. WebAssembly smoke/types passed; catalog replay and remaining language checks continue.
 Repeat sweep again reports only the expected > to >= survivor at correction line 162 so far. WebAssembly catalog replay passed with equal bits (3484 catalog calls and 378 JavaScript calls); gate moved to Go checks.
+Repeat sweep completed identically: 55 tested, 45 caught, 9 unviable, 1 equivalent survivor, no timeouts. Gate stopped at staticcheck because its default cache is read-only; rerunning the full gate with XDG and Go lint caches in target/.
