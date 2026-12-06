@@ -8,3 +8,7 @@ The equality boundary tests in `tests/mutants_8_ridders.rs` check both float
 types: equal nonzero endpoint values return `NoSignChange` after two calls,
 and either signed zero at either endpoint returns `ExactZero` before the
 correction, preserving the zero's sign and the evaluation count.
+
+Verification with cargo-mutants 27.1.0: 55 mutants tested, 45 caught, 9
+unviable, 1 missed, and no timeouts; the sole missed mutation is the equivalent
+comparison listed above.
