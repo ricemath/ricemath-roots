@@ -3,9 +3,10 @@
 mod common;
 
 use common::Problem;
+use core::ffi::c_void;
 use ricemath_roots::Options;
 use ricemath_roots_capi::*;
-use std::{ffi::c_void, time::Instant};
+use std::time::Instant;
 
 unsafe extern "C" fn value(x: f64, ctx: *mut c_void) -> f64 {
     // SAFETY: ctx points to an immutable catalog problem alive throughout the call.
