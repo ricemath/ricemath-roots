@@ -1,4 +1,5 @@
 with Ada.Command_Line, Ada.Text_IO, Ada.Unchecked_Conversion;
+with Ada.Exceptions;
 with AUnit.Assertions, AUnit.Test_Fixtures, AUnit.Test_Caller;
 with AUnit.Test_Suites, AUnit.Run, AUnit.Reporter.Text;
 with Catalog, Generic_Replay, Interfaces;
@@ -34,6 +35,11 @@ procedure Binding_Tests with SPARK_Mode => Off is
       begin
          if Mode = 1 then
             raise Constraint_Error with "callback";
+         end if;
+         if Mode = 2 then
+            return Nan;
+         elsif Mode = 3 then
+            return X * X - 2.0;
          end if;
          return X * X + 1.0;
       end F;
@@ -162,6 +168,33 @@ procedure Binding_Tests with SPARK_Mode => Off is
       function Bound is new B.Brent (F);
       N, V   : R.Root_Outcome;
       use type R.Error_Info;
+      procedure Derivative (X : Real; Value, D1 : out Real);
+      procedure Derivative (X : Real; Value, D1 : out Real) is
+      begin
+         Value := F (X);
+         D1 := 2.0 * X;
+      end Derivative;
+      procedure Second (X : Real; Value, D1, D2 : out Real);
+      procedure Second (X : Real; Value, D1, D2 : out Real) is
+      begin
+         Derivative (X, Value, D1);
+         D2 := 2.0;
+      end Second;
+      function Bound_Newton is new B.Newton (Derivative);
+      function Bound_Halley is new B.Halley (Second);
+      function Native_Expand is new R.Expand_Bracket (F);
+      function Bound_Expand is new B.Expand_Bracket (F);
+      function Inner (X : Real) return Real is (X - 0.25);
+      function Solve_Inner is new B.Brent (Inner);
+      function Nested (X : Real) return Real;
+      function Nested (X : Real) return Real is
+         Result : constant R.Root_Outcome := Solve_Inner (0.0, 1.0);
+      begin
+         Assert (Result.Status = Ok, "nested success");
+         return X - Result.Root.Root;
+      end Nested;
+      function Solve_Nested is new B.Brent (Nested);
+      O : R.Options := R.Default_Options;
    begin
       Read_All;
       for M in Counts'Range loop
@@ -184,14 +217,69 @@ procedure Binding_Tests with SPARK_Mode => Off is
          and then V.Status = N.Status
          and then V.Error = N.Error,
          "invalid reason");
-      Mode := 1;
+      --  Given invalid options, when bound, then preserve each Rust reason.
+      for Why in Bad_Xtol .. Bad_Max_Iter loop
+         O := R.Default_Options;
+         case Why is
+            when Bad_Xtol     => O.Xtol := Nan;
+            when Bad_Rtol     => O.Rtol := -1.0;
+            when Bad_Max_Iter => O.Max_Iter := 0;
+         end case;
+         N := Native (-1.0, 1.0, O);
+         V := Bound (-1.0, 1.0, O);
+         Assert
+           (V.Status = Invalid_Input and then N.Status = V.Status
+            and then V.Error = N.Error, "option reason");
+      end loop;
+      --  Given nonfinite values, when bound, then preserve their location.
+      Mode := 2;
+      N := Native (-1.0, 1.0);
+      V := Bound (-1.0, 1.0);
+      Assert
+        (V.Status = Non_Finite_Value and then N.Status = V.Status
+         and then V.Error.X = N.Error.X
+         and then V.Error.Value /= V.Error.Value, "nonfinite fields");
+      --  Given a small budget, when exhausted, then preserve partial fields.
+      Mode := 3;
+      O := R.Default_Options;
+      O.Max_Iter := 1;
+      N := Native (0.0, 2.0, O);
+      V := Bound (0.0, 2.0, O);
+      Assert
+        (V.Status = Iteration_Limit and then N.Status = V.Status
+         and then V.Error = N.Error, "iteration fields");
+      declare
+         N : constant R.Bracket_Outcome := Native_Expand (0.0, 1.0, 1.0, 1);
+         V : constant R.Bracket_Outcome := Bound_Expand (0.0, 1.0, 1.0, 1);
       begin
-         V := Bound (-1.0, 1.0);
-         Assert (False, "exception missing");
-      exception
-         when Constraint_Error =>
-            null;
+         Assert
+           (V.Status = Invalid_Input and then N.Status = V.Status
+            and then V.Error = N.Error, "factor reason");
       end;
+      --  Given nested binding calls, when evaluated, then retain each ctx.
+      V := Solve_Nested (0.0, 1.0);
+      Assert
+        (V.Status = Ok and then V.Root.Root = 0.25, "nested context");
+      --  Given raising callbacks, when C returns, then reraise the occurrence.
+      Mode := 1;
+      for Kind in 0 .. 2 loop
+         begin
+            case Kind is
+               when 0 => V := Bound (-1.0, 1.0);
+               when 1 => V := Bound_Newton (-1.0, 1.0, 0.0);
+               when 2 => V := Bound_Halley (-1.0, 1.0, 0.0);
+            end case;
+            Assert (False, "exception missing");
+         exception
+            when E : Constraint_Error =>
+               Assert
+                 (Ada.Exceptions.Exception_Message (E) = "callback",
+                  "exception occurrence");
+         end;
+      end loop;
+      Mode := 0;
+      V := Bound (-1.0, 1.0);
+      Assert (V.Status = No_Sign_Change, "context after exception");
    end Check;
    procedure Check_Long is new
      Check
