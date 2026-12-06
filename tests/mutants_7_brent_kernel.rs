@@ -6,11 +6,9 @@ use ricemath_roots::{Error, Float, Options, Stop, brent, chandrupatla, halley, n
 fn brent_preserves_the_high_endpoint_on_equal_residuals() {
     // Given equal endpoint residuals and an exactly reached width tolerance,
     // when Brent stops before stepping, then the high endpoint wins the tie.
-    let o = Options {
-        xtol: 2.0,
-        rtol: 0.0,
-        ..Options::default()
-    };
+    let mut o = Options::<f64>::default();
+    o.xtol = 2.0;
+    o.rtol = 0.0;
     for (a, b) in [(0.0, 2.0), (2.0, 0.0)] {
         let r = brent(|x| x - 1.0, a, b, &o).unwrap();
         assert_eq!(r.root.to_bits(), 2.0_f64.to_bits());
@@ -24,11 +22,9 @@ fn brent_preserves_the_high_endpoint_on_equal_residuals() {
 fn batch_adjacency_stops_for_both_midpoint_rounding_directions() {
     // Given adjacent ends with even and odd low significands and zero tolerances,
     // when either batch solver runs, then no interior evaluation is possible.
-    let o = Options {
-        xtol: 0.0,
-        rtol: 0.0,
-        ..Options::default()
-    };
+    let mut o = Options::<f64>::default();
+    o.xtol = 0.0;
+    o.rtol = 0.0;
     for lo in [1.0_f64, Float::next_up(1.0_f64)] {
         let hi = Float::next_up(lo);
         for interpolate in [false, true] {
@@ -107,11 +103,9 @@ fn chandrupatla_clamps_interpolation_to_the_tolerance_margin() {
     // Given endpoint values -1/4 and 1, and midpoint value 1/2,
     // inverse interpolation would probe 8/15 after the midpoint 2.
     // When xtol=3/2, then the margin clamps that probe to the exact zero 3/4.
-    let o = Options {
-        xtol: 1.5,
-        rtol: 0.0,
-        ..Options::default()
-    };
+    let mut o = Options::<f64>::default();
+    o.xtol = 1.5;
+    o.rtol = 0.0;
     let f = |x: f64| {
         if x <= 0.75 {
             (x - 0.75) / 3.0
