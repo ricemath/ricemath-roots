@@ -9,10 +9,10 @@ import struct
 import sys
 from pathlib import Path
 
+import pyrmroots as r
 import pytest
-import ricemath_roots as r
-from ricemath_roots import _native as native
-from ricemath_roots._solvers import Bracket, _run_native
+from pyrmroots import _native as native
+from pyrmroots._solvers import Bracket, _run_native
 from test_bisect import _check
 
 
