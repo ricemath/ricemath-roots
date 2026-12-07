@@ -25,7 +25,10 @@ struct Row {
 }
 
 fn rows() -> Vec<Row> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/problems.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tests/fixtures/problems.tsv"
+    );
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let num = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
     text.lines()
@@ -78,7 +81,10 @@ fn catalog_names_ids_and_params_match_the_fixture() {
         assert_eq!(p.family.name(), r.family, "{}", p.id);
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(&p.params), bits(&r.params), "{}", p.id);
-        assert_eq!((p.a.to_bits(), p.b.to_bits()), (r.a.to_bits(), r.b.to_bits()));
+        assert_eq!(
+            (p.a.to_bits(), p.b.to_bits()),
+            (r.a.to_bits(), r.b.to_bits())
+        );
     }
 }
 
@@ -121,7 +127,10 @@ fn fun7_flat_zone_ends_with_the_sign_of_the_formula_branch() {
         assert_eq!(p.f(x).to_bits(), 0.0_f64.to_bits(), "fun7 at {x}");
     }
     let edge = p.f(-3.8e-4);
-    assert!(edge == 0.0 && edge.is_sign_negative(), "fun7 at -3.8e-4: {edge}");
+    assert!(
+        edge == 0.0 && edge.is_sign_negative(),
+        "fun7 at -3.8e-4: {edge}"
+    );
     assert!(p.f(-0.5) < 0.0 && p.f(0.5) > 0.0);
 }
 
