@@ -1023,19 +1023,18 @@ fn batch_lanes_equal_the_scalar_solvers() {
 
 // ---- SVERIF R2 fix 1: the crate statements of F4 that were still SKIPPED. ----
 
-/// The catalog problem of a fresh or fixture row, or `None` if its family is unknown.
-fn problem_of(row: &Row) -> Option<Problem> {
-    let fam = catalog()
-        .into_iter()
-        .find(|p| p.family.name() == row.family)?;
-    Some(Problem {
+/// The catalog problem of a fresh or fixture row.
+fn problem_of(row: &Row) -> Problem {
+    let fam = catalog().into_iter().find(|p| p.family.name() == row.family);
+    let fam = fam.unwrap_or_else(|| panic!("{}: family not in the catalog", row.id));
+    Problem {
         id: row.id.clone(),
         family: fam.family,
         params: row.params.clone(),
         a: row.a,
         b: row.b,
         x0: row.x0,
-    })
+    }
 }
 
 /// Value, first and second derivative of a catalog problem in `T` (computed in f64, rounded).
@@ -1089,10 +1088,7 @@ fn follow_scipy(method: &str) -> (usize, usize) {
             fails.push(format!("{id}: no fresh row with x0"));
             continue;
         };
-        let Some(p) = problem_of(row) else {
-            fails.push(format!("{id}: family not in the catalog"));
-            continue;
-        };
+        let p = problem_of(row);
         let seen = core::cell::RefCell::new(Vec::new());
         let g = |x: f64| {
             let v = in_type::<f64>(&p)(x);
@@ -1158,55 +1154,8 @@ fn newton_and_halley_follow_the_scipy_iterates() {
     }
 }
 
-fn itp_within_b_plus_1<T: Float>(kind: &str) -> usize {
-    let rows = fresh_rows(kind);
-    assert!(rows.len() >= 50, "{kind}: {} fresh rows", rows.len());
-    let o = Options::<T>::default();
-    for row in &rows {
-        let p = problem_of(row);
-        let Some(p) = p else {
-            panic!("{}: family not in the catalog", row.id)
-        };
-        let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
-        let case = Case {
-            row,
-            problem: &p,
-            a,
-            b,
-            x0: None,
-        };
-        let bound = bisection_bound(&case) + 1;
-        let calls = Cell::new(0_u32);
-        let r = itp(
-            |x: T| {
-                calls.set(calls.get() + 1);
-                in_type::<T>(&p)(x).0
-            },
-            a,
-            b,
-            &o,
-        );
-        let ok = matches!(&r, Ok(r) if r.evaluations == calls.get() && r.evaluations <= bound);
-        assert!(
-            ok,
-            "{kind} {}: {r:?}, {} calls, B + 1 = {bound}",
-            row.id,
-            calls.get()
-        );
-    }
-    rows.len()
-}
-
-#[test]
-fn itp_stays_within_b_plus_1_on_every_fresh_row() {
-    // D2.10: given every fresh row, when itp runs with a counting closure, then it makes at most
-    // B + 1 evaluations (B of tests/common/replay.rs).
-    eprintln!(
-        "itp rows: {} f64, {} f32",
-        itp_within_b_plus_1::<f64>("f64"),
-        itp_within_b_plus_1::<f32>("f32")
-    );
-}
+// D2.10 (itp at most B + 1 counted evaluations on every fresh row) is checked by `fresh` above:
+// fresh_points_f64_meet_routes_o_x_p and fresh_points_f32_meet_routes_o_x_p.
 
 fn closed_forms<T: Float>() {
     use num_core::Dual;
@@ -1220,35 +1169,20 @@ fn closed_forms<T: Float>() {
         (hi * 2_097_152.0 + lo) / 9_007_199_254_740_992.0
     };
     let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
-    let close = |got: T, want: f64| (got.to_f64() - want).abs() <= 2.0 * ulp::<T>(want);
     for _ in 0..2000 {
-        // x^2 - p = 0: dx/dp = 1/(2x).
-        let x: T = t(0.05 + 20.0 * unit());
-        let c = Dual::<T, 1>::constant(x);
-        let d = attach_derivative(x, c * c - p_of(x * x), t::<T>(2.0) * x);
-        let want = 1.0 / (2.0 * x.to_f64());
-        assert!(
-            d.is_some_and(|d| close(d.parts()[0], want)),
-            "x^2 - p at {x}: {d:?}"
-        );
-        // exp(x) - p = 0: dx/dp = 1/p.
-        let x: T = t(-5.0 + 10.0 * unit());
-        let p = x.exp();
-        let d = attach_derivative(x, Dual::constant(p) - p_of(p), p);
-        let want = 1.0 / p.to_f64();
-        assert!(
-            d.is_some_and(|d| close(d.parts()[0], want)),
-            "exp(x) - p at {x}: {d:?}"
-        );
-        // x^3 - p = 0: dx/dp = 1/(3x^2).
-        let x: T = t(0.05 + 20.0 * unit());
-        let c = Dual::<T, 1>::constant(x);
-        let d = attach_derivative(x, c * c * c - p_of(x * x * x), t::<T>(3.0) * x * x);
-        let want = 1.0 / (3.0 * x.to_f64() * x.to_f64());
-        assert!(
-            d.is_some_and(|d| close(d.parts()[0], want)),
-            "x^3 - p at {x}: {d:?}"
-        );
+        // x^2 - p, exp(x) - p and x^3 - p = 0: dx/dp = 1/(2x), 1/p and 1/(3x^2).
+        let (x, y, z): (T, T, T) = (t(0.05 + 20.0 * unit()), t(-5.0 + 10.0 * unit()), t(0.05 + 20.0 * unit()));
+        let (cx, ez, cz) = (Dual::<T, 1>::constant(x), y.exp(), Dual::<T, 1>::constant(z));
+        let cases = [
+            (x, cx * cx - p_of(x * x), t::<T>(2.0) * x, 2.0 * x.to_f64()),
+            (y, Dual::constant(ez) - p_of(ez), ez, ez.to_f64()),
+            (z, cz * cz * cz - p_of(z * z * z), t::<T>(3.0) * z * z, 3.0 * z.to_f64() * z.to_f64()),
+        ];
+        for (x, residual, slope, inv) in cases {
+            let d = attach_derivative(x, residual, slope);
+            let ok = |d: Dual<T, 1>| (d.parts()[0].to_f64() - 1.0 / inv).abs() <= 2.0 * ulp::<T>(1.0 / inv);
+            assert!(d.is_some_and(ok), "x {x}, slope {slope}: {d:?}");
+        }
     }
 }
 
