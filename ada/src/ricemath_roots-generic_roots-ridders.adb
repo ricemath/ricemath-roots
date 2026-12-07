@@ -34,46 +34,61 @@ is
    end Retain;
 begin
    Begin_Run (A, B, O, S, Done, Result);
-   if Done then
-      return Result;
-   end if;
-   loop
+   while not Done loop
       X := (if abs S.F_Lo <= abs S.F_Hi then S.Lo else S.Hi);
       Fx := (if abs S.F_Lo <= abs S.F_Hi then S.F_Lo else S.F_Hi);
       Result := (Ok, (X, Fx, S.Lo, S.Hi, I, S.Evaluations, Tolerance));
-      if Converged (O, S.Lo, S.Hi, X) then
-         return Result;
-      end if;
       M := Midpoint (S.Lo, S.Hi);
-      if not (S.Lo < M and then M < S.Hi) then
+      if Converged (O, S.Lo, S.Hi, X) then
+         Done := True;
+      elsif not (S.Lo < M and then M < S.Hi) then
          Result.Root.Stop := No_Progress;
-         return Result;
+         Done := True;
       elsif I = O.Max_Iter then
-         return
+         Result :=
            (Iteration_Limit,
             (Iteration_Limit, X, S.Lo, S.Hi, I, S.Evaluations));
-      end if;
-      I := I + 1;
-      S.Evaluations := S.Evaluations + 1;
-      Fm := F (M);
-      if not Is_Finite (Fm) then
-         return (Non_Finite_Value, (Non_Finite_Value, M, Fm));
-      elsif Fm = 0.0 then
-         return (Ok, (M, Fm, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
-      end if;
-      Fit;
-      Retain (M, Fm);
-      if Denominator /= 0.0 and then S.Lo < Candidate and then Candidate < S.Hi
-      then
+         Done := True;
+      else
+         I := I + 1;
          S.Evaluations := S.Evaluations + 1;
-         Fx := F (Candidate);
-         if not Is_Finite (Fx) then
-            return (Non_Finite_Value, (Non_Finite_Value, Candidate, Fx));
-         elsif Fx = 0.0 then
-            return
-              (Ok, (Candidate, Fx, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
+         Fm := F (M);
+         if not Is_Finite (Fm) then
+            Result := (Non_Finite_Value, (Non_Finite_Value, M, Fm));
+            Done := True;
+         elsif Fm = 0.0 then
+            Result := (Ok, (M, Fm, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
+            Done := True;
+         else
+            Fit;
+            Retain (M, Fm);
+            if Denominator /= 0.0
+              and then S.Lo < Candidate
+              and then Candidate < S.Hi
+            then
+               S.Evaluations := S.Evaluations + 1;
+               Fx := F (Candidate);
+               if not Is_Finite (Fx) then
+                  Result :=
+                    (Non_Finite_Value, (Non_Finite_Value, Candidate, Fx));
+                  Done := True;
+               elsif Fx = 0.0 then
+                  Result :=
+                    (Ok,
+                     (Candidate,
+                      Fx,
+                      S.Lo,
+                      S.Hi,
+                      I,
+                      S.Evaluations,
+                      Exact_Zero));
+                  Done := True;
+               else
+                  Retain (Candidate, Fx);
+               end if;
+            end if;
          end if;
-         Retain (Candidate, Fx);
       end if;
    end loop;
+   return Result;
 end Ridders;

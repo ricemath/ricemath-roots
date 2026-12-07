@@ -248,7 +248,7 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
-for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin; do
+for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin "$HOME"/.local/opt/gnatcheck/gate-bin; do
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
@@ -278,8 +278,13 @@ fi
 step "Ada: gnatcheck with ada/gnatcheck.rules"
 if have_ada "Ada lint check"; then
   if have_tool gnatcheck "Ada lint check"; then
-    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from=ada/gnatcheck.rules 2>&1) || { printf '%s\n' "$out"; exit 1; }
-    [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
+    status=0
+    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || status=$?
+    if [ "$status" -ne 0 ] || [ -n "$out" ]; then
+      printf '%s\n' "$out"
+      cat target/ada/gnatcheck.out
+      exit 1
+    fi
   fi
 fi
 step "Ada: gnatprove --level=2 --mode=silver on SPARK units"

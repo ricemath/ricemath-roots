@@ -51,49 +51,53 @@ is
    end Next_X;
 begin
    Begin_Run (A, B, O, S, Done, Result);
-   if Done then
-      return Result;
-   end if;
    Xa := S.Hi;
    Xb := S.Lo;
    Fa := S.F_Hi;
    Fb := S.F_Lo;
    Xc := Xb;
    Fc := Fb;
-   loop
+   while not Done loop
       Lo := Fmin (Xa, Xb);
       Hi := Fmax (Xa, Xb);
       X := (if abs Fa <= abs Fb then Xa else Xb);
       Fx := (if abs Fa <= abs Fb then Fa else Fb);
       Result := (Ok, (X, Fx, Lo, Hi, I, S.Evaluations, Tolerance));
       if Converged (O, Lo, Hi, X) then
-         return Result;
+         Done := True;
       elsif Next_Up (Lo) = Hi then
          Result.Root.Stop := No_Progress;
-         return Result;
+         Done := True;
       elsif I = O.Max_Iter then
-         return
+         Result :=
            (Iteration_Limit, (Iteration_Limit, X, Lo, Hi, I, S.Evaluations));
-      end if;
-      Next := Next_X;
-      I := I + 1;
-      S.Evaluations := S.Evaluations + 1;
-      Value := F (Next);
-      if not Is_Finite (Value) then
-         return (Non_Finite_Value, (Non_Finite_Value, Next, Value));
-      elsif Value = 0.0 then
-         return (Ok, (Next, Value, Lo, Hi, I, S.Evaluations, Exact_Zero));
-      end if;
-      if Opposite_Signs (Fa, Value) then
-         Xc := Xb;
-         Fc := Fb;
-         Xb := Xa;
-         Fb := Fa;
+         Done := True;
       else
-         Xc := Xa;
-         Fc := Fa;
+         Next := Next_X;
+         I := I + 1;
+         S.Evaluations := S.Evaluations + 1;
+         Value := F (Next);
+         if not Is_Finite (Value) then
+            Result := (Non_Finite_Value, (Non_Finite_Value, Next, Value));
+            Done := True;
+         elsif Value = 0.0 then
+            Result :=
+              (Ok, (Next, Value, Lo, Hi, I, S.Evaluations, Exact_Zero));
+            Done := True;
+         else
+            if Opposite_Signs (Fa, Value) then
+               Xc := Xb;
+               Fc := Fb;
+               Xb := Xa;
+               Fb := Fa;
+            else
+               Xc := Xa;
+               Fc := Fa;
+            end if;
+            Xa := Next;
+            Fa := Value;
+         end if;
       end if;
-      Xa := Next;
-      Fa := Value;
    end loop;
+   return Result;
 end Chandrupatla;
