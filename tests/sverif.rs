@@ -1,17 +1,17 @@
-//! SVERIF-2: the solvers on fresh oracle points (tests/sverif/generated/fresh_points.tsv, made
-//! by tools/sverif/fresh_points.py) and the docs/sverif/dod.md statements that had no test.
-//! Ignored tests name a finding of docs/sverif/report.md and fail with the code of the base.
+//! SVERIF-2: the solvers on fresh oracle points (`tests/sverif/generated/fresh_points.tsv`, made
+//! by `tools/sverif/fresh_points.py`) and the `docs/sverif/dod.md` statements that had no test.
+//! Ignored tests name a finding of `docs/sverif/report.md` and fail with the code of the base.
 
 #[expect(dead_code, reason = "SVERIF uses part of the shared test helpers")]
 mod common;
 
 use common::replay::{Case, Row, bisection_bound};
 use common::{Problem, catalog};
+use core::cell::Cell;
 use ricemath_roots::{
     Error, Float, Options, Root, Stop, bisect, brent, chandrupatla, expand_bracket, halley, itp,
     newton, ridders, toms748,
 };
-use std::cell::Cell;
 
 type Res<T> = Result<Root<T>, Error<T>>;
 
@@ -262,10 +262,10 @@ fn zero_tolerances_end_with_no_progress() {
 }
 
 fn swapped<T: Float>() {
+    type S<T> = fn(fn(T) -> T, T, T, &Options<T>) -> Res<T>;
     let o = Options::<T>::default();
     let g = |x: T| x * x * x - T::from_f64(0.37);
     let (a, b) = (T::from_f64(0.11), T::from_f64(1.9));
-    type S<T> = fn(fn(T) -> T, T, T, &Options<T>) -> Res<T>;
     let _ = g;
     let solvers: [(&str, S<T>); 6] = [
         ("bisect", |f, a, b, o| bisect(f, a, b, o)),
@@ -303,7 +303,7 @@ fn converged_is_the_brentq_rule() {
         s ^= s << 13;
         s ^= s >> 7;
         s ^= s << 17;
-        let v = |k: u32| ((s >> k) & 0xffff) as f64 / 65536.0 - 0.5;
+        let v = |k: u32| f64::from(u16::try_from((s >> k) & 0xffff).unwrap_or(0)) / 65536.0 - 0.5;
         let (a, b, x) = (v(0), v(0) + v(16) * 1e-11, v(32) * 1e3);
         let rule = (b - a).abs() <= o.xtol + o.rtol * x.abs();
         assert_eq!(o.converged(a, b, x), rule, "{a} {b} {x}");
