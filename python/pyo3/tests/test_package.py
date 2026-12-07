@@ -16,7 +16,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 
 def test_package() -> None:
     """When inspecting the package, then signatures, metadata and frozen records agree."""
-    tree = ast.parse((PACKAGE / "ricemath_roots_pyo3.pyi").read_text(encoding="utf-8"))
+    tree = ast.parse((PACKAGE.parent / "pyrmroots" / "_native_pyo3.pyi").read_text(encoding="utf-8"))
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
