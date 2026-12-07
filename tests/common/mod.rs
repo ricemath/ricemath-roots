@@ -127,7 +127,7 @@ fn fun_value(family: Family, x: f64) -> f64 {
     use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
     match family {
         Fun1 => x * x * x - 2.0 * x - 5.0,
-        Fun2 => 1.0 - 1.0 / (x + x),
+        Fun2 => 1.0 - 1.0 / (x * x),
         Fun3 => {
             let d = x - 3.0;
             d * d * d
@@ -145,7 +145,7 @@ fn fun_value(family: Family, x: f64) -> f64 {
         Fun8 => {
             let xi = 0.61489;
             let e = exp(-x);
-            -(3062.0 * (1.0 - xi) * e) / (xi + (1.0 - xi) * e) - 1013.0 + 1628.0 / x
+            -(3062.0 * (1.0 - xi) * e) / (xi - (1.0 - xi) * e) - 1013.0 + 1628.0 / x
         }
         Fun9 => exp(x) - 2.0 - 0.01 / (x * x) + 0.000_002 / (x * x * x),
         _ => f64::NAN,
