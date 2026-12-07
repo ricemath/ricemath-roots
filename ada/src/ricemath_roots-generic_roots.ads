@@ -99,4 +99,13 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then Interfaces.Unsigned_64
                      (Expand_Bracket'Result.Bracket.Evaluations)
                    <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps));
+private
+   generic
+      with function F (X : Real) return Real;
+   procedure Start
+     (A, B   : Real;
+      O      : Options;
+      State  : out Bracket_Info;
+      Done   : out Boolean;
+      Result : out Root_Outcome);
 end Ricemath_Roots.Generic_Roots;

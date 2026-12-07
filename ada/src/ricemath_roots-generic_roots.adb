@@ -14,14 +14,6 @@ is
    function Quadratic_Root
      (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real;
    function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real;
-   generic
-      with function F (X : Real) return Real;
-   procedure Start
-     (A, B   : Real;
-      O      : Options;
-      State  : out Bracket_Info;
-      Done   : out Boolean;
-      Result : out Root_Outcome);
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real
    is (if Real'Digits <= 6
