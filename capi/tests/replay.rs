@@ -5,7 +5,7 @@ mod common;
 
 use common::Problem;
 use core::ffi::c_void;
-use ricemath_roots::{Error, Float, Scalar, Options, Root, Stop};
+use ricemath_roots::{Error, Float, Options, Root, Scalar, Stop};
 use ricemath_roots_capi::*;
 
 /// The status code of the C exports for a core result; -1 for an error kind the C side never returns.
