@@ -1123,10 +1123,7 @@ fn follow_scipy(method: &str) -> (usize, usize) {
         }
     }
     no_fails(&fails);
-    assert!(
-        matched > logs.len(),
-        "{method}: only {matched} matched steps"
-    );
+    assert!(matched > logs.len(), "{method}: {matched} steps");
     (matched, guarded)
 }
 
@@ -1154,15 +1151,14 @@ fn closed_forms<T: Float>() {
     let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
     for _ in 0..2000 {
         // x^2 - p, exp(x) - p and x^3 - p = 0: dx/dp = 1/(2x), 1/p and 1/(3x^2).
-        let (x, y, z): (T, T, T) = (
-            t(0.05 + 20.0 * unit()),
-            t(-5.0 + 10.0 * unit()),
-            t(0.05 + 20.0 * unit()),
-        );
-        let (cx, ez, cz) = (
+        let x: T = t(0.05 + 20.0 * unit());
+        let y: T = t(-5.0 + 10.0 * unit());
+        let z: T = t(0.05 + 20.0 * unit());
+        let (cx, ez, cz, zf) = (
             Dual::<T, 1>::constant(x),
             y.exp(),
-            Dual::<T, 1>::constant(z),
+            Dual::constant(z),
+            z.to_f64(),
         );
         let cases = [
             (x, cx * cx - p_of(x * x), t::<T>(2.0) * x, 2.0 * x.to_f64()),
@@ -1171,7 +1167,7 @@ fn closed_forms<T: Float>() {
                 z,
                 cz * cz * cz - p_of(z * z * z),
                 t::<T>(3.0) * z * z,
-                3.0 * z.to_f64() * z.to_f64(),
+                3.0 * zf * zf,
             ),
         ];
         for (x, residual, slope, inv) in cases {
@@ -1271,10 +1267,7 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
                 Err(_) => matches!(variant(&r), "NonFiniteValue" | "NoSignChange"),
             };
             if !ok {
-                fails.push(format!(
-                    "{name} {}: {r:?} vs f64 root {:e}",
-                    row.id, row.root
-                ));
+                fails.push(format!("{name} {}: {r:?}, root {:e}", row.id, row.root));
             }
         }
     }
@@ -1368,10 +1361,7 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
             let bound = spread(x32) + spread(x64) + hw + 2.0 * ulp::<f32>(x64.root);
             let d = (x32.root.to_f64() - x64.root).abs();
             if d > bound {
-                fails.push(format!(
-                    "{name} {}: |{} - {}| = {d:e} > {bound:e}",
-                    row.id, x32.root, x64.root
-                ));
+                fails.push(format!("{name} {}: {d:e} > {bound:e}", row.id));
             }
         }
     }
