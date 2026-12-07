@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 13:50:57 UTC
+Updated: 2026-12-07 20:00:28 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 101
-Commits to the 500 close: 399
+Commits main..dev-003: 106
+Commits to the 500 close: 394
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 126 | 1 | 1 | 0 |
+| 131 | 1 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `ROOTS-PYTHON-WHEEL-PYRMROOTS`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
