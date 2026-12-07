@@ -1,7 +1,7 @@
 # SVERIF-2 report: ricemath-roots against docs/sverif/dod.md
 
 Base b2e7ca8e, 2026-12-07. Fresh points: `python3 tools/sverif/fresh_points.py --date 2026-12-07 --density 2`
-(mpmath 1.3.0, scipy 1.16.3 installed; no download). Tests: `cargo test --offline --test sverif`: 9 passed,
+(mpmath 1.3.0, scipy 1.16.3 installed; no download). Tests: `cargo test --offline --test sverif`: 10 passed,
 0 ignored (no finding of grade C, D or F, so no ignored test; `-- --ignored` runs 0 tests). "not checked" =
 SKIPPED: the 40-minute run budget did not reach the check (grouped in F4). Evidence column: test of
 tests/sverif.rs, a command, or an existing test file.
