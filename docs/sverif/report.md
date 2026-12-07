@@ -37,7 +37,7 @@ docs/sverif/followups.md that checks it.
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8 | yes | recheck: `defaults_are_the_brentq_defaults`, both types |
 | D2.11 | yes | recheck: `expand_bracket_grows_by_the_factor`, both types |
-| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F9): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp |
+| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp |
 | D2.10 | yes | R2 row 1: `itp_stays_within_b_plus_1_on_every_fresh_row` (201 f64 and 200 f32 rows, counting closure) |
 | D2.12 | yes | R2 row 1: `attach_derivative_meets_the_closed_forms` (2000 fresh x per family, f64 and f32, 2 ulp) |
 | D2.13 | yes | R2 row 1: `no_std_float_call_outside_the_float_impl` (no `f64::sqrt(`-type call or typed-literal call in src/, `no_std` without `std`); a second target was not available, so bits were not compared across targets |
@@ -70,7 +70,24 @@ docs/sverif/followups.md that checks it.
 | D4.11 | yes | R2 row 1: `f32_runs_stay_within_the_f32_bound_of_the_f64_root` (fresh rows of both types with the same id, 8 solvers) |
 | D4.12 | yes | recheck: `batch_lanes_equal_the_scalar_solvers` (default features) |
 | D5 error paths | yes | recheck (F3 closed): python/pyo3/tests/test_bisect.py:57 and test_replay.py:105 handle `IterationLimitError`; tools/wasm-replay/smoke.mjs:60-62 `iteration limit` asserts status 4 with `partial.iterations === 1` |
-| D5.1 to D5.18 | SKIPPED | the function lists and replay counts of each binding were not compared in the recheck (R2 row 2) |
+| D5.1 | yes | R2 row 2: `c_header_has_the_40_functions_of_d5_1`; `grep -c '^int32_t rm_roots_\|^const char' capi/include/ricemath_roots.h` prints `40`; capi/tests/header.rs `current_header_matches_exports` (header equals the Rust exports) passes |
+| D5.2 | yes | R2 row 2: capi/tests/smoke.c:85-94 (gate step "C library: C99 smoke test") checks `_detail` status 1 with `f_lo`, `f_hi` and status 3 with `reason`; capi/tests/replay.rs `status` maps each `Error` variant to 1-4 |
+| D5.3 | yes | R2 row 2: capi/tests/smoke.c:119-121 `null output`, `null callback`, `null options` give `RM_ROOTS_NULL_POINTER`; capi/src/lib.rs:679 unit test `$panic_name` (PANIC status); `cargo test --offline -j 2 -p ricemath-roots-capi`: 11 + 4 + 5 + 0 + 2 + 1 passed |
+| D5.4 | yes | R2 row 2: capi/tests/replay.rs compares `rm_roots_result` with the Rust `Root` on the 204 catalog problems, `stop_code` maps `Stop` to 0-3 (2 tests pass); not on fresh points (fixture rows only) |
+| D5.5 | yes | R2 row 2: `wasm_types_list_the_solvers_of_d5_5` (10 keys, `version`, `load`, `f64` and `f32`); tools/wasm-replay/check-types.mjs in the gate |
+| D5.6 | no | R2 row 2: tools/wasm-replay/smoke.mjs:27 checks `RootsError` `status` per status; `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing, so no Node test calls the raw export with a bad method index (F9) |
+| D5.7 | yes | R2 row 2: `wasm_catalog_exports_are_feature_gated`: each `rm_roots_wasm_catalog_` export of wasm/src/lib.rs is under `#[cfg(feature = "catalog")]`; the gate builds the release `.wasm` without the feature |
+| D5.8 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (9 functions, `DefaultOptions`, 5 types); `grep -c require go/go.mod` prints `0` |
+| D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
+| D5.10 | yes | R2 row 2: go `Test*ReplayF64/F32` assert 204/193 rows and totals 9492/6156 (go/brent_test.go and the others); go/cgo/rootscgo_test.go:100 `TestAgreement` compares Go pure with the C library bits; go/libm_test.go `TestLog2Bits`; gate step "Go: tests with the race detector" (fixture rows, not fresh points) |
+| D5.11 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (18 functions of go/cgo/rootscgo.go); `TestAgreement` in the gate |
+| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`, not the `ricemath_roots` of dod.md (F10) |
+| D5.13 | yes | R2 row 2: same test (5 error classes and `LibraryNotFoundError`); python/tests/test_solvers.py:95 `test_errors`; python/tests/test_package.py:53 `LibraryNotFoundError` |
+| D5.14 | yes | R2 row 2: `pyo3_stub_declares_the_names_of_d5_14` (24 + 5 batch names + `LengthMismatchError` + error classes); python/pyo3/tests/test_backends.py:37 `test_same_names_and_signatures` |
+| D5.15 | yes | R2 row 2: python/tests/test_threads.py:50 `test_callback_exception_is_local` (ctypes, `pytest.raises(RuntimeError)`); python/pyo3/tests/test_bisect.py:64 and test_solvers.py:63 (pyo3, `ValueError` of the callback) |
+| D5.16 | yes | R2 row 2: capi/tests/replay.rs:172 (204 problems); tools/wasm-replay/replay.mjs:45,115 (204); go replay tests 204/193 rows and 157/147 derivative rows with totals 9492/6156, as D4.3; python/tests/test_replay.py:53 and python/pyo3/tests/test_replay.py:16 (204); all in the gate |
+| D5.17 | yes | R2 row 2: `defaults_are_the_brentq_defaults` (Rust); go/roots_test.go:21 `TestOptions` both types; capi/src/lib.rs unit tests call `$defaults`; python/tests/test_solvers.py:86 and python/pyo3/tests/test_package.py:39 read `default_options(_f32)` |
+| D5.18 | yes | R2 row 2: capi/tests/threads.rs:88 `concurrent_catalog_matches_serial` passes (1.14 s); python/tests/test_threads.py:20 `test_concurrent_catalog_bits` |
 | D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate |
 | D6.2 | no (F6) | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none` |
 | D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
@@ -122,9 +139,15 @@ docs/sverif/followups.md that checks it.
   Commands of this row close D1.4, D1.5, D1.12, D1.14, D1.17, D1.20, D7.6, D7.7 and D7.11. Still SKIPPED:
   D1.13, D1.16, D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11, D5.1 to D5.18, D6.1 to D6.9, D7.4, D7.5, D7.9.
   No test failed, so no test is ignored.
+  R2 row 2 (ROOTS-SVERIF-FIX-R2-2-BINDING-LISTS) checked D5.1 to D5.18: 6 tests added to tests/sverif.rs
+  compare the D5 lists with the names of the C header, roots.d.ts, the Go files and the Python stubs; no name
+  is missing; the replay counts of each binding are 204/193 rows as in D4.3. D5.6 is no (F9); D5.12 and D5.14
+  have the doc note F10.
   R2 row 3 (ROOTS-SVERIF-FIX-R2-3-DOCS-AND-TOOL-CHECKS, 2026-12-07) closes D1.13, D6.3, D6.5, D6.8, D6.9, D7.4
   and D7.5 (yes) and D1.16, D6.2, D6.4, D6.6 (no, findings F5 to F8). Still SKIPPED from that row, each with
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
+  Still SKIPPED after R2 rows 1, 2 and 3: D6.1, D6.7, D7.9. R2 row 1 checked D2.9 (no, F11), D2.10, D2.12,
+  D2.13, D3.15, D3.16 and D4.11 (yes).
 - **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
   BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
   owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
@@ -136,8 +159,14 @@ docs/sverif/followups.md that checks it.
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
   F5 to F8 are doc findings: no root, error or function is wrong, so no Rust test can fail for them and none is
   ignored.
+- **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
+  `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
+  wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
+- **F10 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
+  `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
+  D5.12 and D5.14 are all present there.
 
-- **F9 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
+- **F11 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
   4.533407304345186e0, scipy 4.533407304345191e0` (about 11 ulp; D2.9 asks for 4 ulp). All other newton and halley
   steps of the 318 logs are within 4 ulp or end in the bisection safeguard. The cause is not yet shown: the
@@ -146,6 +175,8 @@ docs/sverif/followups.md that checks it.
   script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
   R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
 
-Crate grade: B (F4 to F8 open, grade B; F9 open, grade C). No statement checked gave a wrong root, a wrong error or a missing function.
+Crate grade: B (F4 to F9 open, grade B; F10 open, grade A, doc only; F11 open, grade C). No statement checked gave a wrong root, a wrong error or a missing function.
+R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
+R2 rows 1 and 2 merged: `cargo test --offline --test sverif`: TESTCOUNT
 
 SVERIF: B 2026-12-07 74e49e3d
