@@ -507,6 +507,27 @@ else
   fail "pytest is not installed; Python package tests"
 fi
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+  rm -rf target/wheels target/wheel-venv target/wheel-run python/build python/pyrmroots.egg-info
+  mkdir -p target/wheels target/wheel-run
+  # The test wheel holds the catalog callbacks of the replay test; its own target folder keeps target/release as it is.
+  CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMROOTS_CARGO_FEATURES=catalog \
+    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-py3-none-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl')
+  case "$WHEEL" in *-any.whl) fail "pyrmroots wheel is pure: $WHEEL" ;; esac
+  python3 -m zipfile -l "$WHEEL" | grep -q 'pyrmroots/_lib/libricemath_roots_capi' || fail "$WHEEL has no pyrmroots/_lib/"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
+  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
+    "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py")
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 step "Python: example of docs/python.md, output as in the document"
 if command -v python3 >/dev/null 2>&1; then
   mkdir -p target/python
