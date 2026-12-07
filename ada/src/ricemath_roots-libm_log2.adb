@@ -129,20 +129,28 @@ is
       Hx : constant Unsigned_32 := Unsigned_32 (Shift_Right (Ui, 32));
    begin
       return
-        (if Shift_Left (Ui, 1) = 0 then Value (16#FFF0_0000_0000_0000#)
-         elsif Hx >= 16#8000_0000# then Value (16#FFF8_0000_0000_0000#)
-         elsif Hx >= 16#7FF0_0000# then X
-         elsif Hx = 16#3FF0_0000# and then Shift_Left (Ui, 32) = 0 then 0.0
+        (if Shift_Left (Ui, 1) = 0
+         then Value (16#FFF0_0000_0000_0000#)
+         elsif Hx >= 16#8000_0000#
+         then Value (16#FFF8_0000_0000_0000#)
+         elsif Hx >= 16#7FF0_0000#
+         then X
+         elsif Hx = 16#3FF0_0000# and then Shift_Left (Ui, 32) = 0
+         then 0.0
          else Compute_Log2 (X));
    end Log2;
    function Log2f (X : IEEE_Float_32) return IEEE_Float_32 is
       Ix : constant Unsigned_32 := Bits (X);
    begin
       return
-        (if Shift_Left (Ix, 1) = 0 then Value (16#FF80_0000#)
-         elsif Ix >= 16#8000_0000# then Value (16#FFC0_0000#)
-         elsif Ix >= 16#7F80_0000# then X
-         elsif Ix = 16#3F80_0000# then 0.0
+        (if Shift_Left (Ix, 1) = 0
+         then Value (16#FF80_0000#)
+         elsif Ix >= 16#8000_0000#
+         then Value (16#FFC0_0000#)
+         elsif Ix >= 16#7F80_0000#
+         then X
+         elsif Ix = 16#3F80_0000#
+         then 0.0
          else Compute_Log2f (X));
    end Log2f;
 end Ricemath_Roots.Libm_Log2;
