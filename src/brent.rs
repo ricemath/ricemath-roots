@@ -198,3 +198,54 @@ fn next_point<T: Float>(
     }
     (x, step, previous_step, interpolation_width)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::next_point;
+    use crate::Options;
+
+    #[test]
+    fn tolerance_reduces_the_inverse_step_acceptance_limit() {
+        // Given inverse data with zero at 92/35 inside [0,4], and xtol 15/4,
+        // when the safety margin refuses interpolation, then the proposal bisects at 2.
+        let options = Options::<f64> {
+            xtol: 3.75,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        let (point, step, previous, width) = next_point(
+            (-8.0, 0.0, 4.0),
+            (-0.75, -0.25, 1.0),
+            (8.0, 10.0, 12.0),
+            0,
+            &options,
+        );
+        assert_eq!((point, step, previous), (2.0, 2.0, 2.0));
+        assert!(width.is_infinite());
+    }
+
+    #[test]
+    fn rounded_interpolation_at_either_endpoint_returns_the_midpoint() {
+        // Given three floats straddling a power of two, inverse interpolation rounds
+        // onto the opposite endpoint; then the strict interior guard must bisect.
+        let options = Options::<f64> {
+            xtol: 0.0,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        for sign in [-1.0, 1.0] {
+            let (point, _, _, _) = next_point(
+                (
+                    sign * (1.0 + 3.0 * f64::EPSILON),
+                    sign * (1.0 + f64::EPSILON),
+                    sign * (1.0 - f64::EPSILON * 0.5),
+                ),
+                (0.9375, 0.5, -1.0),
+                (f64::EPSILON, 8.0 * f64::EPSILON, f64::INFINITY),
+                0,
+                &options,
+            );
+            assert_eq!(point.to_bits(), sign.to_bits());
+        }
+    }
+}
