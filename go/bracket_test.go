@@ -2,8 +2,8 @@ package roots
 
 import (
 	"errors"
-	"math"
 	"io/fs"
+	"math"
 	"os"
 	"reflect"
 	"strings"
