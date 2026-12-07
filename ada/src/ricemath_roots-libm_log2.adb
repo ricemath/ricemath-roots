@@ -27,9 +27,11 @@ is
    function Value is new Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
 
    --  Log2 follows src/math/log2.rs (origin FreeBSD e_log2.c) of libm 0.2.16.
+   function Compute_Log2 (X : IEEE_Float_64) return IEEE_Float_64;
    function Compute_Log2 (X : IEEE_Float_64) return IEEE_Float_64 is separate;
 
    --  Log2f follows src/math/log2f.rs (FreeBSD e_log2f.c); 32-bit arithmetic.
+   function Compute_Log2f (X : IEEE_Float_32) return IEEE_Float_32;
    function Compute_Log2f (X : IEEE_Float_32) return IEEE_Float_32 is separate;
 
    function Log2 (X : IEEE_Float_64) return IEEE_Float_64 is
