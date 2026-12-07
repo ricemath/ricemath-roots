@@ -42,7 +42,7 @@ fn same<T: Float>(a: &Outcome<T>, b: &Outcome<T>) -> bool {
     matches!((a, b), (Ok(a), Ok(b)) if bits(a) == bits(b))
 }
 
-fn measure<T: Float>(
+fn measure<T: Float + ricemath_roots::BatchFloat>(
     interpolate: bool,
     lanes: u32,
     runs: u32,
