@@ -94,14 +94,14 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     sandbox = Path(directory)
     fixtures = sandbox / "tests/fixtures"
     fixtures.mkdir(parents=True)
-    manifest = (root / "tests/fixtures/MANIFEST").read_text().splitlines()
+    # Fixed paths, not the path text of MANIFEST: a regenerated manifest can name a
+    # separate --out folder that does not exist in this checkout.
+    tracked = ("tests/fixtures/problems.tsv", "tests/fixtures/problems_f32.tsv",
+               "tools/oracle/problems.py", "tools/oracle/gen_fixtures.py")
     for precision in ("problems.tsv", "problems_f32.tsv"):
         for marker in ("# density: 2", "# density: 10", ".dense1"):
             entries = []
-            for line in manifest:
-                if line.startswith("#") or not line.strip():
-                    continue
-                _, rows, rel = line.split(None, 2)
+            for rel in tracked:
                 data = (root / rel).read_bytes()
                 if rel == "tests/fixtures/" + precision:
                     if marker.startswith("#"):
