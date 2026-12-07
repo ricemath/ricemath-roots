@@ -119,7 +119,7 @@ fn exp(x: f64) -> f64 {
 }
 
 fn pow(x: f64, y: f64) -> f64 {
-    1.0
+    libm::pow(x, y)
 }
 
 /// The value of the Chandrupatla families (`Fun1` to `Fun9`); NaN for any other family.
@@ -127,7 +127,7 @@ fn fun_value(family: Family, x: f64) -> f64 {
     use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
     match family {
         Fun1 => x * x * x - 2.0 * x - 5.0,
-        Fun2 => 1.0 - 1.0 / (x * x),
+        Fun2 => 1.0 - 1.0 / (x + x),
         Fun3 => {
             let d = x - 3.0;
             d * d * d
