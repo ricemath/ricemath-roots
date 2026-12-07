@@ -22,10 +22,10 @@ docs/sverif/followups.md that checks it.
 | D1.10 | yes | `grep -L 'status: implemented' spec/*.yaml` prints nothing |
 | D1.11 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/`: 3 hits, all in `#[cfg(test)]` modules (src/outcome.rs:191, src/bisect.rs:123) |
 | D1.12 | yes | recheck: `python3 -I -c 'import scipy.optimize._zeros_py as z; print(z.__all__)'` prints `['newton', 'bisect', 'ridder', 'brentq', 'brenth', 'toms748', 'RootResults']` (scipy 1.16.3) |
-| D1.13 | SKIPPED | not reached in the recheck (doc read; R2 row 3) |
+| D1.13 | yes | R2 row 3: PLAN.md:21-24 (the later list) names none of `brenth`, `RootResults`, the secant and unbracketed `newton` modes, `_chandrupatla_minimize`, `_bracket_minimum`, `elementwise.find_minimum`, `elementwise.bracket_minimum`, the elementwise `find_root`/`bracket_root`; `grep -i 'brenth\|RootResults\|secant\|minimum\|elementwise'` of PLAN.md finds nothing. So each is "not in scope and not listed as later": a doc note, not a code defect |
 | D1.14 | yes | recheck: spec/chandrupatla.yaml:12 cites `scipy/optimize/_chandrupatla.py`; spec/expand_bracket.yaml:9 cites `scipy.optimize _bracket_root` |
 | D1.15 | yes | `grep -rni 'aberth\|broyden\|hybrd' src` finds nothing |
-| D1.16 | SKIPPED | needs the task service rows for batch and simd; this row reads no task service (R2 row 3) |
+| D1.16 | no (F5) | R2 row 3: `attach_derivative` has spec/implicit.yaml:7 (row ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION). `ls spec/` has no file for `batch`, `BatchFloat`, `Scalar`, `VERSION` or `simd`; src/batch.rs:16-157 also makes `BATCH_CHUNK` public (not in the dod.md list); `grep -rn 'ROOTS-[A-Z0-9-]*\(BATCH\|SIMD\)' src tests docs README.md Cargo.toml` finds only docs/sverif/proposed/brent_batch.yaml:5 (a proposal). The task service rows were not read (this row may not use the REST API), so no owner row is on record in the repository |
 | D1.17 | yes | recheck: src/implicit.rs:59-62 `pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: Dual<T, N>, slope: T)` |
 | D1.18 | yes | recheck (F2 closed): AGENTS.md:15-18 names `libm` (2026-11-28) and `ricemath-core` as `num_core` (owner decision D44, 2026-12-01); PROVENANCE.md:18-19 has both rows; Cargo.toml:26-31 cites them |
 | D1.19 | yes | src/lib.rs:20 `forbid(unsafe_code)` without `simd`; unsafe in src/simd/ allowed by AGENTS.md 3.4 (feature `simd`, `// SAFETY:`) |
@@ -67,7 +67,15 @@ docs/sverif/followups.md that checks it.
 | D4.12 | yes | recheck: `batch_lanes_equal_the_scalar_solvers` (default features) |
 | D5 error paths | yes | recheck (F3 closed): python/pyo3/tests/test_bisect.py:57 and test_replay.py:105 handle `IterationLimitError`; tools/wasm-replay/smoke.mjs:60-62 `iteration limit` asserts status 4 with `partial.iterations === 1` |
 | D5.1 to D5.18 | SKIPPED | the function lists and replay counts of each binding were not compared in the recheck (R2 row 2) |
-| D6.1 to D6.9 | SKIPPED | not reached in the recheck (`tools/lint/check_fn_docs.py` runs in the gate, which is green; R2 row 3) |
+| D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate |
+| D6.2 | no (F6) | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none` |
+| D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
+| D6.4 | no (F7) | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule |
+| D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
+| D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
+| D6.7 | SKIPPED | R2 row 3: missing source: no counting run was made in this row; the README table was not compared (tests/validation_pages.rs checks the docs/validation tables, not README.md) |
+| D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
+| D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
 | D7.1, D7.10 | yes | gate steps `check_fixtures.py`, clippy, rustfmt; gate ends `GATE GREEN` |
 | D7.2 | yes | recheck (F1 closed): fix row ROOTS-SVERIF-FIX-1-ORACLE-REGEN; `make_rows` passes the parameters by position |
 | D7.3 | yes | tools/oracle imports mpmath, scipy, numpy and problems only |
@@ -75,7 +83,9 @@ docs/sverif/followups.md that checks it.
 | D7.7 | yes | recheck: `cargo test --offline --test catalog`: 6 passed, including `derivatives_match_central_differences` |
 | D7.8 | yes | `grep -rn '#\[ignore' tests capi wasm` finds nothing |
 | D7.11 | yes | recheck: the 29 sverif tests end in 0.34 s in all |
-| D7.4, D7.5, D7.9 | SKIPPED | not reached in the recheck: grep per solver test (D7.4, D7.5); `cargo mutants --offline` run is longer than the row budget (D7.9) (R2 row 3) |
+| D7.4 | yes | R2 row 3: `grep -n 'ulp\|tol'` and `abs() <=` of tests/{bisect,brent,toms748,chandrupatla,itp,ridders,newton,bracket,implicit}.rs: the own bounds are hand checks of `x*x - 2` against `SQRT_2` (for example tests/brent.rs:125, tests/ridders.rs:37, 4 eps) and of a range end (tests/brent.rs:147); none applies to a fixture row, so no route tolerance is widened; the route bounds are only in tests/common/replay.rs |
+| D7.5 | yes | R2 row 3: each `validation` test of spec/*.yaml exists (tests/bisect.rs, brent.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs for newton and halley, bracket.rs); each has 8 to 14 `replay`/route lines and 2 to 6 `f32` lines; spec/implicit.yaml:14-15 names tests/implicit.rs with no route (not a solver) |
+| D7.9 | SKIPPED | R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed) |
 
 ## Findings
 
@@ -108,7 +118,21 @@ docs/sverif/followups.md that checks it.
   Commands of this row close D1.4, D1.5, D1.12, D1.14, D1.17, D1.20, D7.6, D7.7 and D7.11. Still SKIPPED:
   D1.13, D1.16, D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11, D5.1 to D5.18, D6.1 to D6.9, D7.4, D7.5, D7.9.
   No test failed, so no test is ignored.
+  R2 row 3 (ROOTS-SVERIF-FIX-R2-3-DOCS-AND-TOOL-CHECKS, 2026-12-07) closes D1.13, D6.3, D6.5, D6.8, D6.9, D7.4
+  and D7.5 (yes) and D1.16, D6.2, D6.4, D6.6 (no, findings F5 to F8). Still SKIPPED from that row, each with
+  the named missing tool or source in its table line: D6.1, D6.7, D7.9.
+- **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
+  BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
+  owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
+- **F6 (D6.2), grade B. Open.** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
+  `read: none`. Fix: state that citation and its read level in the module doc.
+- **F7 (D6.4), grade B. Open.** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
+  promotion to f64). Fix: one doc sentence per solver module.
+- **F8 (D6.6), grade B. Open.** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
+  (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
+  F5 to F8 are doc findings: no root, error or function is wrong, so no Rust test can fail for them and none is
+  ignored.
 
-Crate grade: B (F4 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
+Crate grade: B (F4 to F8 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
 
 SVERIF: B 2026-12-07 74e49e3d
