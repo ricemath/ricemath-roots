@@ -125,7 +125,7 @@ fn correction_uses_the_exponential_fit_and_checks_function_values() {
     assert!(matches!(result, Err(Error::IterationLimit { .. })));
     assert_eq!(points.len(), 4);
     assert_eq!(points[2], 1.0);
-    assert!((points[3] - (1.0 + 1.0 / <f64 as Float>::sqrt(5.0_f64))).abs() < f64::EPSILON);
+    assert!((points[3] - (1.0 + 1.0 / libm::sqrt(5.0_f64))).abs() < f64::EPSILON);
     let result = ridders(
         |x| {
             if matches!(x, 0.0) || matches!(x, 1.0) || matches!(x, 2.0) {
