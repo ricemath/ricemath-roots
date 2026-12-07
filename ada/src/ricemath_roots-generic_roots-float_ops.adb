@@ -17,15 +17,16 @@ is
       Step : constant Real :=
         Real'Scaling (1.0, Real'Machine_Emin - Real'Machine_Mantissa);
    begin
-      return
-        (if Is_NaN (X) or else X > Real'Last
-         then X
-         elsif X = 0.0
-         then Step
-         elsif X = Real'Last
-         then X * 2.0
-         elsif X < -Real'Last
-         then -Real'Last
-         else Real'Succ (X));
+      if Is_NaN (X) or else X > Real'Last then
+         return X;
+      elsif X = 0.0 then
+         return Step;
+      elsif X = Real'Last then
+         return X * 2.0;
+      elsif X < -Real'Last then
+         return -Real'Last;
+      else
+         return Real'Succ (X);
+      end if;
    end Next_Up;
 end Ricemath_Roots.Generic_Roots.Float_Ops;

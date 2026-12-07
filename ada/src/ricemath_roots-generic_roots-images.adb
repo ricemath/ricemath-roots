@@ -12,52 +12,23 @@ is
    is (Ada.Strings.Fixed.Trim
          (Interfaces.Unsigned_32'Image (U), Ada.Strings.Both));
 
-   function Plain (Digits_Text : String; Exp : Integer) return String;
-   function Decimal_Image (A : Real) return String;
-   function Decimal_Image (A : Real) return String is
-      Buf : String (1 .. 80);
-   begin
-      for N in 1 .. Real'Digits + 4 loop
-         Real_IO.Put (Buf, A, Aft => N - 1, Exp => 3);
-         exit when Real'Value (Buf) = A or else N = Real'Digits + 4;
-      end loop;
-      declare
-         S     : constant String :=
-           Ada.Strings.Fixed.Trim (Buf, Ada.Strings.Both);
-         E_Pos : constant Natural := Ada.Strings.Fixed.Index (S, "E");
-         Mant  : constant String := S (S'First .. E_Pos - 1);
-         Digs  : String := Mant;
-         Last  : Natural := 0;
-      begin
-         for C of Mant loop
-            if C /= '.' then
-               Last := Last + 1;
-               Digs (Last) := C;
-            end if;
-         end loop;
-         while Last > 1 and then Digs (Last) = '0' loop
-            Last := Last - 1;
-         end loop;
-         return
-           Plain (Digs (1 .. Last), Integer'Value (S (E_Pos + 1 .. S'Last)));
-      end;
-   end Decimal_Image;
-
    --  Plain decimal text from the digits and the decimal exponent of a
    --  scientific form d.ddd E+xx.
+   function Plain (Digits_Text : String; Exp : Integer) return String;
    function Plain (Digits_Text : String; Exp : Integer) return String is
       N     : constant Integer := Digits_Text'Length;
       Point : constant Integer := Exp + 1;  --  digits before the point
    begin
-      return
-        (if Point <= 0
-         then "0." & [1 .. -Point => '0'] & Digits_Text
-         elsif Point >= N
-         then Digits_Text & [1 .. Point - N => '0']
-         else
+      if Point <= 0 then
+         return "0." & [1 .. -Point => '0'] & Digits_Text;
+      elsif Point >= N then
+         return Digits_Text & [1 .. Point - N => '0'];
+      else
+         return
            Digits_Text (Digits_Text'First .. Digits_Text'First + Point - 1)
            & "."
-           & Digits_Text (Digits_Text'First + Point .. Digits_Text'Last));
+           & Digits_Text (Digits_Text'First + Point .. Digits_Text'Last);
+      end if;
    end Plain;
 
    function Rust_Image (X : Real) return String is
@@ -65,14 +36,46 @@ is
       Sign : constant String := (if Neg then "-" else "");
       A    : constant Real := abs X;
    begin
-      return
-        (if not (X = X)
-         then "NaN"
-         elsif A > Real'Last
-         then Sign & "inf"
-         elsif A = 0.0
-         then Sign & "0"
-         else Sign & Decimal_Image (A));
+      if not (X = X) then
+         return "NaN";
+      elsif A > Real'Last then
+         return Sign & "inf";
+      elsif A = 0.0 then
+         return Sign & "0";
+      end if;
+      for N in 1 .. Real'Digits + 4 loop
+         declare
+            Buf : String (1 .. 80);
+         begin
+            Real_IO.Put (Buf, A, Aft => N - 1, Exp => 3);
+            declare
+               S     : constant String :=
+                 Ada.Strings.Fixed.Trim (Buf, Ada.Strings.Both);
+               E_Pos : constant Natural := Ada.Strings.Fixed.Index (S, "E");
+               Mant  : constant String := S (S'First .. E_Pos - 1);
+               Digs  : String := Mant;
+               Last  : Natural := 0;
+            begin
+               if Real'Value (S) = A or else N = Real'Digits + 4 then
+                  for C of Mant loop
+                     if C /= '.' then
+                        Last := Last + 1;
+                        Digs (Last) := C;
+                     end if;
+                  end loop;
+                  while Last > 1 and then Digs (Last) = '0' loop
+                     Last := Last - 1;
+                  end loop;
+                  return
+                    Sign
+                    & Plain
+                        (Digs (1 .. Last),
+                         Integer'Value (S (E_Pos + 1 .. S'Last)));
+               end if;
+            end;
+         end;
+      end loop;
+      return "";
    end Rust_Image;
 
    function Image (E : Error_Info) return String
