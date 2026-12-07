@@ -379,3 +379,542 @@ fn newton_and_halley_replay_the_fixture_routes() {
     );
     assert!(halley_report.rows > 0 && halley_report.skipped > 0);
 }
+
+// ---- SVERIF fix 3: the statements that SVERIF-2 left SKIPPED ("not checked"). ----
+
+/// Value, first and second derivative of a test function.
+type F3<'a, T> = &'a dyn Fn(T) -> (T, T, T);
+/// Solver name, result and the closure count of the run.
+type Run<T> = (&'static str, Res<T>, u32);
+
+/// Runs the 8 non-expansion solvers on `g` and counts the closure calls of each run.
+fn eight<T: Float>(g: F3<T>, a: T, b: T, x0: T, o: &Options<T>) -> Vec<Run<T>> {
+    let n = Cell::new(0_u32);
+    let f = |x: T| {
+        n.set(n.get() + 1);
+        g(x).0
+    };
+    let fd = |x: T| {
+        n.set(n.get() + 1);
+        let v = g(x);
+        (v.0, v.1)
+    };
+    let fdd = |x: T| {
+        n.set(n.get() + 1);
+        g(x)
+    };
+    let mut out = Vec::new();
+    let mut take = |name, r: Res<T>| out.push((name, r, n.replace(0)));
+    take("bisect", bisect(f, a, b, o));
+    take("brent", brent(f, a, b, o));
+    take("toms748", toms748(f, a, b, o));
+    take("chandrupatla", chandrupatla(f, a, b, o));
+    take("itp", itp(f, a, b, o));
+    take("ridders", ridders(f, a, b, o));
+    take("newton", newton(fd, a, b, x0, o));
+    take("halley", halley(fdd, a, b, x0, o));
+    out
+}
+
+fn t<T: Float>(x: f64) -> T {
+    T::from_f64(x)
+}
+
+/// `x^3 - c`, with its derivatives.
+fn cubic<T: Float>(c: f64) -> impl Fn(T) -> (T, T, T) {
+    move |x: T| (x * x * x - t(c), t::<T>(3.0) * x * x, t::<T>(6.0) * x)
+}
+
+/// R12 bound B = 2 + ceil(log2(|b - a| / xtol)).
+fn bound_b(a: f64, b: f64, xtol: f64) -> u32 {
+    let v = 2.0 + libm::ceil(libm::log2((b - a).abs() / xtol));
+    format!("{v:.0}").parse().unwrap_or(u32::MAX)
+}
+
+fn defaults<T: Float>() {
+    let o = Options::<T>::default();
+    assert_eq!(o.xtol.to_f64(), t::<T>(2e-12).to_f64());
+    assert_eq!(o.rtol.to_f64(), (t::<T>(4.0) * T::EPSILON).to_f64());
+    assert_eq!(o.max_iter, 100);
+}
+
+#[test]
+fn defaults_are_the_brentq_defaults() {
+    // D2.8: given Options::default(), when read, then xtol 2e-12, rtol 4 eps, max_iter 100.
+    defaults::<f64>();
+    defaults::<f32>();
+}
+
+fn non_finite_ends<T: Float>() {
+    let o = Options::<T>::default();
+    let g = cubic::<T>(0.37);
+    for bad in [T::NAN, T::INFINITY, T::NEG_INFINITY] {
+        let cases = [(bad, T::ONE, T::ZERO), (-T::ONE, bad, T::ZERO), (-T::ONE, T::ONE, bad)];
+        for (k, (a, b, x0)) in cases.into_iter().enumerate() {
+            let runs = eight(&g, a, b, x0, &o);
+            let runs = if k == 2 { &runs[6..] } else { &runs[..] };
+            for (name, r, calls) in runs {
+                let ok = matches!(r, Err(Error::InvalidInput { .. })) && *calls == 0;
+                assert!(ok, "{name} {a} {b} {x0}: {r:?}, {calls} calls");
+            }
+            if k < 2 {
+                let n = Cell::new(0_u32);
+                let r = expand_bracket(|x| { n.set(n.get() + 1); x }, a, b, t(2.0), 10);
+                assert!(matches!(r, Err(Error::InvalidInput { .. })) && n.get() == 0, "{r:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn non_finite_ends_are_invalid_input_before_evaluation() {
+    // D3.1: given a NaN or infinite end or x0, when solved, then InvalidInput and 0 evaluations.
+    non_finite_ends::<f64>();
+    non_finite_ends::<f32>();
+}
+
+fn bad_options<T: Float>() {
+    let g = cubic::<T>(0.37);
+    let mut list = Vec::new();
+    for v in [t(-1.0), T::NAN, T::INFINITY] {
+        let mut o = Options::<T>::default();
+        o.xtol = v;
+        list.push(o);
+        let mut o = Options::<T>::default();
+        o.rtol = v;
+        list.push(o);
+    }
+    let mut o = Options::<T>::default();
+    o.max_iter = 0;
+    list.push(o);
+    for o in &list {
+        for (name, r, _) in eight(&g, T::ZERO, T::ONE, t(0.5), o) {
+            assert!(matches!(r, Err(Error::InvalidInput { .. })), "{name} {o:?}: {r:?}");
+        }
+    }
+}
+
+#[test]
+fn bad_options_are_invalid_input() {
+    // D3.2: given xtol or rtol negative, NaN or infinite, or max_iter 0, then InvalidInput.
+    bad_options::<f64>();
+    bad_options::<f32>();
+}
+
+fn no_sign_change<T: Float>() {
+    let o = Options::<T>::default();
+    let g = |x: T| (x * x + T::ONE, t::<T>(2.0) * x, t::<T>(2.0));
+    for (name, r, _) in eight(&g, t(2.0), t(-1.0), t(0.5), &o) {
+        let ok = matches!(r, Err(Error::NoSignChange { lo, hi, f_lo, f_hi })
+            if lo == t(-1.0) && hi == t(2.0) && f_lo == t(2.0) && f_hi == t(5.0));
+        assert!(ok, "{name}: {r:?}");
+    }
+}
+
+#[test]
+fn same_sign_ends_give_no_sign_change_with_ordered_ends() {
+    // D3.5: given f = x*x + 1 on [2, -1], when solved, then NoSignChange { -1, 2, 2, 5 }.
+    no_sign_change::<f64>();
+    no_sign_change::<f32>();
+}
+
+fn zero_at_end<T: Float>() {
+    let o = Options::<T>::default();
+    let g = |x: T| (x, T::ONE, T::ZERO);
+    for (a, b, x0) in [(T::ZERO, T::ONE, t(0.5)), (-T::ONE, T::ZERO, t(-0.5))] {
+        for (name, r, _) in eight(&g, a, b, x0, &o) {
+            let ok = matches!(&r, Ok(r) if r.stop == Stop::ExactZero && r.root == T::ZERO);
+            assert!(ok, "{name} [{a}, {b}]: {r:?}");
+        }
+        let r = expand_bracket(|x| x, a, b, t(2.0), 10);
+        let ok = matches!(&r, Ok(k) if k.lo == T::ZERO || k.hi == T::ZERO);
+        assert!(ok, "expand_bracket [{a}, {b}]: {r:?}");
+    }
+}
+
+#[test]
+fn zero_at_an_end_gives_exact_zero() {
+    // D3.6: given f = x on [0, 1] and [-1, 0], when solved, then ExactZero at the end.
+    zero_at_end::<f64>();
+    zero_at_end::<f32>();
+}
+
+fn non_finite_inside<T: Float>(bad: T) {
+    let o = Options::<T>::default();
+    let (a, b) = (t::<T>(-1.0), t::<T>(2.0));
+    let last = Cell::new(T::ZERO);
+    let g = |x: T| {
+        last.set(x);
+        let v = if x == a || x == b { x } else { bad };
+        (v, T::ONE, T::ZERO)
+    };
+    for (name, r, _) in eight(&g, a, b, t(0.5), &o) {
+        let ok = matches!(r, Err(Error::NonFiniteValue { x, value })
+            if a < x && x < b && x.to_bits_u64() == last.get().to_bits_u64()
+                && value.to_bits_u64() == bad.to_bits_u64());
+        assert!(ok, "{name}: {r:?}");
+    }
+    let r = expand_bracket(
+        |x: T| {
+            last.set(x);
+            if x == t(0.5) || x == T::ONE { T::ONE } else { bad }
+        },
+        t(0.5),
+        T::ONE,
+        t(2.0),
+        10,
+    );
+    let ok = matches!(r, Err(Error::NonFiniteValue { x, .. })
+        if x.to_bits_u64() == last.get().to_bits_u64());
+    assert!(ok, "expand_bracket: {r:?}");
+}
+
+#[test]
+fn non_finite_value_inside_names_its_x() {
+    // D3.7: given a closure that gives NaN or inf inside, then NonFiniteValue with that x (9 solvers).
+    for bad in [f64::NAN, f64::INFINITY] {
+        non_finite_inside::<f64>(bad);
+        non_finite_inside::<f32>(t(bad));
+    }
+}
+
+fn expand_errors<T: Float>() {
+    for factor in [T::ONE, t(0.5), T::NAN, T::INFINITY] {
+        let r = expand_bracket(|x| x - t(100.0), T::ONE, t(2.0), factor, 10);
+        assert!(matches!(r, Err(Error::InvalidInput { .. })), "{factor}: {r:?}");
+    }
+    let r = expand_bracket(|_: T| T::ONE, T::ONE, t(2.0), t(2.0), 3);
+    let ok = matches!(r, Err(Error::NoSignChange { lo, hi, f_lo, f_hi })
+        if lo < T::ONE && hi > t(2.0) && lo.is_finite() && hi.is_finite()
+            && f_lo == T::ONE && f_hi == T::ONE);
+    assert!(ok, "{r:?}");
+}
+
+#[test]
+fn expand_bracket_rejects_bad_factor_and_ends_with_no_sign_change() {
+    // D3.9: given factor 1, 0.5, NaN or inf, then InvalidInput; given no sign change, NoSignChange.
+    expand_errors::<f64>();
+    expand_errors::<f32>();
+}
+
+fn expand_widths<T: Float>() {
+    let seen = core::cell::RefCell::new(Vec::new());
+    let (a, b) = (T::ONE, t::<T>(2.0));
+    let r = expand_bracket(
+        |x: T| {
+            seen.borrow_mut().push(x.to_f64());
+            x - t(100.0)
+        },
+        a,
+        b,
+        t(2.0),
+        20,
+    );
+    let k = r.unwrap_or_else(|e| panic!("{e:?}"));
+    let w = k.hi.to_f64() - k.lo.to_f64();
+    let steps = libm::log2(w);
+    let near = (steps - libm::round(steps)).abs() <= 4.0 * f64::EPSILON * steps.abs().max(1.0);
+    assert!(near && w > 1.0, "width {w} is not 2^k");
+    let steps = format!("{:.0}", libm::round(steps)).parse::<u32>().unwrap_or(0);
+    assert!(k.evaluations <= 2 + 2 * steps, "{} evals, {steps} steps", k.evaluations);
+    assert_eq!(k.evaluations as usize, seen.borrow().len());
+    assert!(k.lo.to_f64() <= 100.0 && 100.0 <= k.hi.to_f64(), "{k:?}");
+}
+
+#[test]
+fn expand_bracket_grows_by_the_factor() {
+    // D2.11, D4.1 (expand): given [1, 2] and factor 2, then the width is 2^k and evals <= 2 + 2k.
+    expand_widths::<f64>();
+    expand_widths::<f32>();
+}
+
+fn bisect_after_expand<T: Float>() {
+    let o = Options::<T>::default();
+    let f = |x: T| x.exp() - t(2.5);
+    let k = expand_bracket(f, t(3.0), t(3.5), t(2.0), 30).unwrap_or_else(|e| panic!("{e:?}"));
+    let r = bisect(f, k.lo, k.hi, &o).unwrap_or_else(|e| panic!("{e:?}"));
+    let root = libm::log(2.5);
+    let w = r.bracket.1.to_f64() - r.bracket.0.to_f64();
+    let err = (r.root.to_f64() - root).abs();
+    assert!(err <= w + 2.0 * ulp::<T>(root) + ulp::<T>(root), "{r:?} vs {root}");
+}
+
+#[test]
+fn bisect_on_the_expanded_bracket_finds_the_root() {
+    // D2.5: given a start interval with no sign change, when expanded and bisected, then route O holds.
+    bisect_after_expand::<f64>();
+    bisect_after_expand::<f32>();
+}
+
+fn flat_start<T: Float>() {
+    let o = Options::<T>::default();
+    let g = |x: T| (x * x * x - x, t::<T>(3.0) * x * x - T::ONE, t::<T>(6.0) * x);
+    let x0 = T::ONE / t::<T>(3.0).sqrt();
+    let (a, b) = (t::<T>(0.5), t::<T>(2.0));
+    let bb = bound_b(0.5, 2.0, o.xtol.to_f64());
+    for x0 in [x0, t(0.6)] {
+        for (name, r, calls) in eight(&g, a, b, x0, &o).into_iter().skip(6) {
+            let ok = matches!(&r, Ok(r) if (r.root.to_f64() - 1.0).abs()
+                <= r.bracket.1.to_f64() - r.bracket.0.to_f64() + ulp::<T>(1.0)
+                && r.evaluations == calls && calls <= 2 * bb + 1);
+            assert!(ok, "{name} x0 {x0}: {r:?}, {calls} calls, bound {}", 2 * bb + 1);
+        }
+    }
+}
+
+#[test]
+fn newton_and_halley_survive_a_flat_start() {
+    // D3.11: given f = x^3 - x and f'(x0) = 0, when solved, then the root 1 within the bound.
+    flat_start::<f64>();
+    flat_start::<f32>();
+}
+
+fn extreme_brackets<T: Float>() {
+    let o = Options::<T>::default();
+    let tiny = T::MIN_POSITIVE * T::EPSILON;
+    let g = move |x: T| (x - tiny, T::ONE, T::ZERO);
+    let h = |x: T| (x - T::ONE, T::ONE, T::ZERO);
+    let cases: [(F3<T>, T, T, T, f64); 2] = [
+        (&g, T::ZERO, t::<T>(4.0) * tiny, t::<T>(2.0) * tiny, tiny.to_f64()),
+        (&h, -T::MAX, T::MAX, T::ZERO, 1.0),
+    ];
+    for (f, a, b, x0, root) in cases {
+        for (name, r, _) in eight(f, a, b, x0, &o) {
+            let ok = matches!(&r, Ok(r) if r.bracket.0 <= r.root && r.root <= r.bracket.1
+                && r.root.is_finite()
+                && (r.root.to_f64() - root).abs()
+                    <= r.bracket.1.to_f64() - r.bracket.0.to_f64() + 2.0 * ulp::<T>(root));
+            assert!(ok, "{name} [{a}, {b}]: {r:?}");
+        }
+    }
+}
+
+#[test]
+fn subnormal_and_full_range_brackets() {
+    // D3.13: given [0, 4 tiny] and [-MAX, MAX], when solved, then a root in the bracket, no overflow.
+    extreme_brackets::<f64>();
+    extreme_brackets::<f32>();
+}
+
+#[test]
+fn halley_reaches_the_iteration_limit() {
+    // D3.8, D3.16: given max_iter = 1, when halley runs, then IterationLimit (the 8th solver).
+    let mut o = Options::<f64>::default();
+    o.max_iter = 1;
+    let e = libm::exp;
+    let r = halley(|x| (e(x) - 2.5, e(x), e(x)), -3.0, 4.0, 3.5, &o);
+    let ok = matches!(r, Err(Error::IterationLimit { best, bracket: (lo, hi), .. })
+        if lo <= best && best <= hi);
+    assert!(ok, "{r:?}");
+}
+
+fn attach_none<T: Float>() {
+    use num_core::Dual;
+    let res = Dual::<T, 1>::new(T::ZERO, [T::ONE]);
+    for slope in [T::ZERO, -T::ZERO, T::NAN, T::INFINITY, T::NEG_INFINITY] {
+        let r = ricemath_roots::attach_derivative(T::ONE, res, slope);
+        assert!(r.is_none(), "slope {slope}: {r:?}");
+    }
+    let ok = ricemath_roots::attach_derivative(T::ONE, res, t(2.0));
+    assert!(ok.is_some());
+}
+
+#[test]
+fn attach_derivative_refuses_a_bad_slope() {
+    // D3.17: given slope 0 or not finite, when attach_derivative runs, then None.
+    attach_none::<f64>();
+    attach_none::<f32>();
+}
+
+/// xorshift64 state step.
+fn next(s: &mut u64) -> u64 {
+    *s ^= *s << 13;
+    *s ^= *s >> 7;
+    *s ^= *s << 17;
+    *s
+}
+
+fn fuzz<T: Float>(cases: u32) {
+    let mut s = 0x9e37_79b9_7f4a_7c15_u64;
+    let pick = |s: &mut u64| -> T {
+        let r = next(s);
+        match r % 8 {
+            0 => T::NAN,
+            1 => [T::INFINITY, T::NEG_INFINITY, T::MAX, -T::MAX][(r >> 8) as usize % 4],
+            2 => T::from_bits_u64(r >> 3),
+            3 => T::MIN_POSITIVE * T::EPSILON * t(f64::from((r >> 8) as u8)),
+            _ => t(f64::from((r >> 8) as u16) / 256.0 - 128.0),
+        }
+    };
+    for _ in 0..cases {
+        let (a, b, x0) = (pick(&mut s), pick(&mut s), pick(&mut s));
+        let (c0, c1) = (pick(&mut s), pick(&mut s));
+        let mut o = Options::<T>::default();
+        let r = next(&mut s);
+        if r % 4 == 0 {
+            o.xtol = pick(&mut s);
+        }
+        if r % 5 == 0 {
+            o.rtol = pick(&mut s);
+        }
+        o.max_iter = [0, 1, 3, 100, u32::MAX][(r >> 8) as usize % 5].min(200);
+        let g = move |x: T| (x * x * x + c1 * x - c0, t::<T>(3.0) * x * x + c1, t::<T>(6.0) * x);
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = eight(&g, a, b, x0, &o);
+            let _ = expand_bracket(|x| g(x).0, a, b, t(2.0), 50);
+        }));
+        assert!(run.is_ok(), "panic: a {a} b {b} x0 {x0} c0 {c0} c1 {c1} {o:?}");
+    }
+}
+
+#[test]
+fn no_solver_panics_on_random_inputs() {
+    // D3.18: given 10^5 random brackets, options and closures, when solved, then no panic.
+    fuzz::<f64>(50_000);
+    fuzz::<f32>(50_000);
+}
+
+/// Smooth problems with a sign change: function, bracket and an x0 inside.
+fn smooth<T: Float>() -> Vec<(Box<dyn Fn(T) -> (T, T, T)>, f64, f64, f64)> {
+    let e = |x: T| (x.exp() - t(2.5), x.exp(), x.exp());
+    let s = |x: T| (x.sin(), x.cos(), -x.sin());
+    vec![
+        (Box::new(e), -3.0, 4.0, 1.5),
+        (Box::new(cubic::<T>(0.37)), 0.11, 1.9, 1.0),
+        (Box::new(s), 2.0, 4.0, 3.0),
+        (Box::new(cubic::<T>(-5.0)), -3.0, 1.0, -1.5),
+    ]
+}
+
+fn monotone<T: Float>() {
+    let o = Options::<T>::default();
+    for (g, a, b, x0) in smooth::<T>() {
+        for (name, r, _) in eight(&*g, t(a), t(b), t(x0), &o) {
+            let ok = matches!(&r, Ok(r) if t::<T>(a) <= r.bracket.0 && r.bracket.1 <= t(b)
+                && (r.stop == Stop::ExactZero
+                    || g(r.bracket.0).0.to_f64() * g(r.bracket.1).0.to_f64() <= 0.0));
+            assert!(ok, "{name} [{a}, {b}]: {r:?}");
+        }
+    }
+}
+
+#[test]
+fn final_bracket_is_inside_and_holds_the_sign_change() {
+    // D4.4: given smooth problems, when solved, then the bracket is inside the start and changes sign.
+    monotone::<f64>();
+    monotone::<f32>();
+}
+
+fn symmetry<T: Float>() {
+    let o = Options::<T>::default();
+    for (g, a, b, x0) in smooth::<T>() {
+        let odd = |x: T| {
+            let v = g(-x);
+            (-v.0, v.1, -v.2)
+        };
+        let neg = |x: T| {
+            let v = g(x);
+            (-v.0, -v.1, -v.2)
+        };
+        let base = eight(&*g, t(a), t(b), t(x0), &o);
+        let odd = eight(&odd, t(-b), t(-a), t(-x0), &o);
+        let neg = eight(&neg, t(a), t(b), t(x0), &o);
+        for ((p, q), r) in base.iter().zip(&odd).zip(&neg) {
+            let (Ok(p1), Ok(q1), Ok(r1)) = (&p.1, &q.1, &r.1) else {
+                panic!("{}: {:?} {:?} {:?}", p.0, p.1, q.1, r.1);
+            };
+            let w = |r: &Root<T>| r.bracket.1.to_f64() - r.bracket.0.to_f64();
+            let x = p1.root.to_f64();
+            let tol = w(p1) + 2.0 * ulp::<T>(x);
+            assert!((x + q1.root.to_f64()).abs() <= tol + w(q1), "{} odd: {p1:?} {q1:?}", p.0);
+            assert!((x - r1.root.to_f64()).abs() <= tol + w(r1), "{} sign: {p1:?} {r1:?}", p.0);
+            if p.0 == "bisect" {
+                assert_eq!(x.to_bits(), r1.root.to_f64().to_bits(), "bisect sign bits");
+            }
+        }
+    }
+}
+
+#[test]
+fn odd_and_sign_symmetry_keep_the_root() {
+    // D4.6, D4.7: given -f(-x) on [-b, -a] or -f, when solved, then -root or root within tolerance.
+    symmetry::<f64>();
+    symmetry::<f32>();
+}
+
+fn tighter<T: Float>() {
+    let g = |x: T| (x * x - t(2.0), t::<T>(2.0) * x, t::<T>(2.0));
+    let root = libm::sqrt(2.0);
+    let mut prev: Vec<f64> = Vec::new();
+    let mut xtol = 1e-3;
+    while xtol >= T::EPSILON.to_f64() * 1e-3 {
+        let mut o = Options::<T>::default();
+        o.xtol = t(xtol);
+        let errs: Vec<f64> = eight(&g, T::ZERO, t(3.0), t(1.0), &o)
+            .into_iter()
+            .map(|(n, r, _)| (r.unwrap_or_else(|e| panic!("{n}: {e:?}")).root.to_f64() - root).abs())
+            .collect();
+        for (k, (e, p)) in errs.iter().zip(&prev).enumerate() {
+            assert!(*e <= p + 2.0 * ulp::<T>(root), "solver {k} xtol {xtol}: {e} > {p}");
+        }
+        prev = errs;
+        xtol /= 10.0;
+    }
+}
+
+#[test]
+fn tighter_tolerance_is_never_worse() {
+    // D4.8: given f = x*x - 2, when xtol shrinks by 10, then the error grows by at most 2 ulp.
+    tighter::<f64>();
+    tighter::<f32>();
+}
+
+#[test]
+fn next_up_and_next_down_round_trip() {
+    // D4.10: given f32 bit patterns (stride 251) and random f64, then next_up(next_down(x)) == x.
+    for bits in (0..=u32::MAX).step_by(251) {
+        let x = f32::from_bits(bits);
+        if x.is_finite() {
+            assert!(x.next_down().next_up() == x, "{x:e}");
+        }
+    }
+    let mut s = 0x1234_5678_9abc_def1_u64;
+    for _ in 0..1_000_000 {
+        let x = f64::from_bits(next(&mut s));
+        if x.is_finite() {
+            assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
+        }
+    }
+    for x in [f64::MAX, -f64::MAX, f64::MIN_POSITIVE * f64::EPSILON, 0.0, -0.0] {
+        assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
+    }
+}
+
+fn batch_lanes<T: Float + ricemath_roots::BatchFloat>() {
+    let o = Options::<T>::default();
+    let f = |x: T| x * x * x - t(0.37);
+    let a: Vec<T> = [0.11, 1.9, -1.0, 2.0, 0.0, 0.5, 0.7].into_iter().map(t).collect();
+    let b: Vec<T> = [1.9, 0.11, 1.0, 3.0, 0.37, 0.8, 0.72].into_iter().map(t).collect();
+    let fb = |_: usize, x: &[T], v: &mut [T]| v.iter_mut().zip(x).for_each(|(v, x)| *v = f(*x));
+    let key = |r: &Res<T>| match r {
+        Ok(r) => format!("{} {} {:?}", r.root.to_bits_u64(), r.value.to_bits_u64(), r.stop),
+        Err(e) => format!("{e:?}"),
+    };
+    let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
+    ricemath_roots::batch::bisect_batch(fb, &a, &b, &o, &mut out).unwrap_or_else(|e| panic!("{e:?}"));
+    for k in 0..a.len() {
+        assert_eq!(key(&out[k]), key(&bisect(f, a[k], b[k], &o)), "bisect lane {k}");
+    }
+    ricemath_roots::batch::chandrupatla_batch(fb, &a, &b, &o, &mut out)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    for k in 0..a.len() {
+        assert_eq!(key(&out[k]), key(&chandrupatla(f, a[k], b[k], &o)), "chandrupatla lane {k}");
+    }
+}
+
+#[test]
+fn batch_lanes_equal_the_scalar_solvers() {
+    // D4.12: given 7 lanes, when solved in a batch, then each lane has the scalar bits.
+    batch_lanes::<f64>();
+    batch_lanes::<f32>();
+}
