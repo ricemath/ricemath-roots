@@ -98,12 +98,26 @@ def check_status(
         errors += [f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()]
 
 
+def check_helper_spec(errors: list[str]) -> None:
+    """Check spec/implicit.yaml: the implicit-derivative helper is not a solver."""
+    spec = ROOT / "spec" / "implicit.yaml"
+    text = spec.read_text(encoding="utf-8")
+    src = (ROOT / "src" / "implicit.rs").read_text(encoding="utf-8")
+    if "pub fn attach_derivative<" not in src or "pub fn attach_derivative<" not in text:
+        errors.append("spec/implicit.yaml: pub fn attach_derivative missing")
+    if not (ROOT / "tests" / "implicit.rs").is_file() or "read: none" not in text:
+        errors.append("spec/implicit.yaml: test file or citation read value missing")
+
+
 def main() -> None:
     """Report inconsistent specs and exit with a failing status if any exist."""
     errors: list[str] = []
     fns = solver_functions(errors)
     seen = set()
+    check_helper_spec(errors)
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
+        if spec.stem == "implicit":
+            continue
         name = check_spec(spec, fns, errors)
         if name is not None:
             seen.add(name)
