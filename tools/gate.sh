@@ -11,7 +11,8 @@ for d in "$HOME/.local/go/bin" "$HOME/go/bin" "$HOME/perl5/bin" \
          "$HOME/.local/lib/node_modules/typescript/bin" \
          "$HOME/.local/share/ricemath-js-tools/node_modules/.bin" \
          "$HOME"/.local/share/alire/toolchains/*/bin \
-         "$HOME/.alire/bin" "$HOME/.local/ada/bin"; do
+         "$HOME/.alire/bin" "$HOME/.local/ada/bin" \
+         "$HOME/.local/opt/gnatcheck/gate-bin"; do
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
 cd "$(dirname "$0")/.."
@@ -265,15 +266,9 @@ step "SIMD: batch tests with the scalar kernel forced"
 RICEMATH_ROOTS_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-roots --features simd --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
-<<<<<<< HEAD
 if require_target aarch64-unknown-linux-gnu; then
-  cargo clippy --offline --locked $J -p ricemath-roots --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-  cargo build --offline --locked $J -p ricemath-roots --lib --no-default-features --target aarch64-unknown-linux-gnu
-=======
-if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
   cargo clippy --offline --locked $J -p ricemath-roots --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
   cargo build --offline --locked $J -p ricemath-roots --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
->>>>>>> eecb5225f9098ddac6d13df6bdf74d668c7880cb
 else
   fail "rust target aarch64-unknown-linux-gnu is not installed"
 fi
@@ -440,12 +435,6 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
-<<<<<<< HEAD
-=======
-for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin "$HOME"/.local/opt/gnatcheck/gate-bin; do
-  [ ! -d "$d" ] || PATH="$PATH:$d"
-done
->>>>>>> eecb5225f9098ddac6d13df6bdf74d668c7880cb
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
 ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
 have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }
