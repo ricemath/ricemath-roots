@@ -3,8 +3,8 @@ package roots
 import (
 	"errors"
 	"math"
+	"io/fs"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -107,21 +107,18 @@ func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
 	}
 }
 
-func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	data, e := os.ReadFile("../src/lib.rs")
+// helperExports returns the root exports that a spec marks `kind: helper`. A helper is not a
+// solver and has no Go port (tests/validation_pages.rs skips it the same way).
+func helperExports(t *testing.T) map[string]bool {
+	t.Helper()
+	specs := os.DirFS("../spec")
+	paths, e := fs.Glob(specs, "*.yaml")
 	if e != nil {
 		t.Fatal(e)
 	}
-	ports := map[string]any{"bisect": Bisect[float64], "brent": Brent[float64], "chandrupatla": Chandrupatla[float64], "ridders": Ridders[float64], "itp": ITP[float64], "toms748": TOMS748[float64], "newton": Newton[float64], "halley": Halley[float64], "expand_bracket": ExpandBracket[float64]}
-	// A root export that a spec marks `kind: helper` is not a solver and has no Go port
-	// (tests/validation_pages.rs skips it the same way).
 	helpers := map[string]bool{}
-	specs, e := filepath.Glob("../spec/*.yaml")
-	if e != nil {
-		t.Fatal(e)
-	}
-	for _, path := range specs {
-		spec, e := os.ReadFile(path)
+	for _, path := range paths {
+		spec, e := fs.ReadFile(specs, path)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -137,6 +134,16 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			helpers[export] = true
 		}
 	}
+	return helpers
+}
+
+func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
+	data, e := os.ReadFile("../src/lib.rs")
+	if e != nil {
+		t.Fatal(e)
+	}
+	ports := map[string]any{"bisect": Bisect[float64], "brent": Brent[float64], "chandrupatla": Chandrupatla[float64], "ridders": Ridders[float64], "itp": ITP[float64], "toms748": TOMS748[float64], "newton": Newton[float64], "halley": Halley[float64], "expand_bracket": ExpandBracket[float64]}
+	helpers := helperExports(t)
 	names := map[string]bool{}
 	for _, line := range strings.Split(string(data), "\n") {
 		if !strings.HasPrefix(strings.TrimSpace(line), "pub use ") {
