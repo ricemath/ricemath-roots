@@ -8,7 +8,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
-use ricemath_roots::Float;
+use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
     rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
@@ -102,14 +102,14 @@ fn addr32(address: usize) -> u32 {
 macro_rules! callbacks {
     ($t:ty, $value:ident, $d1:ident, $d2:ident) => {
         unsafe extern "C" fn $value(x: $t, ctx: *mut c_void) -> $t {
-            <$t as Float>::from_f64(host_call(addr32(ctx.addr()), f64::from(x))[0])
+            <$t as Scalar>::from_f64(host_call(addr32(ctx.addr()), f64::from(x))[0])
         }
         unsafe extern "C" fn $d1(x: $t, ctx: *mut c_void, value: *mut $t, d1: *mut $t) {
             let out = host_call(addr32(ctx.addr()), f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
             unsafe {
-                value.write(<$t as Float>::from_f64(out[0]));
-                d1.write(<$t as Float>::from_f64(out[1]));
+                value.write(<$t as Scalar>::from_f64(out[0]));
+                d1.write(<$t as Scalar>::from_f64(out[1]));
             }
         }
         unsafe extern "C" fn $d2(
@@ -122,9 +122,9 @@ macro_rules! callbacks {
             let out = host_call(addr32(ctx.addr()), f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
             unsafe {
-                value.write(<$t as Float>::from_f64(out[0]));
-                d1.write(<$t as Float>::from_f64(out[1]));
-                d2.write(<$t as Float>::from_f64(out[2]));
+                value.write(<$t as Scalar>::from_f64(out[0]));
+                d1.write(<$t as Scalar>::from_f64(out[1]));
+                d2.write(<$t as Scalar>::from_f64(out[2]));
             }
         }
     };
@@ -265,7 +265,7 @@ mod tests {
         ($t:ty; $solve:ident, $expand:ident; $r:tt, $b:tt; $xt:ident, $rt:ident, $mi:ident) => {{
             fn f(x: $t) -> $t {
                 let x = f64::from(x);
-                <$t as Float>::from_f64(x * x * x - 2.0 * x - 5.0)
+                <$t as Scalar>::from_f64(x * x * x - 2.0 * x - 5.0)
             }
             fn methods(o: &Options<$t>) {
             for method in 0..8 {
@@ -279,7 +279,7 @@ mod tests {
                     6 => ricemath_roots::newton(
                         |x| {
                             let y = f64::from(x);
-                            (f(x), <$t as Float>::from_f64(3.0 * y * y - 2.0))
+                            (f(x), <$t as Scalar>::from_f64(3.0 * y * y - 2.0))
                         },
                         2.0,
                         3.0,
@@ -289,7 +289,7 @@ mod tests {
                     _ => ricemath_roots::halley(
                         |x| {
                             let y = f64::from(x);
-                            (f(x), <$t as Float>::from_f64(3.0 * y * y - 2.0), <$t as Float>::from_f64(6.0 * y))
+                            (f(x), <$t as Scalar>::from_f64(3.0 * y * y - 2.0), <$t as Scalar>::from_f64(6.0 * y))
                         },
                         2.0,
                         3.0,

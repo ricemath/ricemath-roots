@@ -5,7 +5,7 @@
 //! rules of the solvers, so the functions below keep the old rules (same bits, same NaN
 //! handling). Every function that is not exact in IEEE 754 arithmetic goes through `libm`.
 
-pub use num_core::Float;
+pub use num_core::{Float, Scalar};
 
 mod private {
     use crate::Options;
