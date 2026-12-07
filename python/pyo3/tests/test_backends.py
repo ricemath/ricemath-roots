@@ -2,6 +2,7 @@
 """Given the ctypes layer and the pyo3 module, verify the same names, signatures and errors."""
 
 import importlib
+from collections.abc import Callable
 import inspect
 
 import pyrmroots
@@ -19,9 +20,9 @@ def public_names() -> list[str]:
     return [name for name in pyrmroots.__all__ if name != "LibraryNotFoundError"]
 
 
-def parameters(value: object) -> list[tuple[str, object, object]]:
+def parameters(value: Callable[..., object]) -> list[tuple[str, object, object]]:
     """Return name, kind and default of each parameter of a callable or a constructor."""
-    signature = inspect.signature(value)  # type: ignore[arg-type]
+    signature = inspect.signature(value)
     return [(p.name, p.kind, p.default) for p in signature.parameters.values()]
 
 
