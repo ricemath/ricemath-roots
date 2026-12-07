@@ -36,18 +36,20 @@ fn rows() -> Vec<Row> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 11, "bad row {line:?}");
+            let [id, family, params, a, b, _, root, _, _, _, halfwidth] =
+                <[&str; 11]>::try_from(f).unwrap_or_default();
             Row {
-                id: f[0].to_string(),
-                family: f[1].to_string(),
-                params: if f[2] == "-" {
+                id: id.to_string(),
+                family: family.to_string(),
+                params: if params == "-" {
                     Vec::new()
                 } else {
-                    f[2].split(',').map(num).collect()
+                    params.split(',').map(num).collect()
                 },
-                a: num(f[3]),
-                b: num(f[4]),
-                root: num(f[6]),
-                halfwidth: num(f[10]),
+                a: num(a),
+                b: num(b),
+                root: num(root),
+                halfwidth: num(halfwidth),
             }
         })
         .collect()
