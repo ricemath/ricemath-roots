@@ -49,7 +49,7 @@ def iterates(
     seen = []
 
     def f(x: float, *a: float) -> float:
-        seen.append(repr(float(x)))
+        seen.append(repr(x))
         return case["f"](x, *a)
 
     with warnings.catch_warnings(), contextlib.suppress(ArithmeticError, ValueError):
