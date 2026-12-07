@@ -52,7 +52,7 @@ def iterates(newton: Any, case: dict[str, Any], args: tuple, x0: float, halley: 
                 fprime=case["fprime"],
                 fprime2=case["fprime2"] if halley else None,
                 args=args,
-                tol=0.0,
+                tol=5e-324,
                 rtol=0.0,
                 maxiter=12,
                 disp=False,
