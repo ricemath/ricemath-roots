@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Replay the catalog through an installed pyrmroots wheel, from a folder outside the checkout.
 
@@ -21,13 +20,13 @@ def main() -> int:
         command = ["cargo", "run", "--locked", "--quiet", "-p", "ricemath-roots-wasm"]
         command += ["--features", "catalog", "--example", "catalog_results"]
         with catalog.open("w", encoding="utf-8") as output:
-            subprocess.run(command, cwd=root, stdout=output, check=True)
+            subprocess.run(command, cwd=root, stdout=output, check=True)  # noqa: S603 - fixed cargo list
         env = {k: v for k, v in os.environ.items() if k not in {"RICEMATH_ROOTS_LIB", "PYTHONPATH"}}
         env |= {"RICEMATH_ROOTS_CATALOG": str(catalog), "PYTHONDONTWRITEBYTECODE": "1"}
         test = root / "python" / "tests" / "test_replay.py"
         pytest = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(test)]
         pytest += ["-k", "python_callbacks or catalog_required"]
-        return subprocess.run(pytest, cwd=folder, env=env, check=False).returncode
+        return subprocess.run(pytest, cwd=folder, env=env, check=False).returncode  # noqa: S603
 
 
 if __name__ == "__main__":
