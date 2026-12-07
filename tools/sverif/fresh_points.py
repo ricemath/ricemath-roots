@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Fresh oracle points for SVERIF-2: brackets and parameters that are not fixture rows.
+
+The points come from the sampler of tools/oracle/gen_fixtures.py (``samples`` with a density
+above one: new parameters between catalog rows, or brackets drawn towards the oracle root).
+Route O is mpmath bisection at 60 digits and route X is scipy ``brentq`` and ``toms748``, both
+through ``make_rows`` of the generator; this script only filters and writes. It changes nothing
+under tools/oracle/ or tests/fixtures/. Never edit the output by hand.
+
+Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--upstream-src PATH]
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).absolute().parent.parent.parent
+OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
+
+
+def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
+    """Return (family, params, a, b) of each data row of a fixture file."""
+    keys = set()
+    for line in (ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or line.startswith("id\t"):
+            continue
+        f = line.split("\t")
+        keys.add((f[1], f[2], repr(float(f[3])), repr(float(f[4]))))
+    return keys
+
+
+def main() -> None:
+    """Draw the fresh rows of both float types and write the tsv."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", required=True)
+    ap.add_argument("--density", type=int, default=3)
+    ap.add_argument("--upstream-src")
+    args = ap.parse_args()
+    if args.upstream_src:
+        sys.path.insert(0, args.upstream_src)
+    sys.path.insert(0, str(ROOT / "tools" / "oracle"))
+    import gen_fixtures  # noqa: PLC0415 (path set above)
+    import mpmath  # noqa: PLC0415
+    import scipy  # noqa: PLC0415
+
+    # make_rows calls fam.f(x, p=...) but the family functions name the parameter `_p` or `p`
+    # (finding F1 of docs/sverif/report.md); adapt in memory, the files stay unchanged.
+    for fam in gen_fixtures.problems.FAMILIES.values():
+        fam.f = (lambda g: lambda x, p: g(x, p))(fam.f)
+    gen_fixtures.problems.setup(gen_fixtures.DPS)
+    cases = gen_fixtures.scipy_cases()
+    old = fixture_keys("problems.tsv") | fixture_keys("problems_f32.tsv")
+    lines = []
+    for kind in ("f64", "f32"):
+        rows, _dropped = gen_fixtures.make_rows(kind, cases, args.density)
+        kept = 0
+        for row in rows:
+            if ".dense" not in row[0]:
+                continue
+            a, b = float(row[3]), float(row[4])
+            keys = {(row[1], row[2], repr(a), repr(b))}
+            keys.add((row[1], row[2], repr(gen_fixtures.to_f32(a)), repr(gen_fixtures.to_f32(b))))
+            if keys & old:
+                continue
+            row[7] = mpmath.nstr(mpmath.mpf(row[7]), 17)
+            lines.append("\t".join([kind, *row]))
+            kept += 1
+        print(f"{kind}: {kept} fresh rows")
+    header = (
+        f"# generator: tools/sverif/fresh_points.py {args.date} mpmath {mpmath.__version__} "
+        f"upstream scipy {scipy.__version__}\n"
+        f"# density {args.density}; columns as tests/fixtures/problems.tsv after the kind column; "
+        "root_dec has 17 significant digits; '-' = no scipy result\n"
+    )
+    cols = "kind\t" + "\t".join(gen_fixtures.COLUMNS)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(header + cols + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
