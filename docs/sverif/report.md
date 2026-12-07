@@ -22,7 +22,7 @@ docs/sverif/followups.md that checks it.
 | D1.10 | yes | `grep -L 'status: implemented' spec/*.yaml` prints nothing |
 | D1.11 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/`: 3 hits, all in `#[cfg(test)]` modules (src/outcome.rs:191, src/bisect.rs:123) |
 | D1.12 | yes | recheck: `python3 -I -c 'import scipy.optimize._zeros_py as z; print(z.__all__)'` prints `['newton', 'bisect', 'ridder', 'brentq', 'brenth', 'toms748', 'RootResults']` (scipy 1.16.3) |
-| D1.13 | SKIPPED | not reached in the recheck (doc read; R2 row 3) |
+| D1.13 | yes | R2 row 3: PLAN.md:21-24 (the later list) names none of `brenth`, `RootResults`, the secant and unbracketed `newton` modes, `_chandrupatla_minimize`, `_bracket_minimum`, `elementwise.find_minimum`, `elementwise.bracket_minimum`, the elementwise `find_root`/`bracket_root`; `grep -i 'brenth\|RootResults\|secant\|minimum\|elementwise'` of PLAN.md finds nothing. So each is "not in scope and not listed as later": a doc note, not a code defect |
 | D1.14 | yes | recheck: spec/chandrupatla.yaml:12 cites `scipy/optimize/_chandrupatla.py`; spec/expand_bracket.yaml:9 cites `scipy.optimize _bracket_root` |
 | D1.15 | yes | `grep -rni 'aberth\|broyden\|hybrd' src` finds nothing |
 | D1.16 | SKIPPED | needs the task service rows for batch and simd; this row reads no task service (R2 row 3) |
