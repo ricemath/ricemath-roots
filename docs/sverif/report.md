@@ -6,10 +6,23 @@ Base b2e7ca8e, 2026-12-07. Fresh points: `python3 tools/sverif/fresh_points.py -
 SKIPPED: the 40-minute run budget did not reach the check (grouped in F4). Evidence column: test of
 tests/sverif.rs, a command, or an existing test file.
 
+Recheck 1 (row ROOTS-SVERIF-4-RECHECK-1), base 74e49e3d, 2026-12-07, after the rows ROOTS-SVERIF-FIX-1-ORACLE-REGEN,
+ROOTS-SVERIF-FIX-2-DEPENDENCY-RECORD and ROOTS-SVERIF-FIX-3-CHECK-REST. `cargo test --offline --test sverif`:
+29 passed, 0 failed, 0 ignored, 0.34 s. `python3 -I -c 'import mpmath'` works (mpmath 1.3.0, scipy 1.16.3), so the
+other Python interpreter was not needed. The table below is the state after the recheck; "recheck" in the
+evidence column marks a result that changed in this row.
+
 | ids | result | evidence |
 |---|---|---|
 | D1.1, D1.2, D1.3 | yes | `pub use` lines 53-61 of src/lib.rs name all 9; sverif.rs calls each through the crate root with the spec signatures (compiles) |
-| D1.4, D1.5 | SKIPPED | not checked |
+| D1.4 | yes | recheck: src/float.rs:8 `pub use num_core::Float`; vendor/generated/num-core/src/float.rs implements `Float` only in the macro for `f32` and `f64` (line 94) behind `sealed::Sealed` |
+| D1.5 | yes | recheck: `Float` of num_core gives `abs`, `copysign`, `sqrt`, `powf`, `log2`, `ceil`, `floor`, `next_up`, `next_down` (libm); `min`, `max`, `midpoint`, `opposite_signs` with the solver rules are crate functions in src/float.rs:49-73 (the D44 move of the trait into ricemath-core) |
+| D1.12 | yes | recheck: `python3 -I -c 'import scipy.optimize._zeros_py as z; print(z.__all__)'` prints `['newton', 'bisect', 'ridder', 'brentq', 'brenth', 'toms748', 'RootResults']` (scipy 1.16.3) |
+| D1.13 | SKIPPED | not checked in the recheck (doc read; R2 row 3) |
+| D1.14 | yes | recheck: spec/chandrupatla.yaml:12 cites `scipy/optimize/_chandrupatla.py`; spec/expand_bracket.yaml:9 cites `scipy.optimize _bracket_root` |
+| D1.16 | SKIPPED | needs the task service rows for batch and simd; this row reads no task service (R2 row 3) |
+| D1.17 | yes | recheck: src/implicit.rs:59-62 `pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: Dual<T, N>, slope: T)` |
+| D1.20 | yes | recheck: `cargo test --offline --no-default-features --lib --test replay_guard --test catalog`: 31 + 6 + 5 passed |
 | D1.6, D1.7, D1.8, D1.9 | yes | `grep pub` of src/options.rs, src/outcome.rs: fields, `converged`, `validate`; sverif.rs matches all 4 `Error` variants |
 | D1.10 | yes | `grep -L 'status: implemented' spec/*.yaml` prints nothing |
 | D1.11 | yes | `grep -rnE 'todo!\|unimplemented!\|panic!' src/`: 3 hits, all in `#[cfg(test)]` modules (src/outcome.rs:191, src/bisect.rs:123) |
