@@ -125,6 +125,27 @@ fn fun7_flat_zone_ends_with_the_sign_of_the_formula_branch() {
     assert!(p.f(-0.5) < 0.0 && p.f(0.5) > 0.0);
 }
 
+fn first_of(family: &str) -> Problem {
+    common::catalog()
+        .into_iter()
+        .find(|p| p.family.name() == family)
+        .unwrap_or_else(|| panic!("no {family} problem"))
+}
+
+#[test]
+fn fun2_to_fun4_rise_through_the_root_with_their_published_growth() {
+    // 1 - 1/x^2 rises on x > 0, and (x - 3)^3 and 6 (x - 2)^5 rise everywhere.
+    for name in ["fun2", "fun3", "fun4"] {
+        let p = first_of(name);
+        assert!(p.f(p.a) < 0.0 && p.f(p.b) > 0.0, "{name} ends");
+        assert!(p.f(4.0) < p.f(5.0), "{name} rises between 4 and 5");
+    }
+    // A cube: doubling the distance from the root at 3 multiplies the value by 8 exactly.
+    let p = first_of("fun3");
+    assert_eq!(p.f(5.0).to_bits(), (8.0 * p.f(4.0)).to_bits());
+    assert_eq!(p.f(1.0).to_bits(), (8.0 * p.f(2.0)).to_bits());
+}
+
 #[cfg(feature = "catalog")]
 #[test]
 fn exported_catalog_callback_matches_the_catalog() {
