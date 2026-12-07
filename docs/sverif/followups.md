@@ -1,41 +1,43 @@
-KEY_TAIL: SVERIF-FIX-1-ORACLE-REGEN
-TITLE: Roots SVERIF fix 1: make the fixture generator run again (F1)
+KEY_TAIL: SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS
+TITLE: Roots SVERIF R2 fix 1: test the last SKIPPED crate properties (F4)
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Finding F1 of docs/sverif/report.md: `make_rows` of tools/oracle/gen_fixtures.py calls `fam.f(x, p=...)` but the family functions name the parameter `_p`, so the generator stops with a TypeError. No ignored test.
-Files: tools/oracle/gen_fixtures.py or tools/oracle/problems.py, tests/fixtures/MANIFEST (sha only), tools/sverif/fresh_points.py (remove the in-memory adapter).
-The regenerated fixture rows must equal the current rows apart from the date line.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the base, when `python3 tools/oracle/gen_fixtures.py --date D --out <tmp>` runs, then it exits 0.
-2. Given that output, when it is compared with tests/fixtures/, then only the date line differs.
-3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
-
-KEY_TAIL: SVERIF-FIX-2-DEPENDENCY-RECORD
-TITLE: Roots SVERIF fix 2: record the ricemath-core dependency decision (F2)
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Finding F2: Cargo.toml has the library dependency `ricemath-core` but AGENTS.md 1.4 says `libm` only and no approval is on record. The owner decides; the row writes the decision into AGENTS.md 1.4 and PROVENANCE.md, or removes the dependency.
-Files: AGENTS.md, PROVENANCE.md (and Cargo.toml, src/implicit.rs only if the owner removes it). No ignored test.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given AGENTS.md 1.4, when it is read, then it names each library dependency of Cargo.toml with its approval date.
-2. Given `cargo tree --offline -e normal --depth 1`, when it runs, then each listed crate is named in AGENTS.md 1.4.
-3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
-
-KEY_TAIL: SVERIF-FIX-3-CHECK-REST
-TITLE: Roots SVERIF fix 3: test the SKIPPED statements and binding error paths (F3, F4)
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Findings F3 and F4: the statements marked SKIPPED in docs/sverif/report.md, and the `IterationLimit` path of the pyo3 and wasm bindings. Add the tests; a failing statement becomes a new finding, not a fix.
-Files: tests/sverif.rs, python/pyo3/tests/, tools/wasm-replay/, docs/sverif/report.md. No ignored test today.
+Finding F4 of docs/sverif/report.md, crate part: D2.9 (newton and halley steps against the scipy `newton` iterates, from oracle output of tools/sverif/fresh_points.py), D2.10 (ITP at most B + 1 evaluations on every fresh row), D2.12 (`attach_derivative` against the closed forms 1/(2x), 1/p, 1/(3x^2) within 2 ulp), D2.13 (no std float call outside the `Float` impl), D3.15 (f32 pole and overflow kinds give `NonFiniteValue` or `NoSignChange`, never a wrong `Ok`), D3.16 (table of 4 error variants x 9 solvers), D4.11 (f32 run of an f64 function within the f32 route O bound). No ignored test today; a failing statement becomes an ignored test that names a new finding, not a fix.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given docs/sverif/report.md, when it is read, then no statement of dod.md is SKIPPED for the reason "not checked".
-2. Given the pyo3 and wasm tests, when they run, then each has one call that ends with the iteration limit error.
+1. Given the head, when `cargo test --offline --test sverif` runs, then every test that is not ignored passes and each new test ends in under 5 seconds.
+2. Given docs/sverif/report.md, when it is read, then D2.9, D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 each have the result yes or no with a test name or a command as evidence.
+3. Given a statement with the result no, when tests/sverif.rs is read, then its test is ignored and names a new finding of the report.
+4. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
+
+KEY_TAIL: SVERIF-FIX-R2-2-BINDING-LISTS
+TITLE: Roots SVERIF R2 fix 2: check the D5 function lists of each binding (F4)
+SIZE: m
+DEPENDS_ON: none
+TEXT:
+Finding F4 of docs/sverif/report.md, binding part: D5.1 to D5.18 of docs/sverif/dod.md (the C, wasm, Python and Go function lists and their replay counts). The error paths of D5 are closed (F3). Check each list with a command or a test and record it in the report. No ignored test today; a missing function or a wrong count becomes a new finding, not a fix.
+Files it may change: docs/sverif/report.md, tests/sverif.rs.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given docs/sverif/report.md, when it is read, then each of D5.1 to D5.18 has the result yes or no with a command and its output or a test name.
+2. Given a binding, when its D5 list is compared with the exported names, then each missing name is a finding of the report.
 3. Given the head, when `cargo test --offline --test sverif` runs, then every test that is not ignored passes.
 4. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
+
+KEY_TAIL: SVERIF-FIX-R2-3-DOCS-AND-TOOL-CHECKS
+TITLE: Roots SVERIF R2 fix 3: check the doc, lint and mutation statements (F4)
+SIZE: m
+DEPENDS_ON: none
+TEXT:
+Finding F4 of docs/sverif/report.md, document and tool part: D1.13 (doc read), D1.16 (each public item beyond the PLAN.md scope has a spec or an owner row; the row ids are read by task id, not by a board read), D6.1 to D6.9 (documentation statements), D7.4 and D7.5 (route tolerances only in the fixture header and tests/common/replay.rs; each spec validation file replays routes O, X and P), D7.9 (`cargo mutants --offline` result against the bar of the done record). No ignored test today.
+Files it may change: docs/sverif/report.md.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given docs/sverif/report.md, when it is read, then D1.13, D1.16, D6.1 to D6.9, D7.4, D7.5 and D7.9 each have the result yes, no or SKIPPED with a named missing tool or source, and the evidence.
+2. Given a statement with the result no, when the report is read, then it names a finding with a grade.
+3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
