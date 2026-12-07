@@ -13,10 +13,10 @@ gives: 4 mutants, 3 caught, 1 unviable, 0 missed.
 
 | Location | Mutation | Result | Reason |
 |---|---|---|---|
-| `capi/src/catalog.rs:16:5` (`catalog`) | `Vec::leak(Vec::new())` | caught | `catalog_len_is_the_count_of_the_shared_catalog` expects the count of `common::catalog()`, which is more than one. |
+| `capi/src/catalog.rs:16:5` (`catalog`) | `Vec::leak(Vec::new())` | caught | `catalog_len_is_more_than_one_and_stable` expects a count of more than one, and the empty catalog gives 0. |
 | `capi/src/catalog.rs:16:5` (`catalog`) | `Vec::leak(vec![Default::default()])` | unviable | `common::Problem` derives only `Clone, Debug, PartialEq` (`tests/common/mod.rs` line 107), so `Default::default()` does not compile. |
-| `capi/src/catalog.rs:22:5` (`rm_roots_catalog_len`) | return `0` | caught | `catalog_len_is_the_count_of_the_shared_catalog` expects the count of `common::catalog()`. |
-| `capi/src/catalog.rs:22:5` (`rm_roots_catalog_len`) | return `1` | caught | `catalog_len_is_the_count_of_the_shared_catalog` expects a count of more than one. |
+| `capi/src/catalog.rs:22:5` (`rm_roots_catalog_len`) | return `0` | caught | `catalog_len_is_more_than_one_and_stable` expects a count of more than one. |
+| `capi/src/catalog.rs:22:5` (`rm_roots_catalog_len`) | return `1` | caught | `catalog_len_is_more_than_one_and_stable` expects a count of more than one. |
 
 ## Result of the step-1 command (feature off)
 
