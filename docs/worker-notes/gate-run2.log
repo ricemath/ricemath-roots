@@ -1686,3 +1686,57 @@ test_newton_bracket.adb:196:80: (style) this line is too long [-gnatyM]
 gprbuild: *** compilation phase failed
 
 == Ada: thin C binding agreement test (ada/binding/)
+problems.tsv equal root bits: 1742
+problems_f32.tsv equal root bits: 1645
+
+OK binding agreement and errors
+
+Total Tests Run:   1
+Successful Tests:  1
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+19 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Checking ricemath-roots-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.10s
+    Finished `release` profile [optimized] target(s) in 0.01s
+........................................................................ [ 80%]
+.................                                                        [100%]
+89 passed in 3.16s
+
+== Python: example of docs/python.md, output as in the document
+
+== Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling libm v0.2.16
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+    Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/vendor/generated/num-core)
+    Checking once_cell v1.21.4
+    Checking ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling pyo3-macros v0.30.1
+    Checking ricemath-roots-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.40s
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libm v0.2.16
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
