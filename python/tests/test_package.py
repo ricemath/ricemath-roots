@@ -10,7 +10,7 @@ import sys
 from enum import IntEnum
 from pathlib import Path
 
-import ricemath_roots as roots
+import pyrmroots as roots
 from test_bisect import _check
 
 
@@ -42,7 +42,7 @@ def test_package() -> None:
     _check(condition=roots.__version__ == version)
     missing = str(manifest.parent / "absent-library.so")
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_roots"],
+        [sys.executable, "-c", "import pyrmroots"],
         capture_output=True,
         text=True,
         check=False,

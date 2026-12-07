@@ -5,7 +5,7 @@
 import math
 import sys
 
-import ricemath_roots as r
+import pyrmroots as r
 
 
 def cubic(x: float) -> float:
