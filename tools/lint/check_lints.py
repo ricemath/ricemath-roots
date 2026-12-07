@@ -101,6 +101,7 @@ OPTIONS.update(
     target="es2022", lib=["es2022", "dom"], module="nodenext", moduleResolution="nodenext", types=[]
 )
 SKIP = {"target", ".git", "node_modules", "__pycache__"}
+GENERATED = "vendor/generated/"  # copies linted in their own repository; never counted here
 ATTRIBUTE = re.compile(r"#!?\s*\[(.*?)\]", re.DOTALL)
 EXPECT = re.compile(r"\bexpect\s*\((.*?)\)", re.DOTALL)
 MARKER = re.compile(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//nolint:")
@@ -332,6 +333,14 @@ def self_test() -> list[str]:
         faults = check(root)
         if faults:
             return faults
+        probe = root / GENERATED / "probe" / "lib.rs"
+        probe.parent.mkdir(parents=True)
+        probe.write_text('#[allow(dead_code)]\nfn probe() {}\n//nolint:probe\n', encoding="utf-8")
+        if any(rel.startswith(GENERATED) for rel in source_counts(root, lambda _p, _m: None)):
+            return [f"check_lints: {GENERATED} file was counted"]
+        if check(root):
+            return ["check_lints: a vendor/generated file with an allow attribute was faulted"]
+        probe.unlink()
         invalid_simd = [
             ("x86_64 alone", 'target_arch = "x86_64"'),
             ("aarch64 alone", 'target_arch = "aarch64"'),
