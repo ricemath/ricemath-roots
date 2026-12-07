@@ -31,6 +31,7 @@ is
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   function Inverse_Cubic (Px, Py : Quad) return Real is separate;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
@@ -39,7 +40,6 @@ is
    is separate;
    function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
    is separate;
-   function Inverse_Cubic (Px, Py : Quad) return Real is separate;
    function Quadratic_Root
      (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real
    is separate;
