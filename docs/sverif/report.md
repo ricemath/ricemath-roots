@@ -61,8 +61,8 @@ tests/sverif.rs, a command, or an existing test file.
 - **F3 (D5), grade B.** Binding error coverage by grep of the test files (`grep -c -i iteration_limit`):
   python/pyo3/tests/test_solvers.py 0, tools/wasm-replay/check-types.mjs 0, capi/tests/header.rs 0 (capi/tests/replay.rs 3,
   python/tests/test_solvers.py 2, go/roots_test.go 3, go/cgo/rootscgo_test.go 1). The other wasm and pyo3
-  test files were not read, so the pyo3 and wasm `IterationLimit` path is not shown to be tested. All 9
-  functions appear in each binding surface of the base (dod.md D5 lists).
+  test files were not read, so the pyo3 and wasm `IterationLimit` path is not shown to be tested. Whether each
+  binding exposes all 9 functions was not checked beyond the D5 lists of dod.md.
 - **F4 (SKIPPED group), grade B.** The statements marked SKIPPED above were not checked in this run. Tools
   missing: `cargo public-api`, `cargo llvm-cov`, `cargo mutants` (not on PATH), so the API list used the
   `pub use` lines and coverage is SKIPPED.

@@ -58,12 +58,19 @@ fn check<T: Float>(row: &Row, p: &Problem, o: &Options<T>, r: &Root<T>) -> Resul
     let val = |x: T| T::from_f64(p.f(x.to_f64()));
     let (x, (lo, hi)) = (r.root, r.bracket);
     if !(lo <= x && x <= hi) || val(x).to_f64().to_bits() != r.value.to_f64().to_bits() {
-        return Err(format!("P: root {x} bracket [{lo}, {hi}] value {}", r.value));
+        return Err(format!(
+            "P: root {x} bracket [{lo}, {hi}] value {}",
+            r.value
+        ));
     }
     if r.stop == Stop::Tolerance && !o.converged(lo, hi, x) {
         return Err(format!("P: Tolerance but [{lo}, {hi}] fails the rule"));
     }
-    let w = if r.stop == Stop::ExactZero { 0.0 } else { hi.to_f64() - lo.to_f64() };
+    let w = if r.stop == Stop::ExactZero {
+        0.0
+    } else {
+        hi.to_f64() - lo.to_f64()
+    };
     let (h, s, xf) = (row.halfwidth, 2.0 * ulp::<T>(row.root), x.to_f64());
     if (xf - row.root).abs() > w + h + s {
         return Err(format!("O: {xf:e} vs oracle {:e}", row.root));
@@ -98,7 +105,13 @@ fn fresh<T: Float>(kind: &str) -> usize {
             x0: row.x0,
         };
         let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
-        let case = Case { row, problem: &p, a, b, x0: row.x0.map(T::from_f64) };
+        let case = Case {
+            row,
+            problem: &p,
+            a,
+            b,
+            x0: row.x0.map(T::from_f64),
+        };
         let bb = bisection_bound(&case);
         let calls = Cell::new(0_u32);
         let f = |x: T| {
@@ -122,7 +135,11 @@ fn fresh<T: Float>(kind: &str) -> usize {
             let d = |x: T| T::from_f64(p.d1(x.to_f64()).unwrap_or(f64::NAN));
             let dd = |x: T| T::from_f64(p.d2(x.to_f64()).unwrap_or(f64::NAN));
             push("newton", newton(|x| (f(x), d(x)), a, b, x0, &o), 2 * bb + 1);
-            push("halley", halley(|x| (f(x), d(x), dd(x)), a, b, x0, &o), 2 * bb + 1);
+            push(
+                "halley",
+                halley(|x| (f(x), d(x), dd(x)), a, b, x0, &o),
+                2 * bb + 1,
+            );
         }
         for (name, res, bound, mine) in runs {
             let out = match &res {
@@ -136,7 +153,12 @@ fn fresh<T: Float>(kind: &str) -> usize {
             }
         }
     }
-    assert!(fails.is_empty(), "{} failures:\n{}", fails.len(), fails.join("\n"));
+    assert!(
+        fails.is_empty(),
+        "{} failures:\n{}",
+        fails.len(),
+        fails.join("\n")
+    );
     rows.len()
 }
 
@@ -170,7 +192,16 @@ fn all8<T: Float>(a: T, b: T, x0: T, o: &Options<T>) -> Vec<(&'static str, Res<T
 fn signed_zero<T: Float>() {
     let o = Options::<T>::default();
     for (name, r) in all8(-T::ZERO, T::ZERO, T::ZERO, &o) {
-        assert!(matches!(r, Ok(Root { stop: Stop::ExactZero, .. })), "{name}: {r:?}");
+        assert!(
+            matches!(
+                r,
+                Ok(Root {
+                    stop: Stop::ExactZero,
+                    ..
+                })
+            ),
+            "{name}: {r:?}"
+        );
     }
 }
 
@@ -185,7 +216,10 @@ fn x0_outside<T: Float>() {
     let o = Options::<T>::default();
     let two = T::from_f64(2.0);
     for (name, r) in all8(-T::ONE, T::ONE, two, &o).into_iter().skip(6) {
-        assert!(matches!(r, Err(Error::InvalidInput { .. })), "{name}: {r:?}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { .. })),
+            "{name}: {r:?}"
+        );
     }
 }
 
@@ -245,7 +279,10 @@ fn swapped<T: Float>() {
     for (name, s) in solvers {
         let (r1, r2) = (s(h, a, b, &o), s(h, b, a, &o));
         let bits = |r: &Res<T>| r.as_ref().map(|r| r.root.to_f64().to_bits()).ok();
-        assert!(bits(&r1).is_some() && bits(&r1) == bits(&r2), "{name}: {r1:?} {r2:?}");
+        assert!(
+            bits(&r1).is_some() && bits(&r1) == bits(&r2),
+            "{name}: {r1:?} {r2:?}"
+        );
         assert_eq!(bits(&r1), bits(&s(h, a, b, &o)), "{name}: D4.5 determinism");
     }
 }
@@ -304,7 +341,10 @@ fn iteration_limit_with_one_iteration() {
         ("chandrupatla", chandrupatla(g, -3.0, 4.0, &o)),
         ("itp", itp(g, -3.0, 4.0, &o)),
         ("ridders", ridders(g, -3.0, 4.0, &o)),
-        ("newton", newton(|x| (g(x), libm::exp(x)), -3.0, 4.0, 3.5, &o)),
+        (
+            "newton",
+            newton(|x| (g(x), libm::exp(x)), -3.0, 4.0, 3.5, &o),
+        ),
     ];
     for (name, r) in runs {
         let ok = matches!(r, Err(Error::IterationLimit { best, bracket: (lo, hi), .. })
