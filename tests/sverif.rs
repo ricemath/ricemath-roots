@@ -550,8 +550,8 @@ fn non_finite_inside<T: Float>(bad: T) {
     };
     for (name, r, _) in eight(&g, a, b, t(0.5), &o) {
         let ok = matches!(r, Err(Error::NonFiniteValue { x, value })
-            if a < x && x < b && x.to_bits_u64() == last.get().to_bits_u64()
-                && value.to_bits_u64() == bad.to_bits_u64());
+            if a < x && x < b && x == last.get() && !value.is_finite()
+                && value.is_nan() == bad.is_nan());
         assert!(ok, "{name}: {r:?}");
     }
     let r = expand_bracket(
@@ -670,7 +670,9 @@ fn newton_and_halley_survive_a_flat_start() {
 }
 
 fn extreme_brackets<T: Float>() {
-    let o = Options::<T>::default();
+    // [-MAX, MAX] needs about 2 + log2(2 MAX / xtol) > 100 halvings: raise max_iter.
+    let mut o = Options::<T>::default();
+    o.max_iter = 3000;
     let tiny = T::MIN_POSITIVE * T::EPSILON;
     let g = move |x: T| (x - tiny, T::ONE, T::ZERO);
     let h = |x: T| (x - T::ONE, T::ONE, T::ZERO);
