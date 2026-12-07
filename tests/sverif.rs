@@ -351,3 +351,31 @@ fn iteration_limit_with_one_iteration() {
         assert!(ok, "{name}: {r:?}");
     }
 }
+
+// D2 (routes O, X, P): given the derivative catalog rows, when Newton (first derivative) and
+// Halley (second derivative) replay them through the shared helpers, then every route holds.
+#[test]
+fn newton_and_halley_replay_the_fixture_routes() {
+    let newton_report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(newton(|x| probe.d1(x), case.a, case.b, x0, options))
+        },
+        |case| 2 * bisection_bound(case) + 1,
+    );
+    assert!(newton_report.rows > 0 && newton_report.skipped > 0);
+    let halley_report = common::replay::replay::<f32, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(halley(|x| probe.d2(x), case.a, case.b, x0, options))
+        },
+        |case| 2 * bisection_bound(case) + 1,
+    );
+    assert!(halley_report.rows > 0 && halley_report.skipped > 0);
+}

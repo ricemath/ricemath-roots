@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fresh oracle points for SVERIF-2: brackets and parameters that are not fixture rows.
 
 The points come from the sampler of tools/oracle/gen_fixtures.py (``samples`` with a density
@@ -23,7 +22,7 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
     """Return (family, params, a, b) of each data row of a fixture file."""
     keys = set()
     for line in (ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8").splitlines():
-        if line.startswith("#") or line.startswith("id\t"):
+        if line.startswith(("#", "id\t")):
             continue
         f = line.split("\t")
         keys.add((f[1], f[2], repr(float(f[3])), repr(float(f[4]))))
@@ -46,8 +45,11 @@ def main() -> None:
 
     # make_rows calls fam.f(x, p=...) but the family functions name the parameter `_p` or `p`
     # (finding F1 of docs/sverif/report.md); adapt in memory, the files stay unchanged.
+    def positional(g: object) -> object:
+        return lambda x, p: g(x, p)
+
     for fam in gen_fixtures.problems.FAMILIES.values():
-        fam.f = (lambda g: lambda x, p: g(x, p))(fam.f)
+        fam.f = positional(fam.f)
     gen_fixtures.problems.setup(gen_fixtures.DPS)
     cases = gen_fixtures.scipy_cases()
     old = fixture_keys("problems.tsv") | fixture_keys("problems_f32.tsv")
