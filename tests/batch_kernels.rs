@@ -1,8 +1,8 @@
 //! Given identical lanes, dispatched batch solvers must reproduce scalar outcomes.
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
-fn check<T: Float>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
+use ricemath_roots::{BatchFloat, Error, Float, Options, Root, bisect, chandrupatla};
+fn check<T: BatchFloat>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
     let options = Options::default();
     for interpolate in [false, true] {
         let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
@@ -41,10 +41,10 @@ fn dispatch_matches_scalar_solvers() {
     let a: Vec<_> = problems.iter().map(|p| p.a).collect();
     let b: Vec<_> = problems.iter().map(|p| p.b).collect();
     check(&a, &b, |i, x| problems[i].f(x));
-    let a: Vec<_> = a.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
-    let b: Vec<_> = b.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
+    let a: Vec<_> = a.iter().map(|x| f32c(*x)).collect();
+    let b: Vec<_> = b.iter().map(|x| f32c(*x)).collect();
     check(&a, &b, |i, x| {
-        <f32 as Float>::from_f64(problems[i].f(f64::from(x)))
+        f32c(problems[i].f(f64::from(x)))
     });
 }
 #[test]
@@ -56,7 +56,7 @@ fn odd_lane_counts() {
 }
 #[test]
 fn special_values() {
-    fn special<T: Float>() {
+    fn special<T: BatchFloat>() {
         let mut a = vec![T::ZERO, -T::ZERO, T::MIN_POSITIVE, T::MAX, T::ONE];
         a.extend(
             a.clone()
@@ -187,4 +187,11 @@ fn derivative_probes_replay_the_fixture_routes() {
     );
     assert!(report.rows > 0);
     assert!(report.skipped > 0);
+}
+
+fn f32c(x: f64) -> f32 {
+    conv::<f32>(x)
+}
+fn conv<T: Float>(x: f64) -> T {
+    T::from_f64(x)
 }
