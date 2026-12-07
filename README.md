@@ -3,21 +3,21 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 01:10:40 UTC
+Updated: 2026-12-07 07:30:51 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 86
-Commits to the 500 close: 414
+Commits main..dev-003: 93
+Commits to the 500 close: 407
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 111 | 3 | 0 | 2 |
+| 118 | 3 | 0 | 2 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ROOTS-CORE-0-VENDOR-IMPORT-NUM-CORE`
-- `ROOTS-OWNER-FIX-GNATCHECK-GATE-STEP`
+- `ROOTS-CAPI-MUTANTS-1-CAPI-MOD`
+- `ROOTS-MUTANTS-9-FLOAT`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
