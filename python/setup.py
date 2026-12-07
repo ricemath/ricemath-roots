@@ -1,10 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Build the pyrmroots platform wheel with the C library of capi/ inside."""
-# ruff: noqa: S603 - the only subprocess is a fixed cargo argument list
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -43,11 +41,13 @@ class BuildPyWithLibrary(build_py):
         """Run the normal build_py, then cargo, then copy the library."""
         super().run()
         cargo = shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
-        command = [cargo, "build", "--release", "--locked", "-p", "ricemath-roots-capi"]
+        manifest = str(ROOT / "Cargo.toml")
+        command = [cargo, "build", "--release", "--locked", "--manifest-path", manifest]
+        command += ["-p", "ricemath-roots-capi"]
         features = os.environ.get("PYRMROOTS_CARGO_FEATURES", "").strip()
         if features:
             command += ["--features", features]
-        subprocess.run(command, cwd=ROOT, check=True)
+        self.spawn(command)
         source = release_dir() / library_name()
         destination = Path(self.build_lib) / "pyrmroots" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)

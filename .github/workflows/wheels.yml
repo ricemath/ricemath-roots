@@ -40,7 +40,11 @@ jobs:
           CIBW_BEFORE_ALL_LINUX: "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
           CIBW_ENVIRONMENT_LINUX: 'PATH="$HOME/.cargo/bin:$PATH"'
           CIBW_TEST_REQUIRES: "pytest"
-          CIBW_TEST_COMMAND: "python {project}/python/tests/wheel_replay.py {project}"
+          # The test runs in a folder outside the checkout; `>` works in bash and in cmd.
+          CIBW_TEST_COMMAND: >-
+            cargo run --manifest-path {project}/Cargo.toml --locked --quiet -p ricemath-roots-wasm
+            --features catalog --example catalog_results > catalog_results.tsv
+            && python {project}/python/tests/wheel_replay.py {project} catalog_results.tsv
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.name }}
