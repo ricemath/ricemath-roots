@@ -46,7 +46,7 @@ async function main() {
   equalNames('Roots', rootMembers, Object.keys(roots));
 
   const pkg = JSON.parse(await read('wasm/js/package.json'));
-  assert.equal(pkg.private, true, 'package.json: private must be true');
+  assert.ok(!Object.hasOwn(pkg, 'private'), 'package.json: private is forbidden (published as @ricemath/roots)');
   assert.equal(pkg.name, '@ricemath/roots', 'package.json: incorrect name');
   assert.equal(pkg.type, 'module', 'package.json: type must be module');
   assert.ok(!Object.hasOwn(pkg, 'dependencies'), 'package.json: dependencies field is forbidden');
