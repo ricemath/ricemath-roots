@@ -3,21 +3,21 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 19:02:32 UTC
+Updated: 2026-12-07 01:10:40 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 78
-Commits to the 500 close: 422
+Commits main..dev-003: 86
+Commits to the 500 close: 414
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 103 | 3 | 2 | 2 |
+| 111 | 3 | 0 | 2 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ROOTS-ADA-10-THIN-C-BINDING-AND-AGREEMENT-TEST`
-- `ROOTS-REFACTORY-9-REPLAY-CATALOG-RESULTS-THREADS`
+- `ROOTS-CORE-0-VENDOR-IMPORT-NUM-CORE`
+- `ROOTS-OWNER-FIX-GNATCHECK-GATE-STEP`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
