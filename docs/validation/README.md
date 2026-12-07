@@ -9,6 +9,7 @@ Each page records where the method comes from, how it is tested, and measured va
 | [chandrupatla](chandrupatla.md) |
 | [expand_bracket](expand_bracket.md) |
 | [halley](halley.md) |
+| [implicit](implicit.md) |
 | [itp](itp.md) |
 | [newton](newton.md) |
 | [ridders](ridders.md) |
