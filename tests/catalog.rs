@@ -72,14 +72,8 @@ fn derivatives_match_central_differences() {
     assert!(checked > 400);
 }
 
-#[test]
-fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
-    // Given a regenerated dense manifest, the gate must explain the catalog mismatch.
-    let output = std::process::Command::new("python3")
-        .args([
-            "-I",
-            "-c",
-            r##"
+/// Python script of `fixture_gate_rejects_dense_catalogs_with_matching_manifests`.
+const DENSE_GATE_SCRIPT: &str = r##"
 import contextlib
 import hashlib
 import io
@@ -148,8 +142,13 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
         else:
             raise AssertionError("manifest with missing files accepted")
     assert "listed in MANIFEST but missing" in error.getvalue(), error.getvalue()
-"##,
-        ])
+"##;
+
+#[test]
+fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
+    // Given a regenerated dense manifest, the gate must explain the catalog mismatch.
+    let output = std::process::Command::new("python3")
+        .args(["-I", "-c", DENSE_GATE_SCRIPT])
         .output()
         .unwrap();
     assert!(
