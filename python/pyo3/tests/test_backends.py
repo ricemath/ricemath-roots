@@ -2,8 +2,8 @@
 """Given the ctypes layer and the pyo3 module, verify the same names, signatures and errors."""
 
 import importlib
-from collections.abc import Callable
 import inspect
+from collections.abc import Callable
 
 import pyrmroots
 import pytest
