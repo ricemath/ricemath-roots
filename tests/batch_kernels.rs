@@ -78,7 +78,7 @@ fn dispatch_without_simd_feature_is_scalar() {
 }
 
 #[cfg(all(feature = "simd", feature = "std"))]
-fn emit_batch_bits<T: Float>() {
+fn emit_batch_bits<T: Float + BatchFloat>() {
     for n in [1, 3, 4, 8, 17, 65] {
         let a = vec![T::ZERO; n];
         let b = vec![T::from_f64(3.0); n];
