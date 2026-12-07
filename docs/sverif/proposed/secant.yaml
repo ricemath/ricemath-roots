@@ -1,0 +1,26 @@
+# Draft spec (status proposed), in the form of spec/*.yaml; not read by tools/check_specs.py.
+name: secant
+module: secant
+status: proposed
+row: "ROOTS-SECANT (proposed, docs/sverif/expansion.md #7)"
+signature: "pub fn secant<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, x0: T, x1: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
+summary: "Secant method with a bracket safeguard (refused steps become bisection steps), as newton without a derivative."
+citations:
+  - source: "Secant method (classical, no source text)"
+    locator: "missing"
+    read: none
+  - source: "scipy.optimize.newton (BSD-3-Clause), scipy 1.16.3"
+    locator: "signature of newton in scipy/optimize/_zeros_py.py (parameters x1, fprime=None), printed by import"
+    read: direct
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits), tests/fixtures/problems.tsv and problems_f32.tsv; |x - r| <= w + h + 2 ulp"
+    test: tests/secant.rs
+  - route: X
+    what: "scipy 1.16.3 brentq and toms748 on scipy's own functions; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/secant.rs
+  - route: P
+    what: "the bracket rule of the stop reason (ExactZero, Tolerance, NoProgress), defined in tests/common/replay.rs"
+    test: tests/secant.rs
+evaluations: "2 * bisection_bound + 2 per row (proposed, to be decided); total below the bisection total"
+types: [f32, f64]
