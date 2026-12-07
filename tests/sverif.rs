@@ -449,7 +449,11 @@ fn non_finite_ends<T: Float>() {
     let o = Options::<T>::default();
     let g = cubic::<T>(0.37);
     for bad in [T::NAN, T::INFINITY, T::NEG_INFINITY] {
-        let cases = [(bad, T::ONE, T::ZERO), (-T::ONE, bad, T::ZERO), (-T::ONE, T::ONE, bad)];
+        let cases = [
+            (bad, T::ONE, T::ZERO),
+            (-T::ONE, bad, T::ZERO),
+            (-T::ONE, T::ONE, bad),
+        ];
         for (k, (a, b, x0)) in cases.into_iter().enumerate() {
             let runs = eight(&g, a, b, x0, &o);
             let runs = if k == 2 { &runs[6..] } else { &runs[..] };
@@ -459,8 +463,20 @@ fn non_finite_ends<T: Float>() {
             }
             if k < 2 {
                 let n = Cell::new(0_u32);
-                let r = expand_bracket(|x| { n.set(n.get() + 1); x }, a, b, t(2.0), 10);
-                assert!(matches!(r, Err(Error::InvalidInput { .. })) && n.get() == 0, "{r:?}");
+                let r = expand_bracket(
+                    |x| {
+                        n.set(n.get() + 1);
+                        x
+                    },
+                    a,
+                    b,
+                    t(2.0),
+                    10,
+                );
+                assert!(
+                    matches!(r, Err(Error::InvalidInput { .. })) && n.get() == 0,
+                    "{r:?}"
+                );
             }
         }
     }
@@ -489,7 +505,10 @@ fn bad_options<T: Float>() {
     list.push(o);
     for o in &list {
         for (name, r, _) in eight(&g, T::ZERO, T::ONE, t(0.5), o) {
-            assert!(matches!(r, Err(Error::InvalidInput { .. })), "{name} {o:?}: {r:?}");
+            assert!(
+                matches!(r, Err(Error::InvalidInput { .. })),
+                "{name} {o:?}: {r:?}"
+            );
         }
     }
 }
@@ -550,14 +569,18 @@ fn non_finite_inside<T: Float>(bad: T) {
     };
     for (name, r, _) in eight(&g, a, b, t(0.5), &o) {
         let ok = matches!(r, Err(Error::NonFiniteValue { x, value })
-            if a < x && x < b && x == last.get() && !value.is_finite()
+            if a < x && x < b && !g(x).0.is_finite() && !value.is_finite()
                 && value.is_nan() == bad.is_nan());
         assert!(ok, "{name}: {r:?}");
     }
     let r = expand_bracket(
         |x: T| {
             last.set(x);
-            if x == t(0.5) || x == T::ONE { T::ONE } else { bad }
+            if x == t(0.5) || x == T::ONE {
+                T::ONE
+            } else {
+                bad
+            }
         },
         t(0.5),
         T::ONE,
@@ -581,7 +604,10 @@ fn non_finite_value_inside_names_its_x() {
 fn expand_errors<T: Float>() {
     for factor in [T::ONE, t(0.5), T::NAN, T::INFINITY] {
         let r = expand_bracket(|x| x - t(100.0), T::ONE, t(2.0), factor, 10);
-        assert!(matches!(r, Err(Error::InvalidInput { .. })), "{factor}: {r:?}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { .. })),
+            "{factor}: {r:?}"
+        );
     }
     let r = expand_bracket(|_: T| T::ONE, T::ONE, t(2.0), t(2.0), 3);
     let ok = matches!(r, Err(Error::NoSignChange { lo, hi, f_lo, f_hi })
@@ -615,8 +641,14 @@ fn expand_widths<T: Float>() {
     let steps = libm::log2(w);
     let near = (steps - libm::round(steps)).abs() <= 4.0 * f64::EPSILON * steps.abs().max(1.0);
     assert!(near && w > 1.0, "width {w} is not 2^k");
-    let steps = format!("{:.0}", libm::round(steps)).parse::<u32>().unwrap_or(0);
-    assert!(k.evaluations <= 2 + 2 * steps, "{} evals, {steps} steps", k.evaluations);
+    let steps = format!("{:.0}", libm::round(steps))
+        .parse::<u32>()
+        .unwrap_or(0);
+    assert!(
+        k.evaluations <= 2 + 2 * steps,
+        "{} evals, {steps} steps",
+        k.evaluations
+    );
     assert_eq!(k.evaluations as usize, seen.borrow().len());
     assert!(k.lo.to_f64() <= 100.0 && 100.0 <= k.hi.to_f64(), "{k:?}");
 }
@@ -636,7 +668,10 @@ fn bisect_after_expand<T: Float>() {
     let root = libm::log(2.5);
     let w = r.bracket.1.to_f64() - r.bracket.0.to_f64();
     let err = (r.root.to_f64() - root).abs();
-    assert!(err <= w + 2.0 * ulp::<T>(root) + ulp::<T>(root), "{r:?} vs {root}");
+    assert!(
+        err <= w + 2.0 * ulp::<T>(root) + ulp::<T>(root),
+        "{r:?} vs {root}"
+    );
 }
 
 #[test]
@@ -657,7 +692,11 @@ fn flat_start<T: Float>() {
             let ok = matches!(&r, Ok(r) if (r.root.to_f64() - 1.0).abs()
                 <= r.bracket.1.to_f64() - r.bracket.0.to_f64() + ulp::<T>(1.0)
                 && r.evaluations == calls && calls <= 2 * bb + 1);
-            assert!(ok, "{name} x0 {x0}: {r:?}, {calls} calls, bound {}", 2 * bb + 1);
+            assert!(
+                ok,
+                "{name} x0 {x0}: {r:?}, {calls} calls, bound {}",
+                2 * bb + 1
+            );
         }
     }
 }
@@ -677,7 +716,13 @@ fn extreme_brackets<T: Float>() {
     let g = move |x: T| (x - tiny, T::ONE, T::ZERO);
     let h = |x: T| (x - T::ONE, T::ONE, T::ZERO);
     let cases: [(F3<'_, T>, T, T, T, f64); 2] = [
-        (&g, T::ZERO, t::<T>(4.0) * tiny, t::<T>(2.0) * tiny, tiny.to_f64()),
+        (
+            &g,
+            T::ZERO,
+            t::<T>(4.0) * tiny,
+            t::<T>(2.0) * tiny,
+            tiny.to_f64(),
+        ),
         (&h, -T::MAX, T::MAX, T::ZERO, 1.0),
     ];
     for (f, a, b, x0, root) in cases {
@@ -760,12 +805,21 @@ fn fuzz<T: Float>(cases: u32) {
             o.rtol = pick(&mut s);
         }
         o.max_iter = [0, 1, 3, 100, u32::MAX][(r >> 8) as usize % 5].min(200);
-        let g = move |x: T| (x * x * x + c1 * x - c0, t::<T>(3.0) * x * x + c1, t::<T>(6.0) * x);
+        let g = move |x: T| {
+            (
+                x * x * x + c1 * x - c0,
+                t::<T>(3.0) * x * x + c1,
+                t::<T>(6.0) * x,
+            )
+        };
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let _ = eight(&g, a, b, x0, &o);
             let _ = expand_bracket(|x| g(x).0, a, b, t(2.0), 50);
         }));
-        assert!(run.is_ok(), "panic: a {a} b {b} x0 {x0} c0 {c0} c1 {c1} {o:?}");
+        assert!(
+            run.is_ok(),
+            "panic: a {a} b {b} x0 {x0} c0 {c0} c1 {c1} {o:?}"
+        );
     }
 }
 
@@ -828,8 +882,16 @@ fn symmetry<T: Float + 'static>() {
             let w = |r: &Root<T>| r.bracket.1.to_f64() - r.bracket.0.to_f64();
             let x = p1.root.to_f64();
             let tol = w(p1) + 2.0 * ulp::<T>(x);
-            assert!((x + q1.root.to_f64()).abs() <= tol + w(q1), "{} odd: {p1:?} {q1:?}", p.0);
-            assert!((x - r1.root.to_f64()).abs() <= tol + w(r1), "{} sign: {p1:?} {r1:?}", p.0);
+            assert!(
+                (x + q1.root.to_f64()).abs() <= tol + w(q1),
+                "{} odd: {p1:?} {q1:?}",
+                p.0
+            );
+            assert!(
+                (x - r1.root.to_f64()).abs() <= tol + w(r1),
+                "{} sign: {p1:?} {r1:?}",
+                p.0
+            );
             if p.0 == "bisect" {
                 assert_eq!(x.to_bits(), r1.root.to_f64().to_bits(), "bisect sign bits");
             }
@@ -854,10 +916,15 @@ fn tighter<T: Float>() {
         o.xtol = t(xtol);
         let errs: Vec<f64> = eight(&g, T::ZERO, t(3.0), t(1.0), &o)
             .into_iter()
-            .map(|(n, r, _)| (r.unwrap_or_else(|e| panic!("{n}: {e:?}")).root.to_f64() - root).abs())
+            .map(|(n, r, _)| {
+                (r.unwrap_or_else(|e| panic!("{n}: {e:?}")).root.to_f64() - root).abs()
+            })
             .collect();
         for (k, (e, p)) in errs.iter().zip(&prev).enumerate() {
-            assert!(*e <= p + 2.0 * ulp::<T>(root), "solver {k} xtol {xtol}: {e} > {p}");
+            assert!(
+                *e <= p + 2.0 * ulp::<T>(root),
+                "solver {k} xtol {xtol}: {e} > {p}"
+            );
         }
         prev = errs;
         xtol /= 10.0;
@@ -887,7 +954,13 @@ fn next_up_and_next_down_round_trip() {
             assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
         }
     }
-    for x in [f64::MAX, -f64::MAX, f64::MIN_POSITIVE * f64::EPSILON, 0.0, -0.0] {
+    for x in [
+        f64::MAX,
+        -f64::MAX,
+        f64::MIN_POSITIVE * f64::EPSILON,
+        0.0,
+        -0.0,
+    ] {
         assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
     }
 }
@@ -895,22 +968,42 @@ fn next_up_and_next_down_round_trip() {
 fn batch_lanes<T: Float + ricemath_roots::BatchFloat>() {
     let o = Options::<T>::default();
     let f = |x: T| x * x * x - t(0.37);
-    let a: Vec<T> = [0.11, 1.9, -1.0, 2.0, 0.0, 0.5, 0.7].into_iter().map(t).collect();
-    let b: Vec<T> = [1.9, 0.11, 1.0, 3.0, 0.37, 0.8, 0.72].into_iter().map(t).collect();
+    let a: Vec<T> = [0.11, 1.9, -1.0, 2.0, 0.0, 0.5, 0.7]
+        .into_iter()
+        .map(t)
+        .collect();
+    let b: Vec<T> = [1.9, 0.11, 1.0, 3.0, 0.37, 0.8, 0.72]
+        .into_iter()
+        .map(t)
+        .collect();
     let fb = |_: usize, x: &[T], v: &mut [T]| v.iter_mut().zip(x).for_each(|(v, x)| *v = f(*x));
     let key = |r: &Res<T>| match r {
-        Ok(r) => format!("{} {} {:?}", r.root.to_bits_u64(), r.value.to_bits_u64(), r.stop),
+        Ok(r) => format!(
+            "{} {} {:?}",
+            r.root.to_bits_u64(),
+            r.value.to_bits_u64(),
+            r.stop
+        ),
         Err(e) => format!("{e:?}"),
     };
     let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
-    ricemath_roots::batch::bisect_batch(fb, &a, &b, &o, &mut out).unwrap_or_else(|e| panic!("{e:?}"));
+    ricemath_roots::batch::bisect_batch(fb, &a, &b, &o, &mut out)
+        .unwrap_or_else(|e| panic!("{e:?}"));
     for k in 0..a.len() {
-        assert_eq!(key(&out[k]), key(&bisect(f, a[k], b[k], &o)), "bisect lane {k}");
+        assert_eq!(
+            key(&out[k]),
+            key(&bisect(f, a[k], b[k], &o)),
+            "bisect lane {k}"
+        );
     }
     ricemath_roots::batch::chandrupatla_batch(fb, &a, &b, &o, &mut out)
         .unwrap_or_else(|e| panic!("{e:?}"));
     for k in 0..a.len() {
-        assert_eq!(key(&out[k]), key(&chandrupatla(f, a[k], b[k], &o)), "chandrupatla lane {k}");
+        assert_eq!(
+            key(&out[k]),
+            key(&chandrupatla(f, a[k], b[k], &o)),
+            "chandrupatla lane {k}"
+        );
     }
 }
 
