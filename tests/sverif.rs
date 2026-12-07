@@ -1125,11 +1125,11 @@ fn follow_scipy(method: &str) -> (usize, usize) {
                 fails.push(format!("{method} {id} step {k}: crate {x:e}, scipy {s:e}"));
                 break;
             }
-            if (flo < 0.0) != (fx < 0.0) {
-                hi = x;
-            } else {
+            if (flo < 0.0) == (fx < 0.0) {
                 lo = x;
                 flo = fx;
+            } else {
+                hi = x;
             }
         }
     }
@@ -1212,7 +1212,13 @@ fn closed_forms<T: Float>() {
     use num_core::Dual;
     use ricemath_roots::implicit::attach_derivative;
     let mut s = 0x2545_f491_4f6c_dd1d_u64;
-    let mut unit = || (next(&mut s) >> 11) as f64 / 9_007_199_254_740_992.0;
+    // A 53-bit draw, split in two exact u32 parts so that no lossy cast occurs.
+    let mut unit = || {
+        let v = next(&mut s) >> 11;
+        let hi = f64::from(u32::try_from(v >> 21).unwrap_or(0));
+        let lo = f64::from(u32::try_from(v & 0x1f_ffff).unwrap_or(0));
+        (hi * 2_097_152.0 + lo) / 9_007_199_254_740_992.0
+    };
     let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
     let close = |got: T, want: f64| (got.to_f64() - want).abs() <= 2.0 * ulp::<T>(want);
     for _ in 0..2000 {
@@ -1323,7 +1329,7 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
     // D3.15: given the rows that f64 keeps and f32 drops (R9), when the 8 solvers run in f32,
     // then each gives NonFiniteValue or NoSignChange, or an Ok whose bracket holds the f64 root.
     let rows = dropped_in_f32();
-    assert!(!rows.is_empty());
+    assert_ne!(rows.len(), 0);
     let o = Options::<f32>::default();
     let mut fails = Vec::new();
     let mut kinds = std::collections::BTreeMap::new();
