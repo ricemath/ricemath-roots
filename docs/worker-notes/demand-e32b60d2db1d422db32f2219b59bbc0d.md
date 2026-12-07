@@ -3,3 +3,4 @@ Review finding: check_lints counts the #[expect(dead_code)] in capi/tests/mutant
 Plan: drop the expect attribute and avoid dead_code another way (pub mod or using items), then run tests and gate.
 - Removed #[expect(dead_code)]; added const _ fn-pointer references to keep shared helpers live; clippy clean. Next: gate.
 - 2026-12-07T07:03:14Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: capi/tests/mutants_1_capi_mod.rs, docs/sverif/dod.md, docs/worker-notes/demand-e32b60d2db1d422db32f2219b59bbc0d.md.
+- 2026-12-07T07:04:15Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: capi/tests/mutants_1_capi_mod.rs, docs/sverif/dod.md, docs/worker-notes/demand-e32b60d2db1d422db32f2219b59bbc0d.md.
