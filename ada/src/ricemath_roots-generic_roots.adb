@@ -46,6 +46,7 @@ is
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real is separate;
    procedure Start
      (A, B   : Real;
       O      : Options;
@@ -56,7 +57,6 @@ is
    function TOMS748
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real is separate;
    function Tolerance (O : Options; X : Real) return Real
    is (O.Xtol + O.Rtol * abs X);
    function Converged (O : Options; A, B, X : Real) return Boolean
