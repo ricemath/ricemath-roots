@@ -1755,4 +1755,44 @@ All checks passed!
     Finished `release` profile [optimized] target(s) in 10.97s
 📖 Found type stub file at ricemath_roots_pyo3.pyi
 📦 Built wheel for abi3 Python ≥ 3.11 to target/pyo3/wheels/ricemath_roots_pyo3-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl
-....................................................
+........................................................................ [ 90%]
+........                                                                 [100%]
+80 passed in 1.83s
+
+== Perl: perl -c and podchecker (perl/)
+perl/lib/Math/RiceMath/Roots.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-solvers.t syntax OK
+perl/t/03-derivatives.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/lib/Math/RiceMath/Roots.pm source OK
+perl/t/03-derivatives.t source OK
+perl/t/21-dist.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/00-dist.t source OK
+perl/t/02-solvers.t source OK
+perl/t/lib/Replay.pm source OK
+perl/Makefile.PL source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove (FFI::Platypus over the C library)
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t ......... ok
+perl/t/02-solvers.t ...... ok
+perl/t/03-derivatives.t .. ok
+perl/t/10-replay.t ....... ok
+perl/t/20-docs.t ......... ok
+perl/t/21-dist.t ......... ok
+All tests successful.
+Files=6, Tests=278,  3 wallclock secs ( 0.09 usr  0.02 sys +  1.97 cusr  0.35 csys =  2.43 CPU)
+Result: PASS
+
+GATE GREEN
