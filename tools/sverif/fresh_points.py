@@ -12,7 +12,6 @@ Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--u
 import argparse
 import importlib
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).absolute().parent.parent.parent
@@ -44,16 +43,6 @@ def main() -> None:
     mpmath = importlib.import_module("mpmath")
     scipy = importlib.import_module("scipy")
 
-    # make_rows calls fam.f(x, p=...) but the family functions name the parameter `_p` or `p`
-    # (finding F1 of docs/sverif/report.md); adapt in memory, the files stay unchanged.
-    def positional(g: Callable[[object, object], object]) -> Callable[[object, object], object]:
-        def call(x: object, p: object) -> object:
-            return g(x, p)
-
-        return call
-
-    for fam in gen_fixtures.problems.FAMILIES.values():
-        fam.f = positional(fam.f)
     gen_fixtures.problems.setup(gen_fixtures.DPS)
     cases = gen_fixtures.scipy_cases()
     old = fixture_keys("problems.tsv") | fixture_keys("problems_f32.tsv")
