@@ -73,18 +73,20 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
         Start::Bracket { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
     };
     let initial_half = half_width(lo, hi);
-    let epsilon = if options.xtol > T::ZERO {
-        options.xtol * T::HALF
-    } else {
-        T::EPSILON * lo.abs().max(hi.abs()) * T::HALF
-    }
-    .max(T::ZERO.next_up());
+    let epsilon = mx(
+        if options.xtol > T::ZERO {
+            options.xtol * T::HALF
+        } else {
+            T::EPSILON * mx(lo.abs(), hi.abs()) * T::HALF
+        },
+        T::ZERO.next_up(),
+    );
     // Build epsilon * 2^(n_half + n0) without an overflowing width/xtol ratio.
     let mut budget = epsilon;
     while budget < initial_half {
-        budget = (budget * T::TWO).min(T::MAX);
+        budget = mn(budget * T::TWO, T::MAX);
     }
-    budget = (budget * T::TWO).min(T::MAX);
+    budget = mn(budget * T::TWO, T::MAX);
     let mut iterations = 0;
     loop {
         let (x, fx) = if f_lo.abs() <= f_hi.abs() {
@@ -103,7 +105,7 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
         if options.converged(lo, hi, x) {
             return Ok(root(Stop::Tolerance));
         }
-        let midpoint = T::midpoint(lo, hi);
+        let midpoint = crate::float::midpoint(lo, hi);
         if !(lo < midpoint && midpoint < hi) {
             return Ok(root(Stop::NoProgress));
         }
@@ -128,7 +130,7 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, value) {
+        if crate::float::opposite_signs(f_lo, value) {
             hi = candidate;
             f_hi = value;
         } else {
@@ -148,7 +150,7 @@ fn next_point<T: Float>(
 ) -> T {
     let half = half_width(lo, hi);
     // Scale the opposite-sign ordinates before forming the secant fraction.
-    let scale = f_lo.abs().max(f_hi.abs());
+    let scale = mx(f_lo.abs(), f_hi.abs());
     let left = f_lo.abs() / scale;
     let right = f_hi.abs() / scale;
     let fraction = left / (left + right);
@@ -156,12 +158,12 @@ fn next_point<T: Float>(
     // kappa1 * width^2 = 0.4 * half * (half / initial_half).
     let delta = T::from_f64(0.4) * (half / initial_half) * half;
     let offset = midpoint - interpolated;
-    let truncated = interpolated + delta.min(offset.abs()).copysign(offset);
-    let radius = (budget - half).max(T::ZERO);
+    let truncated = interpolated + mn(delta, offset.abs()).copysign(offset);
+    let radius = mx(budget - half, T::ZERO);
     let offset = truncated - midpoint;
-    let candidate = midpoint + offset.abs().min(radius).copysign(offset);
+    let candidate = midpoint + mn(offset.abs(), radius).copysign(offset);
     // Rounding near an end must still produce a strictly interior point.
-    candidate.max(lo.next_up()).min(hi.next_down())
+    mn(mx(candidate, lo.next_up()), hi.next_down())
 }
 
 fn half_width<T: Float>(lo: T, hi: T) -> T {

@@ -30,7 +30,7 @@ type Point<T> = (T, T);
 
 // Scale the ordinates before forming ratios, avoiding overflow in f(b) - f(a).
 fn secant<T: Float>(a: Point<T>, b: Point<T>) -> T {
-    let scale = a.1.abs().max(b.1.abs());
+    let scale = mx(a.1.abs(), b.1.abs());
     let fa = a.1 / scale;
     let fb = b.1 / scale;
     let t = -fa / (fb - fa);
@@ -39,13 +39,13 @@ fn secant<T: Float>(a: Point<T>, b: Point<T>) -> T {
 
 // Neville interpolation of x(f) at f = 0. Repeated ordinates disable the cubic.
 fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
-    let scale = points.iter().fold(T::ZERO, |s, p| s.max(p.1.abs()));
+    let scale = points.iter().fold(T::ZERO, |s, p| mx(s, p.1.abs()));
     let y = points.map(|p| p.1 / scale);
     let mut x = points.map(|p| p.0);
     for order in 1..4 {
         for (i, (&yi, &yj)) in y.iter().zip(y.iter().skip(order)).enumerate() {
             let delta = yj - yi;
-            if delta.abs() <= T::from_u32(32) * T::EPSILON * yi.abs().max(yj.abs()) {
+            if delta.abs() <= T::from_u32(32) * T::EPSILON * mx(yi.abs(), yj.abs()) {
                 return T::NAN;
             }
             let Some(&next) = x.get(i + 1) else {
@@ -63,12 +63,12 @@ fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
 // Newton steps on the quadratic through a, b and the most recently discarded end.
 // Work in t = (x-a)/(b-a), with scaled ordinates, to keep coefficients moderate.
 fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
-    let scale = a.1.abs().max(b.1.abs()).max(d.1.abs());
+    let scale = mx(mx(a.1.abs(), b.1.abs()), d.1.abs());
     let (fa, fb, fd) = (a.1 / scale, b.1 / scale, d.1 / scale);
     let td = (d.0 - a.0) / (b.0 - a.0);
     let slope = fb - fa;
     let curvature = ((fd - fb) / (td - T::ONE) - slope) / td;
-    let mut t = if T::opposite_signs(curvature, fa) {
+    let mut t = if crate::float::opposite_signs(curvature, fa) {
         T::ONE
     } else {
         T::ZERO
@@ -179,7 +179,7 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             });
         }
         e = d;
-        d = Some(if T::opposite_signs(a.1, fx) {
+        d = Some(if crate::float::opposite_signs(a.1, fx) {
             let discarded = b;
             b = (x, fx);
             discarded
@@ -203,7 +203,7 @@ fn next_point<T: Float>(
     phase: u32,
     options: &Options<T>,
 ) -> T {
-    let midpoint = T::midpoint(a.0, b.0);
+    let midpoint = crate::float::midpoint(a.0, b.0);
     let mut x = match phase {
         0 => secant(a, b),
         1 | 2 => {
@@ -237,10 +237,8 @@ fn next_point<T: Float>(
     // Keep a tolerance-sized distance from either end. Without this safeguard,
     // a flat function can spend whole cycles moving by just one ulp.
     let margin =
-        (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
-    x = x
-        .max((a.0 + margin).max(a.0.next_up()))
-        .min((b.0 - margin).min(b.0.next_down()));
+        mn(options.tolerance(best.0) * T::HALF, (b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
+    x = mn(mx(x, mx(a.0 + margin, a.0.next_up())), mn(b.0 - margin, b.0.next_down()));
     x
 }
 

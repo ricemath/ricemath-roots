@@ -234,7 +234,7 @@ fn update<T: Float>(
             stop: Stop::ExactZero,
         }));
     }
-    let flips = T::opposite_signs(v0, value);
+    let flips = crate::float::opposite_signs(v0, value);
     Ok(match method {
         Method::Bisect if flips => [x0, x, x2, v0, value, v2],
         Method::Bisect => [x, x1, x2, value, v1, v2],
