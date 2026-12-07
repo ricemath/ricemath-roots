@@ -7,8 +7,8 @@
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
-use common::{Family, Problem};
 use common::replay::{Case, Probe, Report, bisection_bound, replay};
+use common::{Family, Problem};
 use ricemath_roots::{Error, Options, Root};
 
 /// The solver closure type of `replay` for f64.
