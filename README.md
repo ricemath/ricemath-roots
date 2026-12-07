@@ -3,21 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 07:30:51 UTC
+Updated: 2026-12-07 13:50:57 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 93
-Commits to the 500 close: 407
+Commits main..dev-003: 101
+Commits to the 500 close: 399
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 118 | 3 | 0 | 2 |
+| 126 | 1 | 1 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ROOTS-CAPI-MUTANTS-1-CAPI-MOD`
-- `ROOTS-MUTANTS-9-FLOAT`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
