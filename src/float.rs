@@ -198,7 +198,7 @@ mod tests {
     fn opposite_signs_is_false_for_negative_and_zero() {
         for zero in [0.0, -0.0] {
             assert!(!opposite_signs::<f64>(-1.0, zero));
-            assert!(!opposite_signs::<f32>(-1.0, zero as f32));
+            assert!(!opposite_signs::<f32>(-1.0, fr::<f32>(zero)));
             assert!(!opposite_signs::<f64>(1.0, zero));
             assert!(!opposite_signs::<f64>(zero, -1.0));
         }
