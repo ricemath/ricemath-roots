@@ -1,0 +1,7 @@
+# Build output of setup.py and copies of the licence files of the repository root.
+/build/
+/*.egg-info/
+/LICENSE-MIT
+/LICENSE-APACHE
+/NOTICE
+/pyrmroots/_lib/
