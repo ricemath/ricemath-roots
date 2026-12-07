@@ -1582,3 +1582,37 @@ warning: called from
     pkg at line 692 column 9
     test_pkg at line 34 column 5
 
+Octave replay: 3484 catalog lines, 364 public calls, 2990 fixture solver runs
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/bisect.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/brent.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/chandrupatla.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/default_options.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/expand_bracket.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/halley.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/itp.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/newton.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/ridders.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/toms748.m has no tests available
+????? /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/+ricemath/+roots/version.m has no tests available
+MATLAB/Octave: 12 tests, 0 failures
+
+== WebAssembly: module builds; wrapper smoke test and types check under Node
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling ricemath-roots-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi)
+   Compiling ricemath-roots-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/wasm)
+    Finished `release` profile [optimized] target(s) in 3.97s
+types check: 3 exports, 11 declarations, 24 members match
+wasm smoke: 34 checks passed
+
+== WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)
+    Checking ricemath-roots-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.67s
+   Compiling ricemath-roots-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/wasm)
+    Finished `release` profile [optimized] target(s) in 1.05s
+wasm replay: 3484 catalog calls and 378 JavaScript calls with equal bits (f64 and f32)
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)
