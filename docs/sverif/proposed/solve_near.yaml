@@ -1,0 +1,26 @@
+# Draft spec (status proposed), in the form of spec/*.yaml; not read by tools/check_specs.py.
+name: solve_near
+module: near
+status: proposed
+row: "ROOTS-SOLVE-NEAR (proposed, docs/sverif/expansion.md #2)"
+signature: "pub fn solve_near<T: Float, F: FnMut(T) -> T>(f: F, x0: T, step: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
+summary: "Root from a start point: expand_bracket on [x0 - step, x0 + step], then brent on the bracket found."
+citations:
+  - source: "scipy.optimize.root_scalar (BSD-3-Clause), scipy 1.16.3"
+    locator: "signature of root_scalar (parameters x0, bracket, method), printed by import"
+    read: direct
+  - source: "scipy.optimize.elementwise.bracket_root (BSD-3-Clause), scipy 1.16.3"
+    locator: "signature of bracket_root (parameters xl0, xr0, factor, maxiter), printed by import"
+    read: direct
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits) of the catalog rows started at x0; |x - r| <= w + h + 2 ulp"
+    test: tests/solve_near.rs
+  - route: X
+    what: "scipy 1.16.3 bracket_root then brentq on scipy's own functions; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/solve_near.rs
+  - route: P
+    what: "the bracket rule of the stop reason; evaluations = expansion evaluations + brent evaluations"
+    test: tests/solve_near.rs
+evaluations: "2 + 2 * steps for the expansion plus 3 * bisection_bound on the bracket found"
+types: [f32, f64]
