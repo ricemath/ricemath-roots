@@ -45,11 +45,12 @@ class BuildPyWithLibrary(build_py):
     def run(self) -> None:
         """Run the normal build_py, then cargo, then copy the library."""
         super().run()
-        command = ["cargo", "build", "--release", "--locked", "-p", "ricemath-roots-capi"]
+        cargo = shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
+        command = [cargo, "build", "--release", "--locked", "-p", "ricemath-roots-capi"]
         features = os.environ.get("PYRMROOTS_CARGO_FEATURES", "").strip()
         if features:
             command += ["--features", features]
-        subprocess.run(command, cwd=ROOT, check=True)
+        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 - fixed cargo argument list
         source = release_dir() / library_name()
         destination = Path(self.build_lib) / "pyrmroots" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)
