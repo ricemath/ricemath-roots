@@ -8,13 +8,9 @@ import sys
 from pathlib import Path
 
 from setuptools import setup
+from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
 from setuptools.dist import Distribution
-
-try:
-    from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:  # setuptools before 70.1 keeps the command in wheel
-    from wheel.bdist_wheel import bdist_wheel
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -50,7 +46,7 @@ class BuildPyWithLibrary(build_py):
         features = os.environ.get("PYRMROOTS_CARGO_FEATURES", "").strip()
         if features:
             command += ["--features", features]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 - fixed cargo argument list
+        subprocess.run(command, cwd=ROOT, check=True)
         source = release_dir() / library_name()
         destination = Path(self.build_lib) / "pyrmroots" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)
@@ -59,6 +55,11 @@ class BuildPyWithLibrary(build_py):
 
 class PlatformWheel(bdist_wheel):
     """Tag the wheel py3-none-<platform>: the library is loaded with ctypes, not as a module."""
+
+    def finalize_options(self) -> None:
+        """Mark the wheel root as platlib when the distribution reports a native part."""
+        super().finalize_options()
+        self.root_is_pure = not self.distribution.has_ext_modules()
 
     def get_tag(self) -> tuple[str, str, str]:
         """Keep the platform tag and drop the interpreter and ABI tags."""
