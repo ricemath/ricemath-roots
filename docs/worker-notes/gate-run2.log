@@ -1623,3 +1623,23 @@ wasm replay: 3484 catalog calls and 378 JavaScript calls with equal bits (f64 an
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-roots-rust/go	1.287s
+ok  	github.com/ricemath/ricemath-roots-rust/go/cgo	1.601s
+?   	github.com/ricemath/ricemath-roots-rust/go/internal/catalog	[no test files]
+?   	github.com/ricemath/ricemath-roots-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-roots-rust/go	0.007s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-roots-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkBrentGo-88      	       1	     47906 ns/op
+BenchmarkBrentCgo-88     	       1	    108310 ns/op
+BenchmarkBisectGo-88     	       1	     21112 ns/op
+BenchmarkBisectCgo-88    	       1	     33749 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-roots-rust/go/cgo	0.012s
+?   	github.com/ricemath/ricemath-roots-rust/go/internal/catalog	[no test files]
+?   	github.com/ricemath/ricemath-roots-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
