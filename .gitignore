@@ -8,3 +8,10 @@ __pycache__/
 *.swp
 
 .codegraph/
+
+# staged by wasm/build-npm.sh; never commit a built .wasm
+/wasm/js/roots.wasm
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE
+/wasm/js/*.tgz
