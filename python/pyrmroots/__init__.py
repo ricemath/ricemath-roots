@@ -6,13 +6,11 @@ PYRMROOTS_BACKEND=ctypes, the package loads the C library through ctypes.
 """
 
 import os
+from importlib.util import find_spec
 
 from ._errors import LibraryNotFoundError
 
-try:
-    if os.environ.get("PYRMROOTS_BACKEND") == "ctypes":
-        reason = "PYRMROOTS_BACKEND=ctypes"
-        raise ImportError(reason)  # noqa: TRY301
+if os.environ.get("PYRMROOTS_BACKEND") != "ctypes" and find_spec(f"{__name__}._native_pyo3"):
     from ._native_pyo3 import (
         Bracket,
         InvalidInputError,
@@ -47,8 +45,8 @@ try:
     from ._native_pyo3 import __version__ as __version__
 
     BACKEND = "pyo3"
-except ImportError:
-    from ._solvers import (  # type: ignore[assignment]
+else:
+    from ._solvers import (
         Bracket,
         InvalidInputError,
         IterationLimitError,
