@@ -99,24 +99,4 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
           and then Interfaces.Unsigned_64
                      (Expand_Bracket'Result.Bracket.Evaluations)
                    <= 2 + 2 * Interfaces.Unsigned_64 (Max_Steps));
-
-private
-   generic
-      with procedure F (X : Real; Value, D1, D2 : out Real);
-   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome;
-   type Quad is array (Natural range 0 .. 3) of Real;
-   function Inverse_Cubic (Px, Py : Quad) return Real;
-   function Quadratic_Root
-     (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real;
-   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real;
-   --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
-   function Log2_T (X : Real) return Real;
-   generic
-      with function F (X : Real) return Real;
-   procedure Start
-     (A, B   : Real;
-      O      : Options;
-      State  : out Bracket_Info;
-      Done   : out Boolean;
-      Result : out Root_Outcome);
 end Ricemath_Roots.Generic_Roots;
