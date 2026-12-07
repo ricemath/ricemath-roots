@@ -89,8 +89,8 @@ def fmt(v: float | Mpf) -> str:
     return repr(float(v))
 
 
-def _call_f(fam: Any, p: Any, x: Mpf) -> Mpf:
-    """Call a family function with its parameters by position (the functions name it `_p` or `p`)."""
+def _call_f(fam: Family, p: Params, x: Mpf) -> Mpf:
+    """Call a family function with its parameters by position (some name them `_p`)."""
     return fam.f(x, p)
 
 
