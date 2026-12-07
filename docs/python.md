@@ -13,6 +13,27 @@ The package binds the existing [C library](c-api.md) with Python's standard
 library `ctypes`: no new crate, an offline locked build, and no Python runtime
 dependency. The plan's PyO3 route remains possible later.
 
+## Install
+
+The package goes to PyPI as platform wheels named `pyrmroots`. Each wheel holds
+the C library of `capi/` in `pyrmroots/_lib/`; there is no runtime dependency.
+
+```sh
+pip install pyrmroots
+```
+
+```python
+import pyrmroots
+```
+
+The library is searched in this order: `RICEMATH_ROOTS_LIB`, then `_lib/` next
+to `pyrmroots/_native.py` (installed wheel), then `target/release/` of the
+repository. `python3 -m pip wheel --no-deps -w target/wheels python` builds a
+wheel `pyrmroots-0.1.0-py3-none-<platform>.whl` from a checkout; it runs
+`cargo build --release --locked -p ricemath-roots-capi` and honours
+`CARGO_BUILD_TARGET`. The workflow `.github/workflows/wheels.yml` builds the
+wheels with cibuildwheel and uploads them as an artifact; it does not publish.
+
 ## Setup
 
 Run from the repository root:
