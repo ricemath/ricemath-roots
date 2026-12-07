@@ -1,0 +1,142 @@
+//! Checks of the shared test catalog (`tests/common/mod.rs`) as the C library tests use it.
+//!
+//! The other C library tests compare the C result with the core result for the same catalog
+//! function, so a fault in the catalog function hides in both. These tests check the catalog
+//! against the oracle fixture (route O, made by `tools/oracle`), which shares no code with
+//! the catalog, and the exported catalog callback against the catalog.
+#[path = "../../tests/common/mod.rs"]
+#[expect(
+    dead_code,
+    reason = "shared test catalog and replay helpers are only partly used here"
+)]
+mod common;
+
+use common::Problem;
+
+/// One fixture row: id, family, params, a, b, root, halfwidth.
+struct Row {
+    id: String,
+    family: String,
+    params: Vec<f64>,
+    a: f64,
+    b: f64,
+    root: f64,
+    halfwidth: f64,
+}
+
+fn rows() -> Vec<Row> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/problems.tsv");
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let num = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
+    text.lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("id\t"))
+        .map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            assert_eq!(f.len(), 11, "bad row {line:?}");
+            Row {
+                id: f[0].to_string(),
+                family: f[1].to_string(),
+                params: if f[2] == "-" {
+                    Vec::new()
+                } else {
+                    f[2].split(',').map(num).collect()
+                },
+                a: num(f[3]),
+                b: num(f[4]),
+                root: num(f[6]),
+                halfwidth: num(f[10]),
+            }
+        })
+        .collect()
+}
+
+/// -1, 0 or 1; `None` for NaN.
+fn sign(v: f64) -> Option<i32> {
+    if v > 0.0 {
+        Some(1)
+    } else if v < 0.0 {
+        Some(-1)
+    } else if v == 0.0 {
+        Some(0)
+    } else {
+        None
+    }
+}
+
+fn pairs() -> Vec<(Problem, Row)> {
+    let problems = common::catalog();
+    let rows = rows();
+    assert_eq!(problems.len(), rows.len());
+    assert!(rows.len() > 200);
+    problems.into_iter().zip(rows).collect()
+}
+
+#[test]
+fn catalog_names_ids_and_params_match_the_fixture() {
+    for (p, r) in pairs() {
+        assert_eq!(p.id, r.id);
+        assert_eq!(p.family.name(), r.family, "{}", p.id);
+        assert!(p.id.starts_with(p.family.name()), "{}", p.id);
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&p.params), bits(&r.params), "{}", p.id);
+        assert_eq!((p.a.to_bits(), p.b.to_bits()), (r.a.to_bits(), r.b.to_bits()));
+    }
+}
+
+#[test]
+fn catalog_ends_have_strict_opposite_signs() {
+    for (p, _) in pairs() {
+        let (fa, fb) = (sign(p.f(p.a)), sign(p.f(p.b)));
+        assert!(fa.is_some() && fb.is_some(), "{}: NaN at an end", p.id);
+        assert_eq!(fa.zip(fb).map(|(x, y)| x * y), Some(-1), "{}", p.id);
+    }
+}
+
+#[test]
+fn catalog_sign_change_is_within_the_halfwidth_of_the_oracle_root() {
+    for (p, r) in pairs() {
+        // A correct sign change of the float function lies within `halfwidth` of the root
+        // (fixture header); the slack covers the rounding of the root to f64.
+        let s = 4.0 * f64::EPSILON * r.root.abs() + f64::MIN_POSITIVE;
+        let lo = (r.root - r.halfwidth - s).max(p.a);
+        let hi = (r.root + r.halfwidth + s).min(p.b);
+        let (sl, sh) = (sign(p.f(lo)), sign(p.f(hi)));
+        assert!(sl.is_some() && sh.is_some(), "{}: NaN near the root", p.id);
+        assert!(
+            sl.zip(sh).is_some_and(|(x, y)| x * y <= 0),
+            "{}: no sign change in [{lo}, {hi}]",
+            p.id
+        );
+    }
+}
+
+#[test]
+fn fun7_flat_zone_ends_with_the_sign_of_the_formula_branch() {
+    let p = common::catalog()
+        .into_iter()
+        .find(|p| p.family.name() == "fun7")
+        .unwrap_or_else(|| panic!("no fun7 problem"));
+    // Inside the flat zone the value is +0.0; the formula branch x * exp(-1/x^2) gives a
+    // zero with the sign of x once exp underflows, so the zone ends show the bound.
+    for x in [-1e-4, 1e-4, 0.0, 3.8e-4] {
+        assert_eq!(p.f(x).to_bits(), 0.0_f64.to_bits(), "fun7 at {x}");
+    }
+    let edge = p.f(-3.8e-4);
+    assert!(edge == 0.0 && edge.is_sign_negative(), "fun7 at -3.8e-4: {edge}");
+    assert!(p.f(-0.5) < 0.0 && p.f(0.5) > 0.0);
+}
+
+#[cfg(feature = "catalog")]
+#[test]
+fn exported_catalog_callback_matches_the_catalog() {
+    use core::ffi::c_void;
+    for (i, (p, _)) in pairs().into_iter().enumerate() {
+        let mut index = u32::try_from(i).unwrap_or(u32::MAX);
+        let ctx = (&raw mut index).cast::<c_void>();
+        for x in [p.a, p.b, 0.5 * (p.a + p.b)] {
+            // SAFETY: ctx points to a live, aligned u32 index for the call.
+            let got = unsafe { ricemath_roots_capi::catalog::rm_roots_catalog_f(x, ctx) };
+            assert_eq!(got.to_bits(), p.f(x).to_bits(), "{} at {x}", p.id);
+        }
+    }
+}
