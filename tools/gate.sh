@@ -513,7 +513,7 @@ if python3 -c 'import setuptools, wheel' 2>/dev/null; then
   mkdir -p target/wheels target/wheel-run
   # The test wheel holds the catalog callbacks of the replay test; its own target folder keeps target/release as it is.
   CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMROOTS_CARGO_FEATURES=catalog \
-    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
   WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl' | wc -l)
   test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-py3-none-*.whl, found $WHEEL_COUNT"
   WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl')
