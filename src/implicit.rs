@@ -54,7 +54,7 @@ use num_core::{Dual, Float};
 ///
 /// # See also
 ///
-/// [`crate::brent`] for a plain solver.
+/// [`crate::brent()`] for a plain solver.
 #[must_use]
 pub fn attach_derivative<T: Float, const N: usize>(
     root: T,
