@@ -1,4 +1,5 @@
 with Ada.Text_IO, Ada.Strings.Fixed, Ada.Strings.Maps, Ada.Unchecked_Conversion;
+with Ada.Directories;
 with AUnit.Assertions; use AUnit.Assertions;
 with Catalog, Generic_Replay, Interfaces; use Interfaces;
 with Ricemath_Roots.Generic_Roots; use Ricemath_Roots;
@@ -118,6 +119,33 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
       Tokens : constant Ada.Strings.Maps.Character_Set :=
          Ada.Strings.Maps.To_Set ("abcdefghijklmnopqrstuvwxyz0123456789_");
       Seen : array (Names'Range) of Boolean := [others => False];
+      --  A root export that a spec marks `kind: helper` is not a solver and
+      --  has no Ada port (tests/validation_pages.rs skips it the same way).
+      function Is_Helper (Name : String) return Boolean is
+         use Ada.Directories;
+         Search : Search_Type; Item : Directory_Entry_Type;
+         Spec : File_Type; Helper, Exports, Found : Boolean := False;
+      begin
+         Start_Search (Search, "../spec", "*.yaml",
+            [Ordinary_File => True, others => False]);
+         while not Found and then More_Entries (Search) loop
+            Get_Next_Entry (Search, Item);
+            Open (Spec, In_File, Full_Name (Item));
+            Helper := False; Exports := False;
+            while not End_Of_File (Spec) loop
+               declare
+                  L : constant String :=
+                     Trim (Get_Line (Spec), Ada.Strings.Both);
+               begin
+                  Helper := Helper or else L = "kind: helper";
+                  Exports := Exports or else L = "export: " & Name;
+               end;
+            end loop;
+            Close (Spec); Found := Helper and then Exports;
+         end loop;
+         End_Search (Search);
+         return Found;
+      end Is_Helper;
       procedure Test_Errors is
       begin
          for Kind in Boolean loop
@@ -190,9 +218,12 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                   Name : constant String := Line (Pos .. Stop);
                   Key : constant Natural := Index (Names, "|" & Name & "|");
                begin
-                  Assert (Key > 0, "missing Ada port: " & Name);
-                  Assert (not Seen (Key), "duplicate");
-                  Seen (Key) := True; Count := Count + 1; Start := Stop + 1;
+                  if not Is_Helper (Name) then
+                     Assert (Key > 0, "missing Ada port: " & Name);
+                     Assert (not Seen (Key), "duplicate");
+                     Seen (Key) := True; Count := Count + 1;
+                  end if;
+                  Start := Stop + 1;
                end;
             end loop;
          end;
