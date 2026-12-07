@@ -105,25 +105,26 @@ fn fresh<T: Float>(kind: &str) -> usize {
             calls.set(calls.get() + 1);
             T::from_f64(p.f(x.to_f64()))
         };
-        let mut runs: Vec<(&str, Res<T>, u32)> = vec![
-            ("bisect", bisect(f, a, b, &o), bb),
-            ("brent", brent(f, a, b, &o), 3 * bb),
-            ("toms748", toms748(f, a, b, &o), 3 * bb),
-            ("chandrupatla", chandrupatla(f, a, b, &o), 3 * bb),
-            ("itp", itp(f, a, b, &o), bb + 1),
-            ("ridders", ridders(f, a, b, &o), 2 * bb),
-        ];
+        let mut runs: Vec<(&str, Res<T>, u32, u32)> = Vec::new();
+        let mut last = 0;
+        let mut push = |name, res, bound| {
+            runs.push((name, res, bound, calls.get() - last));
+            last = calls.get();
+        };
+        push("bisect", bisect(f, a, b, &o), bb);
+        push("brent", brent(f, a, b, &o), 3 * bb);
+        push("toms748", toms748(f, a, b, &o), 3 * bb);
+        push("chandrupatla", chandrupatla(f, a, b, &o), 3 * bb);
+        push("itp", itp(f, a, b, &o), bb + 1);
+        push("ridders", ridders(f, a, b, &o), 2 * bb);
         let x0 = case.x0.filter(|x| a.min(b) <= *x && *x <= a.max(b));
         if let (true, Some(x0)) = (fam.family.has_derivatives(), x0) {
             let d = |x: T| T::from_f64(p.d1(x.to_f64()).unwrap_or(f64::NAN));
             let dd = |x: T| T::from_f64(p.d2(x.to_f64()).unwrap_or(f64::NAN));
-            runs.push(("newton", newton(|x| (f(x), d(x)), a, b, x0, &o), 2 * bb + 1));
-            runs.push(("halley", halley(|x| (f(x), d(x), dd(x)), a, b, x0, &o), 2 * bb + 1));
+            push("newton", newton(|x| (f(x), d(x)), a, b, x0, &o), 2 * bb + 1);
+            push("halley", halley(|x| (f(x), d(x), dd(x)), a, b, x0, &o), 2 * bb + 1);
         }
-        let mut seen = 0;
-        for (name, res, bound) in runs {
-            let mine = calls.get() - seen;
-            seen = calls.get();
+        for (name, res, bound, mine) in runs {
             let out = match &res {
                 Ok(r) if r.evaluations != mine => Err(format!("evals {} != {mine}", r.evaluations)),
                 Ok(r) if r.evaluations > bound => Err(format!("evals {} > {bound}", r.evaluations)),
