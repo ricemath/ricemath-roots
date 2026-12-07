@@ -789,8 +789,12 @@ fn fuzz<T: Float>(cases: u32) {
             0 => T::NAN,
             1 => [T::INFINITY, T::NEG_INFINITY, T::MAX, -T::MAX][(r >> 8) as usize % 4],
             2 => T::from_bits_u64(r >> 3),
-            3 => T::MIN_POSITIVE * T::EPSILON * t(f64::from((r >> 8) as u8)),
-            _ => t(f64::from((r >> 8) as u16) / 256.0 - 128.0),
+            3 => {
+                T::MIN_POSITIVE
+                    * T::EPSILON
+                    * t(f64::from(u8::try_from((r >> 8) & 0xff).unwrap_or(0)))
+            }
+            _ => t(f64::from(u16::try_from((r >> 8) & 0xffff).unwrap_or(0)) / 256.0 - 128.0),
         }
     };
     for _ in 0..cases {
@@ -812,7 +816,7 @@ fn fuzz<T: Float>(cases: u32) {
                 t::<T>(6.0) * x,
             )
         };
-        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let run = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
             let _ = eight(&g, a, b, x0, &o);
             let _ = expand_bracket(|x| g(x).0, a, b, t(2.0), 50);
         }));
@@ -830,8 +834,11 @@ fn no_solver_panics_on_random_inputs() {
     fuzz::<f32>(50_000);
 }
 
+/// A function that gives f, f' and f'' at x.
+type Fdd<T> = Box<dyn Fn(T) -> (T, T, T)>;
+
 /// Smooth problems with a sign change: function, bracket and an x0 inside.
-fn smooth<T: Float + 'static>() -> Vec<(Box<dyn Fn(T) -> (T, T, T)>, f64, f64, f64)> {
+fn smooth<T: Float + 'static>() -> Vec<(Fdd<T>, f64, f64, f64)> {
     let e = |x: T| (x.exp() - t(2.5), x.exp(), x.exp());
     let s = |x: T| (x.sin(), x.cos(), -x.sin());
     vec![
@@ -944,14 +951,14 @@ fn next_up_and_next_down_round_trip() {
     for bits in (0..=u32::MAX).step_by(251) {
         let x = f32::from_bits(bits);
         if x.is_finite() {
-            assert!(x.next_down().next_up() == x, "{x:e}");
+            assert_eq!(x.next_down().next_up(), x, "{x:e}");
         }
     }
     let mut s = 0x1234_5678_9abc_def1_u64;
     for _ in 0..1_000_000 {
         let x = f64::from_bits(next(&mut s));
         if x.is_finite() {
-            assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
+            assert_eq!(Float::next_up(Float::next_down(x)), x, "{x:e}");
         }
     }
     for x in [
@@ -961,7 +968,7 @@ fn next_up_and_next_down_round_trip() {
         0.0,
         -0.0,
     ] {
-        assert!(Float::next_up(Float::next_down(x)) == x, "{x:e}");
+        assert_eq!(Float::next_up(Float::next_down(x)), x, "{x:e}");
     }
 }
 
