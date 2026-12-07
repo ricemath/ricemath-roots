@@ -74,7 +74,7 @@ pub(crate) fn opposite_signs<T: Float>(a: T, b: T) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Float, midpoint, opposite_signs};
+    use super::{Float, max, midpoint, min, opposite_signs};
 
     fn fr<T: Float>(x: f64) -> T {
         T::from_f64(x)
@@ -166,5 +166,43 @@ mod tests {
         assert_eq!(libm::log2(8.0_f64), 3.0);
         assert_eq!(libm::copysign(3.0_f64, -0.0), -3.0);
         assert_eq!(f64::abs(-0.0).to_bits(), 0);
+    }
+
+    // Given equal values that differ only in the sign of zero, `min` and `max` return `a`:
+    // the strict comparison keeps the first argument, so the result bits show the rule.
+    fn equal_values_keep_first_argument<T: Float>(to_bits: fn(T) -> u64) {
+        let pos = T::ZERO;
+        let neg = -T::ZERO;
+        assert_eq!(to_bits(min(pos, neg)), to_bits(pos));
+        assert_eq!(to_bits(min(neg, pos)), to_bits(neg));
+        assert_eq!(to_bits(max(pos, neg)), to_bits(pos));
+        assert_eq!(to_bits(max(neg, pos)), to_bits(neg));
+        let one = T::ONE;
+        let two = one + one;
+        assert_eq!(to_bits(min(one, two)), to_bits(one));
+        assert_eq!(to_bits(min(two, one)), to_bits(one));
+        assert_eq!(to_bits(max(one, two)), to_bits(two));
+        assert_eq!(to_bits(max(two, one)), to_bits(two));
+        assert_eq!(to_bits(min(T::NAN, one)), to_bits(one));
+        assert_eq!(to_bits(max(T::NAN, one)), to_bits(one));
+    }
+
+    #[test]
+    fn min_and_max_keep_first_argument_on_signed_zero_ties() {
+        equal_values_keep_first_argument::<f64>(f64::to_bits);
+        equal_values_keep_first_argument::<f32>(|x| u64::from(x.to_bits()));
+    }
+
+    // Given a negative value and a zero of either sign, `opposite_signs` is false: zero has no sign.
+    #[test]
+    fn opposite_signs_is_false_for_negative_and_zero() {
+        for zero in [0.0, -0.0] {
+            assert!(!opposite_signs::<f64>(-1.0, zero));
+            assert!(!opposite_signs::<f32>(-1.0, fr::<f32>(zero)));
+            assert!(!opposite_signs::<f64>(1.0, zero));
+            assert!(!opposite_signs::<f64>(zero, -1.0));
+        }
+        assert!(opposite_signs::<f64>(1.0, -f64::MIN_POSITIVE));
+        assert!(opposite_signs::<f32>(-f32::MIN_POSITIVE, 1.0));
     }
 }
