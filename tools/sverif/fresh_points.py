@@ -14,9 +14,11 @@ Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--u
 """
 
 import argparse
+import contextlib
 import importlib
 import sys
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +37,14 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
     return keys
 
 
-def iterates(newton: Any, case: dict[str, Any], args: tuple, x0: float, halley: bool) -> list[str]:
+def iterates(
+    newton: Callable[..., object],
+    case: dict[str, Any],
+    args: tuple,
+    x0: float,
+    *,
+    halley: bool,
+) -> list[str]:
     """Return the points where scipy ``newton`` evaluates ``f``, in order (at most 12 steps)."""
     seen = []
 
@@ -43,22 +52,19 @@ def iterates(newton: Any, case: dict[str, Any], args: tuple, x0: float, halley: 
         seen.append(repr(float(x)))
         return case["f"](x, *a)
 
-    with warnings.catch_warnings():
+    with warnings.catch_warnings(), contextlib.suppress(ArithmeticError, ValueError):
         warnings.simplefilter("ignore")
-        try:
-            newton(
-                f,
-                x0,
-                fprime=case["fprime"],
-                fprime2=case["fprime2"] if halley else None,
-                args=args,
-                tol=5e-324,
-                rtol=0.0,
-                maxiter=12,
-                disp=False,
-            )
-        except (ArithmeticError, ValueError):
-            pass
+        newton(
+            f,
+            x0,
+            fprime=case["fprime"],
+            fprime2=case["fprime2"] if halley else None,
+            args=args,
+            tol=5e-324,
+            rtol=0.0,
+            maxiter=12,
+            disp=False,
+        )
     return seen
 
 
@@ -101,7 +107,7 @@ def main() -> None:
                 for name in ("newton", "halley"):
                     if name == "halley" and "fprime2" not in case:
                         continue
-                    xs = iterates(newton, case, p, float(row[5]), name == "halley")
+                    xs = iterates(newton, case, p, float(row[5]), halley=name == "halley")
                     logs.append("\t".join([name, row[0], ",".join(xs)]))
         print(f"{kind}: {kept} fresh rows")
     header = (
