@@ -191,4 +191,3 @@ fn an_underflowed_interpolation_fraction_uses_the_midpoint() {
     assert!(matches!(result, Err(Error::NonFiniteValue { x, value })
         if x.to_bits() == 1.0_f64.to_bits() && value.is_nan()));
 }
-
