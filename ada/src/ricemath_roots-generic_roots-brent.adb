@@ -106,9 +106,6 @@ is
    Half, Min_Step, X, Fx : Real;
 begin
    Begin_Run (A, B, O, S, Done, Result);
-   if Done then
-      return Result;
-   end if;
    Xa := S.Lo;
    Xb := S.Hi;
    Fa := S.F_Lo;
@@ -118,31 +115,39 @@ begin
    Step := Xb - Xa;
    Prev_Step := Step;
    Interp_Width := Inf;
-   loop
+   while not Done loop
       Order;
       if Converged (O, Lo, Hi, Xb) then
-         return Current (Tolerance);
+         Result := Current (Tolerance);
+         Done := True;
       elsif Next_Up (Lo) = Hi then
-         return Current (No_Progress);
+         Result := Current (No_Progress);
+         Done := True;
       elsif I = O.Max_Iter then
-         return
+         Result :=
            (Iteration_Limit, (Iteration_Limit, Xb, Lo, Hi, I, S.Evaluations));
+         Done := True;
+      else
+         Half := Midpoint (Xb, Xc) - Xb;
+         Min_Step := Tolerance (O, Xb) * 0.5;
+         Choose_Step (Half, Min_Step);
+         X := Next_X (Half, Min_Step);
+         I := I + 1;
+         S.Evaluations := S.Evaluations + 1;
+         Fx := F (X);
+         if not Is_Finite (Fx) then
+            Result := (Non_Finite_Value, (Non_Finite_Value, X, Fx));
+            Done := True;
+         elsif Fx = 0.0 then
+            Result := (Ok, (X, Fx, Lo, Hi, I, S.Evaluations, Exact_Zero));
+            Done := True;
+         else
+            Xa := Xb;
+            Fa := Fb;
+            Xb := X;
+            Fb := Fx;
+         end if;
       end if;
-      Half := Midpoint (Xb, Xc) - Xb;
-      Min_Step := Tolerance (O, Xb) * 0.5;
-      Choose_Step (Half, Min_Step);
-      X := Next_X (Half, Min_Step);
-      I := I + 1;
-      S.Evaluations := S.Evaluations + 1;
-      Fx := F (X);
-      if not Is_Finite (Fx) then
-         return (Non_Finite_Value, (Non_Finite_Value, X, Fx));
-      elsif Fx = 0.0 then
-         return (Ok, (X, Fx, Lo, Hi, I, S.Evaluations, Exact_Zero));
-      end if;
-      Xa := Xb;
-      Fa := Fb;
-      Xb := X;
-      Fb := Fx;
    end loop;
+   return Result;
 end Brent;
