@@ -5,7 +5,7 @@ use pyo3::{
     prelude::*,
     types::PyMemoryView,
 };
-use ricemath_roots::{Error, Float, batch as core_batch};
+use ricemath_roots::{BatchFloat, Error, batch as core_batch};
 
 fn buffer<T: Element>(
     obj: &Bound<'_, PyAny>,
@@ -38,7 +38,7 @@ fn buffer<T: Element>(
     }
     Ok(Some(buffer))
 }
-fn run<T: Float + Element>(
+fn run<T: BatchFloat + Element>(
     f: &Bound<'_, PyAny>,
     buffers: [&Bound<'_, PyAny>; 4],
     options: Option<&Options>,

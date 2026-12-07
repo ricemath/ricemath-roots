@@ -86,7 +86,7 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
         if options.converged(lo, hi, x) {
             return Ok(root(Stop::Tolerance));
         }
-        let m = T::midpoint(lo, hi);
+        let m = crate::float::midpoint(lo, hi);
         if !(lo < m && m < hi) {
             return Ok(root(Stop::NoProgress));
         }
@@ -110,7 +110,7 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fm) {
+        if crate::float::opposite_signs(f_lo, fm) {
             hi = m;
             f_hi = fm;
         } else {

@@ -3,7 +3,7 @@ use crate::{
     types::{Bracket, Options, Solution},
 };
 use pyo3::prelude::*;
-use ricemath_roots::{Error, Float};
+use ricemath_roots::{Error, Float, Scalar};
 
 fn run<T: Float, R>(
     f: &Bound<'_, PyAny>,

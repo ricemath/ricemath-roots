@@ -130,7 +130,7 @@ fn expanded<T: Float>(
     let (fa, fb) = (value(a), value(b));
     if fa == T::ZERO
         || fb == T::ZERO
-        || T::opposite_signs(fa, fb)
+        || ((fa < T::ZERO && fb > T::ZERO) || (fa > T::ZERO && fb < T::ZERO))
         || (a.to_f64() <= case.row.root && case.row.root <= b.to_f64())
     {
         return None;
