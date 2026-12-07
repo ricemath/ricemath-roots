@@ -2,6 +2,7 @@ package roots
 
 import (
 	"errors"
+	"io/fs"
 	"math"
 	"os"
 	"reflect"
@@ -106,12 +107,43 @@ func TestExpandInitialZerosNonfiniteAndOverflow(t *testing.T) {
 	}
 }
 
+// helperExports returns the root exports that a spec marks `kind: helper`. A helper is not a
+// solver and has no Go port (tests/validation_pages.rs skips it the same way).
+func helperExports(t *testing.T) map[string]bool {
+	t.Helper()
+	specs := os.DirFS("../spec")
+	paths, e := fs.Glob(specs, "*.yaml")
+	if e != nil {
+		t.Fatal(e)
+	}
+	helpers := map[string]bool{}
+	for _, path := range paths {
+		spec, e := fs.ReadFile(specs, path)
+		if e != nil {
+			t.Fatal(e)
+		}
+		helper, export := false, ""
+		for _, line := range strings.Split(string(spec), "\n") {
+			line = strings.TrimSpace(line)
+			helper = helper || line == "kind: helper"
+			if rest, ok := strings.CutPrefix(line, "export: "); ok {
+				export = strings.TrimSpace(rest)
+			}
+		}
+		if helper && export != "" {
+			helpers[export] = true
+		}
+	}
+	return helpers
+}
+
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	data, e := os.ReadFile("../src/lib.rs")
 	if e != nil {
 		t.Fatal(e)
 	}
 	ports := map[string]any{"bisect": Bisect[float64], "brent": Brent[float64], "chandrupatla": Chandrupatla[float64], "ridders": Ridders[float64], "itp": ITP[float64], "toms748": TOMS748[float64], "newton": Newton[float64], "halley": Halley[float64], "expand_bracket": ExpandBracket[float64]}
+	helpers := helperExports(t)
 	names := map[string]bool{}
 	for _, line := range strings.Split(string(data), "\n") {
 		if !strings.HasPrefix(strings.TrimSpace(line), "pub use ") {
@@ -119,7 +151,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 		tail := line[strings.LastIndex(line, "::")+2:]
 		for _, name := range strings.FieldsFunc(tail, func(r rune) bool { return r == '{' || r == '}' || r == ',' || r == ';' || r == ' ' }) {
-			if name != "" && name[0] >= 'a' && name[0] <= 'z' {
+			if name != "" && name[0] >= 'a' && name[0] <= 'z' && !helpers[name] {
 				names[name] = true
 			}
 		}
