@@ -90,6 +90,7 @@ import tempfile
 root = Path.cwd()
 checker = runpy.run_path(str(root / "tools/check_fixtures.py"))
 main = checker["main"]
+(root / "target").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     sandbox = Path(directory)
     fixtures = sandbox / "tests/fixtures"
@@ -113,6 +114,10 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
                 destination = sandbox / rel
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(data)
+                rows = 0
+                if rel.startswith("tests/fixtures/"):
+                    body = [t for t in data.decode().splitlines() if not t.startswith("#")]
+                    rows = len(body) - 1
                 entries.append(f"{hashlib.sha256(data).hexdigest()}  {rows}  {rel}")
             (fixtures / "MANIFEST").write_text("\n".join(entries) + "\n")
             main.__globals__.update(ROOT=sandbox, FIX=fixtures)
@@ -128,6 +133,21 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
             assert precision in message, message
             assert "dense stress output" in message, message
             assert "separate --out directory" in message, message
+    # Regression: a manifest that names a separate --out folder (the failing input of
+    # the dense run) does not stop this check; the gate reports the missing files.
+    for rel in tracked:
+        (sandbox / rel).unlink()
+    (fixtures / "MANIFEST").write_text("".join(
+        f"{'0' * 64}  0  target/dense-fixtures/{Path(rel).name}\n" for rel in tracked[:2]))
+    error = io.StringIO()
+    with contextlib.redirect_stderr(error):
+        try:
+            main()
+        except SystemExit as result:
+            assert result.code == 1
+        else:
+            raise AssertionError("manifest with missing files accepted")
+    assert "listed in MANIFEST but missing" in error.getvalue(), error.getvalue()
 "##,
         ])
         .output()
