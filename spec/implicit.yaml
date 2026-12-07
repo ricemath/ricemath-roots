@@ -1,0 +1,16 @@
+# Spec of the implicit-derivative helper (not a solver); checked by tools/check_specs.py.
+name: implicit
+module: implicit
+status: implemented
+row: ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION
+signature: "pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: num_core::Dual<T, N>, slope: T) -> Option<num_core::Dual<T, N>>"
+summary: "Attaches dx/dp = -(df/dp) / (df/dx) to a root solved with plain numbers."
+citations:
+  - source: "Implicit function rule (classical, no source text)"
+    locator: "missing"
+    read: none
+validation:
+  - test: tests/implicit.rs
+    what: "independent formulas 1/(2x), 1/p, 1/(3x^2); invalid inputs; nonfinite parts kept"
+evaluations: "0 function evaluations; one division per parameter"
+types: [f32, f64]
