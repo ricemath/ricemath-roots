@@ -7,7 +7,7 @@ import math
 from unittest.mock import Mock
 
 import pytest
-import ricemath_roots_pyo3 as native
+from pyrmroots import _native_pyo3 as native
 from test_bisect import check
 from test_solvers import equal
 

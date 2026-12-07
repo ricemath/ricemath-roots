@@ -5,7 +5,8 @@ mod solvers;
 mod types;
 use pyo3::prelude::*;
 #[pymodule]
-fn ricemath_roots_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_native_pyo3")]
+fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! register {
         (classes: $($class:ident),*; functions: $($function:path),*; errors: $($error:ident),*) => {
             $(m.add_class::<types::$class>()?;)*
