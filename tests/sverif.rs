@@ -1128,7 +1128,7 @@ fn follow_scipy(method: &str) -> (usize, usize) {
 }
 
 #[test]
-#[ignore = "finding F5 of docs/sverif/report.md: newton step 1 of aps.12.11.dense1 is 11 ulp from scipy"]
+#[ignore = "finding F9 of docs/sverif/report.md: newton step 1 of aps.12.11.dense1 is 11 ulp from scipy"]
 fn newton_and_halley_follow_the_scipy_iterates() {
     // D2.9: given the scipy newton iterates of the fresh f64 rows (tools/sverif/fresh_points.py),
     // when newton and halley run from the same x0, then each step is the scipy step within 4 ulp
