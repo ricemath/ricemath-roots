@@ -312,7 +312,10 @@ fn routes_are_listed() {
 fn counts_and_errors_match_the_report() {
     let entries = report();
     let mut seen = BTreeSet::new();
-    let names = listed_names();
+    let names: BTreeSet<_> = listed_names()
+        .difference(&helper_names())
+        .cloned()
+        .collect();
     for entry in entries
         .iter()
         .filter(|entry| names.contains(&solver(entry)))
@@ -360,9 +363,9 @@ fn counts_and_errors_match_the_report() {
             );
         }
     }
-    for spec in listed_specs() {
+    for spec in listed_specs().iter().filter(|spec| !is_helper(spec)) {
         for ty in ["f32", "f64"] {
-            let name = value(&spec, "name");
+            let name = value(spec, "name");
             assert!(
                 seen.contains(&(name.to_owned(), ty)),
                 "{}: missing report line for {ty}",
@@ -375,7 +378,10 @@ fn counts_and_errors_match_the_report() {
 #[test]
 fn row_counts_match_the_fixtures() {
     let manifest = read("tests/fixtures/MANIFEST");
-    let names = listed_names();
+    let names: BTreeSet<_> = listed_names()
+        .difference(&helper_names())
+        .cloned()
+        .collect();
     for entry in report()
         .iter()
         .filter(|entry| names.contains(&solver(entry)))

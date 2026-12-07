@@ -6,3 +6,4 @@ from the solver page, report and fixture checks in tests/validation_pages.rs (an
 Then run the gate until it ends in GATE GREEN.
 
 - Started: read validation_pages.rs, spec/implicit.yaml, check_specs.py.
+- Added kind/export lines to spec/implicit.yaml; validation_pages.rs matches exports by export_name and skips helpers in report/fixture checks. 4 implicit + 6 page tests pass. Next: full gate.
