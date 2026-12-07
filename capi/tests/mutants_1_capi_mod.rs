@@ -5,10 +5,6 @@
 //! against the oracle fixture (route O, made by `tools/oracle`), which shares no code with
 //! the catalog, and the exported catalog callback against the catalog.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    dead_code,
-    reason = "shared test catalog and replay helpers are only partly used here"
-)]
 mod common;
 
 use common::Problem;
