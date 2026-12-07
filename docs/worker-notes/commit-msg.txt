@@ -1,0 +1,7 @@
+ROOTS-CORE-2: helper spec kind and export lines; page checks exempt helpers
+
+spec/implicit.yaml has kind: helper and export: attach_derivative.
+tests/validation_pages.rs matches root exports by the export line and
+skips helper specs only in the report and fixture checks.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
