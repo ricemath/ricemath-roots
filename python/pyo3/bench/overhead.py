@@ -9,7 +9,7 @@ import sys
 import timeit
 from collections.abc import Callable
 
-import ricemath_roots as ctypes_package
+import pyrmroots as ctypes_package
 import ricemath_roots_pyo3 as pyo3_package
 
 LANES = 10_000
