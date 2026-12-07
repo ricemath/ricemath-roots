@@ -18,4 +18,5 @@ equal values with different bits are `+0.0` and `-0.0`. The real code returns
 sign. The mutant `b >= T::ZERO` makes it true. The test checks both signed zeros
 for `f32` and `f64`.
 
-No mutant is equivalent, so the list of equivalent mutants is empty.
+No mutant is equivalent, so the list of equivalent mutants is empty. The sweep with
+cargo-mutants 27.1.0 after this row: 38 mutants tested, 38 caught, 0 missed, 0 timeouts.
