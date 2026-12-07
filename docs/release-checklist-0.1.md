@@ -79,3 +79,21 @@ some problems; expansion totals include the subsequent bisection calls.
    only when ready. Repeat the gate and package verification on the final content.
 5. Publish version 0.1.0 using the owner's normal release process, verify the
    registry package, and create the owner's release tag for the published commit.
+
+## crates.io package
+
+The gate step `crates.io package: file list and size` runs `cargo package --list --allow-dirty --offline`
+and checks the file list and the size of a gzip tar archive of the listed files. On success it prints one
+line in this form:
+
+```text
+crates.io package: <count> files, archive <size> bytes
+```
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io: open the crate settings of `ricemath-roots`, section Trusted Publishing, and add a publisher
+   with repository `ricemath/ricemath-roots-rust`, workflow `release.yml` and environment `crates-io`.
+2. GitHub: in the repository settings, add the environment `crates-io` with required reviewers.
+
+The build of the package runs after `ricemath-core` is on crates.io.
