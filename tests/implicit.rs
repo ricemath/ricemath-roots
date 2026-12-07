@@ -1,6 +1,6 @@
 //! Tests of `attach_derivative`: expected derivatives come from independent formulas.
 use num_core::Dual;
-use ricemath_roots::{Float, Options, brent, implicit::attach_derivative};
+use ricemath_roots::{Float, Options, Scalar, brent, implicit::attach_derivative};
 
 fn tight<T: Float>() -> Options<T> {
     let mut o = Options::default();
