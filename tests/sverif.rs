@@ -1055,7 +1055,10 @@ fn names_after(text: &str, prefix: &str) -> std::collections::BTreeSet<String> {
 
 /// The names of D5 that are not in `have`.
 fn missing<'a>(want: &[&'a str], have: &std::collections::BTreeSet<String>) -> Vec<&'a str> {
-    want.iter().copied().filter(|n| !have.contains(*n)).collect()
+    want.iter()
+        .copied()
+        .filter(|n| !have.contains(*n))
+        .collect()
 }
 
 #[test]
@@ -1089,7 +1092,9 @@ fn c_header_has_the_40_functions_of_d5_1() {
 fn wasm_types_list_the_solvers_of_d5_5() {
     // D5.5: given wasm/js/roots.d.ts, when the Solvers keys are read, then they are the 10 of D5.5.
     let d = binding_file("wasm/js/roots.d.ts");
-    let start = d.find("export interface Solvers {").expect("Solvers interface");
+    let start = d
+        .find("export interface Solvers {")
+        .expect("Solvers interface");
     let body = &d[start..start + d[start..].find('}').expect("end of Solvers")];
     let have = names_after(body, "  ");
     let want = [
