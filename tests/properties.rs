@@ -266,5 +266,9 @@ fn from64<T: Float>(x: f64) -> T {
 
 fn mid<T: Float>(a: T, b: T) -> T {
     let m = (a + b) * T::HALF;
-    if m.is_finite() { m } else { a * T::HALF + b * T::HALF }
+    if m.is_finite() {
+        m
+    } else {
+        a * T::HALF + b * T::HALF
+    }
 }

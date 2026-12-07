@@ -172,8 +172,10 @@ fn next_point<T: Float>(
                 + (c - b) * (yb / (yb - yc)) * (ya / (ya - yc))
         };
     }
-    let limit =
-        mn(T::from_f64(1.5) * half.abs() - min_step * T::HALF, previous_step.abs() * T::HALF);
+    let limit = mn(
+        T::from_f64(1.5) * half.abs() - min_step * T::HALF,
+        previous_step.abs() * T::HALF,
+    );
     if proposal.is_finite() && proposal.abs() < limit && proposal * half > T::ZERO {
         interpolation_width = hi - lo;
         previous_step = step;

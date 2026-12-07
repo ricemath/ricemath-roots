@@ -76,7 +76,7 @@ fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
     for _ in 0..steps {
         let value = fa + t * (slope + curvature * (t - T::ONE));
         let derivative = slope + curvature * (T::TWO * t - T::ONE);
-        t = t - value / derivative;
+        t -= value / derivative;
     }
     (T::ONE - t) * a.0 + t * b.0
 }
@@ -236,9 +236,14 @@ fn next_point<T: Float>(
     }
     // Keep a tolerance-sized distance from either end. Without this safeguard,
     // a flat function can spend whole cycles moving by just one ulp.
-    let margin =
-        mn(options.tolerance(best.0) * T::HALF, (b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
-    x = mn(mx(x, mx(a.0 + margin, a.0.next_up())), mn(b.0 - margin, b.0.next_down()));
+    let margin = mn(
+        options.tolerance(best.0) * T::HALF,
+        (b.0 * T::HALF - a.0 * T::HALF) * T::HALF,
+    );
+    x = mn(
+        mx(x, mx(a.0 + margin, a.0.next_up())),
+        mn(b.0 - margin, b.0.next_down()),
+    );
     x
 }
 
