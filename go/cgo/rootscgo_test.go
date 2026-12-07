@@ -92,7 +92,8 @@ func errorsAndPanics[T roots.Float](t *testing.T, g, c []solver[T]) {
 		}
 		func() {
 			defer func() { require(t, recover() == "callback panic", "callback panic", i) }()
-			_, _ = s(func(T) (T, T, T) { panic("callback panic") }, -1, 1, 0, o)
+			_, pe := s(func(T) (T, T, T) { panic("callback panic") }, -1, 1, 0, o)
+			t.Error("callback panic did not propagate", i, pe)
 		}()
 	}
 }
