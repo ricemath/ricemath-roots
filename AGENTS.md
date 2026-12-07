@@ -12,8 +12,10 @@
    MINPACK (BSD-like) are allowed.
 3. Write the Rust code new from the description of the method. SciPy is a reference for behaviour and for
    the oracle, not a text to translate line by line.
-4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency and no
-   dev-dependency without the owner's approval. Tests may call `libm` (a normal dependency).
+4. Dependencies of the library: `libm` (approved 2026-11-28, owner decision) and `ricemath-core`
+   (imported as `num_core`; approved 2026-12-01, owner decision D44: build `ricemath-core` and use it as a
+   dependency in all crates). No other dependency and no dev-dependency without the owner's approval.
+   Tests may call `libm` and `ricemath-core` (normal dependencies).
 5. Code and comments name no build box, no person other than the copyright holder, and no development
    branch.
 
