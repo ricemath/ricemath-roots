@@ -136,6 +136,7 @@ docs/sverif/followups.md that checks it.
   `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
   D5.12 and D5.14 are all present there.
 
-Crate grade: B (F4 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
+Crate grade: B (F4 and F5 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
+R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
 
 SVERIF: B 2026-12-07 74e49e3d
