@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Build the pyrmroots platform wheel with the C library of capi/ inside."""
+# ruff: noqa: S603 - the only subprocess is a fixed cargo argument list
 
 import os
 import shutil

@@ -4,6 +4,7 @@
 Usage: wheel_replay.py <repository root>. A release wheel has no catalog callbacks, so this
 runs the Python-callback replay; the gate runs the full file against a catalog-feature wheel.
 """
+# ruff: noqa: S603 - the subprocesses are fixed cargo and pytest argument lists
 
 import os
 import subprocess
