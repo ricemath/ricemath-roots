@@ -6,10 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """The configured or repository C library could not be loaded."""
-
+from ._errors import LibraryNotFoundError
 
 ABI = {}
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):

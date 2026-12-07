@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pyrmroots as ctypes
 import pytest
-import ricemath_roots_pyo3 as native
+from pyrmroots import _native_pyo3 as native
 
 
 def check(*, condition: bool) -> None:

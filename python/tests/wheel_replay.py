@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Replay the catalog through an installed pyrmroots wheel, from a folder outside the checkout.
 
-Usage: wheel_replay.py <repository root> <catalog_results.tsv>. The wheel workflow writes the
-catalog with cargo first. A release wheel has no catalog callbacks, so this runs the
-Python-callback replay; the gate runs the full file against a catalog-feature wheel.
+Usage: wheel_replay.py <repository root> <catalog_results.tsv> <C library with catalog>. The
+wheel workflow writes the catalog and builds the catalog C library with cargo first. The
+installed wheel must use its pyo3 module; the replay runs through it with equal bits.
 """
 
 import os
@@ -14,13 +14,17 @@ import pytest
 
 
 def main() -> int:
-    """Run test_replay.py in this process with the installed package and the given catalog."""
-    root, catalog = (Path(arg).resolve() for arg in sys.argv[1:3])
-    os.environ.pop("RICEMATH_ROOTS_LIB", None)
-    os.environ |= {"RICEMATH_ROOTS_CATALOG": str(catalog), "PYTHONDONTWRITEBYTECODE": "1"}
-    test = root / "python" / "tests" / "test_replay.py"
-    selection = "python_callbacks or catalog_required"
-    return int(pytest.main(["-q", "-p", "no:cacheprovider", str(test), "-k", selection]))
+    """Run the pyo3 replay and parity tests in this process with the installed package."""
+    root, catalog, library = (Path(arg).resolve() for arg in sys.argv[1:4])
+    os.environ.pop("PYRMROOTS_BACKEND", None)
+    os.environ |= {
+        "RICEMATH_ROOTS_CATALOG": str(catalog),
+        "RICEMATH_ROOTS_LIB": str(library),
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    tests = root / "python" / "pyo3" / "tests"
+    files = [str(tests / "test_replay.py"), str(tests / "test_backends.py")]
+    return int(pytest.main(["-q", "-p", "no:cacheprovider", *files]))
 
 
 if __name__ == "__main__":

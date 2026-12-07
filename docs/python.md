@@ -15,8 +15,9 @@ dependency. The plan's PyO3 route remains possible later.
 
 ## Install
 
-The package goes to PyPI as platform wheels named `pyrmroots`. Each wheel holds
-the C library of `capi/` in `pyrmroots/_lib/`; there is no runtime dependency.
+The package goes to PyPI as abi3 wheels named `pyrmroots` (Python 3.11 and
+newer). Each wheel holds the compiled pyo3 module `pyrmroots._native_pyo3`;
+there is no runtime dependency.
 
 ```sh
 pip install pyrmroots
@@ -26,13 +27,18 @@ pip install pyrmroots
 import pyrmroots
 ```
 
-The library is searched in this order: `RICEMATH_ROOTS_LIB`, then `_lib/` next
-to `pyrmroots/_native.py` (installed wheel), then `target/release/` of the
-repository. `python3 -m pip wheel --no-deps -w target/wheels python` builds a
-wheel `pyrmroots-0.1.0-py3-none-<platform>.whl` from a checkout; it runs
-`cargo build --release --locked -p ricemath-roots-capi` and honours
-`CARGO_BUILD_TARGET`. The workflow `.github/workflows/wheels.yml` builds the
-wheels with cibuildwheel and uploads them as an artifact; it does not publish.
+The wheel uses the compiled module: `import pyrmroots` takes its names from
+`pyrmroots._native_pyo3` when that module is present, and `pyrmroots.BACKEND` is
+`"pyo3"`. The ctypes layer remains in the package for a self-built C library: it
+is in use when the compiled module is absent (a source checkout) or when
+`PYRMROOTS_BACKEND=ctypes` is set. Both layers have the same names, parameters
+and error classes. The ctypes layer searches the C library in this order:
+`RICEMATH_ROOTS_LIB`, then `_lib/` next to `pyrmroots/_native.py`, then
+`target/release/` of the repository. `cd python && maturin build --release
+--locked` builds a wheel `pyrmroots-0.1.0-cp311-abi3-<platform>.whl` from a
+checkout with `python/pyo3/` as its Rust crate. The workflow
+`.github/workflows/wheels.yml` builds the wheels with maturin-action and uploads
+them as an artifact; it does not publish.
 
 ## Setup
 
@@ -148,11 +154,11 @@ entirely in f32 by a C callback.
 
 ## pyo3 package
 
-The pyo3 package lives in `python/pyo3/`. Its module is `ricemath_roots_pyo3`.
+The pyo3 crate lives in `python/pyo3/`. Its module is `pyrmroots._native_pyo3`.
 It has its own `Cargo.lock` and is not in the workspace. Build it with:
 
 ```sh
-maturin build --offline --release -m python/pyo3/Cargo.toml
+cd python && maturin build --offline --release --locked
 ```
 
 The wheel is an abi3 wheel for Python 3.11 and newer. The package has the same
