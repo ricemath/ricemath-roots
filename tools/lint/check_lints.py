@@ -101,6 +101,7 @@ OPTIONS.update(
     target="es2022", lib=["es2022", "dom"], module="nodenext", moduleResolution="nodenext", types=[]
 )
 SKIP = {"target", ".git", "node_modules", "__pycache__"}
+GENERATED = "vendor/generated/"  # copies linted in their own repository; never counted here
 ATTRIBUTE = re.compile(r"#!?\s*\[(.*?)\]", re.DOTALL)
 EXPECT = re.compile(r"\bexpect\s*\((.*?)\)", re.DOTALL)
 MARKER = re.compile(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//nolint:")
@@ -221,6 +222,8 @@ def source_counts(root: Path, fault: Fault) -> Counter[str]:
     counts: Counter[str] = Counter()
     for path in files(root):
         rel = path.relative_to(root).as_posix()
+        if rel.startswith(GENERATED):
+            continue
         if path.suffix not in {".rs", ".py", ".c", ".h", ".js", ".mjs", ".ts", ".cpp", ".go"}:
             continue
         text = path.read_text(encoding="utf-8")
@@ -322,6 +325,15 @@ def check(root: Path) -> list[str]:
     return faults
 
 
+def vendor_probe_problem(root: Path) -> str | None:
+    """Report a vendor/generated probe that changes the counts or the faults."""
+    if any(rel.startswith(GENERATED) for rel in source_counts(root, lambda _p, _m: None)):
+        return f"check_lints: {GENERATED} file was counted"
+    if check(root):
+        return "check_lints: a vendor/generated file with an allow attribute was faulted"
+    return None
+
+
 def self_test() -> list[str]:
     """Given a valid copy, reject each forbidden mutation independently."""
     with tempfile.TemporaryDirectory(prefix="roots-lints-") as directory:
@@ -330,6 +342,13 @@ def self_test() -> list[str]:
         faults = check(root)
         if faults:
             return faults
+        probe = root / GENERATED / "probe" / "lib.rs"
+        probe.parent.mkdir(parents=True)
+        probe.write_text("#[allow(dead_code)]\nfn probe() {}\n//nolint:probe\n", encoding="utf-8")
+        problem = vendor_probe_problem(root)
+        probe.unlink()
+        if problem:
+            return [problem]
         invalid_simd = [
             ("x86_64 alone", 'target_arch = "x86_64"'),
             ("aarch64 alone", 'target_arch = "aarch64"'),
