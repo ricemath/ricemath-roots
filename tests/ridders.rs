@@ -87,10 +87,8 @@ fn errors_and_evaluation_accounting() {
             assert_eq!(evaluations, calls);
             assert_eq!(evaluations, 4);
             assert!(bracket.0 <= best && best <= bracket.1);
-            assert!(Float::opposite_signs(
-                bracket.0 * bracket.0 - 2.0,
-                bracket.1 * bracket.1 - 2.0
-            ));
+            let (fa, fb) = (bracket.0 * bracket.0 - 2.0, bracket.1 * bracket.1 - 2.0);
+            assert!((fa < 0.0 && fb > 0.0) || (fa > 0.0 && fb < 0.0));
         }
         other => panic!("expected iteration limit, got {other:?}"),
     }
@@ -127,7 +125,7 @@ fn correction_uses_the_exponential_fit_and_checks_function_values() {
     assert!(matches!(result, Err(Error::IterationLimit { .. })));
     assert_eq!(points.len(), 4);
     assert_eq!(points[2], 1.0);
-    assert!((points[3] - (1.0 + 1.0 / Float::sqrt(5.0_f64))).abs() < f64::EPSILON);
+    assert!((points[3] - (1.0 + 1.0 / <f64 as Float>::sqrt(5.0_f64))).abs() < f64::EPSILON);
     let result = ridders(
         |x| {
             if matches!(x, 0.0) || matches!(x, 1.0) || matches!(x, 2.0) {

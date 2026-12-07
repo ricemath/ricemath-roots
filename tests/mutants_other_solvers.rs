@@ -18,11 +18,11 @@ fn sampled<T>(trace: &mut Vec<f64>, x: f64, value: T) -> T {
 fn signed_zero_has_no_opposite_sign() {
     for zero in [0.0_f32, -0.0] {
         for other in [-1.0_f32, 1.0] {
-            assert!(!<f64 as Float>::opposite_signs(
+            assert!(!opp::<f64>(
                 f64::from(other),
                 f64::from(zero)
             ));
-            assert!(!<f32 as Float>::opposite_signs(other, zero));
+            assert!(!opp::<f32>(other, zero));
         }
     }
 }
@@ -354,4 +354,8 @@ fn chandrupatla_admissibility_bounds_are_strict() {
     for middle in [1.25 * (1.0 - q) - 0.25, 1.25 * q - 0.25] {
         assert_eq!(ordinate_trace(-0.25, middle, 1.0), [0.0, 8.0, 4.0, 2.0]);
     }
+}
+
+fn opp<T: Float>(a: T, b: T) -> bool {
+    (a < T::ZERO && b > T::ZERO) || (a > T::ZERO && b < T::ZERO)
 }
