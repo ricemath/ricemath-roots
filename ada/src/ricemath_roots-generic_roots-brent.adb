@@ -87,14 +87,14 @@ is
       Yb    : constant Real := Fb / Scale;
       Yc    : constant Real := Fc / Scale;
    begin
-      if Xa = Xc then
-         return (Xc - Xb) * (Yb / (Yb - Yc));
-      end if;
       return
-        (Xa - Xb)
-        * (Yb / (Yb - Ya))
-        * (Yc / (Yc - Ya))
-        + (Xc - Xb) * (Yb / (Yb - Yc)) * (Ya / (Ya - Yc));
+        (if Xa = Xc
+         then (Xc - Xb) * (Yb / (Yb - Yc))
+         else
+           (Xa - Xb)
+           * (Yb / (Yb - Ya))
+           * (Yc / (Yc - Ya))
+           + (Xc - Xb) * (Yb / (Yb - Yc)) * (Ya / (Ya - Yc)));
    end Proposal;
 
    --  Keep enough of the budget to finish by bisection.
