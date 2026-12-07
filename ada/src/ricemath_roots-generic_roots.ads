@@ -67,6 +67,12 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
             Error : Error_Info (Status);
       end case;
    end record;
+   function Is_Sound (R : Root_Outcome; O : Options) return Boolean
+   is (if R.Status = Ok
+       then
+         R.Root.Lo <= R.Root.Root
+         and then R.Root.Root <= R.Root.Hi
+         and then R.Root.Iterations <= O.Max_Iter);
    --  Halve a sign-changing bracket; accept either order of finite ends.
    --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
    --  or Iteration_Limit. F may retain local state in its enclosing scope.
@@ -74,51 +80,27 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       with function F (X : Real) return Real;
    function Bisect
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Bisect'Result.Status = Ok
-        then
-          Bisect'Result.Root.Lo <= Bisect'Result.Root.Root
-          and then Bisect'Result.Root.Root <= Bisect'Result.Root.Hi
-          and then Bisect'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Bisect'Result, O);
    --  Brent's safeguarded interpolation; same errors and ends as Bisect.
    generic
       with function F (X : Real) return Real;
    function Brent
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Brent'Result.Status = Ok
-        then
-          Brent'Result.Root.Lo <= Brent'Result.Root.Root
-          and then Brent'Result.Root.Root <= Brent'Result.Root.Hi
-          and then Brent'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Brent'Result, O);
    --  Midpoint exponential fit: two initial calls, at most two per iteration.
    --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Ridders'Result.Status = Ok
-        then
-          Ridders'Result.Root.Lo <= Ridders'Result.Root.Root
-          and then Ridders'Result.Root.Root <= Ridders'Result.Root.Hi
-          and then Ridders'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Ridders'Result, O);
    --  Quadratic interpolation or bisection: two end calls, one per iteration.
    --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
    generic
       with function F (X : Real) return Real;
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Chandrupatla'Result.Status = Ok
-        then
-          Chandrupatla'Result.Root.Lo <= Chandrupatla'Result.Root.Root
-          and then Chandrupatla'Result.Root.Root <= Chandrupatla'Result.Root.Hi
-          and then Chandrupatla'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Chandrupatla'Result, O);
    --  Interpolate, truncate, project: two end calls, one per iteration.
    --  Fixed kappa1 = 0.2 / initial width, kappa2 = 2, n0 = 1.
    --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
@@ -126,13 +108,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       with function F (X : Real) return Real;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if ITP'Result.Status = Ok
-        then
-          ITP'Result.Root.Lo <= ITP'Result.Root.Root
-          and then ITP'Result.Root.Root <= ITP'Result.Root.Hi
-          and then ITP'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (ITP'Result, O);
    --  Cubic interpolation, double secant, bisection: two end calls;
    --  one first-step call, at most four calls per later cycle.
    --  Error: Invalid_Input, No_Sign_Change, Non_Finite_Value, Iteration_Limit.
@@ -140,37 +116,19 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
       with function F (X : Real) return Real;
    function TOMS748
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if TOMS748'Result.Status = Ok
-        then
-          TOMS748'Result.Root.Lo <= TOMS748'Result.Root.Root
-          and then TOMS748'Result.Root.Root <= TOMS748'Result.Root.Hi
-          and then TOMS748'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (TOMS748'Result, O);
    --  Safeguarded Newton step; F returns the value and the first derivative.
    generic
       with procedure F (X : Real; Value, D1 : out Real);
    function Newton
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Newton'Result.Status = Ok
-        then
-          Newton'Result.Root.Lo <= Newton'Result.Root.Root
-          and then Newton'Result.Root.Root <= Newton'Result.Root.Hi
-          and then Newton'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Newton'Result, O);
    --  Safeguarded Halley step; F also returns the second derivative.
    generic
       with procedure F (X : Real; Value, D1, D2 : out Real);
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
-   with
-     Post =>
-       (if Halley'Result.Status = Ok
-        then
-          Halley'Result.Root.Lo <= Halley'Result.Root.Root
-          and then Halley'Result.Root.Root <= Halley'Result.Root.Hi
-          and then Halley'Result.Root.Iterations <= O.Max_Iter);
+   with Post => Is_Sound (Halley'Result, O);
    --  Grow the interval about its centre until the signs differ.
    generic
       with function F (X : Real) return Real;

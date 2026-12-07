@@ -16,6 +16,10 @@ function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome is
    I                                          : Interfaces.Unsigned_32 := 0;
    X                                          : Real := X0;
    Prev, Old, Width, Best, Fb, M, Fx, Step, C : Real;
+   function Needs_Midpoint return Boolean
+   is (not Is_Finite (X)
+       or else (I > 0 and then not (S.Lo < X and then X < S.Hi))
+       or else (I >= 2 and then Width > Old * 0.5));
 begin
    if not Is_Finite (X0) or else X0 < Fmin (A, B) or else X0 > Fmax (A, B) then
       R := (Invalid_Input, (Invalid_Input, Bad_Start));
@@ -40,10 +44,7 @@ begin
             Done := True;
          else
             Width := S.Hi * 0.5 - S.Lo * 0.5;
-            if not Is_Finite (X)
-              or else (I > 0 and then not (S.Lo < X and then X < S.Hi))
-              or else (I >= 2 and then Width > Old * 0.5)
-            then
+            if Needs_Midpoint then
                X := M;
             end if;
             I := I + 1;
