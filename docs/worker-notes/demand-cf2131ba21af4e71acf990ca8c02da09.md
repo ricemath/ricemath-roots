@@ -7,3 +7,4 @@ Start: run gate, see formatting failures (gnatformat) from reviews, fix them.
 - 2026-12-07T03:58:52Z launcher: no commit for 60 s; 397 s elapsed. Files changed so far: docs/worker-notes/demand-cf2131ba21af4e71acf990ca8c02da09.md.
 - 2026-12-07T03:59:54Z launcher: no commit for 61 s; 459 s elapsed. Files changed so far: docs/worker-notes/demand-cf2131ba21af4e71acf990ca8c02da09.md.
 - 2026-12-07T04:00:55Z launcher: no commit for 60 s; 520 s elapsed. Files changed so far: docs/worker-notes/demand-cf2131ba21af4e71acf990ca8c02da09.md.
+ran gnatformat in place; rerun gate

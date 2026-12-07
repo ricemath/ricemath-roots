@@ -14,6 +14,7 @@
 --  software is freely granted, provided that this notice
 --  is preserved.
 --  ====================================================
+
 separate (Ricemath_Roots.Libm_Log2)
 function Compute_Log2f (X : IEEE_Float_32) return IEEE_Float_32 is
    Ivln2hi : constant IEEE_Float_32 := Value (16#3FB8_B000#);
@@ -50,10 +51,6 @@ begin
       Lo   : constant IEEE_Float_32 := F - Hi - Hfsq + S * (Hfsq + R);
    begin
       return
-        (Lo + Hi)
-        * Ivln2lo
-        + Lo * Ivln2hi
-        + Hi * Ivln2hi
-        + IEEE_Float_32 (K);
+        (Lo + Hi) * Ivln2lo + Lo * Ivln2hi + Hi * Ivln2hi + IEEE_Float_32 (K);
    end;
 end Compute_Log2f;
