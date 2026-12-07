@@ -36,8 +36,8 @@ fn adjacent_floats_end_a_batch_lane_with_no_progress() {
 
 #[test]
 fn kernel_name_follows_the_detected_cpu_features() {
-    // Given the machine and the environment, then the reported kernel matches the detection.
-    #[cfg(all(target_arch = "x86_64", feature = "std"))]
+    // Given the feature, machine and environment, then the kernel matches dispatch.
+    #[cfg(all(feature = "simd", target_arch = "x86_64", feature = "std"))]
     let expected = {
         let scalar = std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar");
         let cpu = std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
@@ -47,16 +47,26 @@ fn kernel_name_follows_the_detected_cpu_features() {
             "scalar"
         }
     };
-    #[cfg(all(target_arch = "aarch64", target_feature = "neon", feature = "std"))]
+    #[cfg(all(
+        feature = "simd",
+        target_arch = "aarch64",
+        target_feature = "neon",
+        feature = "std"
+    ))]
     let expected = if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar") {
         "scalar"
     } else {
         "aarch64 neon"
     };
-    #[cfg(not(any(
-        all(target_arch = "x86_64", feature = "std"),
-        all(target_arch = "aarch64", target_feature = "neon", feature = "std")
-    )))]
+    #[cfg(not(feature = "simd"))]
+    let expected = "scalar";
+    #[cfg(all(
+        feature = "simd",
+        not(any(
+            all(target_arch = "x86_64", feature = "std"),
+            all(target_arch = "aarch64", target_feature = "neon", feature = "std")
+        ))
+    ))]
     let expected = if cfg!(all(target_arch = "x86_64", target_feature = "avx2")) {
         "x86-64-v3 avx2"
     } else {

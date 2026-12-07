@@ -41,7 +41,7 @@
 2. The stub module doc gives the signature to write. Keep it exactly.
 3. When the function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks this.
 4. A row adds at most 400 lines outside `tests/fixtures/` and at most 3 new files. No `unsafe`, no new
-   `allow` of a lint, no `todo!()`, no `unimplemented!()`. Exception: the crates `capi/` (the C library) and `wasm/` (the WebAssembly module) use `unsafe` only at the C boundary or the WebAssembly boundary, each time with a `// SAFETY:` comment; the core crate keeps `unsafe_code = "forbid"`.
+   `allow` of a lint, no `todo!()`, no `unimplemented!()`. Exception: the crates `capi/` (the C library) and `wasm/` (the WebAssembly module) use `unsafe` only at the C boundary or the WebAssembly boundary, each time with a `// SAFETY:` comment; the core crate keeps `forbid(unsafe_code)` in the default build; only the opt-in feature `simd` compiles `src/simd/`, each unsafe block with `// SAFETY:`.
 5. Start with the failing test.
 
 ## 4. Citation rule

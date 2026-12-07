@@ -8,7 +8,7 @@ pub(crate) mod kernel;
 
 use core::fmt;
 
-use crate::float::Float;
+use crate::float::{BatchFloat, Float};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, start};
 
@@ -45,6 +45,7 @@ impl core::error::Error for BatchError {}
 ///
 /// Use this to identify the kernel used by the batch solvers. It takes no inputs.
 /// For root estimates, call [`bisect_batch()`] or [`chandrupatla_batch()`].
+/// Without the opt-in `simd` feature, this always returns `"scalar"`.
 /// The kernel name describes the implementation, not a requested solver method.
 ///
 /// # Examples
@@ -52,7 +53,7 @@ impl core::error::Error for BatchError {}
 /// ```
 /// use ricemath_roots::batch::batch_kernel;
 /// let mut expected = "scalar";
-/// #[cfg(feature = "std")] if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") {
+/// #[cfg(all(feature = "std", feature = "simd"))] if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() != Ok("scalar") {
 ///     #[cfg(target_arch = "x86_64")] if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
 ///         expected = "x86-64-v3 avx2";
 ///     }
@@ -67,7 +68,14 @@ impl core::error::Error for BatchError {}
 /// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    crate::simd::kernel_name()
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
 }
 
 /// [`crate::bisect()`] on every lane: `out[k]` is the result on `[a[k], b[k]]`.
@@ -103,7 +111,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
 /// quadratic interpolation with bisection for each lane; [`batch_kernel()`] identifies the kernel.
-pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
     b: &[T],
@@ -146,7 +154,7 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
 /// interval halving for each lane; [`batch_kernel()`] identifies the kernel.
-pub fn chandrupatla_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
     b: &[T],
@@ -226,7 +234,7 @@ fn update<T: Float>(
             stop: Stop::ExactZero,
         }));
     }
-    let flips = T::opposite_signs(v0, value);
+    let flips = crate::float::opposite_signs(v0, value);
     Ok(match method {
         Method::Bisect if flips => [x0, x, x2, v0, value, v2],
         Method::Bisect => [x, x1, x2, value, v1, v2],
@@ -236,7 +244,7 @@ fn update<T: Float>(
 }
 
 /// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
-fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+fn solve_chunk<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     f: &mut F,
     first: usize,
@@ -303,7 +311,7 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     }
 }
 
-fn run<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+fn run<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     mut f: F,
     a: &[T],

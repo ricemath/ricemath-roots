@@ -1,0 +1,27 @@
+with "../ricemath_roots.gpr";
+library project Ricemath_Roots_C is
+   Build_Root := external ("RICEMATH_ROOTS_BUILD_ROOT", "../../target/ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use Build_Root & "/binding/obj";
+   for Library_Dir use Build_Root & "/binding/lib";
+   for Library_Name use "ricemath_roots_c";
+   for Library_Kind use "static";
+   package Naming is
+      for Spec ("Ricemath_Roots_C.Generic_Solvers") use
+        "ricemath_roots_c-solvers.ads" at 1;
+      for Spec ("Ricemath_Roots_C.Solvers") use
+        "ricemath_roots_c-solvers.ads" at 2;
+      for Body ("Ricemath_Roots_C.Generic_Solvers") use
+        "ricemath_roots_c-solvers.adb" at 1;
+      for Body ("Ricemath_Roots_C.Solvers") use
+        "ricemath_roots_c-solvers.adb" at 2;
+   end Naming;
+   package Compiler renames Ricemath_Roots.Compiler;
+   package Linker is
+      for Linker_Options use
+        (external ("RICEMATH_ROOTS_CAPI_LIB",
+           Ricemath_Roots_C'Project_Dir &
+           "../../target/release/libricemath_roots_capi.a"),
+         "-ldl", "-lpthread", "-lm");
+   end Linker;
+end Ricemath_Roots_C;

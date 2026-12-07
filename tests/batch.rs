@@ -1,9 +1,8 @@
 //! Batch length validation, scalar kernel selection and lane equality with the scalar solvers.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
+use ricemath_roots::{BatchFloat, Error, Float, Options, Root, bisect, chandrupatla};
 
 type Outcome<T> = Result<Root<T>, Error<T>>;
 
@@ -36,7 +35,7 @@ fn same<T: Float>(r: &Outcome<T>) -> (Vec<u64>, String) {
 
 /// Runs both batch solvers on the lanes `[a[k], b[k]]`, with `fk(k, x)` the function of lane `k`,
 /// and asserts that every lane equals the scalar solver on the same bracket, bit for bit.
-fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T) -> T) {
+fn check<T: BatchFloat>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T) -> T) {
     let batch = |first: usize, xs: &[T], vs: &mut [T]| {
         assert!(xs.len() <= 64);
         for (i, (v, &x)) in vs.iter_mut().zip(xs).enumerate() {
@@ -60,7 +59,7 @@ fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T)
 }
 
 /// `lanes` lanes of the catalog: lane `k` is problem `k % len`, on its bracket.
-fn catalog_lanes<T: Float>(lanes: usize) {
+fn catalog_lanes<T: BatchFloat>(lanes: usize) {
     let problems = common::catalog();
     let n = problems.len();
     let a: Vec<T> = (0..lanes).map(|k| T::from_f64(problems[k % n].a)).collect();
@@ -144,6 +143,7 @@ fn length_mismatch() {
     }
 }
 
+#[cfg(feature = "simd")]
 #[test]
 fn kernel_name() {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
@@ -171,4 +171,34 @@ fn kernel_name() {
         "scalar"
     };
     assert_eq!(batch_kernel(), expected);
+}
+
+// Given the default feature set, when a kernel is requested, then it is scalar.
+#[cfg(not(feature = "simd"))]
+#[test]
+fn default_kernel_is_scalar() {
+    assert_eq!(batch_kernel(), "scalar");
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
 }

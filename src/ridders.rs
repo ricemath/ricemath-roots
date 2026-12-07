@@ -18,7 +18,7 @@
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
 
-use crate::float::Float;
+use crate::float::{Float, max as mx};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
 
@@ -61,10 +61,6 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.
-#[expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub fn ridders<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -95,7 +91,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
         if options.converged(lo, hi, best) {
             return Ok(result(best, value, Stop::Tolerance));
         }
-        let mid = T::midpoint(lo, hi);
+        let mid = crate::float::midpoint(lo, hi);
         if !(lo < mid && mid < hi) {
             return Ok(result(best, value, Stop::NoProgress));
         }
@@ -120,19 +116,11 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
             });
         }
 
-        // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
-        // make this a sum of nonnegative terms; if both underflow, bisect.
-        let scale = fm.abs().max(f_lo.abs()).max(f_hi.abs());
-        let u = fm / scale;
-        let v = f_lo / scale;
-        let w = f_hi / scale;
-        let denominator = (u * u - v * w).sqrt();
-        let direction = if f_lo > f_hi { T::ONE } else { -T::ONE };
-        let candidate = mid + (mid - lo) * (direction * (u / denominator));
+        let (candidate, denominator) = correction(lo, mid, f_lo, f_hi, fm);
 
         // Retain the midpoint half first, so even an unusable correction makes
         // progress. A valid Ridders correction lies in this half.
-        if T::opposite_signs(f_lo, fm) {
+        if crate::float::opposite_signs(f_lo, fm) {
             hi = mid;
             f_hi = fm;
         } else {
@@ -153,7 +141,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fc) {
+        if crate::float::opposite_signs(f_lo, fc) {
             hi = candidate;
             f_hi = fc;
         } else {
@@ -161,4 +149,17 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
             f_lo = fc;
         }
     }
+}
+
+fn correction<T: Float>(lo: T, mid: T, f_lo: T, f_hi: T, fm: T) -> (T, T) {
+    // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
+    // make this a sum of nonnegative terms; if both underflow, bisect.
+    let scale = mx(mx(fm.abs(), f_lo.abs()), f_hi.abs());
+    let u = fm / scale;
+    let v = f_lo / scale;
+    let w = f_hi / scale;
+    let denominator = (u * u - v * w).sqrt();
+    let direction = if f_lo > f_hi { T::ONE } else { -T::ONE };
+    let candidate = mid + (mid - lo) * (direction * (u / denominator));
+    (candidate, denominator)
 }

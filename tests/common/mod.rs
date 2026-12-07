@@ -15,13 +15,6 @@
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! expected at each importing module that uses only part of the catalog.
 
-#![expect(
-    clippy::float_cmp,
-    clippy::manual_midpoint,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub(crate) mod replay;
 
 /// One family of test functions.
@@ -129,15 +122,50 @@ fn pow(x: f64, y: f64) -> f64 {
     libm::pow(x, y)
 }
 
+/// The value of the Chandrupatla families (`Fun1` to `Fun9`); NaN for any other family.
+fn fun_value(family: Family, x: f64) -> f64 {
+    use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+    match family {
+        Fun1 => x * x * x - 2.0 * x - 5.0,
+        Fun2 => 1.0 - 1.0 / (x * x),
+        Fun3 => {
+            let d = x - 3.0;
+            d * d * d
+        }
+        Fun4 => 6.0 * pow(x - 2.0, 5.0),
+        Fun5 => pow(x, 9.0),
+        Fun6 => pow(x, 19.0),
+        Fun7 => {
+            if x.abs() < 3.8e-4 {
+                0.0
+            } else {
+                x * exp(-1.0 / (x * x))
+            }
+        }
+        Fun8 => {
+            let xi = 0.61489;
+            let e = exp(-x);
+            -(3062.0 * (1.0 - xi) * e) / (xi + (1.0 - xi) * e) - 1013.0 + 1628.0 / x
+        }
+        Fun9 => exp(x) - 2.0 - 0.01 / (x * x) + 0.000_002 / (x * x * x),
+        _ => f64::NAN,
+    }
+}
+
 impl Problem {
     /// The function value (f64 code).
+    /// Parameter `i`, or NaN when the problem has fewer parameters (never for catalog rows).
+    fn param(&self, i: usize) -> f64 {
+        self.params.get(i).copied().unwrap_or(f64::NAN)
+    }
+
     pub(crate) fn f(&self, x: f64) -> f64 {
         use Family::{
             Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
-            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7,
-            Fun8, Fun9,
+            Aps13, Aps14, Aps15, F1, F2, F3, F4, F5,
         };
-        let p = &self.params;
+        let p0 = self.param(0);
+        let p1 = self.param(1);
         match self.family {
             F1 => x * (x - 1.0),
             F2 => x * x - 1.0,
@@ -152,7 +180,7 @@ impl Problem {
                 }
             }
             F5 => {
-                if x == 1.0 {
+                if x.to_bits() == 1.0_f64.to_bits() {
                     0.0
                 } else {
                     1.0 / (1.0 - x)
@@ -160,34 +188,34 @@ impl Problem {
             }
             Aps01 => libm::sin(x) - x / 2.0,
             Aps02 => -2.0 * aps02_sum(x, 3),
-            Aps03 => p[0] * x * exp(p[1] * x),
-            Aps04 => pow(x, p[0]) - p[1],
+            Aps03 => p0 * x * exp(p1 * x),
+            Aps04 => pow(x, p0) - p1,
             Aps05 => libm::sin(x) - 0.5,
-            Aps06 => 2.0 * x * exp(-p[0]) - 2.0 * exp(-p[0] * x) + 1.0,
+            Aps06 => 2.0 * x * exp(-p0) - 2.0 * exp(-p0 * x) + 1.0,
             Aps07 => {
-                let n = p[0];
+                let n = p0;
                 (1.0 + (1.0 - n) * (1.0 - n)) * x - (1.0 - n * x) * (1.0 - n * x)
             }
-            Aps08 => x * x - pow(1.0 - x, p[0]),
+            Aps08 => x * x - pow(1.0 - x, p0),
             Aps09 => {
-                let n = p[0];
+                let n = p0;
                 (1.0 + pow(1.0 - n, 4.0)) * x - pow(1.0 - n * x, 4.0)
             }
-            Aps10 => exp(-p[0] * x) * (x - 1.0) + pow(x, p[0]),
+            Aps10 => exp(-p0 * x) * (x - 1.0) + pow(x, p0),
             Aps11 => {
-                let n = p[0];
+                let n = p0;
                 (n * x - 1.0) / ((n - 1.0) * x)
             }
             Aps12 => {
-                let c = 1.0 / p[0];
-                pow(x, c) - pow(p[0], c)
+                let c = 1.0 / p0;
+                pow(x, c) - pow(p0, c)
             }
             Aps13 => match aps13_y(x) {
                 Some(y) => x / exp(y),
                 None => 0.0,
             },
             Aps14 => {
-                let k = p[0] / 20.0;
+                let k = p0 / 20.0;
                 if x <= 0.0 {
                     -k
                 } else {
@@ -197,34 +225,13 @@ impl Problem {
             Aps15 => {
                 if x < 0.0 {
                     -0.859
-                } else if x > aps15_cut(p[0]) {
+                } else if x > aps15_cut(p0) {
                     core::f64::consts::E - 1.859
                 } else {
-                    exp((p[0] + 1.0) * x / 2.0 * 1000.0) - 1.859
+                    exp((p0 + 1.0) * x / 2.0 * 1000.0) - 1.859
                 }
             }
-            Fun1 => x * x * x - 2.0 * x - 5.0,
-            Fun2 => 1.0 - 1.0 / (x * x),
-            Fun3 => {
-                let d = x - 3.0;
-                d * d * d
-            }
-            Fun4 => 6.0 * pow(x - 2.0, 5.0),
-            Fun5 => pow(x, 9.0),
-            Fun6 => pow(x, 19.0),
-            Fun7 => {
-                if x.abs() < 3.8e-4 {
-                    0.0
-                } else {
-                    x * exp(-1.0 / (x * x))
-                }
-            }
-            Fun8 => {
-                let xi = 0.61489;
-                let e = exp(-x);
-                -(3062.0 * (1.0 - xi) * e) / (xi + (1.0 - xi) * e) - 1013.0 + 1628.0 / x
-            }
-            Fun9 => exp(x) - 2.0 - 0.01 / (x * x) + 0.000002 / (x * x * x),
+            _ => fun_value(self.family, x),
         }
     }
 
@@ -234,33 +241,34 @@ impl Problem {
             Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
             Aps13, Aps14, Aps15, F1, F2, F3,
         };
-        let p = &self.params;
+        let p0 = self.param(0);
+        let p1 = self.param(1);
         Some(match self.family {
             F1 => 2.0 * x - 1.0,
             F2 => 2.0 * x,
             F3 => ((4.0 * x - 18.0) * x + 22.0) * x - 6.0,
             Aps01 => libm::cos(x) - 0.5,
             Aps02 => 6.0 * aps02_sum(x, 4),
-            Aps03 => p[0] * (1.0 + p[1] * x) * exp(p[1] * x),
-            Aps04 => p[0] * pow(x, p[0] - 1.0),
+            Aps03 => p0 * (1.0 + p1 * x) * exp(p1 * x),
+            Aps04 => p0 * pow(x, p0 - 1.0),
             Aps05 => libm::cos(x),
-            Aps06 => 2.0 * exp(-p[0]) + 2.0 * p[0] * exp(-p[0] * x),
+            Aps06 => 2.0 * exp(-p0) + 2.0 * p0 * exp(-p0 * x),
             Aps07 => {
-                let n = p[0];
+                let n = p0;
                 (1.0 + (1.0 - n) * (1.0 - n)) + 2.0 * n * (1.0 - n * x)
             }
-            Aps08 => 2.0 * x + p[0] * pow(1.0 - x, p[0] - 1.0),
+            Aps08 => 2.0 * x + p0 * pow(1.0 - x, p0 - 1.0),
             Aps09 => {
-                let n = p[0];
+                let n = p0;
                 (1.0 + pow(1.0 - n, 4.0)) + 4.0 * n * pow(1.0 - n * x, 3.0)
             }
             Aps10 => {
-                let n = p[0];
+                let n = p0;
                 exp(-n * x) * (1.0 - n * (x - 1.0)) + n * pow(x, n - 1.0)
             }
-            Aps11 => 1.0 / ((p[0] - 1.0) * x * x),
+            Aps11 => 1.0 / ((p0 - 1.0) * x * x),
             Aps12 => {
-                let c = 1.0 / p[0];
+                let c = 1.0 / p0;
                 c * pow(x, c - 1.0)
             }
             Aps13 => match aps13_y(x) {
@@ -271,12 +279,12 @@ impl Problem {
                 if x <= 0.0 {
                     0.0
                 } else {
-                    p[0] / 20.0 * (1.0 / 1.5 + libm::cos(x))
+                    p0 / 20.0 * (1.0 / 1.5 + libm::cos(x))
                 }
             }
             Aps15 => {
-                let k = (p[0] + 1.0) / 2.0 * 1000.0;
-                if (0.0..=aps15_cut(p[0])).contains(&x) {
+                let k = f64::midpoint(p0, 1.0) * 1000.0;
+                if (0.0..=aps15_cut(p0)).contains(&x) {
                     k * exp(k * x)
                 } else {
                     0.0
@@ -292,28 +300,29 @@ impl Problem {
             Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
             Aps13, Aps14, Aps15, F1, F2, F3,
         };
-        let p = &self.params;
+        let p0 = self.param(0);
+        let p1 = self.param(1);
         Some(match self.family {
             F1 | F2 => 2.0,
             F3 => (12.0 * x - 36.0) * x + 22.0,
             Aps01 | Aps05 => -libm::sin(x),
             Aps02 => -24.0 * aps02_sum(x, 5),
-            Aps03 => p[0] * p[1] * (2.0 + p[1] * x) * exp(p[1] * x),
-            Aps04 => p[0] * (p[0] - 1.0) * pow(x, p[0] - 2.0),
-            Aps06 => -2.0 * p[0] * p[0] * exp(-p[0] * x),
-            Aps07 => -2.0 * p[0] * p[0],
-            Aps08 => 2.0 - p[0] * (p[0] - 1.0) * pow(1.0 - x, p[0] - 2.0),
+            Aps03 => p0 * p1 * (2.0 + p1 * x) * exp(p1 * x),
+            Aps04 => p0 * (p0 - 1.0) * pow(x, p0 - 2.0),
+            Aps06 => -2.0 * p0 * p0 * exp(-p0 * x),
+            Aps07 => -2.0 * p0 * p0,
+            Aps08 => 2.0 - p0 * (p0 - 1.0) * pow(1.0 - x, p0 - 2.0),
             Aps09 => {
-                let n = p[0];
+                let n = p0;
                 -12.0 * n * n * (1.0 - n * x) * (1.0 - n * x)
             }
             Aps10 => {
-                let n = p[0];
+                let n = p0;
                 exp(-n * x) * (n * n * (x - 1.0) - 2.0 * n) + n * (n - 1.0) * pow(x, n - 2.0)
             }
-            Aps11 => -2.0 / ((p[0] - 1.0) * x * x * x),
+            Aps11 => -2.0 / ((p0 - 1.0) * x * x * x),
             Aps12 => {
-                let c = 1.0 / p[0];
+                let c = 1.0 / p0;
                 c * (c - 1.0) * pow(x, c - 2.0)
             }
             Aps13 => match aps13_y(x) {
@@ -324,12 +333,12 @@ impl Problem {
                 if x <= 0.0 {
                     0.0
                 } else {
-                    -p[0] / 20.0 * libm::sin(x)
+                    -p0 / 20.0 * libm::sin(x)
                 }
             }
             Aps15 => {
-                let k = (p[0] + 1.0) / 2.0 * 1000.0;
-                if (0.0..=aps15_cut(p[0])).contains(&x) {
+                let k = f64::midpoint(p0, 1.0) * 1000.0;
+                if (0.0..=aps15_cut(p0)).contains(&x) {
                     k * k * exp(k * x)
                 } else {
                     0.0
@@ -393,10 +402,16 @@ fn push(
 
 /// Every problem of the catalog (204), in the order of `tests/fixtures/problems.tsv`.
 pub(crate) fn catalog() -> Vec<Problem> {
-    use Family::{
-        Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12, Aps13,
-        Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9,
-    };
+    let mut v = catalog_original_aps_01_to_03();
+    v.extend(catalog_aps_04_to_11());
+    v.extend(catalog_aps_12_to_15());
+    v.extend(catalog_chandrupatla());
+    v
+}
+
+/// The five original problems and the problems `aps.01` to `aps.03`.
+fn catalog_original_aps_01_to_03() -> Vec<Problem> {
+    use Family::{Aps01, Aps02, Aps03, F1, F2, F3, F4, F5};
     let mut v = Vec::new();
     let sq3 = libm::sqrt(3.0);
     for (i, fam) in [F1, F2, F3, F4, F5].into_iter().enumerate() {
@@ -442,6 +457,13 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(-2.0),
         );
     }
+    v
+}
+
+/// The problems `aps.04` to `aps.11`.
+fn catalog_aps_04_to_11() -> Vec<Problem> {
+    use Family::{Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11};
+    let mut v = Vec::new();
     let mut j = 0;
     for a in [0.2, 1.0] {
         for n in [4.0, 6.0, 8.0, 10.0, 12.0] {
@@ -515,6 +537,14 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(1e-2),
         );
     }
+    v
+}
+
+/// The problems `aps.12` to `aps.15`.
+fn catalog_aps_12_to_15() -> Vec<Problem> {
+    use Family::{Aps12, Aps13, Aps14, Aps15};
+    let mut v = Vec::new();
+    let pi = core::f64::consts::PI;
     let n12 = [2, 3, 4, 5, 6, 7].into_iter().chain((9..34).step_by(2));
     for (j, n) in n12.enumerate() {
         push(
@@ -555,6 +585,13 @@ pub(crate) fn catalog() -> Vec<Problem> {
             Some(-2.0),
         );
     }
+    v
+}
+
+/// The problems of Chandrupatla (1997), `fun1` to `fun9`.
+fn catalog_chandrupatla() -> Vec<Problem> {
+    use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
+    let mut v = Vec::new();
     let zero_side: [(f64, f64); 5] = [
         (-1.0, 4.0),
         (-2.0, 5.0),

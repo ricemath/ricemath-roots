@@ -9,7 +9,7 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | mpmath | 1.3.0 | BSD-3-Clause | documentation | the oracle (route O), imported by `tools/oracle/gen_fixtures.py` |
 | MINPACK | netlib | BSD-like (MINPACK licence) | source | allowed by the owner for later rows; not read so far |
 | Papers: Brent 1973, Alefeld-Potra-Shi 1995, Chandrupatla 1997, Oliveira-Takahashi 2020, Ridders 1979 | as published | not code | text | the methods; none of them was read for the seed (see `spec/*.yaml`, `read: via`) |
-| Rust crate `libm`, `src/math/log2.rs` and `src/math/log2f.rs` | 0.2.16 | MIT / Apache-2.0, with Sun notice | source, read directly | Go port in `go/libm.go` |
+| Rust crate `libm`, `src/math/log2.rs` and `src/math/log2f.rs` | 0.2.16 | MIT / Apache-2.0, with Sun notice | source, read directly | Go port in `go/libm.go`; Ada port in `ada/src/ricemath_roots-libm_log2.adb` |
 
 The Rust code is written new from the description of each method. SciPy is a reference for behaviour and for
 the oracle, not a text to translate line by line.

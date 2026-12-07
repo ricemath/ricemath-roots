@@ -43,3 +43,23 @@ pub(crate) fn default_options() -> Options {
 pub(crate) fn default_options_f32() -> Options {
     Options::defaults::<f32>()
 }
+
+record!(Bracket, "Bracket"; lo: f64, hi: f64, f_lo: f64, f_hi: f64, evaluations: u32);
+impl<T: Float> From<ricemath_roots::Root<T>> for Solution {
+    fn from(r: ricemath_roots::Root<T>) -> Self {
+        Self {
+            root: r.root.to_f64(),
+            value: r.value.to_f64(),
+            lo: r.bracket.0.to_f64(),
+            hi: r.bracket.1.to_f64(),
+            iterations: r.iterations,
+            evaluations: r.evaluations,
+            stop: match r.stop {
+                ricemath_roots::Stop::ExactZero => Stop::ExactZero,
+                ricemath_roots::Stop::Tolerance => Stop::Tolerance,
+                ricemath_roots::Stop::NoProgress => Stop::NoProgress,
+                _ => Stop::None,
+            },
+        }
+    }
+}

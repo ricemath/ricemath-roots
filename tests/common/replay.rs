@@ -24,13 +24,6 @@
 //! they are at most the bound the caller gives, and that the iterations are at most
 //! `max_iter`. It panics at the end with the list of every failed row.
 
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use core::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
@@ -57,9 +50,9 @@ pub(crate) struct Row {
 }
 
 fn num(field: &str, id: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("row {id}: bad number {field:?}: {e}"))
+    let parsed = field.parse::<f64>();
+    assert!(parsed.is_ok(), "row {id}: bad number {field:?}: {parsed:?}");
+    parsed.unwrap_or(f64::NAN)
 }
 
 fn opt(field: &str, id: &str) -> Option<f64> {
@@ -71,7 +64,9 @@ pub(crate) fn read_fixture(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let read = fs::read_to_string(&path);
+    assert!(read.is_ok(), "{}: {read:?}", path.display());
+    let text = read.unwrap_or_default();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns = "id\tfamily\tparams\ta\tb\tx0\troot\troot_dec\tx_brentq\tx_toms748\thalfwidth";
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
@@ -79,23 +74,35 @@ pub(crate) fn read_fixture(name: &str) -> Vec<Row> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 11, "{name}: bad row {line:?}");
-            let id = f[0];
-            let params = if f[2] == "-" {
+            let [
+                id,
+                family,
+                params_field,
+                a,
+                b,
+                x0,
+                root,
+                _root_dec,
+                x_brentq,
+                x_toms748,
+                halfwidth,
+            ] = <[&str; 11]>::try_from(f).unwrap_or_default();
+            let params = if params_field == "-" {
                 Vec::new()
             } else {
-                f[2].split(',').map(|p| num(p, id)).collect()
+                params_field.split(',').map(|p| num(p, id)).collect()
             };
             Row {
                 id: id.to_string(),
-                family: f[1].to_string(),
+                family: family.to_string(),
                 params,
-                a: num(f[3], id),
-                b: num(f[4], id),
-                x0: opt(f[5], id),
-                root: num(f[6], id),
-                x_brentq: opt(f[8], id),
-                x_toms748: opt(f[9], id),
-                halfwidth: num(f[10], id),
+                a: num(a, id),
+                b: num(b, id),
+                x0: opt(x0, id),
+                root: num(root, id),
+                x_brentq: opt(x_brentq, id),
+                x_toms748: opt(x_toms748, id),
+                halfwidth: num(halfwidth, id),
             }
         })
         .collect()
@@ -143,19 +150,17 @@ impl<'a, T: Float> Probe<'a, T> {
     /// `(f(x), f'(x))`. Panics for a family without derivatives
     /// (see `Family::has_derivatives`).
     pub(crate) fn d1(&self, x: T) -> (T, T) {
-        let d = self
-            .problem
-            .d1(x.to_f64())
-            .expect("family has no derivatives");
+        let d = self.problem.d1(x.to_f64());
+        assert!(d.is_some(), "family has no derivatives");
+        let d = d.unwrap_or(f64::NAN);
         (self.f(x), T::from_f64(d))
     }
 
     /// `(f(x), f'(x), f''(x))`. Panics for a family without derivatives.
     pub(crate) fn d2(&self, x: T) -> (T, T, T) {
-        let d2 = self
-            .problem
-            .d2(x.to_f64())
-            .expect("family has no derivatives");
+        let d2 = self.problem.d2(x.to_f64());
+        assert!(d2.is_some(), "family has no derivatives");
+        let d2 = d2.unwrap_or(f64::NAN);
         let (f, d1) = self.d1(x);
         (f, d1, T::from_f64(d2))
     }
@@ -183,7 +188,12 @@ pub(crate) struct Report {
 pub(crate) fn bisection_bound<T: Float>(case: &Case<'_, T>) -> u32 {
     let xtol = Options::<T>::default().xtol.to_f64();
     let w = (case.b.to_f64() - case.a.to_f64()).abs();
-    2 + libm::ceil(libm::log2(w / xtol)).max(0.0) as u32
+    let steps = libm::ceil(libm::log2(w / xtol)).max(0.0);
+    // `steps` is a whole number >= 0 (NaN becomes 0); a search over u16 avoids a lossy cast.
+    let count = (0..=u32::from(u16::MAX))
+        .find(|&n| f64::from(n) >= steps)
+        .unwrap_or(u32::MAX);
+    2 + count
 }
 
 fn ulp<T: Float>(v: f64) -> f64 {
@@ -192,7 +202,9 @@ fn ulp<T: Float>(v: f64) -> f64 {
 }
 
 fn sign_ok<T: Float>(lo: T, hi: T) -> bool {
-    lo == T::ZERO || hi == T::ZERO || T::opposite_signs(lo, hi)
+    lo == T::ZERO
+        || hi == T::ZERO
+        || ((lo < T::ZERO && hi > T::ZERO) || (lo > T::ZERO && hi < T::ZERO))
 }
 
 fn check<T: Float>(case: &Case<'_, T>, options: &Options<T>, r: &Root<T>) -> Result<(), String> {
@@ -258,6 +270,19 @@ fn check<T: Float>(case: &Case<'_, T>, options: &Options<T>, r: &Root<T>) -> Res
     Ok(())
 }
 
+/// Checks that the probe counted the evaluations the root reports, and that they fit the bound.
+fn check_evaluations(counted: u32, evaluations: u32, bound: u32) -> Result<(), String> {
+    if counted != evaluations {
+        Err(format!(
+            "evaluations {evaluations} but the probe counted {counted}"
+        ))
+    } else if evaluations > bound {
+        Err(format!("evaluations {evaluations} > bound {bound}"))
+    } else {
+        Ok(())
+    }
+}
+
 /// Replays every row of the fixture file of `T` through `solver`.
 ///
 /// `solver` gets the case, a counting probe of the function and the default options; it
@@ -292,8 +317,8 @@ where
         let x0 = problem.x0.map(T::from_f64);
         let same = problem.family.name() == row.family
             && problem.params == row.params
-            && a.to_f64() == row.a
-            && b.to_f64() == row.b
+            && a.to_f64().to_bits() == row.a.to_bits()
+            && b.to_f64().to_bits() == row.b.to_bits()
             && x0.map(T::to_f64) == row.x0;
         if !same {
             failures.push(format!(
@@ -323,19 +348,8 @@ where
             }
         };
         let bound = max_evals(&case);
-        let outcome = check(&case, &options, &r).and_then(|()| {
-            if probe.calls() != r.evaluations {
-                Err(format!(
-                    "evaluations {} but the probe counted {}",
-                    r.evaluations,
-                    probe.calls()
-                ))
-            } else if r.evaluations > bound {
-                Err(format!("evaluations {} > bound {bound}", r.evaluations))
-            } else {
-                Ok(())
-            }
-        });
+        let outcome = check(&case, &options, &r)
+            .and_then(|()| check_evaluations(probe.calls(), r.evaluations, bound));
         if let Err(msg) = outcome {
             failures.push(format!("{}: {msg}", row.id));
         }

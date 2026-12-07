@@ -1,9 +1,5 @@
 //! Expansion followed by bisection against the fixture routes O, X and P.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
@@ -39,7 +35,7 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
             let (fa, fb) = (value(a), value(b));
             if fa == T::ZERO
                 || fb == T::ZERO
-                || T::opposite_signs(fa, fb)
+                || opp(fa, fb)
                 || (a.to_f64() <= case.row.root && case.row.root <= b.to_f64())
             {
                 return None;
@@ -60,7 +56,7 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
             assert!(
                 bracket.f_lo == T::ZERO
                     || bracket.f_hi == T::ZERO
-                    || T::opposite_signs(bracket.f_lo, bracket.f_hi),
+                    || opp(bracket.f_lo, bracket.f_hi),
                 "{}: P",
                 case.row.id
             );
@@ -209,10 +205,10 @@ fn nonfinite_values_at_initial_and_expanded_ends() {
             Err(Error::NonFiniteValue { x: 0.0, .. })
         ));
     }
-    for bad in [2.0, -1.0, 3.0] {
+    for bad in [2.0_f64, -1.0, 3.0] {
         assert!(
-            matches!(expand_bracket(|x: f64| if x == bad { f64::NAN } else { 1.0 }, 0.0, 2.0, 2.0, 1),
-            Err(Error::NonFiniteValue { x, .. }) if x == bad)
+            matches!(expand_bracket(|x: f64| if x.to_bits() == bad.to_bits() { f64::NAN } else { 1.0 }, 0.0, 2.0, 2.0, 1),
+            Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == bad.to_bits())
         );
     }
 }
@@ -226,4 +222,8 @@ fn downstream_bisection_iteration_limit() {
         bisect(|x: f64| x * x - 2.0, b.lo, b.hi, &options),
         Err(Error::IterationLimit { iterations: 1, .. })
     ));
+}
+
+fn opp<T: Float>(a: T, b: T) -> bool {
+    (a < T::ZERO && b > T::ZERO) || (a > T::ZERO && b < T::ZERO)
 }

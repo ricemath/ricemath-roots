@@ -1,6 +1,11 @@
 separate (Ricemath_Roots.Generic_Roots)
-procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
-                 Done : out Boolean; Result : out Root_Outcome) is
+procedure Start
+  (A, B   : Real;
+   O      : Options;
+   State  : out Bracket_Info;
+   Done   : out Boolean;
+   Result : out Root_Outcome)
+is
    use Ops;
    V : constant Validation_Result := Validate (O);
    procedure Evaluate (X : Real; Value : out Real);
@@ -22,29 +27,24 @@ begin
    Result := (Invalid_Input, (Invalid_Input, Bad_Bracket));
    if not V.Valid then
       Result := (Invalid_Input, (Invalid_Input, V.Reason));
-      return;
-   elsif not Is_Finite (A) or else not Is_Finite (B) then
-      return;
-   end if;
-   if A <= B then
-      State.Lo := A;
-      State.Hi := B;
-   else
-      State.Lo := B;
-      State.Hi := A;
-   end if;
-   Evaluate (State.Lo, State.F_Lo);
-   if Done then
-      return;
-   end if;
-   Done := True;
-   Evaluate (State.Hi, State.F_Hi);
-   if Done then
-      return;
-   end if;
-   if not Opposite_Signs (State.F_Lo, State.F_Hi) then
-      Done := True;
-      Result := (No_Sign_Change,
-                 (No_Sign_Change, State.Lo, State.Hi, State.F_Lo, State.F_Hi));
+   elsif Is_Finite (A) and then Is_Finite (B) then
+      if A <= B then
+         State.Lo := A;
+         State.Hi := B;
+      else
+         State.Lo := B;
+         State.Hi := A;
+      end if;
+      Evaluate (State.Lo, State.F_Lo);
+      if not Done then
+         Done := True;
+         Evaluate (State.Hi, State.F_Hi);
+         if not Done and then not Opposite_Signs (State.F_Lo, State.F_Hi) then
+            Done := True;
+            Result :=
+              (No_Sign_Change,
+               (No_Sign_Change, State.Lo, State.Hi, State.F_Lo, State.F_Hi));
+         end if;
+      end if;
    end if;
 end Start;

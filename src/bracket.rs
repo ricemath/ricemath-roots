@@ -92,7 +92,7 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
             Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => (lo, hi, f_lo, f_hi),
             Err(error) => return Err(error),
         };
-    let centre = T::midpoint(lo, hi);
+    let centre = crate::float::midpoint(lo, hi);
     for _ in 0..max_steps {
         lo = centre - factor * (centre - lo);
         hi = centre + factor * (hi - centre);
@@ -103,7 +103,7 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
         }
         f_lo = eval(&mut f, lo, &mut evaluations)?;
         f_hi = eval(&mut f, hi, &mut evaluations)?;
-        if f_lo == T::ZERO || f_hi == T::ZERO || T::opposite_signs(f_lo, f_hi) {
+        if f_lo == T::ZERO || f_hi == T::ZERO || crate::float::opposite_signs(f_lo, f_hi) {
             return Ok(Bracket {
                 lo,
                 hi,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SIMD kernels now require the opt-in `simd` feature; default builds use scalar kernels and forbid unsafe code.
+
 - C library `capi/`: static and shared library, header `capi/include/ricemath_roots.h`, not published.
 - C library error details: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 - WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/roots`, private, not published); the problem catalog replays under Node with the bits of the Rust core.

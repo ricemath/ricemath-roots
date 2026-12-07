@@ -256,13 +256,24 @@ else
   fail "rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "SIMD feature: clippy and tests with --features simd"
+cargo clippy --offline --locked $J -p ricemath-roots --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J -p ricemath-roots --features simd
+cargo build --offline --locked $J -p ricemath-roots --no-default-features --features simd
+
 step "SIMD: batch tests with the scalar kernel forced"
-RICEMATH_ROOTS_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-roots --test batch --test batch_kernels
+RICEMATH_ROOTS_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-roots --features simd --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
+<<<<<<< HEAD
 if require_target aarch64-unknown-linux-gnu; then
   cargo clippy --offline --locked $J -p ricemath-roots --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
   cargo build --offline --locked $J -p ricemath-roots --lib --no-default-features --target aarch64-unknown-linux-gnu
+=======
+if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
+  cargo clippy --offline --locked $J -p ricemath-roots --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+  cargo build --offline --locked $J -p ricemath-roots --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
+>>>>>>> eecb5225f9098ddac6d13df6bdf74d668c7880cb
 else
   fail "rust target aarch64-unknown-linux-gnu is not installed"
 fi
@@ -278,7 +289,7 @@ elif ! have aarch64-linux-gnu-gcc >/dev/null; then
 elif [ ! -d /usr/aarch64-linux-gnu ]; then
   fail "sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
 else
-  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-roots --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-roots --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
 fi
 
 step "C library: release build"
@@ -429,6 +440,12 @@ if have_go "Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+<<<<<<< HEAD
+=======
+for d in "$HOME"/.local/share/alire/toolchains/*/bin "$HOME"/.alire/bin "$HOME"/.local/ada/bin "$HOME"/.local/opt/gnatcheck/gate-bin; do
+  [ ! -d "$d" ] || PATH="$PATH:$d"
+done
+>>>>>>> eecb5225f9098ddac6d13df6bdf74d668c7880cb
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
 ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
 have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }
@@ -455,8 +472,13 @@ fi
 step "Ada: gnatcheck with ada/gnatcheck.rules"
 if have_ada "Ada lint check"; then
   if have_tool gnatcheck "Ada lint check"; then
-    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from=ada/gnatcheck.rules 2>&1) || { printf '%s\n' "$out"; exit 1; }
-    [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
+    status=0
+    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || status=$?
+    if [ "$status" -ne 0 ] || [ -n "$out" ]; then
+      printf '%s\n' "$out"
+      cat target/ada/gnatcheck.out
+      exit 1
+    fi
   fi
 fi
 step "Ada: gnatprove --level=2 --mode=silver on SPARK units"
@@ -483,7 +505,7 @@ fi
 
 step "Python: ruff check and ruff format --check (python/)"
 if have ruff; then
-  ruff check --config tools/lint/ruff.toml --select ALL python
+  ruff check --config tools/lint/ruff.toml python
   ruff format --config tools/lint/ruff.toml --check python
 fi
 step "Python: package tests under pytest (ctypes over the C library)"

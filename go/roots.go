@@ -62,7 +62,7 @@ func bitSize[T Float]() int {
 // Stop says why a successful run ended. The values are those of the C library.
 type Stop int
 
-// An exact zero, a bracket that meets the tolerance, or neighbouring float bracket ends.
+// An exact zero, a bracket that meets the tolerance, or neighboring float bracket ends.
 const (
 	StopExactZero Stop = iota + 1
 	StopTolerance

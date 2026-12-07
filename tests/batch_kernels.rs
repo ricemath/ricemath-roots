@@ -1,12 +1,8 @@
 //! Given identical lanes, dispatched batch solvers must reproduce scalar outcomes.
-#[expect(
-    dead_code,
-    reason = "shared catalog includes unused derivative helpers"
-)]
 mod common;
 use ricemath_roots::batch::{batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
-fn check<T: Float>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
+use ricemath_roots::{BatchFloat, Error, Float, Options, Root, bisect, chandrupatla};
+fn check<T: BatchFloat>(a: &[T], b: &[T], f: impl Fn(usize, T) -> T) {
     let options = Options::default();
     for interpolate in [false, true] {
         let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); a.len()];
@@ -45,11 +41,9 @@ fn dispatch_matches_scalar_solvers() {
     let a: Vec<_> = problems.iter().map(|p| p.a).collect();
     let b: Vec<_> = problems.iter().map(|p| p.b).collect();
     check(&a, &b, |i, x| problems[i].f(x));
-    let a: Vec<_> = a.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
-    let b: Vec<_> = b.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
-    check(&a, &b, |i, x| {
-        <f32 as Float>::from_f64(problems[i].f(f64::from(x)))
-    });
+    let a: Vec<_> = a.iter().map(|x| f32c(*x)).collect();
+    let b: Vec<_> = b.iter().map(|x| f32c(*x)).collect();
+    check(&a, &b, |i, x| f32c(problems[i].f(f64::from(x))));
 }
 #[test]
 fn odd_lane_counts() {
@@ -60,7 +54,7 @@ fn odd_lane_counts() {
 }
 #[test]
 fn special_values() {
-    fn special<T: Float>() {
+    fn special<T: BatchFloat>() {
         let mut a = vec![T::ZERO, -T::ZERO, T::MIN_POSITIVE, T::MAX, T::ONE];
         a.extend(
             a.clone()
@@ -73,4 +67,129 @@ fn special_values() {
     }
     special::<f64>();
     special::<f32>();
+}
+
+// Given no SIMD feature, dispatch remains scalar even on a SIMD-capable CPU.
+#[cfg(not(feature = "simd"))]
+#[test]
+fn dispatch_without_simd_feature_is_scalar() {
+    // When the public dispatch name is queried, then it identifies the scalar path.
+    assert_eq!(batch_kernel(), "scalar");
+}
+
+#[cfg(all(feature = "simd", feature = "std"))]
+fn emit_batch_bits<T: Float + BatchFloat>() {
+    for n in [1, 3, 4, 8, 17, 65] {
+        let a = vec![T::ZERO; n];
+        let b = vec![T::from_f64(3.0); n];
+        for interpolate in [false, true] {
+            let mut out = vec![Err(Error::InvalidInput { reason: "unset" }); n];
+            let callback = |first: usize, xs: &[T], values: &mut [T]| {
+                for (i, (&x, value)) in xs.iter().zip(values).enumerate() {
+                    *value = x * x * x
+                        - T::from_f64(1.0 + f64::from(u32::try_from(first + i).unwrap()) / 10.0);
+                }
+            };
+            if interpolate {
+                chandrupatla_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
+            } else {
+                bisect_batch(callback, &a, &b, &Options::default(), &mut out).unwrap();
+            }
+            for result in out {
+                let r = result.unwrap();
+                println!(
+                    "bits {:?} {} {} {:?}",
+                    [r.root, r.value, r.bracket.0, r.bracket.1].map(|x| x.to_f64().to_bits()),
+                    r.iterations,
+                    r.evaluations,
+                    r.stop
+                );
+            }
+        }
+    }
+}
+
+// Given the SIMD feature, compare both paths in fresh processes so selection is uncached.
+#[cfg(all(feature = "simd", feature = "std"))]
+#[test]
+fn simd_and_forced_scalar_results_have_equal_bits() {
+    const CHILD: &str = "RICEMATH_ROOTS_BITS_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        // Check selection as well as results so the override cannot silently be ignored.
+        if std::env::var("RICEMATH_ROOTS_BATCH_KERNEL").as_deref() == Ok("scalar") {
+            assert_eq!(batch_kernel(), "scalar");
+        }
+        emit_batch_bits::<f32>();
+        emit_batch_bits::<f64>();
+        return;
+    }
+    let run = |scalar| {
+        let executable = std::env::current_exe().unwrap();
+        #[cfg(target_arch = "aarch64")]
+        let runner = std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER").ok();
+        #[cfg(not(target_arch = "aarch64"))]
+        let runner: Option<String> = None;
+        let mut child = if let Some(runner) = runner {
+            let mut parts = runner.split_whitespace();
+            let mut command = std::process::Command::new(parts.next().unwrap());
+            command.args(parts).arg(executable);
+            command
+        } else {
+            std::process::Command::new(executable)
+        };
+        child
+            .args([
+                "--exact",
+                "simd_and_forced_scalar_results_have_equal_bits",
+                "--nocapture",
+            ])
+            .env(CHILD, "1");
+        if scalar {
+            child.env("RICEMATH_ROOTS_BATCH_KERNEL", "scalar");
+        } else {
+            child.env_remove("RICEMATH_ROOTS_BATCH_KERNEL");
+        }
+        let output = child.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .filter(|line| line.starts_with("bits "))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    // When only the override differs, then every result field has the same bits.
+    let scalar = run(true);
+    assert_eq!(scalar.len(), 4 * (1 + 3 + 4 + 8 + 17 + 65));
+    assert_eq!(scalar, run(false));
+}
+
+// Given derivative catalog rows, when Halley replays them, then O, X and P hold.
+#[test]
+fn derivative_probes_replay_the_fixture_routes() {
+    let report = common::replay::replay::<f64, _, _>(
+        |case, probe, options| {
+            if !case.problem.family.has_derivatives() {
+                return None;
+            }
+            let x0 = case.x0?;
+            Some(ricemath_roots::halley(
+                |x| probe.d2(x),
+                case.a,
+                case.b,
+                x0,
+                options,
+            ))
+        },
+        |case| 2 * common::replay::bisection_bound(case) + 1,
+    );
+    assert!(report.rows > 0);
+    assert!(report.skipped > 0);
+}
+
+fn f32c(x: f64) -> f32 {
+    conv::<f32>(x)
+}
+fn conv<T: Float>(x: f64) -> T {
+    T::from_f64(x)
 }

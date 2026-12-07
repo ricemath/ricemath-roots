@@ -3,14 +3,11 @@
 #[path = "../../tests/common/mod.rs"]
 #[expect(
     dead_code,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::expect_used,
     reason = "shared test catalog and replay helpers are only partly used here"
 )]
 mod common;
 use core::ffi::c_void;
-use ricemath_roots::Float;
+use ricemath_roots::Scalar;
 use std::sync::OnceLock;
 
 static CATALOG: OnceLock<Vec<common::Problem>> = OnceLock::new();
