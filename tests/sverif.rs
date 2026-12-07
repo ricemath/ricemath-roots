@@ -15,12 +15,10 @@ use ricemath_roots::{
 type Res<T> = Result<Root<T>, Error<T>>;
 
 /// Reads the rows of one kind (`f64` or `f32`) of the fresh point file.
+const FRESH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+
 fn fresh_rows(kind: &str) -> Vec<Row> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/sverif/generated/fresh_points.tsv"
-    );
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = std::fs::read_to_string(FRESH).unwrap_or_default();
     let n = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
     let o = |s: &str| (s != "-").then(|| n(s));
     text.lines()
@@ -1061,11 +1059,7 @@ fn start_of<T: Float>(row: &Row, a: T, b: T) -> T {
 
 /// The scipy `newton` iterates of `method` (`newton` or `halley`) of the fresh point file.
 fn scipy_iterates(method: &str) -> Vec<(String, Vec<f64>)> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/sverif/generated/fresh_points.tsv"
-    );
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = std::fs::read_to_string(FRESH).unwrap_or_default();
     text.lines()
         .filter(|l| l.starts_with(&format!("{method}\t")))
         .map(|l| {
@@ -1097,14 +1091,12 @@ fn follow_scipy(method: &str) -> (usize, usize) {
             seen.borrow_mut().push((x, v.0));
             v
         };
+        let g2 = |x| {
+            let (v, d, _) = g(x);
+            (v, d)
+        };
         let _ = if method == "newton" {
-            newton(
-                |x| Some(g(x)).map(|(v, d, _)| (v, d)).unwrap_or_default(),
-                row.a,
-                row.b,
-                x0,
-                &o,
-            )
+            newton(g2, row.a, row.b, x0, &o)
         } else {
             halley(g, row.a, row.b, x0, &o)
         };
@@ -1160,13 +1152,8 @@ fn closed_forms<T: Float>() {
     use num_core::Dual;
     use ricemath_roots::implicit::attach_derivative;
     let mut s = 0x2545_f491_4f6c_dd1d_u64;
-    // A 53-bit draw, split in two exact u32 parts so that no lossy cast occurs.
-    let mut unit = || {
-        let v = next(&mut s) >> 11;
-        let hi = f64::from(u32::try_from(v >> 21).unwrap_or(0));
-        let lo = f64::from(u32::try_from(v & 0x1f_ffff).unwrap_or(0));
-        (hi * 2_097_152.0 + lo) / 9_007_199_254_740_992.0
-    };
+    // A 32-bit draw in [0, 1): an exact u32, so that no lossy cast occurs.
+    let mut unit = || f64::from(u32::try_from(next(&mut s) >> 32).unwrap_or(0)) / 4_294_967_296.0;
     let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
     for _ in 0..2000 {
         // x^2 - p, exp(x) - p and x^3 - p = 0: dx/dp = 1/(2x), 1/p and 1/(3x^2).
@@ -1208,26 +1195,18 @@ fn attach_derivative_meets_the_closed_forms() {
     closed_forms::<f32>();
 }
 
-/// Appends every `.rs` file under `dir` to `out`.
-fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = e.path();
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|x| x == "rs") {
-            out.push(path);
-        }
-    }
-}
-
 #[test]
 fn no_std_float_call_outside_the_float_impl() {
     // D2.13: given src/, when it is read, then no line calls a std float function by path
     // (`f64::sqrt(`) or on a typed literal (`2.0_f64.sqrt()`), and the crate is `no_std` without
     // the feature `std`; transcendental math goes through `Float` (libm).
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut files = Vec::new();
-    rust_files(&dir, &mut files);
+    let files: Vec<_> = ["", "batch", "simd"]
+        .iter()
+        .flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten())
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "rs"))
+        .collect();
     assert!(files.len() >= 10, "{} files", files.len());
     let names = [
         "sqrt", "cbrt", "powf", "powi", "exp", "exp2", "exp_m1", "ln", "ln_1p", "log", "log2",

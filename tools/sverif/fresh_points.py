@@ -38,12 +38,7 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
 
 
 def iterates(
-    newton: Callable[..., object],
-    case: dict[str, Any],
-    args: tuple,
-    x0: float,
-    *,
-    halley: bool,
+    newton: Callable[..., object], case: dict[str, Any], args: tuple, x0: float, *, halley: bool
 ) -> list[str]:
     """Return the points where scipy ``newton`` evaluates ``f``, in order (at most 12 steps)."""
     seen = []
@@ -54,17 +49,8 @@ def iterates(
 
     with warnings.catch_warnings(), contextlib.suppress(ArithmeticError, ValueError):
         warnings.simplefilter("ignore")
-        newton(
-            f,
-            x0,
-            fprime=case["fprime"],
-            fprime2=case["fprime2"] if halley else None,
-            args=args,
-            tol=5e-324,
-            rtol=0.0,
-            maxiter=12,
-            disp=False,
-        )
+        fp2 = case["fprime2"] if halley else None
+        newton(f, x0, fprime=case["fprime"], fprime2=fp2, args=args, tol=5e-324, maxiter=12, disp=False)
     return seen
 
 
