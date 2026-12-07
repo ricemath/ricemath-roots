@@ -598,25 +598,34 @@ else
   fail "pytest is not installed; Python package tests"
 fi
 
-step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' 2>/dev/null; then
-  rm -rf target/wheels target/wheel-venv target/wheel-run python/build python/pyrmroots.egg-info
+step "Python: wheel build (maturin, pyo3 module), install and replay"
+if ! have maturin >/dev/null; then
+  fail "maturin is not installed; wheel step"
+else
+  ROOT="$PWD"
+  rm -rf target/wheels target/wheel-venv target/wheel-run
   mkdir -p target/wheels target/wheel-run
-  # The test wheel holds the catalog callbacks of the replay test; its own target folder keeps target/release as it is.
-  CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMROOTS_CARGO_FEATURES=catalog \
-    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-py3-none-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-py3-none-*.whl')
-  case "$WHEEL" in *-any.whl) fail "pyrmroots wheel is pure: $WHEEL" ;; esac
-  python3 -m zipfile -l "$WHEEL" | grep -q 'pyrmroots/_lib/libricemath_roots_capi' || fail "$WHEEL has no pyrmroots/_lib/"
+  # python/pyproject.toml builds pyrmroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
+  (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl')
+  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
-  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
-    RICEMATH_ROOTS_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
-    "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py")
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
+  # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
+  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmroots, pyrmroots._native_pyo3 as m; assert pyrmroots.BACKEND == "pyo3" and pyrmroots.bisect is m.bisect, pyrmroots.BACKEND')
+  (cd target/wheel-run && env -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
+    RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
+    "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$ROOT/python/pyo3/tests/test_replay.py" "$ROOT/python/pyo3/tests/test_backends.py")
+  # The ctypes layer of the same wheel still replays with RICEMATH_ROOTS_LIB set.
+  (cd target/wheel-run && env -u PYTHONPATH PYRMROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
+    RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
+    "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")
 fi
 
 step "Python: example of docs/python.md, output as in the document"
@@ -649,7 +658,7 @@ else
     cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
     cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
     python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
-    maturin build --offline --locked --release -j 2 -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+    (cd python && maturin build --offline --locked --release -j 2 -i python3 -o "$CARGO_TARGET_DIR/wheels")
     python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
     if python3 -c 'import pytest' 2>/dev/null; then
       PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
