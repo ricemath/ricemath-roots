@@ -388,7 +388,7 @@ type F3<'a, T> = &'a dyn Fn(T) -> (T, T, T);
 type Run<T> = (&'static str, Res<T>, u32);
 
 /// Runs the 8 non-expansion solvers on `g` and counts the closure calls of each run.
-fn eight<T: Float>(g: F3<T>, a: T, b: T, x0: T, o: &Options<T>) -> Vec<Run<T>> {
+fn eight<T: Float>(g: F3<'_, T>, a: T, b: T, x0: T, o: &Options<T>) -> Vec<Run<T>> {
     let n = Cell::new(0_u32);
     let f = |x: T| {
         n.set(n.get() + 1);
@@ -674,7 +674,7 @@ fn extreme_brackets<T: Float>() {
     let tiny = T::MIN_POSITIVE * T::EPSILON;
     let g = move |x: T| (x - tiny, T::ONE, T::ZERO);
     let h = |x: T| (x - T::ONE, T::ONE, T::ZERO);
-    let cases: [(F3<T>, T, T, T, f64); 2] = [
+    let cases: [(F3<'_, T>, T, T, T, f64); 2] = [
         (&g, T::ZERO, t::<T>(4.0) * tiny, t::<T>(2.0) * tiny, tiny.to_f64()),
         (&h, -T::MAX, T::MAX, T::ZERO, 1.0),
     ];
@@ -775,7 +775,7 @@ fn no_solver_panics_on_random_inputs() {
 }
 
 /// Smooth problems with a sign change: function, bracket and an x0 inside.
-fn smooth<T: Float>() -> Vec<(Box<dyn Fn(T) -> (T, T, T)>, f64, f64, f64)> {
+fn smooth<T: Float + 'static>() -> Vec<(Box<dyn Fn(T) -> (T, T, T)>, f64, f64, f64)> {
     let e = |x: T| (x.exp() - t(2.5), x.exp(), x.exp());
     let s = |x: T| (x.sin(), x.cos(), -x.sin());
     vec![
@@ -786,7 +786,7 @@ fn smooth<T: Float>() -> Vec<(Box<dyn Fn(T) -> (T, T, T)>, f64, f64, f64)> {
     ]
 }
 
-fn monotone<T: Float>() {
+fn monotone<T: Float + 'static>() {
     let o = Options::<T>::default();
     for (g, a, b, x0) in smooth::<T>() {
         for (name, r, _) in eight(&*g, t(a), t(b), t(x0), &o) {
@@ -805,7 +805,7 @@ fn final_bracket_is_inside_and_holds_the_sign_change() {
     monotone::<f32>();
 }
 
-fn symmetry<T: Float>() {
+fn symmetry<T: Float + 'static>() {
     let o = Options::<T>::default();
     for (g, a, b, x0) in smooth::<T>() {
         let odd = |x: T| {
