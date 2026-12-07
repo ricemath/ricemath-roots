@@ -24,10 +24,13 @@ fn progress_markers_appear_exactly_once_and_in_order() {
 #[test]
 fn progress_block_follows_first_heading() {
     let text = readme();
-    let heading = text.find("\n# ").map(|i| i + 1).or(Some(0)).unwrap();
+    let heading = text.find("\n# ").map_or(0, |i| i + 1);
     let first_line_end = text[heading..].find('\n').unwrap() + heading;
     let s = text.find(START).unwrap();
-    assert!(s > first_line_end, "progress block sits after the first heading");
+    assert!(
+        s > first_line_end,
+        "progress block sits after the first heading"
+    );
 }
 
 #[test]
