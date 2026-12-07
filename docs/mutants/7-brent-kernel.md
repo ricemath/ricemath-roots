@@ -78,3 +78,9 @@ hardware coverage gap, with cross-target validation delegated to the project gat
 | `simd/mod.rs:20:55` | `&&` to `||` | Same test, QEMU with exactly one CPU feature disabled |
 | `simd/mod.rs:23:69,85` | `!=` to `==`, `&&` to `||` | Same test, fresh processes with absent, exact, and inexact overrides |
 | `simd/mod.rs:38` | return `""`, return `"xyzzy"` | Same test, exact public kernel name |
+
+## Gate validation
+
+Rust tests, formatting, clippy, no_std and cross-target checks passed in the gate.
+The first full gate reached Go linting and failed on a read-only staticcheck cache;
+a full rerun uses `XDG_CACHE_HOME="$PWD/target/gate-cache"` and must finish with `GATE GREEN`.
