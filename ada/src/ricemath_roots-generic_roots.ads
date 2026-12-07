@@ -107,6 +107,7 @@ private
    function Inverse_Cubic (Px, Py : Quad) return Real;
    function Quadratic_Root
      (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real;
+   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real;
    --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
    function Log2_T (X : Real) return Real;
    generic

@@ -58,14 +58,8 @@ is
 
    function Quadratic (Steps : Positive) return Real
    is (Quadratic_Root (Lo.X, Lo.Y, Hi.X, Hi.Y, D.X, D.Y, Steps));
-   function Secant return Real is
-      Scale : constant Real := Fmax (abs Lo.Y, abs Hi.Y);
-      Fa    : constant Real := Lo.Y / Scale;
-      Fb    : constant Real := Hi.Y / Scale;
-      T     : constant Real := -Fa / (Fb - Fa);
-   begin
-      return (1.0 - T) * Lo.X + T * Hi.X;
-   end Secant;
+   function Secant return Real
+   is (Secant_Root (Lo.X, Lo.Y, Hi.X, Hi.Y));
 begin
    Begin_Run (A, B, O, S, Done, Result);
    Lo := (S.Lo, S.F_Lo);
