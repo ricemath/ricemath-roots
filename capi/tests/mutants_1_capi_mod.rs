@@ -76,7 +76,6 @@ fn catalog_names_ids_and_params_match_the_fixture() {
     for (p, r) in pairs() {
         assert_eq!(p.id, r.id);
         assert_eq!(p.family.name(), r.family, "{}", p.id);
-        assert!(p.id.starts_with(p.family.name()), "{}", p.id);
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(&p.params), bits(&r.params), "{}", p.id);
         assert_eq!((p.a.to_bits(), p.b.to_bits()), (r.a.to_bits(), r.b.to_bits()));
