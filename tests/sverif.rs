@@ -1042,14 +1042,8 @@ fn problem_of(row: &Row) -> Problem {
 
 /// Value, first and second derivative of a catalog problem in `T` (computed in f64, rounded).
 fn in_type<T: Float>(p: &Problem) -> impl Fn(T) -> (T, T, T) + '_ {
-    move |x: T| {
-        let x = x.to_f64();
-        (
-            t(p.f(x)),
-            t(p.d1(x).unwrap_or(f64::NAN)),
-            t(p.d2(x).unwrap_or(f64::NAN)),
-        )
-    }
+    let n = |d: Option<f64>| t(d.unwrap_or(f64::NAN));
+    move |x: T| (t(p.f(x.to_f64())), n(p.d1(x.to_f64())), n(p.d2(x.to_f64())))
 }
 
 /// `x0` of the row if it is inside the bracket, else the midpoint.
@@ -1302,7 +1296,7 @@ fn variant<T: Float, R>(r: &Result<R, Error<T>>) -> &'static str {
 
 fn error_table<T: Float>() {
     let o = Options::<T>::default();
-    let mut one = Options::<T>::default();
+    let mut one = o;
     one.max_iter = 1;
     let (a, b) = (t::<T>(-1.0), t::<T>(2.0));
     let cub = cubic::<T>(2.0);
@@ -1349,8 +1343,7 @@ fn every_error_variant_is_reachable_from_every_solver() {
 fn paired<T: Float>(o: &Options<T>, row: &Row) -> Vec<Run<T>> {
     let p = problem_of(row);
     let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
-    let g = in_type::<T>(&p);
-    eight(&g, a, b, start_of(row, a, b), o)
+    eight(&in_type::<T>(&p), a, b, start_of(row, a, b), o)
 }
 
 #[test]
@@ -1371,15 +1364,8 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
                 fails.push(format!("{name} {}: {r64:?} / {r32:?}", row.id));
                 continue;
             };
-            let width =
-                |lo: f64, hi: f64, s: Stop| if s == Stop::ExactZero { 0.0 } else { hi - lo };
-            let w64 = width(x64.bracket.0, x64.bracket.1, x64.stop);
-            let (l32, h32) = (x32.bracket.0.to_f64(), x32.bracket.1.to_f64());
-            let bound = width(l32, h32, x32.stop)
-                + w64
-                + row.halfwidth
-                + w.halfwidth
-                + 2.0 * ulp::<f32>(x64.root);
+            let hw = row.halfwidth + w.halfwidth;
+            let bound = spread(x32) + spread(x64) + hw + 2.0 * ulp::<f32>(x64.root);
             let d = (x32.root.to_f64() - x64.root).abs();
             if d > bound {
                 fails.push(format!(
@@ -1391,6 +1377,12 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
     }
     assert!(pairs >= 50, "{pairs} pairs");
     no_fails(&fails);
+}
+
+/// The width of the final bracket, 0 for an exact zero.
+fn spread<T: Float>(r: &Root<T>) -> f64 {
+    let w = r.bracket.1.to_f64() - r.bracket.0.to_f64();
+    if r.stop == Stop::ExactZero { 0.0 } else { w }
 }
 
 fn no_fails(f: &[String]) {
