@@ -7,7 +7,7 @@
 )]
 mod common;
 use core::ffi::c_void;
-use ricemath_roots::{Float, Scalar};
+use ricemath_roots::Scalar;
 use std::sync::OnceLock;
 
 static CATALOG: OnceLock<Vec<common::Problem>> = OnceLock::new();
