@@ -135,24 +135,14 @@ docs/sverif/followups.md that checks it.
   Commands of this row close D1.4, D1.5, D1.12, D1.14, D1.17, D1.20, D7.6, D7.7 and D7.11. Still SKIPPED:
   D1.13, D1.16, D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11, D5.1 to D5.18, D6.1 to D6.9, D7.4, D7.5, D7.9.
   No test failed, so no test is ignored.
-<<<<<<< HEAD
   R2 row 2 (ROOTS-SVERIF-FIX-R2-2-BINDING-LISTS) checked D5.1 to D5.18: 6 tests added to tests/sverif.rs
   compare the D5 lists with the names of the C header, roots.d.ts, the Go files and the Python stubs; no name
-  is missing; the replay counts of each binding are 204/193 rows as in D4.3. D5.6 is no (F5). Still SKIPPED:
-  D1.13, D1.16, D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11, D6.1 to D6.9, D7.4, D7.5, D7.9.
-- **F5 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
-  `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
-  wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
-- **F6 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
-  `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
-  D5.12 and D5.14 are all present there.
-
-Crate grade: B (F4 and F5 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
-R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
-=======
+  is missing; the replay counts of each binding are 204/193 rows as in D4.3. D5.6 is no (F9); D5.12 and D5.14
+  have the doc note F10.
   R2 row 3 (ROOTS-SVERIF-FIX-R2-3-DOCS-AND-TOOL-CHECKS, 2026-12-07) closes D1.13, D6.3, D6.5, D6.8, D6.9, D7.4
   and D7.5 (yes) and D1.16, D6.2, D6.4, D6.6 (no, findings F5 to F8). Still SKIPPED from that row, each with
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
+  Still SKIPPED after R2 rows 2 and 3: D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11 (R2 row 1), D6.1, D6.7, D7.9.
 - **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
   BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
   owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
@@ -164,8 +154,14 @@ R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
   F5 to F8 are doc findings: no root, error or function is wrong, so no Rust test can fail for them and none is
   ignored.
+- **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
+  `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
+  wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
+- **F10 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
+  `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
+  D5.12 and D5.14 are all present there.
 
-Crate grade: B (F4 to F8 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
->>>>>>> origin/dev-003
+Crate grade: B (F4 to F9 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
+R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
 
 SVERIF: B 2026-12-07 74e49e3d
