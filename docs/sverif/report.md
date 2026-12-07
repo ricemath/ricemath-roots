@@ -21,7 +21,7 @@ tests/sverif.rs, a command, or an existing test file.
 | D1.20 | SKIPPED | not checked (`--no-default-features` run not done; `default = ["std"]` at Cargo.toml:21) |
 | D1.21 | yes | Cargo.toml:7 `MIT OR Apache-2.0`, :13 `publish = false` |
 | D2.1, D2.2, D2.3, D2.6 | yes | `fresh_points_f64_meet_routes_o_x_p`, `fresh_points_f32_meet_routes_o_x_p`: 6 bracketing solvers on every fresh row (well over 50 per type), routes O, X, P, 0 failures |
-| D2.4 | yes | same tests: newton and halley on the fresh rows with derivatives and an x0 inside the bracket |
+| D2.4 | yes | same tests: newton and halley on the fresh rows with derivatives and an x0 inside the bracket; `newton_and_halley_replay_the_fixture_routes` on the fixture rows |
 | D2.5 | SKIPPED | not checked |
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8, D2.9, D2.10, D2.11, D2.12, D2.13 | SKIPPED | not checked (the default values were not compared field by field) |
