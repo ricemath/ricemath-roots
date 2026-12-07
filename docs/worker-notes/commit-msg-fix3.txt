@@ -1,0 +1,6 @@
+ROOTS-SVERIF-FIX-3-CHECK-REST: move stray root commit-message file into docs/worker-notes
+
+The post-check found an untracked new root file .git-commit-msg-fix3.txt.
+It now lives at docs/worker-notes/commit-msg-fix3.txt. No repo path named it.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
