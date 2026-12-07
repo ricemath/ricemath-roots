@@ -168,7 +168,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
         if options.converged(lo, hi, best) {
             return Ok(root(Stop::Tolerance));
         }
-        let midpoint = T::midpoint(lo, hi);
+        let midpoint = crate::float::midpoint(lo, hi);
         if !(lo < midpoint && midpoint < hi) {
             return Ok(root(Stop::NoProgress));
         }
@@ -206,7 +206,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fx) {
+        if crate::float::opposite_signs(f_lo, fx) {
             hi = candidate;
             f_hi = fx;
         } else {
@@ -231,7 +231,7 @@ fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
 }
 
 fn validate_start<T: Float>(a: T, b: T, x0: T) -> Result<(), Error<T>> {
-    if !x0.is_finite() || x0 < a.min(b) || x0 > a.max(b) {
+    if !x0.is_finite() || x0 < mn(a, b) || x0 > mx(a, b) {
         return Err(Error::InvalidInput {
             reason: "x0 must be finite and inside the bracket",
         });

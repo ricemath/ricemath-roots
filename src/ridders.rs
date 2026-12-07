@@ -91,7 +91,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
         if options.converged(lo, hi, best) {
             return Ok(result(best, value, Stop::Tolerance));
         }
-        let mid = T::midpoint(lo, hi);
+        let mid = crate::float::midpoint(lo, hi);
         if !(lo < mid && mid < hi) {
             return Ok(result(best, value, Stop::NoProgress));
         }
@@ -120,7 +120,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
 
         // Retain the midpoint half first, so even an unusable correction makes
         // progress. A valid Ridders correction lies in this half.
-        if T::opposite_signs(f_lo, fm) {
+        if crate::float::opposite_signs(f_lo, fm) {
             hi = mid;
             f_hi = fm;
         } else {
@@ -141,7 +141,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fc) {
+        if crate::float::opposite_signs(f_lo, fc) {
             hi = candidate;
             f_hi = fc;
         } else {
@@ -154,7 +154,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
 fn correction<T: Float>(lo: T, mid: T, f_lo: T, f_hi: T, fm: T) -> (T, T) {
     // Normalize before forming fm^2 - f_lo*f_hi. Opposite endpoint signs
     // make this a sum of nonnegative terms; if both underflow, bisect.
-    let scale = fm.abs().max(f_lo.abs()).max(f_hi.abs());
+    let scale = mx(mx(fm.abs(), f_lo.abs()), f_hi.abs());
     let u = fm / scale;
     let v = f_lo / scale;
     let w = f_hi / scale;

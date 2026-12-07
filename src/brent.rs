@@ -79,7 +79,7 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
     let mut iterations = 0;
     let mut interpolation_width = T::INFINITY;
     loop {
-        if !T::opposite_signs(fb, fc) {
+        if !crate::float::opposite_signs(fb, fc) {
             c = a;
             fc = fa;
             step = b - a;
@@ -146,7 +146,7 @@ fn next_point<T: Float>(
     options: &Options<T>,
 ) -> (T, T, T, T) {
     let (lo, hi) = if b < c { (b, c) } else { (c, b) };
-    let midpoint = T::midpoint(b, c);
+    let midpoint = crate::float::midpoint(b, c);
     let half = midpoint - b;
     let min_step = options.tolerance(b) * T::HALF;
     // Reserve enough of the remaining budget to finish by bisection when
@@ -162,7 +162,7 @@ fn next_point<T: Float>(
         && (hi - lo) <= interpolation_width * T::HALF
     {
         // Normalize ordinates before forming differences to avoid their overflow.
-        let scale = fa.abs().max(fb.abs()).max(fc.abs());
+        let scale = mx(mx(fa.abs(), fb.abs()), fc.abs());
         let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
         proposal = if a == c {
             (c - b) * (yb / (yb - yc))
@@ -173,7 +173,7 @@ fn next_point<T: Float>(
         };
     }
     let limit =
-        (T::from_f64(1.5) * half.abs() - min_step * T::HALF).min(previous_step.abs() * T::HALF);
+        mn(T::from_f64(1.5) * half.abs() - min_step * T::HALF, previous_step.abs() * T::HALF);
     if proposal.is_finite() && proposal.abs() < limit && proposal * half > T::ZERO {
         interpolation_width = hi - lo;
         previous_step = step;

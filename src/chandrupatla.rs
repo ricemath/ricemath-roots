@@ -119,7 +119,7 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(fa, value) {
+        if crate::float::opposite_signs(fa, value) {
             c = b;
             fc = fb;
             b = a;
@@ -142,7 +142,7 @@ fn next_point<T: Float>(
 ) -> T {
     let mut t = T::HALF;
     // Scaling the ordinates avoids overflow in their differences and products.
-    let scale = fa.abs().max(fb.abs()).max(fc.abs());
+    let scale = mx(mx(fa.abs(), fb.abs()), fc.abs());
     let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
     let xi = (a - b) / (c - b);
     let phi = (ya - yb) / (yc - yb);
@@ -155,9 +155,9 @@ fn next_point<T: Float>(
     }
     // Keep a tolerance-sized distance from either end so interpolation cannot stall.
     let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
-    t = t.max(margin).min(T::ONE - margin);
+    t = mn(mx(t, margin), T::ONE - margin);
     let mut next = if t == T::HALF {
-        T::midpoint(a, b)
+        crate::float::midpoint(a, b)
     } else {
         a * (T::ONE - t) + b * t
     };

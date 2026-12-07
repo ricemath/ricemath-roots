@@ -18,7 +18,7 @@ pub(crate) fn bisect_propose<T: Float>(
     let inputs = lo.iter().zip(hi).zip(f_lo).zip(f_hi);
     for ((((&lo, &hi), &f_lo), &f_hi), (next, code)) in inputs.zip(next.iter_mut().zip(code)) {
         let x = if f_lo.abs() <= f_hi.abs() { lo } else { hi };
-        let m = T::midpoint(lo, hi);
+        let m = crate::float::midpoint(lo, hi);
         *code = if options.converged(lo, hi, x) {
             TOLERANCE
         } else if !(lo < m && m < hi) {
@@ -50,7 +50,7 @@ pub(crate) fn chandrupatla_propose<T: Float>(
             continue;
         }
         let mut t = T::HALF;
-        let scale = fa.abs().max(fb.abs()).max(fc.abs());
+        let scale = mx(mx(fa.abs(), fb.abs()), fc.abs());
         let (ya, yb, yc) = (fa / scale, fb / scale, fc / scale);
         let xi = (a - b) / (c - b);
         let phi = (ya - yb) / (yc - yb);
@@ -62,9 +62,9 @@ pub(crate) fn chandrupatla_propose<T: Float>(
             }
         }
         let margin = (options.tolerance(x) / (hi - lo)) * T::HALF;
-        t = t.max(margin).min(T::ONE - margin);
+        t = mn(mx(t, margin), T::ONE - margin);
         let mut point = if t == T::HALF {
-            T::midpoint(a, b)
+            crate::float::midpoint(a, b)
         } else {
             a * (T::ONE - t) + b * t
         };
