@@ -9,47 +9,11 @@ is
    Done   : Boolean;
    R      : Root_Outcome;
    Centre : Real;
+   Out_R  : Bracket_Outcome;
+   Fin    : Boolean := False;
+   J      : Interfaces.Unsigned_32 := 0;
 begin
    if not Is_Finite (Factor) or else Factor <= 1.0 then
-      return (Invalid_Input, (Invalid_Input, Bad_Factor));
+      return_Placeholder : null;
    end if;
-   Begin_Run (A, B, Default_Options, S, Done, R);
-   if not Done then
-      return (Ok, S);
-   elsif R.Status = Ok then
-      return
-        (Ok,
-         (R.Root.Root,
-          R.Root.Root,
-          R.Root.Value,
-          R.Root.Value,
-          S.Evaluations));
-   elsif R.Status /= No_Sign_Change then
-      return (Error_Status (R.Status), R.Error);
-   end if;
-   Centre := Midpoint (S.Lo, S.Hi);
-   for J in 1 .. Max_Steps loop
-      S.Lo := Centre - Factor * (Centre - S.Lo);
-      S.Hi := Centre + Factor * (S.Hi - Centre);
-      if not Is_Finite (S.Lo) or else not Is_Finite (S.Hi) then
-         return (Invalid_Input, (Invalid_Input, Bad_Expansion));
-      end if;
-      S.F_Lo := F (S.Lo);
-      S.Evaluations := S.Evaluations + 1;
-      if not Is_Finite (S.F_Lo) then
-         return (Non_Finite_Value, (Non_Finite_Value, S.Lo, S.F_Lo));
-      end if;
-      S.F_Hi := F (S.Hi);
-      S.Evaluations := S.Evaluations + 1;
-      if not Is_Finite (S.F_Hi) then
-         return (Non_Finite_Value, (Non_Finite_Value, S.Hi, S.F_Hi));
-      end if;
-      if S.F_Lo = 0.0
-        or else S.F_Hi = 0.0
-        or else Opposite_Signs (S.F_Lo, S.F_Hi)
-      then
-         return (Ok, S);
-      end if;
-   end loop;
-   return (No_Sign_Change, (No_Sign_Change, S.Lo, S.Hi, S.F_Lo, S.F_Hi));
 end Expand_Bracket;
