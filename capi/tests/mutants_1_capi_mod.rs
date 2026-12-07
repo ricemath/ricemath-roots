@@ -7,7 +7,32 @@
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
-use common::Problem;
+use common::{Family, Problem};
+use common::replay::{Case, Probe, Report, bisection_bound, replay};
+use ricemath_roots::{Error, Options, Root};
+
+/// The solver closure type of `replay` for f64.
+type Solver = for<'a, 'b, 'c, 'd> fn(
+    &'a Case<'b, f64>,
+    &'c Probe<'d, f64>,
+    &Options<f64>,
+) -> Option<Result<Root<f64>, Error<f64>>>;
+
+/// The evaluation bound type of `replay` for f64.
+type Bound = for<'a, 'b> fn(&'a Case<'b, f64>) -> u32;
+
+// The shared catalog module also serves the solver tests; this file uses only the catalog.
+// These references keep the other shared helpers live, so no lint exception is needed.
+const _: fn(Solver, Bound) -> Report = replay::<f64, Solver, Bound>;
+const _: Bound = bisection_bound::<f64>;
+const _: fn(Family) -> bool = Family::has_derivatives;
+const _: fn(&Problem, f64) -> Option<f64> = Problem::d1;
+const _: fn(&Problem, f64) -> Option<f64> = Problem::d2;
+const _: for<'a, 'b> fn(&'a Case<'b, f64>) -> Option<f64> = |c| c.x0;
+const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> f64 = |p, x| p.f(x);
+const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64) = |p, x| p.d1(x);
+const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64, f64) = |p, x| p.d2(x);
+const _: for<'a, 'b> fn(&'a Probe<'b, f64>) -> u32 = |p| p.calls();
 
 /// One fixture row: id, family, params, a, b, root, halfwidth.
 struct Row {
