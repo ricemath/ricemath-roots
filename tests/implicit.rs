@@ -22,28 +22,45 @@ macro_rules! each_type {
         for pv in [0.5, 2.0, 4.0, 9.0, 30.0].map(T::from_f64) {
             let p = Dual::<T, 1>::variable(pv, 0).unwrap();
             // x^2 - p = 0
-            let r = brent(|x: T| x * x - pv, T::ZERO, T::from_f64(100.0), &o).unwrap().root;
+            let r = brent(|x: T| x * x - pv, T::ZERO, T::from_f64(100.0), &o)
+                .unwrap()
+                .root;
             let c = Dual::<T, 1>::constant(r);
             let res = c * c - p;
             assert!(res.value().abs().to_f64() <= bound * pv.to_f64());
             let d = attach_derivative(r, res, T::from_f64(2.0) * r).unwrap();
             assert_eq!(d.value().to_bits_u64(), r.to_bits_u64());
-            assert!(rel_close(d.parts()[0], T::ONE / (T::from_f64(2.0) * r), bound));
+            assert!(rel_close(
+                d.parts()[0],
+                T::ONE / (T::from_f64(2.0) * r),
+                bound
+            ));
             // exp(x) - p = 0
-            let r = brent(|x: T| x.exp() - pv, T::from_f64(-5.0), T::from_f64(10.0), &o)
-                .unwrap()
-                .root;
+            let r = brent(
+                |x: T| x.exp() - pv,
+                T::from_f64(-5.0),
+                T::from_f64(10.0),
+                &o,
+            )
+            .unwrap()
+            .root;
             let res = Dual::<T, 1>::constant(r.exp()) - p;
             assert!(res.value().abs().to_f64() <= bound * pv.to_f64());
             let d = attach_derivative(r, res, r.exp()).unwrap();
             assert!(rel_close(d.parts()[0], T::ONE / pv, bound));
             // x^3 - p = 0
-            let r = brent(|x: T| x * x * x - pv, T::ZERO, T::from_f64(10.0), &o).unwrap().root;
+            let r = brent(|x: T| x * x * x - pv, T::ZERO, T::from_f64(10.0), &o)
+                .unwrap()
+                .root;
             let c = Dual::<T, 1>::constant(r);
             let res = c * c * c - p;
             assert!(res.value().abs().to_f64() <= bound * pv.to_f64());
             let d = attach_derivative(r, res, T::from_f64(3.0) * r * r).unwrap();
-            assert!(rel_close(d.parts()[0], T::ONE / (T::from_f64(3.0) * r * r), bound));
+            assert!(rel_close(
+                d.parts()[0],
+                T::ONE / (T::from_f64(3.0) * r * r),
+                bound
+            ));
         }
     }};
 }
