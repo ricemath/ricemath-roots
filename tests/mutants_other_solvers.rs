@@ -1,9 +1,4 @@
 //! Public boundary and evaluation-sequence contracts for the solver mutation audit.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{
     Error, Float, Options, Stop, bisect, chandrupatla, expand_bracket, halley, itp, newton, ridders,
 };
@@ -21,10 +16,10 @@ fn sampled<T>(trace: &mut Vec<f64>, x: f64, value: T) -> T {
 }
 #[test]
 fn signed_zero_has_no_opposite_sign() {
-    for zero in [0.0, -0.0] {
-        for other in [-1.0, 1.0] {
-            assert!(!<f64 as Float>::opposite_signs(other, zero));
-            assert!(!<f32 as Float>::opposite_signs(other as f32, zero as f32));
+    for zero in [0.0_f32, -0.0] {
+        for other in [-1.0_f32, 1.0] {
+            assert!(!opp::<f64>(f64::from(other), f64::from(zero)));
+            assert!(!opp::<f32>(other, zero));
         }
     }
 }
@@ -49,10 +44,14 @@ fn adjacent_endpoints_stop_without_reevaluation() {
         for solve in [bisect, itp, ridders, chandrupatla] {
             let mut calls = 0;
             let r = solve(
-                move |x| {
+                move |x: f64| {
                     calls += 1;
                     assert!(calls <= 2);
-                    if x == lo { -1.0 } else { 2.0 }
+                    if x.partial_cmp(&lo) == Some(core::cmp::Ordering::Equal) {
+                        -1.0
+                    } else {
+                        2.0
+                    }
                 },
                 lo,
                 hi,
@@ -66,7 +65,16 @@ fn adjacent_endpoints_stop_without_reevaluation() {
             assert_eq!(r.root.to_bits(), lo.to_bits());
         }
         let r = newton(
-            |x| (if x == lo { -1.0 } else { 2.0 }, 1.0),
+            |x| {
+                (
+                    if x.partial_cmp(&lo) == Some(core::cmp::Ordering::Equal) {
+                        -1.0
+                    } else {
+                        2.0
+                    },
+                    1.0,
+                )
+            },
             lo,
             hi,
             lo,
@@ -163,7 +171,13 @@ fn exactly_halved_newton_bracket_accepts_derivative_step() {
     // Prescribed derivatives make the second bracket exactly half the original width.
     let mut trace = Vec::new();
     let r = newton(
-        |x| sampled(&mut trace, x, (x - 1.0, if x == 8.0 { 1.75 } else { 3.0 })),
+        |x| {
+            sampled(
+                &mut trace,
+                x,
+                (x - 1.0, if matches!(x, 8.0) { 1.75 } else { 3.0 }),
+            )
+        },
         0.0,
         8.0,
         8.0,
@@ -195,8 +209,12 @@ fn ridders_rejects_corrections_rounded_to_retained_endpoints() {
             |x| {
                 trace.push(x);
                 if tiny_on_left {
-                    if x == 0.0 { -f64::from_bits(1) } else { 1.0 }
-                } else if x == 1.0 {
+                    if matches!(x, 0.0) {
+                        -f64::from_bits(1)
+                    } else {
+                        1.0
+                    }
+                } else if matches!(x, 1.0) {
                     f64::from_bits(1)
                 } else {
                     -1.0
@@ -267,7 +285,7 @@ fn itp_zero_absolute_tolerance_uses_the_documented_epsilon() {
                 5.0 * scale,
                 &options(xtol, 8),
             );
-            if xtol == 0.0 {
+            if matches!(xtol, 0.0) {
                 assert_eq!(trace, reference);
             } else {
                 reference = trace;
@@ -303,9 +321,9 @@ fn ordinate_trace(left: f64, middle: f64, right: f64) -> Vec<f64> {
             sampled(
                 &mut trace,
                 x,
-                if x == 0.0 {
+                if matches!(x, 0.0) {
                     left
-                } else if x == 8.0 {
+                } else if matches!(x, 8.0) {
                     right
                 } else {
                     middle
@@ -333,4 +351,8 @@ fn chandrupatla_admissibility_bounds_are_strict() {
     for middle in [1.25 * (1.0 - q) - 0.25, 1.25 * q - 0.25] {
         assert_eq!(ordinate_trace(-0.25, middle, 1.0), [0.0, 8.0, 4.0, 2.0]);
     }
+}
+
+fn opp<T: Float>(a: T, b: T) -> bool {
+    (a < T::ZERO && b > T::ZERO) || (a > T::ZERO && b < T::ZERO)
 }

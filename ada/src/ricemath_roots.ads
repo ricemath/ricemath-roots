@@ -1,4 +1,6 @@
-package Ricemath_Roots with SPARK_Mode => On is
+package Ricemath_Roots
+  with SPARK_Mode => On
+is
    --  Enumerations and texts require no floating-point arithmetic.
    Version : constant String := "0.1.0";
    --  Positions plus one match RM_ROOTS_STOP_* in the C API.
@@ -6,127 +8,20 @@ package Ricemath_Roots with SPARK_Mode => On is
    type Status_Kind is
      (Ok, No_Sign_Change, Non_Finite_Value, Invalid_Input, Iteration_Limit);
    type Invalid_Reason is
-     (Bad_Xtol, Bad_Rtol, Bad_Max_Iter, Bad_Factor, Bad_Expansion,
-      Bad_Start, Bad_Bracket);
-   function Text (R : Invalid_Reason) return String is
-     (case R is
-         when Bad_Xtol => "xtol must be finite and at least 0",
-         when Bad_Rtol => "rtol must be finite and at least 0",
-         when Bad_Max_Iter => "max_iter must be at least 1",
-         when Bad_Factor => "factor must be finite and greater than one",
+     (Bad_Xtol,
+      Bad_Rtol,
+      Bad_Max_Iter,
+      Bad_Factor,
+      Bad_Expansion,
+      Bad_Start,
+      Bad_Bracket);
+   function Text (R : Invalid_Reason) return String
+   is (case R is
+         when Bad_Xtol      => "xtol must be finite and at least 0",
+         when Bad_Rtol      => "rtol must be finite and at least 0",
+         when Bad_Max_Iter  => "max_iter must be at least 1",
+         when Bad_Factor    => "factor must be finite and greater than one",
          when Bad_Expansion => "the expanded bracket ends must be finite",
-         when Bad_Start => "x0 must be finite and inside the bracket",
-         when Bad_Bracket => "the bracket ends must be finite");
+         when Bad_Start     => "x0 must be finite and inside the bracket",
+         when Bad_Bracket   => "the bracket ends must be finite");
 end Ricemath_Roots;
-with Interfaces;
-generic
-   type Real is digits <>;
-package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
-   use type Interfaces.Unsigned_32;
-   --  Free floating inputs include NaN and infinities, as in Rust.
-   type Options is record
-      Xtol, Rtol : Real;
-      Max_Iter   : Interfaces.Unsigned_32;
-   end record;
-   type Validation_Result (Valid : Boolean := True) is record
-      case Valid is
-         when False =>
-            Reason : Invalid_Reason;
-         when True =>
-            null;
-      end case;
-   end record;
-   function Default_Options return Options;
-   function Tolerance (O : Options; X : Real) return Real;
-   function Converged (O : Options; A, B, X : Real) return Boolean;
-   function Validate (O : Options) return Validation_Result;
-   type Root_Info is record
-      Root, Value, Lo, Hi      : Real;
-      Iterations, Evaluations : Interfaces.Unsigned_32;
-      Stop                    : Stop_Reason;
-   end record;
-   type Bracket_Info is record
-      Lo, Hi, F_Lo, F_Hi : Real;
-      Evaluations       : Interfaces.Unsigned_32;
-   end record;
-   subtype Error_Status is Status_Kind range No_Sign_Change .. Iteration_Limit;
-   type Error_Info (Status : Error_Status := Invalid_Input) is record
-      case Status is
-         when No_Sign_Change =>
-            Lo, Hi, F_Lo, F_Hi : Real;
-         when Non_Finite_Value =>
-            X, Value : Real;
-         when Invalid_Input =>
-            Reason : Invalid_Reason;
-         when Iteration_Limit =>
-            Best, Last_Lo, Last_Hi : Real;
-            Iterations, Evaluations : Interfaces.Unsigned_32;
-      end case;
-   end record;
-   type Root_Outcome (Status : Status_Kind := Ok) is record
-      case Status is
-         when Ok =>
-            Root : Root_Info;
-         when others =>
-            Error : Error_Info (Status);
-      end case;
-   end record;
-   type Bracket_Outcome (Status : Status_Kind := Ok) is record
-      case Status is
-         when Ok =>
-            Bracket : Bracket_Info;
-         when others =>
-            Error : Error_Info (Status);
-      end case;
-   end record;
-   --  Halve a sign-changing bracket; accept either order of finite ends.
-   --  Errors: Invalid_Input, No_Sign_Change, Non_Finite_Value,
-   --  or Iteration_Limit. F may retain local state in its enclosing scope.
-   generic
-      with function F (X : Real) return Real;
-   function Bisect (A, B : Real; O : Options := Default_Options)
-      return Root_Outcome
-     with Post => (if Bisect'Result.Status = Ok then
-       Bisect'Result.Root.Lo <= Bisect'Result.Root.Root and then
-       Bisect'Result.Root.Root <= Bisect'Result.Root.Hi and then
-       Bisect'Result.Root.Iterations <= O.Max_Iter);
-private
-   generic
-      with function F (X : Real) return Real;
-   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
-                    Done : out Boolean; Result : out Root_Outcome);
-end Ricemath_Roots.Generic_Roots;
-with Ricemath_Roots.Generic_Roots.Float_Ops;
-package body Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
-   --  Free floating inputs include NaN and infinities, as in Rust.
-   package Ops is new Ricemath_Roots.Generic_Roots.Float_Ops;
-   function Bisect (A, B : Real; O : Options := Default_Options)
-      return Root_Outcome is separate;
-   function Default_Options return Options is
-      Xtol_64 : constant Long_Float := 2.0e-12;
-   begin
-      return (Real (Xtol_64), 4.0 * Real'Model_Epsilon, 100);
-   end Default_Options;
-   procedure Start (A, B : Real; O : Options; State : out Bracket_Info;
-                    Done : out Boolean; Result : out Root_Outcome) is separate;
-   function Tolerance (O : Options; X : Real) return Real is
-     (O.Xtol + O.Rtol * abs X);
-   function Converged (O : Options; A, B, X : Real) return Boolean is
-     (abs (B - A) <= Tolerance (O, X));
-   function Validate (O : Options) return Validation_Result is
-     (if not (O.Xtol >= 0.0 and then O.Xtol <= Real'Last) then
-         (Valid => False, Reason => Bad_Xtol)
-      elsif not (O.Rtol >= 0.0 and then O.Rtol <= Real'Last) then
-         (Valid => False, Reason => Bad_Rtol)
-      elsif O.Max_Iter = 0 then
-         (Valid => False, Reason => Bad_Max_Iter)
-      else (Valid => True));
-end Ricemath_Roots.Generic_Roots;
-with Ricemath_Roots.Generic_Roots;
---  SPARK_Mode => Off is inherited from the generic for free float inputs.
-package Ricemath_Roots.Long_Float_Roots is new
-  Ricemath_Roots.Generic_Roots (Long_Float);
-with Ricemath_Roots.Generic_Roots;
---  SPARK_Mode => Off is inherited from the generic for free float inputs.
-package Ricemath_Roots.Float_Roots is new
-  Ricemath_Roots.Generic_Roots (Float);

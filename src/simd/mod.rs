@@ -72,3 +72,48 @@ dispatch!(bisect_propose_f64, f64, 4, bisect_propose, propose_f64, false, [a,b,f
 dispatch!(bisect_propose_f32, f32, 4, bisect_propose, propose_f32, false, [a,b,fa,fb] => [a,b,a,fa,fb,fa]);
 dispatch!(chandrupatla_propose_f64, f64, 6, chandrupatla_propose, propose_f64, true, x => x);
 dispatch!(chandrupatla_propose_f32, f32, 6, chandrupatla_propose, propose_f32, true, x => x);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chandrupatla_f32_distinct_nan_payloads() {
+        // Given lane 1 from random_f32, n=8, iteration=5640, with two distinct NaNs.
+        let row = [
+            0x7ff4_dbc9,
+            0x7fbd_a363,
+            0x66ee_d2b2,
+            0xf086_d2e4,
+            0xb590_1887,
+            0x60cc_153c,
+        ];
+        let state = row.map(|bits| [f32::from_bits(bits); 9]);
+        let options = Options {
+            xtol: 0.0,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        // When dispatched proposals include full vectors and a scalar tail.
+        for n in [1, 4, 8, 9] {
+            let input = state.each_ref().map(|s| &s[..n]);
+            let (mut got, mut want) = ([13.0; 9], [13.0; 9]);
+            let (mut gc, mut wc) = ([255; 9], [255; 9]);
+            chandrupatla_propose_f32(input, &options, &mut got[..n], &mut gc[..n]);
+            kernel::chandrupatla_propose(input, &options, &mut want[..n], &mut wc[..n]);
+            // Then every active proposal is NaN, codes match, and unused output stays intact.
+            assert!(got[..n].iter().all(|x| x.is_nan()));
+            assert!(want[..n].iter().all(|x| x.is_nan()));
+            assert_eq!(gc, wc);
+            let bits = |x: f32| {
+                if x.is_nan() {
+                    f32::NAN.to_bits()
+                } else {
+                    x.to_bits()
+                }
+            };
+            assert_eq!(got.map(bits), want.map(bits));
+            assert_eq!(got[n..], [13.0; 9][n..]);
+        }
+    }
+}

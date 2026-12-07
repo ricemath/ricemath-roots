@@ -180,7 +180,9 @@ mod tests {
                                 unsafe { $vector::<false>(input,&options,&mut got[..n],&mut gc[..n]) };
                             }
                             assert_eq!(gc,wc,"n={n}, iteration={iteration}, interpolate={interpolate}");
-                            assert_eq!(got.map(<$t>::to_bits),want.map(<$t>::to_bits),"n={n}, iteration={iteration}, interpolate={interpolate}, state={state:?}");
+                            // Arithmetic may select either NaN payload; all other bits must match.
+                            let bits = |x: $t| if x.is_nan() { <$t>::NAN.to_bits() } else { x.to_bits() };
+                            assert_eq!(got.map(bits),want.map(bits),"n={n}, iteration={iteration}, interpolate={interpolate}, state={state:?}");
                         }
                     }
                 }

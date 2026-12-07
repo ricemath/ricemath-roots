@@ -1,12 +1,4 @@
 //! Seeded property route, independent of the fixture catalog and replay helper.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 
 const CASES: usize = 2000;
@@ -44,7 +36,12 @@ impl Rng {
     }
 
     fn uniform(&mut self, lo: f64, hi: f64) -> f64 {
-        lo + (hi - lo) * ((self.next_u64() >> 11) as f64 / 9_007_199_254_740_992.0)
+        // The 53-bit value is split into two exact u32 halves, so the sum is exact.
+        let bits = self.next_u64() >> 11;
+        let high = u32::try_from(bits >> 32).unwrap_or(u32::MAX);
+        let low = u32::try_from(bits & 0xffff_ffff).unwrap_or(u32::MAX);
+        let unit = f64::from(high) * 4_294_967_296.0 + f64::from(low);
+        lo + (hi - lo) * (unit / 9_007_199_254_740_992.0)
     }
 }
 
@@ -74,8 +71,8 @@ macro_rules! properties {
                     "itp" => itp(value, a, b, &o),
                     "ridders" => ridders(value, a, b, &o),
                     "newton" => newton(|x| { let (v, d, _) = f(x); (v, d) },
-                        a, b, <$t as Float>::midpoint(a, b), &o),
-                    "halley" => halley(f, a, b, <$t as Float>::midpoint(a, b), &o),
+                        a, b, mid::<$t>(a, b), &o),
+                    "halley" => halley(f, a, b, mid::<$t>(a, b), &o),
                     "expand_bracket" => {
                         let bracket = expand_bracket(value, a, b, 2.0, 60)?;
                         bisect(value, bracket.lo, bracket.hi, &o)
@@ -92,9 +89,10 @@ macro_rules! properties {
                 let mut counts = [0; SOLVERS.len()];
                 for (index, name) in SOLVERS.iter().enumerate() {
                     for case in 0..CASES {
-                        let a = -rng.uniform(0.01, 100.0) as $t;
-                        let b = rng.uniform(0.01, 100.0) as $t;
-                        let random = rng.uniform(f64::from(a), f64::from(b)) as $t;
+                        let a = -from64::<$t>(rng.uniform(0.01, 100.0));
+                        let b = from64::<$t>(rng.uniform(0.01, 100.0));
+                        let random =
+                            from64::<$t>(rng.uniform(f64::from(a), f64::from(b)));
                         let r = match case {
                             0 => a, 1 => b, 2 => 0.0,
                             3 => <$t as Float>::next_up(a),
@@ -144,7 +142,9 @@ macro_rules! properties {
                     match out.stop {
                         Stop::Tolerance => assert!(hi - lo <= Options::<$t>::default()
                             .tolerance(out.root), "{context}: {out:?}"),
-                        Stop::NoProgress => assert!(hi == lo || hi == <$t as Float>::next_up(lo),
+                        Stop::NoProgress => assert!(hi.partial_cmp(&lo) == Some(core::cmp::Ordering::Equal)
+                            || hi.partial_cmp(&<$t as Float>::next_up(lo))
+                                == Some(core::cmp::Ordering::Equal),
                             "{context}: {out:?}"),
                         Stop::ExactZero => assert_eq!(out.root, r, "{context}: {out:?}"),
                         _ => panic!("{context}: unknown stop"),
@@ -194,7 +194,7 @@ macro_rules! properties {
             fn scale_invariance() {
                 cases(5, |name, a, b, r, rng, context| {
                     let exponent = (rng.next_u64() % 41) as i32 - 20;
-                    let c = libm::scalbn(1.0, exponent) as $t;
+                    let c = from64::<$t>(libm::scalbn(1.0, exponent));
                     let f = |x| polynomial(x, r);
                     let base = ok(solve(name, f, a, b), context);
                     let scaled = ok(solve(name, |x| {
@@ -216,9 +216,9 @@ macro_rules! properties {
                 cases(6, |name, a, b, r, _, context| {
                     let out = ok(solve("bisect", |x| polynomial(x, r), a, b), context);
                     let width = f64::from(b) - f64::from(a);
-                    let bound = 2 + libm::ceil(libm::log2(width /
-                        f64::from(Options::<$t>::default().xtol))) as u32;
-                    assert!(out.evaluations <= bound, "{context}: {out:?} bound={bound}");
+                    let bound = 2.0 + libm::ceil(libm::log2(width /
+                        f64::from(Options::<$t>::default().xtol)));
+                    assert!(f64::from(out.evaluations) <= bound, "{context}: {out:?} bound={bound}");
                     // Count the actual calls too, including combined derivative evaluations.
                     let calls = core::cell::Cell::new(0);
                     let tested = ok(solve(name, |x| {
@@ -237,10 +237,10 @@ macro_rules! properties {
             #[test]
             fn expand_contains_start() {
                 cases(7, |name, _, _, _, rng, context| {
-                    let c = rng.uniform(-50.0, 50.0) as $t;
-                    let d = rng.uniform(0.01, 1.0) as $t;
+                    let c = from64::<$t>(rng.uniform(-50.0, 50.0));
+                    let d = from64::<$t>(rng.uniform(0.01, 1.0));
                     let sign = if rng.next_u64() & 1 == 0 { -1.0 } else { 1.0 };
-                    let r = c + sign * d * rng.uniform(2.0, 1024.0) as $t;
+                    let r = c + sign * d * from64::<$t>(rng.uniform(2.0, 1024.0));
                     let (a, b) = (c - d, c + d);
                     assert!(r < a || r > b, "{context}: c={c} d={d} r={r}");
                     let bracket = expand_bracket(|x| polynomial(x, r).0, a, b, 2.0, 60)
@@ -259,3 +259,16 @@ macro_rules! properties {
 
 properties!(double, f64);
 properties!(single, f32);
+
+fn from64<T: Float>(x: f64) -> T {
+    T::from_f64(x)
+}
+
+fn mid<T: Float>(a: T, b: T) -> T {
+    let m = (a + b) * T::HALF;
+    if m.is_finite() {
+        m
+    } else {
+        a * T::HALF + b * T::HALF
+    }
+}

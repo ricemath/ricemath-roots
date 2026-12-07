@@ -22,12 +22,7 @@
 //! Evaluation bound in the test: at most 3 times the bisection bound per problem; fewer
 //! evaluations than bisection in total over the fixture rows.
 
-#![expect(
-    clippy::indexing_slicing,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-use crate::float::Float;
+use crate::float::{Float, max as mx, min as mn};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
 
@@ -35,7 +30,7 @@ type Point<T> = (T, T);
 
 // Scale the ordinates before forming ratios, avoiding overflow in f(b) - f(a).
 fn secant<T: Float>(a: Point<T>, b: Point<T>) -> T {
-    let scale = a.1.abs().max(b.1.abs());
+    let scale = mx(a.1.abs(), b.1.abs());
     let fa = a.1 / scale;
     let fb = b.1 / scale;
     let t = -fa / (fb - fa);
@@ -44,16 +39,22 @@ fn secant<T: Float>(a: Point<T>, b: Point<T>) -> T {
 
 // Neville interpolation of x(f) at f = 0. Repeated ordinates disable the cubic.
 fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
-    let scale = points.iter().fold(T::ZERO, |s, p| s.max(p.1.abs()));
+    let scale = points.iter().fold(T::ZERO, |s, p| mx(s, p.1.abs()));
     let y = points.map(|p| p.1 / scale);
     let mut x = points.map(|p| p.0);
     for order in 1..4 {
-        for i in 0..4 - order {
-            let delta = y[i + order] - y[i];
-            if delta.abs() <= T::from_u32(32) * T::EPSILON * y[i].abs().max(y[i + order].abs()) {
+        for (i, (&yi, &yj)) in y.iter().zip(y.iter().skip(order)).enumerate() {
+            let delta = yj - yi;
+            if delta.abs() <= T::from_u32(32) * T::EPSILON * mx(yi.abs(), yj.abs()) {
                 return T::NAN;
             }
-            x[i] = x[i] + (x[i] - x[i + 1]) * (y[i] / delta);
+            let Some(&next) = x.get(i + 1) else {
+                return T::NAN;
+            };
+            let Some(current) = x.get_mut(i) else {
+                return T::NAN;
+            };
+            *current = *current + (*current - next) * (yi / delta);
         }
     }
     x[0]
@@ -62,12 +63,12 @@ fn inverse_cubic<T: Float>(points: [Point<T>; 4]) -> T {
 // Newton steps on the quadratic through a, b and the most recently discarded end.
 // Work in t = (x-a)/(b-a), with scaled ordinates, to keep coefficients moderate.
 fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
-    let scale = a.1.abs().max(b.1.abs()).max(d.1.abs());
+    let scale = mx(mx(a.1.abs(), b.1.abs()), d.1.abs());
     let (fa, fb, fd) = (a.1 / scale, b.1 / scale, d.1 / scale);
     let td = (d.0 - a.0) / (b.0 - a.0);
     let slope = fb - fa;
     let curvature = ((fd - fb) / (td - T::ONE) - slope) / td;
-    let mut t = if T::opposite_signs(curvature, fa) {
+    let mut t = if crate::float::opposite_signs(curvature, fa) {
         T::ONE
     } else {
         T::ZERO
@@ -75,7 +76,7 @@ fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
     for _ in 0..steps {
         let value = fa + t * (slope + curvature * (t - T::ONE));
         let derivative = slope + curvature * (T::TWO * t - T::ONE);
-        t = t - value / derivative;
+        t -= value / derivative;
     }
     (T::ONE - t) * a.0 + t * b.0
 }
@@ -165,44 +166,7 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             iterations += 1;
             old_halfwidth = b.0 * T::HALF - a.0 * T::HALF;
         }
-        let midpoint = T::midpoint(a.0, b.0);
-        let mut x = match phase {
-            0 => secant(a, b),
-            1 | 2 => {
-                let mut candidate = match (d, e) {
-                    (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
-                    _ => T::NAN,
-                };
-                if !(a.0 < candidate && candidate < b.0) {
-                    candidate = match d {
-                        Some(d) => quadratic(a, b, d, phase + 1),
-                        None => secant(a, b),
-                    };
-                }
-                candidate
-            }
-            3 => {
-                let step = T::TWO * (secant(a, b) - best.0);
-                let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
-                // Refuse both overshoots and steps that leave most of the bracket.
-                if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
-                    midpoint
-                } else {
-                    best.0 + step
-                }
-            }
-            _ => midpoint,
-        };
-        if !x.is_finite() || x < a.0 || x > b.0 {
-            x = midpoint;
-        }
-        // Keep a tolerance-sized distance from either end. Without this safeguard,
-        // a flat function can spend whole cycles moving by just one ulp.
-        let margin =
-            (options.tolerance(best.0) * T::HALF).min((b.0 * T::HALF - a.0 * T::HALF) * T::HALF);
-        x = x
-            .max((a.0 + margin).max(a.0.next_up()))
-            .min((b.0 - margin).min(b.0.next_down()));
+        let x = next_point((a, b), (d, e), best, phase, options);
         let fx = eval(&mut f, x, &mut evaluations)?;
         if fx == T::ZERO {
             return Ok(Root {
@@ -215,7 +179,7 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
             });
         }
         e = d;
-        d = Some(if T::opposite_signs(a.1, fx) {
+        d = Some(if crate::float::opposite_signs(a.1, fx) {
             let discarded = b;
             b = (x, fx);
             discarded
@@ -232,22 +196,74 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
     }
 }
 
+fn next_point<T: Float>(
+    (a, b): (Point<T>, Point<T>),
+    (d, e): (Option<Point<T>>, Option<Point<T>>),
+    best: Point<T>,
+    phase: u32,
+    options: &Options<T>,
+) -> T {
+    let midpoint = crate::float::midpoint(a.0, b.0);
+    let mut x = match phase {
+        0 => secant(a, b),
+        1 | 2 => {
+            let mut candidate = match (d, e) {
+                (Some(d), Some(e)) => inverse_cubic([a, b, d, e]),
+                _ => T::NAN,
+            };
+            if !(a.0 < candidate && candidate < b.0) {
+                candidate = match d {
+                    Some(d) => quadratic(a, b, d, phase + 1),
+                    None => secant(a, b),
+                };
+            }
+            candidate
+        }
+        3 => {
+            let step = T::TWO * (secant(a, b) - best.0);
+            let halfwidth = b.0 * T::HALF - a.0 * T::HALF;
+            // Refuse both overshoots and steps that leave most of the bracket.
+            if step.abs() > halfwidth || step.abs() < halfwidth * T::HALF {
+                midpoint
+            } else {
+                best.0 + step
+            }
+        }
+        _ => midpoint,
+    };
+    if !x.is_finite() || x < a.0 || x > b.0 {
+        x = midpoint;
+    }
+    // Keep a tolerance-sized distance from either end. Without this safeguard,
+    // a flat function can spend whole cycles moving by just one ulp.
+    let margin = mn(
+        options.tolerance(best.0) * T::HALF,
+        (b.0 * T::HALF - a.0 * T::HALF) * T::HALF,
+    );
+    x = mn(
+        mx(x, mx(a.0 + margin, a.0.next_up())),
+        mn(b.0 - margin, b.0.next_down()),
+    );
+    x
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Options, Stop, inverse_cubic, quadratic, secant, toms748};
 
     // Run identical exact algebraic cases in each supported floating-point type.
+    fn bit_eq<T: crate::Float>(actual: T, expected: T) {
+        assert_eq!(
+            actual.to_f64().to_bits(),
+            expected.to_f64().to_bits(),
+            "{actual} != {expected}"
+        );
+    }
+
     macro_rules! helper_cases {
-        ($name:ident, $float:ty) => {
+        ($name:ident, $float:ty, $inverse:ident, $quadratic:ident) => {
             #[test]
             fn $name() {
-                let bit_eq = |actual: $float, expected: $float| {
-                    assert_eq!(
-                        actual.to_bits(),
-                        expected.to_bits(),
-                        "{actual} != {expected}"
-                    );
-                };
                 // A first secant step lands on the exact root of this line.
                 let result = toms748(|x: $float| x - 4.0, 2.0, 10.0, &Options::default()).unwrap();
                 bit_eq(result.root, 4.0);
@@ -280,7 +296,10 @@ mod tests {
                     bit_eq(secant::<$float>(b, a), root);
                 }
                 assert!(!secant::<$float>((2.0, 1.0), (6.0, 1.0)).is_finite());
+            }
 
+            #[test]
+            fn $inverse() {
                 // Inverse polynomials x(y) = 5 + y + y^2 + y^3 and x(y) = 2 + y.
                 let cubic: [($float, $float); 4] =
                     [(4.0, -1.0), (4.625, -0.5), (5.875, 0.5), (8.0, 1.0)];
@@ -294,10 +313,12 @@ mod tests {
                     inverse_cubic::<$float>([(-1.0, -3.0), (1.0, -1.0), (3.0, 1.0), (5.0, 3.0)]),
                     2.0,
                 );
-                for i in 0..4 {
+                for (i, point) in cubic.iter().enumerate() {
                     for j in i + 1..4 {
                         let mut repeated = cubic;
-                        repeated[j].1 = repeated[i].1;
+                        if let Some(target) = repeated.get_mut(j) {
+                            target.1 = point.1;
+                        }
                         assert!(inverse_cubic(repeated).is_nan());
                     }
                 }
@@ -319,7 +340,10 @@ mod tests {
                         }
                     }
                 }
+            }
 
+            #[test]
+            fn $quadratic() {
                 // A line has zero curvature: one Newton step is already exact.
                 for steps in [1, 2, 3] {
                     bit_eq(
@@ -347,6 +371,6 @@ mod tests {
         };
     }
 
-    helper_cases!(helpers_f64, f64);
-    helper_cases!(helpers_f32, f32);
+    helper_cases!(helpers_f64, f64, inverse_f64, quadratic_f64);
+    helper_cases!(helpers_f32, f32, inverse_f32, quadratic_f32);
 }

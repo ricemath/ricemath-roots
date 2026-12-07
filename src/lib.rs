@@ -17,12 +17,14 @@
 //! assert_eq!(r.stop, Stop::Tolerance);
 //! assert!((r.root - 2.0945514815423265).abs() < 1e-11);
 //! ```
-#![deny(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
 mod options;
 mod outcome;
+#[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
     expect(
@@ -42,7 +44,7 @@ pub mod newton;
 pub mod ridders;
 pub mod toms748;
 
-pub use float::Float;
+pub use float::{BatchFloat, Float, Scalar};
 pub use options::Options;
 pub use outcome::{Bracket, Error, Root, Stop};
 
