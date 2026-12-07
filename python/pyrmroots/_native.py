@@ -6,9 +6,9 @@ import os
 import sys
 from pathlib import Path
 
+from ._errors import LibraryNotFoundError
 
-class LibraryNotFoundError(OSError):
-    """The configured or repository C library could not be loaded."""
+
 
 
 ABI = {}
