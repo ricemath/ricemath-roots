@@ -1502,3 +1502,34 @@ test outcome::tests::errors_display ... ok
 test outcome::tests::start_errors ... ok
 test outcome::tests::start_finds_a_root_at_an_end ... ok
 test outcome::tests::start_orders_and_checks ... ok
+test simd::aarch64::tests::random_f32 ... ok
+test simd::tests::chandrupatla_f32_distinct_nan_payloads ... ok
+test tests::version_is_set ... ok
+test toms748::tests::helpers_f32 ... ok
+test toms748::tests::helpers_f64 ... ok
+test toms748::tests::inverse_f32 ... ok
+test toms748::tests::inverse_f64 ... ok
+test toms748::tests::quadratic_f32 ... ok
+test toms748::tests::quadratic_f64 ... ok
+test simd::aarch64::tests::random_f64 ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.41s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/cdc1182745caccb5/out/batch-cdc1182745caccb5)
+
+running 8 tests
+test catalog_lanes_equal_scalar_f32 ... ok
+test catalog_lanes_equal_scalar_f64 ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test edge_lanes ... ok
+test invalid_options ... ok
+test kernel_name ... ok
+test length_mismatch ... ok
+test chunk_edges ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.01s
+
+     Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/d6d25cb86b1fa92b/out/batch_kernels-d6d25cb86b1fa92b)
+
+running 5 tests
+test derivative_probes_replay_the_fixture_routes ... ok
