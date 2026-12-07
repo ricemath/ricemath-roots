@@ -1139,7 +1139,10 @@ fn follow_scipy(method: &str) -> (usize, usize) {
         fails.len(),
         fails.join("\n")
     );
-    assert!(matched > logs.len(), "{method}: only {matched} matched steps");
+    assert!(
+        matched > logs.len(),
+        "{method}: only {matched} matched steps"
+    );
     (matched, guarded)
 }
 
@@ -1161,7 +1164,9 @@ fn itp_within_b_plus_1<T: Float>(kind: &str) -> usize {
     let o = Options::<T>::default();
     for row in &rows {
         let p = problem_of(row);
-        let Some(p) = p else { panic!("{}: family not in the catalog", row.id) };
+        let Some(p) = p else {
+            panic!("{}: family not in the catalog", row.id)
+        };
         let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
         let case = Case {
             row,
@@ -1182,7 +1187,12 @@ fn itp_within_b_plus_1<T: Float>(kind: &str) -> usize {
             &o,
         );
         let ok = matches!(&r, Ok(r) if r.evaluations == calls.get() && r.evaluations <= bound);
-        assert!(ok, "{kind} {}: {r:?}, {} calls, B + 1 = {bound}", row.id, calls.get());
+        assert!(
+            ok,
+            "{kind} {}: {r:?}, {} calls, B + 1 = {bound}",
+            row.id,
+            calls.get()
+        );
     }
     rows.len()
 }
@@ -1191,7 +1201,11 @@ fn itp_within_b_plus_1<T: Float>(kind: &str) -> usize {
 fn itp_stays_within_b_plus_1_on_every_fresh_row() {
     // D2.10: given every fresh row, when itp runs with a counting closure, then it makes at most
     // B + 1 evaluations (B of tests/common/replay.rs).
-    eprintln!("itp rows: {} f64, {} f32", itp_within_b_plus_1::<f64>("f64"), itp_within_b_plus_1::<f32>("f32"));
+    eprintln!(
+        "itp rows: {} f64, {} f32",
+        itp_within_b_plus_1::<f64>("f64"),
+        itp_within_b_plus_1::<f32>("f32")
+    );
 }
 
 fn closed_forms<T: Float>() {
@@ -1207,19 +1221,28 @@ fn closed_forms<T: Float>() {
         let c = Dual::<T, 1>::constant(x);
         let d = attach_derivative(x, c * c - p_of(x * x), t::<T>(2.0) * x);
         let want = 1.0 / (2.0 * x.to_f64());
-        assert!(d.is_some_and(|d| close(d.parts()[0], want)), "x^2 - p at {x}: {d:?}");
+        assert!(
+            d.is_some_and(|d| close(d.parts()[0], want)),
+            "x^2 - p at {x}: {d:?}"
+        );
         // exp(x) - p = 0: dx/dp = 1/p.
         let x: T = t(-5.0 + 10.0 * unit());
         let p = x.exp();
         let d = attach_derivative(x, Dual::constant(p) - p_of(p), p);
         let want = 1.0 / p.to_f64();
-        assert!(d.is_some_and(|d| close(d.parts()[0], want)), "exp(x) - p at {x}: {d:?}");
+        assert!(
+            d.is_some_and(|d| close(d.parts()[0], want)),
+            "exp(x) - p at {x}: {d:?}"
+        );
         // x^3 - p = 0: dx/dp = 1/(3x^2).
         let x: T = t(0.05 + 20.0 * unit());
         let c = Dual::<T, 1>::constant(x);
         let d = attach_derivative(x, c * c * c - p_of(x * x * x), t::<T>(3.0) * x * x);
         let want = 1.0 / (3.0 * x.to_f64() * x.to_f64());
-        assert!(d.is_some_and(|d| close(d.parts()[0], want)), "x^3 - p at {x}: {d:?}");
+        assert!(
+            d.is_some_and(|d| close(d.parts()[0], want)),
+            "x^3 - p at {x}: {d:?}"
+        );
     }
 }
 
@@ -1279,7 +1302,10 @@ fn no_std_float_call_outside_the_float_impl() {
 /// Rows of an f64 file whose id has no row in the f32 file: the R9 drops (pole or overflow).
 fn dropped_in_f32() -> Vec<Row> {
     let pairs = [
-        (read_fixture("problems.tsv"), read_fixture("problems_f32.tsv")),
+        (
+            read_fixture("problems.tsv"),
+            read_fixture("problems_f32.tsv"),
+        ),
         (fresh_rows("f64"), fresh_rows("f32")),
     ];
     let mut out = Vec::new();
@@ -1323,7 +1349,10 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
                 Err(_) => false,
             };
             if !ok {
-                fails.push(format!("{name} {}: {r:?} vs f64 root {:e}", row.id, row.root));
+                fails.push(format!(
+                    "{name} {}: {r:?} vs f64 root {:e}",
+                    row.id, row.root
+                ));
             }
         }
     }
@@ -1363,7 +1392,10 @@ fn error_table<T: Float>() {
         ("InvalidInput", eight(&cub, T::NAN, b, t(0.5), &o)),
         ("NoSignChange", eight(&flat, a, b, t(0.5), &o)),
         ("NonFiniteValue", eight(&bad, a, b, t(0.5), &o)),
-        ("IterationLimit", eight(&cub, T::ZERO, t(10.0), t(9.0), &one)),
+        (
+            "IterationLimit",
+            eight(&cub, T::ZERO, t(10.0), t(9.0), &one),
+        ),
     ];
     for (want, runs) in &cells {
         assert_eq!(runs.len(), 8);
@@ -1373,12 +1405,24 @@ fn error_table<T: Float>() {
     }
     let half = t::<T>(0.5);
     let expand = [
-        ("InvalidInput", expand_bracket(|x: T| x, T::NAN, T::ONE, t(2.0), 10)),
-        ("NoSignChange", expand_bracket(|_x: T| T::ONE, half, T::ONE, t(2.0), 10)),
+        (
+            "InvalidInput",
+            expand_bracket(|x: T| x, T::NAN, T::ONE, t(2.0), 10),
+        ),
+        (
+            "NoSignChange",
+            expand_bracket(|_x: T| T::ONE, half, T::ONE, t(2.0), 10),
+        ),
         (
             "NonFiniteValue",
             expand_bracket(
-                |x: T| if x == half || x == T::ONE { T::ONE } else { T::NAN },
+                |x: T| {
+                    if x == half || x == T::ONE {
+                        T::ONE
+                    } else {
+                        T::NAN
+                    }
+                },
                 half,
                 T::ONE,
                 t(2.0),
@@ -1387,7 +1431,10 @@ fn error_table<T: Float>() {
         ),
         // The documented cell: expand_bracket has no iteration limit; `max_steps` without a sign
         // change ends in NoSignChange (src/bracket.rs `# Errors`).
-        ("NoSignChange", expand_bracket(|x: T| x - t(1000.0), half, T::ONE, t(2.0), 1)),
+        (
+            "NoSignChange",
+            expand_bracket(|x: T| x - t(1000.0), half, T::ONE, t(2.0), 1),
+        ),
     ];
     for (want, r) in &expand {
         let got = match r {
@@ -1408,7 +1455,9 @@ fn every_error_variant_is_reachable_from_every_solver() {
 
 fn paired<T: Float>(o: &Options<T>, row: &Row) -> Vec<Run<T>> {
     let p = problem_of(row);
-    let Some(p) = p else { panic!("{}: family not in the catalog", row.id) };
+    let Some(p) = p else {
+        panic!("{}: family not in the catalog", row.id)
+    };
     let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
     let g = in_type::<T>(&p);
     eight(&g, a, b, start_of(row, a, b), o)
@@ -1423,14 +1472,17 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
     let (o64, o32) = (Options::<f64>::default(), Options::<f32>::default());
     let (mut pairs, mut fails) = (0, Vec::new());
     for row in &narrow {
-        let Some(w) = wide.iter().find(|r| r.id == row.id) else { continue };
+        let Some(w) = wide.iter().find(|r| r.id == row.id) else {
+            continue;
+        };
         pairs += 1;
         for ((name, r64, _), (_, r32, _)) in paired(&o64, w).into_iter().zip(paired(&o32, row)) {
             let (Ok(x64), Ok(x32)) = (&r64, &r32) else {
                 fails.push(format!("{name} {}: {r64:?} / {r32:?}", row.id));
                 continue;
             };
-            let width = |lo: f64, hi: f64, s: Stop| if s == Stop::ExactZero { 0.0 } else { hi - lo };
+            let width =
+                |lo: f64, hi: f64, s: Stop| if s == Stop::ExactZero { 0.0 } else { hi - lo };
             let w64 = width(x64.bracket.0, x64.bracket.1, x64.stop);
             let (l32, h32) = (x32.bracket.0.to_f64(), x32.bracket.1.to_f64());
             let bound = width(l32, h32, x32.stop)
@@ -1440,7 +1492,10 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
                 + 2.0 * ulp::<f32>(x64.root);
             let d = (x32.root.to_f64() - x64.root).abs();
             if d > bound {
-                fails.push(format!("{name} {}: |{} - {}| = {d:e} > {bound:e}", row.id, x32.root, x64.root));
+                fails.push(format!(
+                    "{name} {}: |{} - {}| = {d:e} > {bound:e}",
+                    row.id, x32.root, x64.root
+                ));
             }
         }
     }
