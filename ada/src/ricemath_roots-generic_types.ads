@@ -47,7 +47,7 @@ package Ricemath_Roots.Generic_Types with SPARK_Mode => Off is
          when Ok =>
             Root : Root_Info;
 
-         when others =>
+         when No_Sign_Change .. Iteration_Limit =>
             Error : Error_Info (Status);
       end case;
    end record;
@@ -56,7 +56,7 @@ package Ricemath_Roots.Generic_Types with SPARK_Mode => Off is
          when Ok =>
             Bracket : Bracket_Info;
 
-         when others =>
+         when No_Sign_Change .. Iteration_Limit =>
             Error : Error_Info (Status);
       end case;
    end record;
