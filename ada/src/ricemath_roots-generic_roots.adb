@@ -6,6 +6,19 @@ package body Ricemath_Roots.Generic_Roots
 is
    --  Free floating inputs include NaN and infinities, as in Rust.
    package Ops is new Ricemath_Roots.Generic_Roots.Float_Ops;
+   generic
+      with procedure F (X : Real; Value, D1, D2 : out Real);
+   function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome;
+   type Quad is array (Natural range 0 .. 3) of Real;
+   function Inverse_Cubic (Px, Py : Quad) return Real;
+   function Quadratic_Root
+     (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real;
+   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real;
+   --  Base 2 logarithm with the bits of libm: Log2f up to 6 digits.
+   function Log2_T (X : Real) return Real
+   is (if Real'Digits <= 6
+       then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
+       else Real (Libm_Log2.Log2 (Interfaces.IEEE_Float_64 (X))));
    function Bisect
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
@@ -15,10 +28,6 @@ is
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
-   function Log2_T (X : Real) return Real
-   is (if Real'Digits <= 6
-       then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
-       else Real (Libm_Log2.Log2 (Interfaces.IEEE_Float_64 (X))));
    function Default_Options return Options is
       Xtol_64 : constant Long_Float := 2.0e-12;
    begin
@@ -31,6 +40,7 @@ is
    function Halley
      (A, B, X0 : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   function Inverse_Cubic (Px, Py : Quad) return Real is separate;
    function ITP
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
@@ -39,9 +49,13 @@ is
    is separate;
    function Newton_Loop (A, B, X0 : Real; O : Options) return Root_Outcome
    is separate;
+   function Quadratic_Root
+     (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real
+   is separate;
    function Ridders
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   function Secant_Root (Lx, Ly, Hx, Hy : Real) return Real is separate;
    procedure Start
      (A, B   : Real;
       O      : Options;

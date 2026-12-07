@@ -30,45 +30,51 @@ is
    end Next_X;
 begin
    Begin_Run (A, B, O, S, Done, Result);
-   if Done then
-      return Result;
-   end if;
-   Initial_Half := Half_Width (S.Lo, S.Hi);
-   Budget :=
-     Fmax
-       ((if O.Xtol > 0.0
-         then O.Xtol * 0.5
-         else Epsilon * Fmax (abs S.Lo, abs S.Hi) * 0.5),
-        Next_Up (0.0));
-   while Budget < Initial_Half loop
+   if not Done then
+      Initial_Half := Half_Width (S.Lo, S.Hi);
+      Budget :=
+        Fmax
+          ((if O.Xtol > 0.0
+            then O.Xtol * 0.5
+            else Epsilon * Fmax (abs S.Lo, abs S.Hi) * 0.5),
+           Next_Up (0.0));
+      while Budget < Initial_Half loop
+         Budget := Fmin (Budget * 2.0, Max_Value);
+      end loop;
       Budget := Fmin (Budget * 2.0, Max_Value);
-   end loop;
-   Budget := Fmin (Budget * 2.0, Max_Value);
-   loop
+   end if;
+   while not Done loop
       X := (if abs S.F_Lo <= abs S.F_Hi then S.Lo else S.Hi);
       Fx := (if abs S.F_Lo <= abs S.F_Hi then S.F_Lo else S.F_Hi);
       Result := (Ok, (X, Fx, S.Lo, S.Hi, I, N, Tolerance));
       if Converged (O, S.Lo, S.Hi, X) then
-         return Result;
+         Done := True;
       elsif Next_Up (S.Lo) >= S.Hi then
          Result.Root.Stop := No_Progress;
-         return Result;
+         Done := True;
       elsif I = O.Max_Iter then
-         return (Iteration_Limit, (Iteration_Limit, X, S.Lo, S.Hi, I, N));
-      end if;
-      C := Next_X;
-      I := I + 1;
-      N := N + 1;
-      Value := F (C);
-      if not Is_Finite (Value) then
-         return (Non_Finite_Value, (Non_Finite_Value, C, Value));
-      elsif Value = 0.0 then
-         return (Ok, (C, Value, S.Lo, S.Hi, I, N, Exact_Zero));
-      elsif Opposite_Signs (S.F_Lo, Value) then
-         S := (S.Lo, C, S.F_Lo, Value, N);
+         Result := (Iteration_Limit, (Iteration_Limit, X, S.Lo, S.Hi, I, N));
+         Done := True;
       else
-         S := (C, S.Hi, Value, S.F_Hi, N);
+         C := Next_X;
+         I := I + 1;
+         N := N + 1;
+         Value := F (C);
+         if not Is_Finite (Value) then
+            Result := (Non_Finite_Value, (Non_Finite_Value, C, Value));
+            Done := True;
+         elsif Value = 0.0 then
+            Result := (Ok, (C, Value, S.Lo, S.Hi, I, N, Exact_Zero));
+            Done := True;
+         else
+            if Opposite_Signs (S.F_Lo, Value) then
+               S := (S.Lo, C, S.F_Lo, Value, N);
+            else
+               S := (C, S.Hi, Value, S.F_Hi, N);
+            end if;
+            Budget := Budget * 0.5;
+         end if;
       end if;
-      Budget := Budget * 0.5;
    end loop;
+   return Result;
 end ITP;
