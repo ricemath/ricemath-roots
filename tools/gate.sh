@@ -40,6 +40,57 @@ require_target() {
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
   grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
 }
+# crates.io package: the file list of `cargo package --list` holds only allowed paths and the
+# required files, and a gzip tar archive of the listed files stays far below the 10 MB limit.
+check_package() {
+  local list
+  list=$(cargo package --list --allow-dirty --offline) \
+    || fail "crates.io package: cargo package --list failed"
+  python3 -I - "$list" <<'PY'
+import os
+import sys
+import tarfile
+import tempfile
+
+ALLOWED = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+           "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
+           "CITATION.cff"}
+ALLOWED_DIRS = ("src/", "tests/", "examples/")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+
+def die(message):
+    print(f"ERROR: crates.io package: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+paths = [line.strip() for line in sys.argv[1].splitlines() if line.strip()]
+for path in paths:
+    if path not in ALLOWED and not path.startswith(ALLOWED_DIRS):
+        die(f"path not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        die(f"required file missing from the package: {path}")
+fd, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(fd)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    die(f"archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+}
+if [ "${1:-}" = --check-package ]; then
+  check_package
+  exit 0
+fi
 if [ "${1:-}" = --check-tool ]; then
   have "${2:?tool required}"
   exit 0
@@ -175,6 +226,43 @@ try {
   assert.equal(broken.error, undefined);
   assert.notEqual(broken.status, 0);
   assert.ok(broken.stderr.includes('cannot list installed Rust targets'));
+  // crates.io package step: a stub cargo prints a file list. The list of this
+  // repository comes from the real cargo, so no file list is typed here.
+  const real = spawnSync('cargo', ['package', '--list', '--allow-dirty', '--offline'],
+    {cwd: path.dirname(path.dirname(gate)), encoding: 'utf8', timeout: 50000});
+  assert.equal(real.status, 0, real.stderr);
+  const repoList = real.stdout.split('\n').filter((line) => line.trim() !== '');
+  const listFile = path.join(temp, 'package-list');
+  const stubDir = path.join(temp, 'stub-cargo');
+  fs.mkdirSync(stubDir);
+  fs.writeFileSync(path.join(stubDir, 'cargo'),
+    `#!/bin/bash\ncat ${JSON.stringify(listFile)}\n`, {mode: 0o755});
+  const packageEnv = {...env, PATH: `${stubDir}:${process.env.PATH}`};
+  const checkPackage = (lines) => {
+    fs.writeFileSync(listFile, lines.join('\n') + '\n');
+    const result = spawnSync('/bin/bash', [gate, '--check-package'],
+      {env: packageEnv, encoding: 'utf8', timeout: 20000});
+    assert.equal(result.error, undefined);
+    return result;
+  };
+  // Given the list of this repository, When checked, Then it passes and
+  // prints the file count and the archive size.
+  const good = checkPackage(repoList);
+  assert.equal(good.status, 0, good.stderr);
+  assert.match(good.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+  // Given an extra path, When checked, Then it fails and names the path.
+  const extra = checkPackage([...repoList, 'tools/gate.sh']);
+  assert.notEqual(extra.status, 0);
+  assert.ok(extra.stderr.includes('tools/gate.sh'), extra.stderr);
+  // Given a list without LICENSE-MIT, When checked, Then it fails.
+  const noLicence = checkPackage(repoList.filter((line) => line !== 'LICENSE-MIT'));
+  assert.notEqual(noLicence.status, 0);
+  assert.ok(noLicence.stderr.includes('LICENSE-MIT'), noLicence.stderr);
+  // Given a cargo that exits 1, When checked, Then the step fails.
+  fs.writeFileSync(path.join(stubDir, 'cargo'), '#!/bin/bash\nexit 1\n');
+  const failing = checkPackage(repoList);
+  assert.notEqual(failing.status, 0);
+  assert.ok(failing.stderr.includes('cargo package --list failed'), failing.stderr);
   console.log('gate prerequisite tests passed');
 } finally {
   fs.rmSync(temp, {recursive: true, force: true});
@@ -198,6 +286,9 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
             perltidy prove
+
+step "crates.io package: file list and size"
+check_package
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
