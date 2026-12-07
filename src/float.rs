@@ -103,10 +103,7 @@ mod tests {
                         (f64::next_down(midpoint), bits),
                         (f64::next_up(midpoint), bits + 1),
                     ] {
-                        assert_eq!(
-                            fr::<f32>(input * sign).to_bits(),
-                            expected | expected_sign,
-                        );
+                        assert_eq!(fr::<f32>(input * sign).to_bits(), expected | expected_sign,);
                     }
                 }
             }
@@ -133,10 +130,7 @@ mod tests {
             (16_777_219, 16_777_220.0),
             (u32::MAX, f32::from_bits(0x4f80_0000)),
         ] {
-            assert_eq!(
-                fu::<f32>(input).to_bits(),
-                expected.to_bits()
-            );
+            assert_eq!(fu::<f32>(input).to_bits(), expected.to_bits());
         }
     }
 

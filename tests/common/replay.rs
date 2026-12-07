@@ -202,7 +202,9 @@ fn ulp<T: Float>(v: f64) -> f64 {
 }
 
 fn sign_ok<T: Float>(lo: T, hi: T) -> bool {
-    lo == T::ZERO || hi == T::ZERO || ((lo < T::ZERO && hi > T::ZERO) || (lo > T::ZERO && hi < T::ZERO))
+    lo == T::ZERO
+        || hi == T::ZERO
+        || ((lo < T::ZERO && hi > T::ZERO) || (lo > T::ZERO && hi < T::ZERO))
 }
 
 fn check<T: Float>(case: &Case<'_, T>, options: &Options<T>, r: &Root<T>) -> Result<(), String> {

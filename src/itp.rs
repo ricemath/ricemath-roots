@@ -137,7 +137,7 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
             lo = candidate;
             f_lo = value;
         }
-        budget = budget * T::HALF;
+        budget *= T::HALF;
     }
 }
 

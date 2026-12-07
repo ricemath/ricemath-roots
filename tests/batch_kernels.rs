@@ -43,9 +43,7 @@ fn dispatch_matches_scalar_solvers() {
     check(&a, &b, |i, x| problems[i].f(x));
     let a: Vec<_> = a.iter().map(|x| f32c(*x)).collect();
     let b: Vec<_> = b.iter().map(|x| f32c(*x)).collect();
-    check(&a, &b, |i, x| {
-        f32c(problems[i].f(f64::from(x)))
-    });
+    check(&a, &b, |i, x| f32c(problems[i].f(f64::from(x))));
 }
 #[test]
 fn odd_lane_counts() {

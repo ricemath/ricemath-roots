@@ -18,10 +18,7 @@ fn sampled<T>(trace: &mut Vec<f64>, x: f64, value: T) -> T {
 fn signed_zero_has_no_opposite_sign() {
     for zero in [0.0_f32, -0.0] {
         for other in [-1.0_f32, 1.0] {
-            assert!(!opp::<f64>(
-                f64::from(other),
-                f64::from(zero)
-            ));
+            assert!(!opp::<f64>(f64::from(other), f64::from(zero)));
             assert!(!opp::<f32>(other, zero));
         }
     }
