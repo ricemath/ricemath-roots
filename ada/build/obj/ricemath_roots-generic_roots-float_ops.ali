@@ -50,11 +50,11 @@ Z ada.numerics.aux_long_float%s  a-nalofl.ads	a-nalofl.ali
 Z ada.numerics.aux_long_long_float%s  a-nallfl.ads  a-nallfl.ali
 Z ada.numerics.aux_short_float%s  a-nashfl.ads	a-nashfl.ali
 W ada.numerics.generic_elementary_functions%s
-W ricemath_roots.generic_roots%s  ricemath_roots.ads  ricemath_roots~3.ali
+W ricemath_roots.generic_roots%s  ricemath_roots-generic_roots.adb  ricemath_roots-generic_roots.ali
 
-U ricemath_roots.generic_roots.float_ops%s  ricemath_roots-generic_roots-float_ops.ads  80a5abdc BN EE NE OO PK GE
-W ricemath_roots%s	ricemath_roots.ads	ricemath_roots~1.ali
-W ricemath_roots.generic_roots%s  ricemath_roots.ads  ricemath_roots~3.ali
+U ricemath_roots.generic_roots.float_ops%s  ricemath_roots-generic_roots-float_ops.ads  dca55b1f BN EE NE OO PK GE
+W ricemath_roots%s	ricemath_roots.ads	ricemath_roots.ali
+W ricemath_roots.generic_roots%s  ricemath_roots-generic_roots.adb  ricemath_roots-generic_roots.ali
 
 D ada.ads		20261202175009 76789da1 ada%s
 D a-numeri.ads		20261202175009 84bea7a3 ada.numerics%s
@@ -68,10 +68,10 @@ D a-ngelfu.ads		20261202175009 324808ac ada.numerics.generic_elementary_function
 D a-ngelfu.adb		20261202175009 9e32f62a ada.numerics.generic_elementary_functions%b
 D a-unccon.ads		20261202175009 0e9b276f ada.unchecked_conversion%s
 D interfac.ads		20261202175009 9111f9c1 interfaces%s
-D ricemath_roots.ads	20261203181454 c911ceb0 ricemath_roots%s
-D ricemath_roots.ads	20261203181454 c911ceb0 ricemath_roots.generic_roots%s
-D ricemath_roots-generic_roots-float_ops.ads  20261203181454 49b4656c ricemath_roots.generic_roots.float_ops%s
-D ricemath_roots-generic_roots-float_ops.adb  20261203181454 931e2a3b ricemath_roots.generic_roots.float_ops%b
+D ricemath_roots.ads	20261206190130 628dcd6b ricemath_roots%s
+D ricemath_roots-generic_roots.ads  20261206190130 95113e73 ricemath_roots.generic_roots%s
+D ricemath_roots-generic_roots-float_ops.ads  20261206190129 49b4656c ricemath_roots.generic_roots.float_ops%s
+D ricemath_roots-generic_roots-float_ops.adb  20261206190129 931e2a3b ricemath_roots.generic_roots.float_ops%b
 D system.ads		20261202175009 e2b7c99d system%s
 D s-exctab.ads		20261202175009 91bef6ef system.exception_table%s
 D s-parame.ads		20261202175009 a1aeab5c system.parameters%s
@@ -89,49 +89,49 @@ X 9 a-ngelfu.ads
 53V13 Sqrt 16|10s13[8]
 X 13 ricemath_roots.ads
 1K9*Ricemath_Roots 27e19 15|2r9 28r5 16|3r14 32r5
-X 14 ricemath_roots.ads
-31F9 Real 15|4r28 4r36 5r28 5r36 6r28 6r36 6r55 7r25 9r28 10r14 10r38 11r26
+X 14 ricemath_roots-generic_roots.ads
+4F9 Real 15|4r28 4r36 5r28 5r36 6r28 6r36 6r55 7r25 9r28 10r14 10r38 11r26
 . 11r39 12r28 12r41 14r30 14r43 15r36 17r26 17r39 19r26 19r39 21r34 21r47
 . 22r8 23r26 23r39 24r8 25r24 25r37 26r8 27r23 27r36 16|8r67 9r23 9r36 11r30
 . 11r43 12r20 16r26 16r39 17r23 18r9 18r28 18r48 20r33 24r17 26r18 27r18
 . 29r17
-32k24*Generic_Roots 13|1k9 14|133e33 15|2r24 28r20 16|3r29 32r20
+5k24*Generic_Roots 13|1k9 14|206e33 15|2r24 28r20 16|3r29 32r20
 X 15 ricemath_roots-generic_roots-float_ops.ads
-2k38 Float_Ops 14|32k24 15|28l34 28e43 16|3b43 32l34 32t43
-4*4*Epsilon{14|31F9}
-5*4*Max_Value{14|31F9}
-6*4*Min_Positive{14|31F9}
+2k38 Float_Ops 14|5k24 15|28l34 28e43 16|3b43 32l34 32t43
+4*4*Epsilon{14|4F9}
+5*4*Max_Value{14|4F9}
+6*4*Min_Positive{14|4F9}
 7V13*Is_NaN{boolean} 7b13 7>21 18s11 20s11 16|20s10
-7*21 X{14|31F9} 8r8 8r13
+7*21 X{14|4F9} 8r8 8r13
 9V13*Is_Finite{boolean} 9b13 9>24 16|14s18
-9*24 X{14|31F9} 10r8 10r33
-11V13*Next_Up{14|31F9} 11>22 13s9 16|16b13 31l8 31t15
-11*22 X{14|31F9} 16|16b22 20r18 20r29 21r17 22r13 24r13 25r17 26r13 29r28
-12V13*Next_Down{14|31F9} 12b13 12>24
-12*24 X{14|31F9} 13r19
-14V13*Midpoint{14|31F9} 14>23 14>26 16|11b13 15l8 15t16
-14*23 A{14|31F9} 16|11b23 12r29 14r44
-14*26 B{14|31F9} 16|11b26 12r33 14r54
+9*24 X{14|4F9} 10r8 10r33
+11V13*Next_Up{14|4F9} 11>22 13s9 16|16b13 31l8 31t15
+11*22 X{14|4F9} 16|16b22 20r18 20r29 21r17 22r13 24r13 25r17 26r13 29r28
+12V13*Next_Down{14|4F9} 12b13 12>24
+12*24 X{14|4F9} 13r19
+14V13*Midpoint{14|4F9} 14>23 14>26 16|11b13 15l8 15t16
+14*23 A{14|4F9} 16|11b23 12r29 14r44
+14*26 B{14|4F9} 16|11b26 12r33 14r54
 15V13*Opposite_Signs{boolean} 15b13 15>29 15>32
-15*29 A{14|31F9} 16r9 16r44
-15*32 B{14|31F9} 16r26 16r61
-17V13*Fmin{14|31F9} 17b13 17>19 17>22
-17*19 A{14|31F9} 18r19 18r34 18r48
-17*22 B{14|31F9} 18r30 18r41
-19V13*Fmax{14|31F9} 19b13 19>19 19>22
-19*19 A{14|31F9} 20r19 20r34 20r48
-19*22 B{14|31F9} 20r30 20r41
-21V13*Copy_Sign{14|31F9} 21b13 21>24 21>27
-21*24 X{14|31F9} 22r24
-21*27 Sign{14|31F9} 22r27
-23V13*Ceiling{14|31F9} 23b13 23>22
-23*22 X{14|31F9} 24r22
-25V13*Floor{14|31F9} 25b13 25>20
-25*20 X{14|31F9} 26r20
-27V13*Sqrt{14|31F9} 27>19 16|9b13
-27*19 X{14|31F9} 16|10r19
+15*29 A{14|4F9} 16r9 16r44
+15*32 B{14|4F9} 16r26 16r61
+17V13*Fmin{14|4F9} 17b13 17>19 17>22
+17*19 A{14|4F9} 18r19 18r34 18r48
+17*22 B{14|4F9} 18r30 18r41
+19V13*Fmax{14|4F9} 19b13 19>19 19>22
+19*19 A{14|4F9} 20r19 20r34 20r48
+19*22 B{14|4F9} 20r30 20r41
+21V13*Copy_Sign{14|4F9} 21b13 21>24 21>27
+21*24 X{14|4F9} 22r24
+21*27 Sign{14|4F9} 22r27
+23V13*Ceiling{14|4F9} 23b13 23>22
+23*22 X{14|4F9} 24r22
+25V13*Floor{14|4F9} 25b13 25>20
+25*20 X{14|4F9} 26r20
+27V13*Sqrt{14|4F9} 27>19 16|9b13
+27*19 X{14|4F9} 16|10r19
 X 16 ricemath_roots-generic_roots-float_ops.adb
 8K12 Math[9|39] 10r8
-12*7 M{14|31F9} 14r29 14r37
-17*7 Step{14|31F9} 23r17
+12*7 M{14|4F9} 14r29 14r37
+17*7 Step{14|4F9} 23r17
 

@@ -13,7 +13,7 @@
 | 7 | ITP and TOMS748 | done |
 | 8 | Newton, Halley and Expand_Bracket | done |
 | 9 | Document, checked example and README entry | done |
-| 10 | Thin C binding | planned |
+| 10 | Thin C binding | done |
 
 ## Use
 
@@ -123,3 +123,37 @@ error NO_SIGN_CHANGE
 no sign change in the bracket [-1, 1]: f(lo) = 2, f(hi) = 2
 callback calls 104
 ```
+
+## Thin C binding
+
+`ada/binding/ricemath_roots_c.gpr` supplies the optional C binding. Build the
+Rust static library first from the repository root:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+```
+
+Add `with "ricemath_roots_c.gpr";` to your project and put `ada/binding/` on
+`GPR_PROJECT_PATH`. The project links `target/release/libricemath_roots_capi.a`
+by default; set `RICEMATH_ROOTS_CAPI_LIB` to an absolute library path to override
+it. It also links `dl`, `pthread` and `m` on Linux.
+
+`Ricemath_Roots_C` mirrors every C header declaration. For the native Ada call
+shape, instantiate a solver in `Ricemath_Roots_C.Solvers.Long_Float_Roots` or
+`Ricemath_Roots_C.Solvers.Float_Roots`, using the options and outcomes from the
+corresponding native Ada package. Errors retain the C detail fields; callback
+exceptions are saved inside the trampoline and reraised after C returns.
+
+Choose the binding to use the Rust implementation and obtain the Rust bits
+for the same callback values. Every function evaluation crosses from C to Ada.
+Choose the native Ada port for an Ada-only build and direct Ada callbacks.
+The binding requires the Rust C library and its standard-library runtime.
+
+The AUnit agreement test in `ada/binding/tests/binding_tests.adb` compares both
+precisions against the native port on the generated fixtures, including all
+nine operations (derivative solvers use rows with derivatives). It checks the
+route O agreement bound and equal stop reasons, detailed error fields, nested
+callback contexts, and saved callback exceptions. Build it with
+`gprbuild -P ada/binding/tests/binding_tests.gpr -p -j2` and run the resulting
+`binding_tests` executable from `ada/`. It reports equal root-bit counts for
+each fixture file; the current counts are 1,742 for f64 and 1,645 for f32.
