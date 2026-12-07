@@ -6,7 +6,7 @@ PROVENANCE.md, and the public signatures read with line filters: `src/lib.rs` (`
 `pub const`), `pub fn`/`pub struct`/`pub enum`/`pub trait` lines of `src/batch.rs`, `src/float.rs`,
 `src/options.rs`, `src/outcome.rs`, `src/implicit.rs`, `capi/include/ricemath_roots.h`, `wasm/src/lib.rs`
 (`pub extern` lines), `wasm/js/roots.d.ts`, `go/*.go` and `go/cgo/*.go` (`func`/`type` lines),
-`python/ricemath_roots/__init__.pyi` and `python/pyo3/ricemath_roots_pyo3.pyi`. No function body of `src/`
+`python/ricemath_roots/__init__.pyi` and `python/pyrmroots/_native_pyo3.pyi`. No function body of `src/`
 was read; `tests/`, `capi/tests/`, `python/*/tests/` and `tools/oracle/` were not read and no test was run.
 Disclosure: one first Go grep over `go/*.go` was not limited to non-test files and printed the names (not the
 bodies) of Go test functions; no statement below uses them. The upstream source was available on this
@@ -127,7 +127,7 @@ Error map of the base: Rust `NoSignChange`, `NonFiniteValue`, `InvalidInput`, `I
 | D5.11 | Go cgo exposes `Bisect ... ExpandBracket` for float64 and `...F32` for float32 (18 functions) and maps C statuses 1-4 to the Go pure error types, `NULL_POINTER`/`PANIC`/`UNKNOWN_ERROR` to an error. | `go/cgo/rootscgo.go` lines 84-170 | Go call per status; bit compare with Go pure |
 | D5.12 | Python ctypes exposes `bisect, brent, toms748, chandrupatla, itp, ridders, newton, halley, expand_bracket`, each with `_f32`, plus `default_options(_f32)`, `Options`, `Root`, `Bracket`, `Stop`. | `python/ricemath_roots/__init__.pyi` lines 12-106 | `python3 -c 'import ricemath_roots as r; print(r.__all__)'` |
 | D5.13 | Python ctypes raises `NoSignChangeError`, `NonFiniteValueError`, `InvalidInputError`, `IterationLimitError` (all `RootsError`) for statuses 1-4 and `LibraryNotFoundError` when the C library is missing. | `__init__.pyi` lines 21-41 | one call per variant |
-| D5.14 | pyo3 exposes the same 20 names as D5.12 plus `bisect_batch(_f32)`, `chandrupatla_batch(_f32)`, `batch_kernel`, `LengthMismatchError`, with the same four error classes. | `python/pyo3/ricemath_roots_pyo3.pyi` lines 9-154 | import and list names |
+| D5.14 | pyo3 exposes the same 20 names as D5.12 plus `bisect_batch(_f32)`, `chandrupatla_batch(_f32)`, `batch_kernel`, `LengthMismatchError`, with the same four error classes. | `python/pyrmroots/_native_pyo3.pyi` lines 9-154 | import and list names |
 | D5.15 | An exception raised in a Python callback propagates to the caller (ctypes and pyo3) and is not turned into a wrong root. | row D5 | callback that raises |
 | D5.16 | Each binding replays both fixture files within the route tolerances of `tests/common/replay.rs` (204 f64 rows, 193 f32 rows; newton and halley on the rows with derivatives) and its counts equal the Rust counts. | PLAN.md R11, rows C-LIBRARY, WASM | the binding replay tests pass; compare totals with D4.3 |
 | D5.17 | Each binding's defaults equal Rust `Options::default()` for both types. | PLAN.md R3; header `rm_roots_options_default`; wasm `defaults` | one read per binding |

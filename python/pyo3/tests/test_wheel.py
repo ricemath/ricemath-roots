@@ -14,7 +14,7 @@ WHEELS = ROOT / "target" / "pyo3" / "wheels"
 
 
 def test_wheel_content() -> None:
-    """Given the built wheel, then it has the abi3 tag, module, stub, marker and version."""
+    """Given the built wheel, then it has the abi3 tag, both layers, stubs and version."""
     wheels = sorted(WHEELS.glob("*.whl"))
     if len(wheels) != 1:
         pytest.fail(f"expected one wheel in {WHEELS}, found {len(wheels)}")
@@ -22,12 +22,12 @@ def test_wheel_content() -> None:
     check(condition="-cp311-abi3-" in wheel.name)
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
-    package = [n for n in names if n.startswith("ricemath_roots_pyo3/")]
-    modules = [n for n in package if re.search(r"ricemath_roots_pyo3\.abi3\.(so|pyd)$", n)]
+    package = [n for n in names if n.startswith("pyrmroots/")]
+    modules = [n for n in package if re.search(r"pyrmroots/_native_pyo3\.abi3\.(so|pyd)$", n)]
     check(condition=len(modules) == 1)
-    check(condition="ricemath_roots_pyo3/py.typed" in package)
-    stubs = {"ricemath_roots_pyo3/__init__.pyi", "ricemath_roots_pyo3/ricemath_roots_pyo3.pyi"}
-    check(condition=bool(stubs & set(package)) or "ricemath_roots_pyo3.pyi" in names)
+    check(condition="pyrmroots/py.typed" in package)
+    for name in ("__init__.py", "__init__.pyi", "_native_pyo3.pyi", "_native.py", "_solvers.py"):
+        check(condition=f"pyrmroots/{name}" in package)
     manifest = (ROOT / "python" / "pyo3" / "Cargo.toml").read_text(encoding="utf-8")
     match = re.search(r'^version = "([^"]+)"', manifest, re.MULTILINE)
     check(condition=match is not None and wheel.name.split("-")[1] == match.group(1))
