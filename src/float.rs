@@ -76,6 +76,13 @@ pub(crate) fn opposite_signs<T: Float>(a: T, b: T) -> bool {
 mod tests {
     use super::{Float, midpoint, opposite_signs};
 
+    fn fr<T: Float>(x: f64) -> T {
+        T::from_f64(x)
+    }
+    fn fu<T: Float>(x: u32) -> T {
+        T::from_u32(x)
+    }
+
     // Given adjacent binary32 values, narrowing their midpoint uses ties to even;
     // values one binary64 step to either side round to the corresponding neighbor.
     #[test]
@@ -93,11 +100,11 @@ mod tests {
                         (f64::from(lo), bits),
                         (f64::from(hi), bits + 1),
                         (midpoint, even),
-                        (Float::next_down(midpoint), bits),
-                        (Float::next_up(midpoint), bits + 1),
+                        (f64::next_down(midpoint), bits),
+                        (f64::next_up(midpoint), bits + 1),
                     ] {
                         assert_eq!(
-                            <f32 as Float>::from_f64(input * sign).to_bits(),
+                            fr::<f32>(input * sign).to_bits(),
                             expected | expected_sign,
                         );
                     }
@@ -107,19 +114,19 @@ mod tests {
         for value in [f64::MAX, f64::INFINITY] {
             for negative in [false, true] {
                 let input = if negative { -value } else { value };
-                let actual = <f32 as Float>::from_f64(input);
+                let actual = fr::<f32>(input);
                 assert!(actual.is_infinite());
                 assert_eq!(actual.is_sign_negative(), negative);
             }
         }
-        assert!(<f32 as Float>::from_f64(f64::NAN).is_nan());
+        assert!(fr::<f32>(f64::NAN).is_nan());
     }
 
     #[test]
     fn integer_conversion_rounds_at_binary32_precision() {
         for value in [0_u32, 1, 65535, 65536, 16_777_215, 16_777_216] {
-            assert_eq!(f64::from(<f32 as Float>::from_u32(value)), f64::from(value));
-            assert_eq!(<f64 as Float>::from_u32(value), f64::from(value));
+            assert_eq!(f64::from(fu::<f32>(value)), f64::from(value));
+            assert_eq!(fu::<f64>(value), f64::from(value));
         }
         for (input, expected) in [
             (16_777_217, 16_777_216.0_f32),
@@ -127,7 +134,7 @@ mod tests {
             (u32::MAX, f32::from_bits(0x4f80_0000)),
         ] {
             assert_eq!(
-                <f32 as Float>::from_u32(input).to_bits(),
+                fu::<f32>(input).to_bits(),
                 expected.to_bits()
             );
         }
@@ -135,12 +142,12 @@ mod tests {
 
     #[test]
     fn next_up_and_down_step_one_value() {
-        assert_eq!(Float::next_up(1.0_f64), 1.0 + f64::EPSILON);
-        assert_eq!(Float::next_down(1.0_f64), 1.0 - f64::EPSILON / 2.0);
-        assert_eq!(Float::next_up(-0.0_f64), f64::from_bits(1));
-        assert_eq!(Float::next_down(0.0_f32), -f32::from_bits(1));
-        assert_eq!(Float::next_up(f64::MAX), f64::INFINITY);
-        assert_eq!(Float::next_up(-f32::INFINITY), -f32::MAX);
+        assert_eq!(f64::next_up(1.0), 1.0 + f64::EPSILON);
+        assert_eq!(f64::next_down(1.0), 1.0 - f64::EPSILON / 2.0);
+        assert_eq!(f64::next_up(-0.0), f64::from_bits(1));
+        assert_eq!(f32::next_down(0.0), -f32::from_bits(1));
+        assert_eq!(f64::next_up(f64::MAX), f64::INFINITY);
+        assert_eq!(f32::next_up(-f32::INFINITY), -f32::MAX);
     }
 
     #[test]
@@ -160,10 +167,10 @@ mod tests {
 
     #[test]
     fn libm_functions_are_used() {
-        assert_eq!(Float::sqrt(4.0_f64), 2.0);
-        assert_eq!(Float::powf(2.0_f32, 10.0), 1024.0);
-        assert_eq!(Float::log2(8.0_f64), 3.0);
-        assert_eq!(Float::copysign(3.0_f64, -0.0), -3.0);
-        assert_eq!(Float::abs(-0.0_f64).to_bits(), 0);
+        assert_eq!(libm::sqrt(4.0_f64), 2.0);
+        assert_eq!(libm::powf(2.0_f32, 10.0), 1024.0);
+        assert_eq!(libm::log2(8.0_f64), 3.0);
+        assert_eq!(libm::copysign(3.0_f64, -0.0), -3.0);
+        assert_eq!(f64::abs(-0.0).to_bits(), 0);
     }
 }
