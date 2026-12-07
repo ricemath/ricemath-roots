@@ -74,7 +74,7 @@ pub(crate) fn opposite_signs<T: Float>(a: T, b: T) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::Float;
+    use super::{Float, midpoint, opposite_signs};
 
     // Given adjacent binary32 values, narrowing their midpoint uses ties to even;
     // values one binary64 step to either side round to the corresponding neighbor.
@@ -85,7 +85,7 @@ mod tests {
                 let bits = (exponent << 23) | fraction;
                 let lo = f32::from_bits(bits);
                 let hi = f32::from_bits(bits + 1);
-                let midpoint = <f64 as Float>::midpoint(f64::from(lo), f64::from(hi));
+                let midpoint = midpoint::<f64>(f64::from(lo), f64::from(hi));
                 let even = if bits & 1 == 0 { bits } else { bits + 1 };
                 for sign in [1.0, -1.0] {
                     let expected_sign = if sign < 0.0 { 1 << 31 } else { 0 };
@@ -145,17 +145,17 @@ mod tests {
 
     #[test]
     fn midpoint_does_not_overflow() {
-        assert_eq!(<f64 as Float>::midpoint(-f64::MAX, f64::MAX), 0.0);
-        assert_eq!(<f64 as Float>::midpoint(f64::MAX, f64::MAX), f64::MAX);
-        assert_eq!(<f32 as Float>::midpoint(1.0, 2.0), 1.5);
+        assert_eq!(midpoint::<f64>(-f64::MAX, f64::MAX), 0.0);
+        assert_eq!(midpoint::<f64>(f64::MAX, f64::MAX), f64::MAX);
+        assert_eq!(midpoint::<f32>(1.0, 2.0), 1.5);
     }
 
     #[test]
     fn opposite_signs_treats_zero_as_no_sign() {
-        assert!(<f64 as Float>::opposite_signs(-1.0, 2.0));
-        assert!(!<f64 as Float>::opposite_signs(0.0, 2.0));
-        assert!(!<f64 as Float>::opposite_signs(-0.0, -2.0));
-        assert!(!<f64 as Float>::opposite_signs(f64::NAN, 2.0));
+        assert!(opposite_signs::<f64>(-1.0, 2.0));
+        assert!(!opposite_signs::<f64>(0.0, 2.0));
+        assert!(!opposite_signs::<f64>(-0.0, -2.0));
+        assert!(!opposite_signs::<f64>(f64::NAN, 2.0));
     }
 
     #[test]

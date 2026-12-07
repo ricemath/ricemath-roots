@@ -18,7 +18,7 @@
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound per problem.
 
-use crate::float::Float;
+use crate::float::{Float, max as mx};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
 
