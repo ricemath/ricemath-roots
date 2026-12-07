@@ -64,11 +64,9 @@ def load() -> ct.CDLL:
         scalar = ct.c_float if suffix else ct.c_double
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
-        methods = dict.fromkeys(
-            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"),
-            callback,
-        )
-        methods.update(newton=d1, halley=d2, expand_bracket=callback)
+        bracketing = ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders")
+        methods: dict[str, object] = dict.fromkeys(bracketing, callback)
+        methods |= {"newton": d1, "halley": d2, "expand_bracket": callback}
         for name, cb in methods.items():
             solver = getattr(library, f"rm_roots_{name}_detail{suffix}")
             extra = [scalar] if name in ("newton", "halley") else []
