@@ -998,3 +998,41 @@ all doctests ran in 0.66s; merged doctests compilation took 0.64s
     Checking ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.46s
    Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.43s
+     Running unittests src/lib.rs (target/debug/build/ricemath-roots/52f602890553ceba/out/ricemath_roots-52f602890553ceba)
+
+running 35 tests
+test batch::kernel::tests::bisect_tolerance_uses_the_end_with_the_smaller_or_equal_residual ... ok
+test batch::kernel::tests::chandrupatla_interpolation_bounds_are_strict_at_exact_values ... ok
+test bisect::tests::errors ... ok
+test bisect::tests::finds_sqrt_2 ... ok
+test bisect::tests::no_progress_with_zero_tolerances ... ok
+test bisect::tests::reversed_bracket_and_f32 ... ok
+test brent::tests::rounded_interpolation_at_either_endpoint_returns_the_midpoint ... ok
+test brent::tests::tolerance_reduces_the_inverse_step_acceptance_limit ... ok
+test bisect::tests::exact_zero_at_an_end_and_inside ... ok
+test float::tests::integer_conversion_rounds_at_binary32_precision ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::midpoint_does_not_overflow ... ok
+test float::tests::min_and_max_keep_first_argument_on_signed_zero_ties ... ok
+test float::tests::next_up_and_down_step_one_value ... ok
+test float::tests::opposite_signs_is_false_for_negative_and_zero ... ok
+test float::tests::opposite_signs_treats_zero_as_no_sign ... ok
+test newton::tests::nonfinite_derivatives_produce_an_unusable_proposal ... ok
+test options::tests::defaults_are_the_scipy_defaults ... ok
+test float::tests::narrowing_rounds_boundaries_and_midpoints ... ok
+test options::tests::tolerance_rule ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::start_errors ... ok
+test outcome::tests::start_finds_a_root_at_an_end ... ok
+test outcome::tests::start_orders_and_checks ... ok
+test simd::tests::chandrupatla_f32_distinct_nan_payloads ... ok
+test simd::x86_64::tests::random_f32 ... ok
+test tests::version_is_set ... ok
+test toms748::tests::helpers_f32 ... ok
+test toms748::tests::helpers_f64 ... ok
+test toms748::tests::inverse_f32 ... ok
+test toms748::tests::inverse_f64 ... ok
+test toms748::tests::quadratic_f32 ... ok
+test toms748::tests::quadratic_f64 ... ok
