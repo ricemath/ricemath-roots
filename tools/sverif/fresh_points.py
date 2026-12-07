@@ -12,7 +12,6 @@ Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--u
 import argparse
 import importlib
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).absolute().parent.parent.parent

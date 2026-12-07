@@ -54,8 +54,10 @@ tests/sverif.rs, a command, or an existing test file.
   `make_rows` calls `partial(fam.f, p=p)` but `_f1` and others name the parameter `_p`. Command: the first run
   of `tools/sverif/fresh_points.py` (which calls `make_rows`) ended with
   `TypeError: _f1() got an unexpected keyword argument 'p'. Did you mean '_p'?` at gen_fixtures.py line 290.
-  The fresh point script adapts the functions in memory; tools/oracle/ is unchanged. No crate result is
-  wrong, so no Rust test can fail for it.
+  No crate result is wrong, so no Rust test can fail for it.
+  Fixed (ROOTS-SVERIF-FIX-1-ORACLE-REGEN): `make_rows` now passes the parameters by position; the
+  regenerated `problems.tsv` and `problems_f32.tsv` equal the committed rows apart from the date line, and
+  `tools/sverif/fresh_points.py` no longer adapts the functions in memory.
 - **F2 (D1.18), grade B.** Library dependency `ricemath-core` (Cargo.toml line 30) with no owner approval
   on record in PLAN.md, AGENTS.md or PROVENANCE.md; AGENTS.md 1.4 says `libm` only.
 - **F3 (D5), grade B.** Binding error coverage by grep of the test files (`grep -c -i iteration_limit`):
