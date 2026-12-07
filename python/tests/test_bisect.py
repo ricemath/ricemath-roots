@@ -6,9 +6,9 @@ import math
 import struct
 from unittest.mock import Mock
 
+import pyrmroots as r
 import pytest
-import ricemath_roots as r
-from ricemath_roots import _native as native
+from pyrmroots import _native as native
 
 
 def _check(*, condition: bool) -> None:

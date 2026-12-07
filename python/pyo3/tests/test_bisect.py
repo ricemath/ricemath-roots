@@ -6,8 +6,8 @@ import math
 import struct
 from unittest.mock import Mock
 
+import pyrmroots as ctypes
 import pytest
-import ricemath_roots as ctypes
 import ricemath_roots_pyo3 as native
 
 

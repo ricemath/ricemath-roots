@@ -38,25 +38,35 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
 
 
 def load() -> ct.CDLL:
-    """Find the configured library or the repository release build and declare its ABI."""
+    """Find the configured, installed or repository library and declare its ABI.
+
+    The order is RICEMATH_ROOTS_LIB, then `_lib/` of an installed wheel, then
+    `target/release/` of the repository.
+    """
     suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
     filename = ("" if sys.platform == "win32" else "lib") + "ricemath_roots_capi" + suffix
-    fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
+    here = Path(__file__).resolve()
+    installed = here.parent / "_lib" / filename
+    fallback = here.parents[2] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_ROOTS_LIB")
+    if configured is not None:
+        candidate = configured
+    elif installed.is_file():
+        candidate = str(installed)
+    else:
+        candidate = str(fallback)
     try:
-        library = ct.CDLL(configured if configured is not None else str(fallback))
+        library = ct.CDLL(candidate)
     except OSError as error:
-        message = f"RICEMATH_ROOTS_LIB={configured!r}; {fallback}"
+        message = f"RICEMATH_ROOTS_LIB={configured!r}; {installed}; {fallback}"
         raise LibraryNotFoundError(message) from error
     for suffix, (options, result, detail, callback, bracket, d1, d2) in ABI.items():
         scalar = ct.c_float if suffix else ct.c_double
         defaults = getattr(library, f"rm_roots_options_default{suffix}")
         defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
-        methods = dict.fromkeys(
-            ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders"),
-            callback,
-        )
-        methods.update(newton=d1, halley=d2, expand_bracket=callback)
+        bracketing = ("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders")
+        methods: dict[str, object] = dict.fromkeys(bracketing, callback)
+        methods |= {"newton": d1, "halley": d2, "expand_bracket": callback}
         for name, cb in methods.items():
             solver = getattr(library, f"rm_roots_{name}_detail{suffix}")
             extra = [scalar] if name in ("newton", "halley") else []
