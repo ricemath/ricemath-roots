@@ -1188,23 +1188,26 @@ fn attach_derivative_meets_the_closed_forms() {
     closed_forms::<f32>();
 }
 
+/// Appends every `.rs` file under `dir` to `out`.
+fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = e.path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|x| x == "rs") {
+            out.push(path);
+        }
+    }
+}
+
 #[test]
 fn no_std_float_call_outside_the_float_impl() {
     // D2.13: given src/, when it is read, then no line calls a std float function by path
     // (`f64::sqrt(`) or on a typed literal (`2.0_f64.sqrt()`), and the crate is `no_std` without
     // the feature `std`; transcendental math goes through `Float` (libm).
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let files: Vec<_> = ["", "batch", "simd"]
-        .iter()
-        .flat_map(|d| {
-            std::fs::read_dir(dir.join(d))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "rs"))
-        .collect();
+    let mut files = Vec::new();
+    rust_files(&dir, &mut files);
     assert!(files.len() >= 10, "{} files", files.len());
     let names = [
         "sqrt", "cbrt", "powf", "powi", "exp", "exp2", "exp_m1", "ln", "ln_1p", "log", "log2",
