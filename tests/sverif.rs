@@ -1098,15 +1098,17 @@ fn follow_scipy(method: &str) -> (usize, usize) {
             v
         };
         let _ = if method == "newton" {
-            newton(|x| (g(x).0, g(x).1), row.a, row.b, x0, &o)
+            newton(
+                |x| Some(g(x)).map(|(v, d, _)| (v, d)).unwrap_or_default(),
+                row.a,
+                row.b,
+                x0,
+                &o,
+            )
         } else {
             halley(g, row.a, row.b, x0, &o)
         };
-        let mut seen = seen.into_inner();
-        if method == "newton" {
-            // The newton closure above calls g twice per point; keep one entry per point.
-            seen = seen.into_iter().step_by(2).collect();
-        }
+        let seen = seen.into_inner();
         if seen.len() < 3 {
             continue;
         }
@@ -1131,12 +1133,7 @@ fn follow_scipy(method: &str) -> (usize, usize) {
             }
         }
     }
-    assert!(
-        fails.is_empty(),
-        "{} failures:\n{}",
-        fails.len(),
-        fails.join("\n")
-    );
+    no_fails(&fails);
     assert!(
         matched > logs.len(),
         "{method}: only {matched} matched steps"
@@ -1236,18 +1233,18 @@ fn no_std_float_call_outside_the_float_impl() {
         "sqrt", "cbrt", "powf", "powi", "exp", "exp2", "exp_m1", "ln", "ln_1p", "log", "log2",
         "log10", "sin", "cos", "tan", "atan", "atan2", "sinh", "cosh", "tanh", "hypot", "mul_add",
     ];
+    let pats: Vec<String> = ["f32", "f64"]
+        .iter()
+        .flat_map(|ty| names.map(|n| [format!("{ty}::{n}("), format!("_{ty}.{n}(")]))
+        .flatten()
+        .collect();
     let mut hits = Vec::new();
     for file in &files {
         let text = std::fs::read_to_string(file).unwrap_or_default();
         for (i, line) in text.lines().enumerate() {
             let code = line.split("//").next().unwrap_or("");
-            for ty in ["f32", "f64"] {
-                for name in names {
-                    let calls = [format!("{ty}::{name}("), format!("_{ty}.{name}(")];
-                    if calls.iter().any(|c| code.contains(c.as_str())) {
-                        hits.push(format!("{}:{}: {line}", file.display(), i + 1));
-                    }
-                }
+            if pats.iter().any(|c| code.contains(c.as_str())) {
+                hits.push(format!("{}:{}: {line}", file.display(), i + 1));
             }
         }
     }
@@ -1265,14 +1262,11 @@ fn dropped_in_f32() -> Vec<Row> {
         ),
         (fresh_rows("f64"), fresh_rows("f32")),
     ];
-    let mut out = Vec::new();
-    for (wide, narrow) in pairs {
-        out.extend(
-            wide.into_iter()
-                .filter(|r| !narrow.iter().any(|q| q.id == r.id)),
-        );
-    }
-    out
+    let keep = |(wide, narrow): (Vec<Row>, Vec<Row>)| {
+        wide.into_iter()
+            .filter(move |r| !narrow.iter().any(|q| q.id == r.id))
+    };
+    pairs.into_iter().flat_map(keep).collect()
 }
 
 #[test]
@@ -1304,12 +1298,7 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
         }
     }
     eprintln!("{} dropped rows: {kinds:?}", rows.len());
-    assert!(
-        fails.is_empty(),
-        "{} wrong results:\n{}",
-        fails.len(),
-        fails.join("\n")
-    );
+    no_fails(&fails);
 }
 
 /// The name of the outcome of a run.
@@ -1353,13 +1342,7 @@ fn error_table<T: Float>() {
     let half = t::<T>(0.5);
     let ex =
         |g: &dyn Fn(T) -> T, a: T, steps| variant(&expand_bracket(g, a, T::ONE, t(2.0), steps));
-    let spike = |x: T| {
-        if x == half || x == T::ONE {
-            T::ONE
-        } else {
-            T::NAN
-        }
-    };
+    let spike = |x: T| [T::NAN, T::ONE][usize::from(x == half || x == T::ONE)];
     assert_eq!(ex(&|x| x, T::NAN, 10), "InvalidInput");
     assert_eq!(ex(&|_| T::ONE, half, 10), "NoSignChange");
     assert_eq!(ex(&spike, half, 10), "NonFiniteValue");
@@ -1420,10 +1403,9 @@ fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
         }
     }
     assert!(pairs >= 50, "{pairs} pairs");
-    assert!(
-        fails.is_empty(),
-        "{} failures:\n{}",
-        fails.len(),
-        fails.join("\n")
-    );
+    no_fails(&fails);
+}
+
+fn no_fails(f: &[String]) {
+    assert!(f.is_empty(), "{} failures:\n{}", f.len(), f.join("\n"));
 }
