@@ -2,7 +2,7 @@
 #[path = "../../tests/common/mod.rs"]
 #[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
-use ricemath_roots::{Error, Float, Options, Root, Stop};
+use ricemath_roots::{Error, Float, Options, Root, Scalar, Stop};
 use std::io::{self, Write};
 
 fn status<T>(r: &Result<T, Error<impl Float>>) -> i32 {
