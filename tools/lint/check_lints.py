@@ -325,6 +325,15 @@ def check(root: Path) -> list[str]:
     return faults
 
 
+def vendor_probe_problem(root: Path) -> str | None:
+    """Report a vendor/generated probe that changes the counts or the faults."""
+    if any(rel.startswith(GENERATED) for rel in source_counts(root, lambda _p, _m: None)):
+        return f"check_lints: {GENERATED} file was counted"
+    if check(root):
+        return "check_lints: a vendor/generated file with an allow attribute was faulted"
+    return None
+
+
 def self_test() -> list[str]:
     """Given a valid copy, reject each forbidden mutation independently."""
     with tempfile.TemporaryDirectory(prefix="roots-lints-") as directory:
@@ -335,12 +344,11 @@ def self_test() -> list[str]:
             return faults
         probe = root / GENERATED / "probe" / "lib.rs"
         probe.parent.mkdir(parents=True)
-        probe.write_text('#[allow(dead_code)]\nfn probe() {}\n//nolint:probe\n', encoding="utf-8")
-        if any(rel.startswith(GENERATED) for rel in source_counts(root, lambda _p, _m: None)):
-            return [f"check_lints: {GENERATED} file was counted"]
-        if check(root):
-            return ["check_lints: a vendor/generated file with an allow attribute was faulted"]
+        probe.write_text("#[allow(dead_code)]\nfn probe() {}\n//nolint:probe\n", encoding="utf-8")
+        problem = vendor_probe_problem(root)
         probe.unlink()
+        if problem:
+            return [problem]
         invalid_simd = [
             ("x86_64 alone", 'target_arch = "x86_64"'),
             ("aarch64 alone", 'target_arch = "aarch64"'),
