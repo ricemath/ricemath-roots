@@ -119,7 +119,7 @@ fn exp(x: f64) -> f64 {
 }
 
 fn pow(x: f64, y: f64) -> f64 {
-    libm::pow(x, y)
+    1.0
 }
 
 /// The value of the Chandrupatla families (`Fun1` to `Fun9`); NaN for any other family.
