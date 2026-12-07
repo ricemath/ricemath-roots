@@ -14,7 +14,7 @@ WHEELS = ROOT / "target" / "pyo3" / "wheels"
 
 
 def test_wheel_content() -> None:
-    """Given the built wheel, then it has the abi3 tag, pyo3 module, ctypes layer, stubs and version."""
+    """Given the built wheel, then it has the abi3 tag, both layers, stubs and version."""
     wheels = sorted(WHEELS.glob("*.whl"))
     if len(wheels) != 1:
         pytest.fail(f"expected one wheel in {WHEELS}, found {len(wheels)}")
