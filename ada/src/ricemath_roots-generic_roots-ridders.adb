@@ -57,8 +57,7 @@ begin
             Result := (Non_Finite_Value, (Non_Finite_Value, M, Fm));
             Done := True;
          elsif Fm = 0.0 then
-            Result :=
-              (Ok, (M, Fm, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
+            Result := (Ok, (M, Fm, S.Lo, S.Hi, I, S.Evaluations, Exact_Zero));
             Done := True;
          else
             Fit;
