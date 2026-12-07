@@ -109,46 +109,53 @@ is
    end Secant;
 begin
    Begin_Run (A, B, O, S, Done, Result);
-   if Done then
-      return Result;
-   end if;
    Lo := (S.Lo, S.F_Lo);
    Hi := (S.Hi, S.F_Hi);
    D := Lo; --  Duplicate history disables the cubic until two discards.
    E := Lo;
-   loop
+   while not Done loop
       U := (if abs Lo.Y <= abs Hi.Y then Lo else Hi);
       if Converged (O, Lo.X, Hi.X, U.X) then
-         return (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, Tolerance));
+         Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, Tolerance));
+         Done := True;
       elsif Next_Up (Lo.X) >= Hi.X then
-         return (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, No_Progress));
-      end if;
-      if Phase = 4 and then Hi.X - Lo.X <= Old_Half then
-         Phase := 1;
-      end if;
-      if Phase <= 1 then
-         if I = O.Max_Iter then
-            return (Iteration_Limit, (Iteration_Limit, U.X, Lo.X, Hi.X, I, N));
-         end if;
-         I := I + 1;
-         Old_Half := Hi.X * 0.5 - Lo.X * 0.5;
-      end if;
-      X := Next_X;
-      N := N + 1;
-      Fx := F (X);
-      if not Is_Finite (Fx) then
-         return (Non_Finite_Value, (Non_Finite_Value, X, Fx));
-      elsif Fx = 0.0 then
-         return (Ok, (X, Fx, Lo.X, Hi.X, I, N, Exact_Zero));
-      end if;
-      E := D;
-      if Opposite_Signs (Lo.Y, Fx) then
-         D := Hi;
-         Hi := (X, Fx);
+         Result := (Ok, (U.X, U.Y, Lo.X, Hi.X, I, N, No_Progress));
+         Done := True;
       else
-         D := Lo;
-         Lo := (X, Fx);
+         if Phase = 4 and then Hi.X - Lo.X <= Old_Half then
+            Phase := 1;
+         end if;
+         if Phase <= 1 and then I = O.Max_Iter then
+            Result :=
+              (Iteration_Limit, (Iteration_Limit, U.X, Lo.X, Hi.X, I, N));
+            Done := True;
+         else
+            if Phase <= 1 then
+               I := I + 1;
+               Old_Half := Hi.X * 0.5 - Lo.X * 0.5;
+            end if;
+            X := Next_X;
+            N := N + 1;
+            Fx := F (X);
+            if not Is_Finite (Fx) then
+               Result := (Non_Finite_Value, (Non_Finite_Value, X, Fx));
+               Done := True;
+            elsif Fx = 0.0 then
+               Result := (Ok, (X, Fx, Lo.X, Hi.X, I, N, Exact_Zero));
+               Done := True;
+            else
+               E := D;
+               if Opposite_Signs (Lo.Y, Fx) then
+                  D := Hi;
+                  Hi := (X, Fx);
+               else
+                  D := Lo;
+                  Lo := (X, Fx);
+               end if;
+               Phase := (if Phase = 0 or else Phase = 4 then 1 else Phase + 1);
+            end if;
+         end if;
       end if;
-      Phase := (if Phase = 0 or else Phase = 4 then 1 else Phase + 1);
    end loop;
+   return Result;
 end TOMS748;
