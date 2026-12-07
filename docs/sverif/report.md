@@ -37,7 +37,10 @@ docs/sverif/followups.md that checks it.
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8 | yes | recheck: `defaults_are_the_brentq_defaults`, both types |
 | D2.11 | yes | recheck: `expand_bracket_grows_by_the_factor`, both types |
-| D2.9, D2.10, D2.12, D2.13 | SKIPPED | not reached in the recheck: scipy iterate log (D2.9), ITP B + 1 bound (D2.10), implicit closed forms (D2.12), second target (D2.13; `grep` of src finds `.sqrt()` only on `T: Float`, which is libm) (R2 row 1) |
+| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F5): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp |
+| D2.10 | yes | R2 row 1: `itp_stays_within_b_plus_1_on_every_fresh_row` (201 f64 and 200 f32 rows, counting closure) |
+| D2.12 | yes | R2 row 1: `attach_derivative_meets_the_closed_forms` (2000 fresh x per family, f64 and f32, 2 ulp) |
+| D2.13 | yes | R2 row 1: `no_std_float_call_outside_the_float_impl` (no `f64::sqrt(`-type call or typed-literal call in src/, `no_std` without `std`); a second target was not available, so bits were not compared across targets |
 | D3.1 | yes | recheck: `non_finite_ends_are_invalid_input_before_evaluation` |
 | D3.2 | yes | recheck: `bad_options_are_invalid_input` |
 | D3.3 | yes | `zero_tolerances_end_with_no_progress`, both types |
@@ -52,7 +55,8 @@ docs/sverif/followups.md that checks it.
 | D3.12 | yes | `x0_outside_the_bracket_is_invalid_input`, both types |
 | D3.13 | yes | recheck: `subnormal_and_full_range_brackets` |
 | D3.14 | yes | `signed_zero_bracket_gives_exact_zero`, 8 solvers, both types |
-| D3.15, D3.16 | SKIPPED | not reached in the recheck: f32 pole kinds (D3.15), the full 4 x 9 error table (D3.16) (R2 row 1) |
+| D3.15 | yes | R2 row 1: `f32_pole_and_overflow_rows_give_no_wrong_ok` (fixture and fresh rows that f64 keeps and f32 drops, 8 solvers in f32) |
+| D3.16 | yes | R2 row 1: `every_error_variant_is_reachable_from_every_solver` (4 x 9 table, f64 and f32; expand_bracket x IterationLimit is the documented NoSignChange cell) |
 | D3.17 | yes | recheck: `attach_derivative_refuses_a_bad_slope` |
 | D3.18 | yes | recheck: `no_solver_panics_on_random_inputs` |
 | D4.1, D4.2 | yes | fresh tests: closure count equals `evaluations` and fits the R12 bound per solver |
@@ -63,7 +67,7 @@ docs/sverif/followups.md that checks it.
 | D4.8 | yes | recheck: `tighter_tolerance_is_never_worse` |
 | D4.9 | yes | fresh tests check `Tolerance => converged(lo, hi, root)` |
 | D4.10 | yes | recheck: `next_up_and_next_down_round_trip` |
-| D4.11 | SKIPPED | not reached in the recheck (paired f32/f64 runs; R2 row 1) |
+| D4.11 | yes | R2 row 1: `f32_runs_stay_within_the_f32_bound_of_the_f64_root` (fresh rows of both types with the same id, 8 solvers) |
 | D4.12 | yes | recheck: `batch_lanes_equal_the_scalar_solvers` (default features) |
 | D5 error paths | yes | recheck (F3 closed): python/pyo3/tests/test_bisect.py:57 and test_replay.py:105 handle `IterationLimitError`; tools/wasm-replay/smoke.mjs:60-62 `iteration limit` asserts status 4 with `partial.iterations === 1` |
 | D5.1 to D5.18 | SKIPPED | the function lists and replay counts of each binding were not compared in the recheck (R2 row 2) |
@@ -108,6 +112,15 @@ docs/sverif/followups.md that checks it.
   Commands of this row close D1.4, D1.5, D1.12, D1.14, D1.17, D1.20, D7.6, D7.7 and D7.11. Still SKIPPED:
   D1.13, D1.16, D2.9, D2.10, D2.12, D2.13, D3.15, D3.16, D4.11, D5.1 to D5.18, D6.1 to D6.9, D7.4, D7.5, D7.9.
   No test failed, so no test is ignored.
+
+- **F5 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
+  -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
+  4.533407304345186e0, scipy 4.533407304345191e0` (about 11 ulp; D2.9 asks for 4 ulp). All other newton and halley
+  steps of the 318 logs are within 4 ulp or end in the bisection safeguard. The cause is not yet shown: the
+  catalog function of aps12 in tests/common/ (libm) and the scipy function (numpy) can differ in the last bits.
+  R2 row 1 also regenerated tests/sverif/generated/fresh_points.tsv (same command, date and density); the
+  script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
+  R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
 
 Crate grade: B (F4 open, grade B). No statement checked gave a wrong root, a wrong error or a missing function.
 
