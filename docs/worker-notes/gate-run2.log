@@ -1740,3 +1740,19 @@ All checks passed!
    Compiling pyo3-ffi v0.30.1
    Compiling syn v3.0.10
    Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/vendor/generated/num-core)
+   Compiling once_cell v1.21.4
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 22.03s
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 10.97s
+📖 Found type stub file at ricemath_roots_pyo3.pyi
+📦 Built wheel for abi3 Python ≥ 3.11 to target/pyo3/wheels/ricemath_roots_pyo3-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl
+....................................................
