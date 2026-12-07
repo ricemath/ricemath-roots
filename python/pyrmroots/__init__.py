@@ -11,7 +11,8 @@ from ._errors import LibraryNotFoundError
 
 try:
     if os.environ.get("PYRMROOTS_BACKEND") == "ctypes":
-        raise ImportError("PYRMROOTS_BACKEND=ctypes")  # noqa: TRY301
+        reason = "PYRMROOTS_BACKEND=ctypes"
+        raise ImportError(reason)  # noqa: TRY301
     from ._native_pyo3 import (
         Bracket,
         InvalidInputError,

@@ -1,6 +1,5 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the ctypes layer and the pyo3 module, verify the same public names, signatures and errors."""
+"""Given the ctypes layer and the pyo3 module, verify the same names, signatures and errors."""
 
 import inspect
 import os
@@ -74,8 +73,9 @@ def test_same_stop_members() -> None:
 
 def test_backend_switch_selects_ctypes() -> None:
     """Given PYRMROOTS_BACKEND=ctypes, when the package is imported, then ctypes is in use."""
-    code = "import pyrmroots, pyrmroots._solvers as s; print(pyrmroots.BACKEND, pyrmroots.bisect is s.bisect)"
-    result = subprocess.run(
+    code = "import pyrmroots, pyrmroots._solvers as s; "
+    code += "print(pyrmroots.BACKEND, pyrmroots.bisect is s.bisect)"
+    result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,

@@ -8,9 +8,6 @@ from pathlib import Path
 
 from ._errors import LibraryNotFoundError
 
-
-
-
 ABI = {}
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     fields = {
