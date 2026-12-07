@@ -1533,3 +1533,52 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 5 tests
 test derivative_probes_replay_the_fixture_routes ... ok
+test odd_lane_counts ... ok
+test dispatch_matches_scalar_solvers ... ok
+test special_values ... ok
+test simd_and_forced_scalar_results_have_equal_bits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.82s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: C99 smoke test
+C smoke: 202 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== MATLAB: generated MEX gateway matches the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 22 file(s) analysed, everything seems fine
+MISS_HIT Lint Summary: 22 file(s) analysed, everything seems fine
+MISS_HIT Metric Summary: 22 file(s) analysed, everything seems fine
+
+== MATLAB: MEX gateway C lint
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/src/mex_core.c.
+3949 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/matlab/generated/ricemath_roots_mex.c.
+5254 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling ricemath-roots-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.26s
+warning: doc_cache_create: unusable help text found in file 'ricemath_roots_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 34 column 5
+
