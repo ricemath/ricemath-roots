@@ -1,7 +1,0 @@
-ROOTS-LINT-SKIPS-VENDOR-GENERATED: skip vendor/generated/ in lint counts
-
-check_lints.py now skips files under vendor/generated/ when counting
-exceptions and checking attributes. The copy is linted in its own
-repository. A self-test probe is included.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
