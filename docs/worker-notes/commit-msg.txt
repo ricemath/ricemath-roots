@@ -1,3 +1,0 @@
-ROOTS-CORE-2: fix ambiguous doc link; owner question on Go/Ada parity tests
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
