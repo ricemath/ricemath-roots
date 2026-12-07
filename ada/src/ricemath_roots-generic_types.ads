@@ -3,7 +3,6 @@ with Interfaces;
 generic
    type Real is digits <>;
 package Ricemath_Roots.Generic_Types with SPARK_Mode => Off is
-   use type Interfaces.Unsigned_32;
    type Options is record
       Xtol, Rtol : Real;
       Max_Iter   : Interfaces.Unsigned_32;
