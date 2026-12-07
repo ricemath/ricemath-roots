@@ -7,7 +7,6 @@ is
    type Point is record
       X, Y : Real;
    end record;
-   type Points is array (Natural range 0 .. 3) of Point;
    S               : Bracket_Info;
    N               : Interfaces.Unsigned_32 renames S.Evaluations;
    Done            : Boolean;
@@ -16,36 +15,12 @@ is
    I               : Interfaces.Unsigned_32 := 0;
    Phase           : Natural range 0 .. 4 := 0;
    Old_Half, X, Fx : Real := 0.0;
-   function Inverse_Cubic (P : Points) return Real;
    function Next_X return Real;
    function Quadratic (Steps : Positive) return Real;
    function Secant return Real;
-   function Inverse_Cubic (P : Points) return Real is
-      type Values is array (Natural range 0 .. 3) of Real;
-      Scale : constant Real :=
-        Fmax
-          (Fmax (abs P (0).Y, abs P (1).Y), Fmax (abs P (2).Y, abs P (3).Y));
-      Y     : constant Values := [for V of P => V.Y / Scale];
-      Xs    : Values := [for V of P => V.X];
-      Dy    : Real;
-      Bad   : Boolean := False;
-   begin
-      for Order in 1 .. 3 loop
-         for J in 0 .. 3 - Order loop
-            if not Bad then
-               Dy := Y (J + Order) - Y (J);
-               if abs Dy
-                 <= 32.0 * Epsilon * Fmax (abs Y (J), abs Y (J + Order))
-               then
-                  Bad := True;
-               else
-                  Xs (J) := Xs (J) + (Xs (J) - Xs (J + 1)) * (Y (J) / Dy);
-               end if;
-            end if;
-         end loop;
-      end loop;
-      return (if Bad then Real'Invalid_Value else Xs (0));
-   end Inverse_Cubic;
+   function Cubic return Real;
+   function Cubic return Real
+   is (Inverse_Cubic ([Lo.X, Hi.X, D.X, E.X], [Lo.Y, Hi.Y, D.Y, E.Y]));
    function Next_X return Real is
       M      : constant Real := Midpoint (Lo.X, Hi.X);
       Half   : constant Real := Hi.X * 0.5 - Lo.X * 0.5;
@@ -58,7 +33,7 @@ is
             C := Secant;
 
          when 1 | 2 =>
-            C := Inverse_Cubic ([Lo, Hi, D, E]);
+            C := Cubic;
             if not (Lo.X < C and then C < Hi.X) then
                C := Quadratic (Phase + 1);
             end if;
@@ -81,24 +56,8 @@ is
            Fmin (Hi.X - Margin, Next_Down (Hi.X)));
    end Next_X;
 
-   function Quadratic (Steps : Positive) return Real is
-      Scale : constant Real := Fmax (abs Lo.Y, Fmax (abs Hi.Y, abs D.Y));
-      Fa    : constant Real := Lo.Y / Scale;
-      Fb    : constant Real := Hi.Y / Scale;
-      Fd    : constant Real := D.Y / Scale;
-      Td    : constant Real := (D.X - Lo.X) / (Hi.X - Lo.X);
-      Slope : constant Real := Fb - Fa;
-      Curve : constant Real := ((Fd - Fb) / (Td - 1.0) - Slope) / Td;
-      T     : Real := (if Opposite_Signs (Curve, Fa) then 1.0 else 0.0);
-   begin
-      for J in 1 .. Steps loop
-         T :=
-           T
-           - (Fa + T * (Slope + Curve * (T - 1.0)))
-             / (Slope + Curve * (2.0 * T - 1.0));
-      end loop;
-      return (1.0 - T) * Lo.X + T * Hi.X;
-   end Quadratic;
+   function Quadratic (Steps : Positive) return Real
+   is (Quadratic_Root (Lo.X, Lo.Y, Hi.X, Hi.Y, D.X, D.Y, Steps));
    function Secant return Real is
       Scale : constant Real := Fmax (abs Lo.Y, abs Hi.Y);
       Fa    : constant Real := Lo.Y / Scale;

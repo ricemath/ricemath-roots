@@ -15,6 +15,11 @@ is
    function Chandrupatla
      (A, B : Real; O : Options := Default_Options) return Root_Outcome
    is separate;
+   type Quad is array (Natural range 0 .. 3) of Real;
+   function Inverse_Cubic (Px, Py : Quad) return Real is separate;
+   function Quadratic_Root
+     (Lx, Ly, Hx, Hy, Dx, Dy : Real; Steps : Positive) return Real
+   is separate;
    function Log2_T (X : Real) return Real
    is (if Real'Digits <= 6
        then Real (Libm_Log2.Log2f (Interfaces.IEEE_Float_32 (X)))
