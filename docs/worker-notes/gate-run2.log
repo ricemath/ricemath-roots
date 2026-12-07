@@ -1616,3 +1616,7 @@ wasm replay: 3484 catalog calls and 378 JavaScript calls with equal bits (f64 an
 == WebAssembly: example of docs/wasm.md, output as in the document
 
 == Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
