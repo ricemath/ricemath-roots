@@ -56,6 +56,8 @@ The full 491-mutation before/after sweeps were started but interrupted because r
 up to 144 seconds each; the required complete broad comparison remains unfinished.
 The narrower runs above establish the counts for the original 29, not a claim that every
 mutation generated from the six entire modules has been assessed.
+The partial broad baseline also timed out at `src/brent.rs:148:25`, `<` to `>` in
+`next_point`; this is outside the original 29 and needs an isolated rerun before classification.
 
 The native x86-64 dispatch and both partial AVX2/FMA feature combinations were exercised;
 partial feature combinations use optional `qemu-x86_64` and are skipped where it is absent.
