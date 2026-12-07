@@ -1,12 +1,11 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given the ctypes layer and the pyo3 module, verify the same names, signatures and errors."""
 
+import importlib
 import inspect
-import os
-import subprocess
-import sys
 
 import pyrmroots
+import pytest
 from pyrmroots import _native_pyo3 as compiled
 from pyrmroots import _solvers as ctypes_layer
 from test_bisect import check
@@ -71,16 +70,14 @@ def test_same_stop_members() -> None:
         check(condition=getattr(compiled.Stop, name) == value)
 
 
-def test_backend_switch_selects_ctypes() -> None:
+def test_backend_switch_selects_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given PYRMROOTS_BACKEND=ctypes, when the package is imported, then ctypes is in use."""
-    code = "import pyrmroots, pyrmroots._solvers as s; "
-    code += "print(pyrmroots.BACKEND, pyrmroots.bisect is s.bisect)"
-    result = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=20,
-        env=os.environ | {"PYRMROOTS_BACKEND": "ctypes"},
-    )
-    check(condition=result.returncode == 0 and result.stdout.split() == ["ctypes", "True"])
+    monkeypatch.setenv("PYRMROOTS_BACKEND", "ctypes")
+    try:
+        importlib.reload(pyrmroots)
+        check(condition=pyrmroots.BACKEND == "ctypes")
+        check(condition=pyrmroots.bisect is ctypes_layer.bisect)
+    finally:
+        monkeypatch.delenv("PYRMROOTS_BACKEND")
+        importlib.reload(pyrmroots)
+    check(condition=pyrmroots.BACKEND == "pyo3")
