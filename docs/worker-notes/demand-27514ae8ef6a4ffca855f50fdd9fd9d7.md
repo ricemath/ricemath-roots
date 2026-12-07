@@ -1,1 +1,2 @@
 Start: run gate, inspect failures (E0599 in capi, lint diff), fix.
+- 2026-12-07T04:12:23Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-27514ae8ef6a4ffca855f50fdd9fd9d7.md.
