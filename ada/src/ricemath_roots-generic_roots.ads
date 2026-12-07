@@ -1,3 +1,4 @@
+with Ricemath_Roots.Generic_Types;
 with Interfaces;
 
 generic
