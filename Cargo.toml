@@ -23,8 +23,9 @@ std = []
 # Opt-in SIMD kernels with unsafe std::arch code, off by default.
 simd = []
 
-# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
-# results are bit-identical on every platform). No dev-dependency.
+# Dependencies (see AGENTS.md 1.4 and PROVENANCE.md). libm: owner decision 2026-11-28 (all
+# transcendental math goes through libm, so results are bit-identical on every platform).
+# ricemath-core: owner decision D44, 2026-12-01. No dev-dependency.
 [dependencies]
 libm = "0.2"
 num_core = { package = "ricemath-core", version = "0.1.0" }
