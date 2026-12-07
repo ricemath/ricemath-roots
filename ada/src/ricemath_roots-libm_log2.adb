@@ -27,7 +27,8 @@ is
    function Value is new Ada.Unchecked_Conversion (Unsigned_32, IEEE_Float_32);
 
    --  Log2 follows src/math/log2.rs (origin FreeBSD e_log2.c) of libm 0.2.16.
-   function Log2 (X : IEEE_Float_64) return IEEE_Float_64 is
+   function Log2_Positive (X : IEEE_Float_64) return IEEE_Float_64;
+   function Log2_Positive (X : IEEE_Float_64) return IEEE_Float_64 is
       Ivln2hi : constant IEEE_Float_64 := Value (16#3FF7_1547_6520_0000#);
       Ivln2lo : constant IEEE_Float_64 := Value (16#3DE7_05FC_2EEF_A200#);
       Lg1     : constant IEEE_Float_64 := Value (16#3FE5_5555_5555_5593#);
@@ -43,20 +44,11 @@ is
       K       : Integer := 0;
       Xr      : IEEE_Float_64 := X;
    begin
-      if Hx < 16#0010_0000# or else Hx >= 16#8000_0000# then
-         if Shift_Left (Ui, 1) = 0 then
-            return Value (16#FFF0_0000_0000_0000#);
-         elsif Hx >= 16#8000_0000# then
-            return Value (16#FFF8_0000_0000_0000#);
-         end if;
+      if Hx < 16#0010_0000# then
          K := K - 54;
          Xr := Xr * X1p54;
          Ui := Bits (Xr);
          Hx := Unsigned_32 (Shift_Right (Ui, 32));
-      elsif Hx >= 16#7FF0_0000# then
-         return X;
-      elsif Hx = 16#3FF0_0000# and then Shift_Left (Ui, 32) = 0 then
-         return 0.0;
       end if;
       Hx := Hx + (16#3FF0_0000# - 16#3FE6_A09E#);
       K := K + Integer (Shift_Right (Hx, 20)) - 16#3FF#;
@@ -85,9 +77,25 @@ is
          Val_Hi := W2;
          return Val_Lo + Val_Hi;
       end;
+   end Log2_Positive;
+   function Log2 (X : IEEE_Float_64) return IEEE_Float_64 is
+      Ui : constant Unsigned_64 := Bits (X);
+      Hx : constant Unsigned_32 := Unsigned_32 (Shift_Right (Ui, 32));
+   begin
+      return
+        (if Shift_Left (Ui, 1) = 0
+         then Value (16#FFF0_0000_0000_0000#)
+         elsif Hx >= 16#8000_0000#
+         then Value (16#FFF8_0000_0000_0000#)
+         elsif Hx >= 16#7FF0_0000#
+         then X
+         elsif Hx = 16#3FF0_0000# and then Shift_Left (Ui, 32) = 0
+         then 0.0
+         else Log2_Positive (X));
    end Log2;
    --  Log2f follows src/math/log2f.rs (FreeBSD e_log2f.c); 32-bit arithmetic.
-   function Log2f (X : IEEE_Float_32) return IEEE_Float_32 is
+   function Log2f_Positive (X : IEEE_Float_32) return IEEE_Float_32;
+   function Log2f_Positive (X : IEEE_Float_32) return IEEE_Float_32 is
       Ivln2hi : constant IEEE_Float_32 := Value (16#3FB8_B000#);
       Ivln2lo : constant IEEE_Float_32 := Value (16#B938_9AD4#);
       Lg1     : constant IEEE_Float_32 := Value (16#3F2A_AAAA#);
@@ -99,19 +107,10 @@ is
       K       : Integer := 0;
       Xr      : IEEE_Float_32 := X;
    begin
-      if Ix < 16#0080_0000# or else Ix >= 16#8000_0000# then
-         if Shift_Left (Ix, 1) = 0 then
-            return Value (16#FF80_0000#);
-         elsif Ix >= 16#8000_0000# then
-            return Value (16#FFC0_0000#);
-         end if;
+      if Ix < 16#0080_0000# then
          K := K - 25;
          Xr := Xr * X1p25;
          Ix := Bits (Xr);
-      elsif Ix >= 16#7F80_0000# then
-         return X;
-      elsif Ix = 16#3F80_0000# then
-         return 0.0;
       end if;
       Ix := Ix + (16#3F80_0000# - 16#3F35_04F3#);
       K := K + Integer (Shift_Right (Ix, 23)) - 16#7F#;
@@ -137,5 +136,19 @@ is
            + Hi * Ivln2hi
            + IEEE_Float_32 (K);
       end;
+   end Log2f_Positive;
+   function Log2f (X : IEEE_Float_32) return IEEE_Float_32 is
+      Ix : constant Unsigned_32 := Bits (X);
+   begin
+      return
+        (if Shift_Left (Ix, 1) = 0
+         then Value (16#FF80_0000#)
+         elsif Ix >= 16#8000_0000#
+         then Value (16#FFC0_0000#)
+         elsif Ix >= 16#7F80_0000#
+         then X
+         elsif Ix = 16#3F80_0000#
+         then 0.0
+         else Log2f_Positive (X));
    end Log2f;
 end Ricemath_Roots.Libm_Log2;
