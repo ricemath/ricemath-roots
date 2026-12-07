@@ -6,67 +6,19 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    use type Interfaces.Unsigned_32;
    use type Interfaces.Unsigned_64;
    --  Free floating inputs include NaN and infinities, as in Rust.
-   type Options is record
-      Xtol, Rtol : Real;
-      Max_Iter   : Interfaces.Unsigned_32;
-   end record;
-   type Validation_Result (Valid : Boolean := True) is record
-      case Valid is
-         when False =>
-            Reason : Invalid_Reason;
-
-         when True =>
-            null;
-      end case;
-   end record;
+   package Types is new Ricemath_Roots.Generic_Types (Real);
+   subtype Options is Types.Options;
+   subtype Validation_Result is Types.Validation_Result;
+   subtype Root_Info is Types.Root_Info;
+   subtype Bracket_Info is Types.Bracket_Info;
+   subtype Error_Info is Types.Error_Info;
+   subtype Root_Outcome is Types.Root_Outcome;
+   subtype Bracket_Outcome is Types.Bracket_Outcome;
+   subtype Error_Status is Types.Error_Status;
    function Default_Options return Options;
    function Tolerance (O : Options; X : Real) return Real;
    function Converged (O : Options; A, B, X : Real) return Boolean;
    function Validate (O : Options) return Validation_Result;
-   type Root_Info is record
-      Root, Value, Lo, Hi     : Real;
-      Iterations, Evaluations : Interfaces.Unsigned_32;
-      Stop                    : Stop_Reason;
-   end record;
-   type Bracket_Info is record
-      Lo, Hi, F_Lo, F_Hi : Real;
-      Evaluations        : Interfaces.Unsigned_32;
-   end record;
-   subtype Error_Status is Status_Kind range No_Sign_Change .. Iteration_Limit;
-   type Error_Info (Status : Error_Status := Invalid_Input) is record
-      case Status is
-         when No_Sign_Change =>
-            Lo, Hi, F_Lo, F_Hi : Real;
-
-         when Non_Finite_Value =>
-            X, Value : Real;
-
-         when Invalid_Input =>
-            Reason : Invalid_Reason;
-
-         when Iteration_Limit =>
-            Best, Last_Lo, Last_Hi  : Real;
-            Iterations, Evaluations : Interfaces.Unsigned_32;
-      end case;
-   end record;
-   type Root_Outcome (Status : Status_Kind := Ok) is record
-      case Status is
-         when Ok =>
-            Root : Root_Info;
-
-         when others =>
-            Error : Error_Info (Status);
-      end case;
-   end record;
-   type Bracket_Outcome (Status : Status_Kind := Ok) is record
-      case Status is
-         when Ok =>
-            Bracket : Bracket_Info;
-
-         when others =>
-            Error : Error_Info (Status);
-      end case;
-   end record;
    function Is_Sound (R : Root_Outcome; O : Options) return Boolean
    is (if R.Status = Ok
        then
