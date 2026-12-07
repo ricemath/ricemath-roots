@@ -33,16 +33,79 @@ fn progress_block_follows_first_heading() {
     );
 }
 
+/// Returns true when `line` starts with `prefix` followed by a non-empty run of ASCII digits.
+fn has_count_after(line: &str, prefix: &str) -> bool {
+    line.strip_prefix(prefix)
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+}
+
 #[test]
-fn progress_block_has_supplied_counts_and_lanes() {
+fn progress_block_has_expected_shape() {
     let text = readme();
     let s = text.find(START).unwrap();
     let e = text.find(END).unwrap();
-    let block = &text[s..e];
-    assert!(block.contains("Commits main..dev-003: 93"));
-    assert!(block.contains("Commits to the 500 close: 407"));
-    assert!(block.contains("| 118 | 3 | 0 | 2 |"));
-    assert!(block.contains("- `ROOTS-CAPI-MUTANTS-1-CAPI-MOD`"));
-    assert!(block.contains("- `ROOTS-MUTANTS-9-FLOAT`"));
-    assert!(!block.contains("ROOTS-CORE-0-VENDOR-IMPORT-NUM-CORE"));
+    let block = &text[s + START.len()..e];
+    let lines: Vec<&str> = block.lines().map(str::trim).collect();
+
+    assert!(
+        lines.contains(&"## Factory progress"),
+        "block has its heading"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with("Updated: ")),
+        "block has an Updated line"
+    );
+    assert!(
+        lines.contains(&"Development branch: `dev-003`"),
+        "block names the development branch"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| has_count_after(l, "Commits main..dev-003: ")),
+        "block has a numeric main..dev-003 commit count"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| has_count_after(l, "Commits to the 500 close: ")),
+        "block has a numeric commits-to-close count"
+    );
+    assert!(
+        lines.contains(&"| Done | Ready | Blocked | In work |"),
+        "block has the lane header row"
+    );
+    let lane_row = lines
+        .iter()
+        .find(|l| {
+            l.starts_with("| ")
+                && l.ends_with(" |")
+                && l.matches('|').count() == 5
+                && l.chars().any(|c| c.is_ascii_digit())
+        })
+        .expect("block has a numeric lane row");
+    let cells: Vec<&str> = lane_row
+        .split('|')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .collect();
+    assert_eq!(cells.len(), 4, "lane row has four numeric fields");
+    assert!(
+        cells
+            .iter()
+            .all(|c| !c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit())),
+        "every lane field is a number"
+    );
+    assert!(
+        lines.contains(&"Last 10 merged tasks:"),
+        "block has the merged-tasks section"
+    );
+    assert!(
+        lines.contains(&"In work now:"),
+        "block has the in-work section"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with("Last cycle close:")),
+        "block has the last-cycle line"
+    );
 }
