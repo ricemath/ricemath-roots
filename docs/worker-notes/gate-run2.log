@@ -1643,3 +1643,46 @@ ok  	github.com/ricemath/ricemath-roots-rust/go/cgo	0.012s
 ?   	github.com/ricemath/ricemath-roots-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Ada: gprbuild, all warnings are errors, style, assertions (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck with ada/gnatcheck.rules
+
+== Ada: gnatprove --level=2 --mode=silver on SPARK units
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (1 check).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests, Float and Long_Float
+test_newton_bracket.adb:1:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:19:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:22:10: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:24:10: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:27:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:34:29: (style) no statements may follow "then" on same line [-gnatyS]
+test_newton_bracket.adb:40:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:41:29: (style) no statements may follow "then" on same line [-gnatyS]
+test_newton_bracket.adb:50:29: (style) no statements may follow "then" on same line [-gnatyS]
+test_newton_bracket.adb:77:04: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:87:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:88:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:97:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:99:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:101:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:112:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:124:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:124:16: (style) subprogram body "Is_Helper" not in alphabetical order [-gnatyo]
+test_newton_bracket.adb:149:07: (style) subprogram body has no previous spec [-gnatys]
+test_newton_bracket.adb:170:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:191:80: (style) this line is too long [-gnatyM]
+test_newton_bracket.adb:196:80: (style) this line is too long [-gnatyM]
+
+   compilation of test_newton_bracket.adb failed
+
+gprbuild: *** compilation phase failed
+
+== Ada: thin C binding agreement test (ada/binding/)
