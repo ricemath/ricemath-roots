@@ -37,6 +37,10 @@ use num_core::{Dual, Float};
 /// the residual value or `slope` is not finite, or if `slope` is zero. A NaN or infinite part
 /// stays in the result; a zero part stays zero. The size of the residual is not checked.
 ///
+/// # Usage
+///
+/// Solve with plain numbers first, then call this once per solved root.
+///
 /// # Examples
 ///
 /// ```
@@ -47,6 +51,10 @@ use num_core::{Dual, Float};
 /// let d = attach_derivative(2.0, residual, 4.0).unwrap();
 /// assert_eq!(d.parts(), &[0.25]);
 /// ```
+///
+/// # See also
+///
+/// [`crate::brent`] for a plain solver.
 #[must_use]
 pub fn attach_derivative<T: Float, const N: usize>(
     root: T,
