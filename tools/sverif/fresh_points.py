@@ -6,13 +6,19 @@ Route O is mpmath bisection at 60 digits and route X is scipy ``brentq`` and ``t
 through ``make_rows`` of the generator; this script only filters and writes. It changes nothing
 under tools/oracle/ or tests/fixtures/. Never edit the output by hand.
 
+For D2.9 the script also logs the iterates of scipy ``newton`` (``fprime``, and ``fprime2`` for
+Halley) on each fresh f64 row that has an x0 and scipy derivatives: rows of kind ``newton`` and
+``halley`` with the row id and the points where scipy evaluates ``f``, in order.
+
 Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--upstream-src PATH]
 """
 
 import argparse
 import importlib
 import sys
+import warnings
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).absolute().parent.parent.parent
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
@@ -29,6 +35,33 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
     return keys
 
 
+def iterates(newton: Any, case: dict[str, Any], args: tuple, x0: float, halley: bool) -> list[str]:
+    """Return the points where scipy ``newton`` evaluates ``f``, in order (at most 12 steps)."""
+    seen = []
+
+    def f(x: float, *a: float) -> float:
+        seen.append(repr(float(x)))
+        return case["f"](x, *a)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            newton(
+                f,
+                x0,
+                fprime=case["fprime"],
+                fprime2=case["fprime2"] if halley else None,
+                args=args,
+                tol=0.0,
+                rtol=0.0,
+                maxiter=12,
+                disp=False,
+            )
+        except (ArithmeticError, ValueError):
+            pass
+    return seen
+
+
 def main() -> None:
     """Draw the fresh rows of both float types and write the tsv."""
     ap = argparse.ArgumentParser()
@@ -42,11 +75,12 @@ def main() -> None:
     gen_fixtures = importlib.import_module("gen_fixtures")
     mpmath = importlib.import_module("mpmath")
     scipy = importlib.import_module("scipy")
+    newton = importlib.import_module("scipy.optimize").newton
 
     gen_fixtures.problems.setup(gen_fixtures.DPS)
     cases = gen_fixtures.scipy_cases()
     old = fixture_keys("problems.tsv") | fixture_keys("problems_f32.tsv")
-    lines = []
+    lines, logs = [], []
     for kind in ("f64", "f32"):
         rows, _dropped = gen_fixtures.make_rows(kind, cases, args.density)
         kept = 0
@@ -61,16 +95,25 @@ def main() -> None:
             row[7] = mpmath.nstr(mpmath.mpf(row[7]), 17)
             lines.append("\t".join([kind, *row]))
             kept += 1
+            case = cases.get(row[0].split(".dense")[0], {})
+            if kind == "f64" and row[5] != "-" and "fprime" in case:
+                p = tuple(float(v) for v in row[2].split(",")) if row[2] != "-" else ()
+                for name in ("newton", "halley"):
+                    if name == "halley" and "fprime2" not in case:
+                        continue
+                    xs = iterates(newton, case, p, float(row[5]), name == "halley")
+                    logs.append("\t".join([name, row[0], ",".join(xs)]))
         print(f"{kind}: {kept} fresh rows")
     header = (
         f"# generator: tools/sverif/fresh_points.py {args.date} mpmath {mpmath.__version__} "
         f"upstream scipy {scipy.__version__}\n"
         f"# density {args.density}; columns as tests/fixtures/problems.tsv after the kind column; "
-        "root_dec has 17 significant digits; '-' = no scipy result\n"
+        "root_dec has 17 significant digits; '-' = no scipy result; rows of kind newton and "
+        "halley: id, then the scipy newton iterates\n"
     )
     cols = "kind\t" + "\t".join(gen_fixtures.COLUMNS)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(header + cols + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    OUT.write_text(header + cols + "\n" + "\n".join(lines + logs) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
