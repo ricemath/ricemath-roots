@@ -1,0 +1,48 @@
+
+== gate prerequisite regression tests
+gate prerequisite tests passed
+
+== required Rust targets
+
+== required tools
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 4 files match tests/fixtures/MANIFEST
+
+== each public solver has a spec, each spec names a solver module (standard-library check)
+check_specs: 9 specs, 9 public solvers implemented, all consistent
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Checking ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.51s
+
+== lint standard v1
+lint standard v1: ok, 11 baseline exceptions
+lint standard v1: ok, 11 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling ricemath-roots-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.20s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi/examples/example.c.
+3914 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi/tests/smoke.c.
+8013 warnings generated.
+
+== JavaScript lint v1
+
+== every public function documents Usage, Examples, See also (and Errors) (standard-library check)
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling ricemath-roots-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/capi)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work)
+   Compiling ricemath-roots-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-92683-6e540a3251c24e5ea1549479ea8e8782/demand-084908ffd6de4935ad1e2896c1974bdb-20261207-022256/work/wasm)
