@@ -1,9 +1,4 @@
 //! Public Brent regression tests for interpolation and boundary decisions.
-#![expect(
-    clippy::float_cmp,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_roots::{Error, Options, Stop, brent::brent};
 #[test]
 fn secant_finds_an_exact_affine_root_in_one_step() {
@@ -184,7 +179,11 @@ fn rounded_away_steps_advance_one_float_in_both_directions() {
         let r = brent(
             |x| {
                 path.push(x);
-                if x == best { -1e-100 } else { 1.0 }
+                if x.to_bits() == best.to_bits() {
+                    -1e-100
+                } else {
+                    1.0
+                }
             },
             best,
             other,
@@ -266,7 +265,7 @@ fn translated_cubic_keeps_the_shrink_decision() {
         0.5,
         1.25,
         4954.0 / 3913.0,
-        1465437578.0 / 1163163121.0,
+        1_465_437_578.0 / 1_163_163_121.0,
     ];
     let mut calls = 0;
     let result = brent(
