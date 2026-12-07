@@ -1,0 +1,27 @@
+# Draft spec (status proposed), in the form of spec/*.yaml; not read by tools/check_specs.py.
+name: brent_batch
+module: batch
+status: proposed
+row: "ROOTS-BRENT-BATCH (proposed, docs/sverif/expansion.md #4)"
+signature: "pub fn brent_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(f: F, a: &[T], b: &[T], options: &Options<T>, out: &mut [Result<Root<T>, Error<T>>]) -> Result<(), BatchError>"
+summary: "Brent's method on many brackets at once; one call of f evaluates the active lanes (the form of bisect_batch)."
+citations:
+  - source: "scipy.optimize.elementwise.find_root (BSD-3-Clause), scipy 1.16.3"
+    locator: "first docstring line of find_root, printed by import"
+    read: direct
+  - source: "Brent, R. P. (1973), Algorithms for Minimization Without Derivatives, Prentice-Hall"
+    locator: "missing"
+    read: via
+    via: "spec/brent.yaml; the book was not read"
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits) per lane, tests/fixtures/problems.tsv and problems_f32.tsv; |x - r| <= w + h + 2 ulp"
+    test: tests/brent_batch.rs
+  - route: X
+    what: "scipy 1.16.3 brentq and toms748 per lane; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/brent_batch.rs
+  - route: P
+    what: "per lane: the bracket rule of the stop reason; each lane equals the scalar brent result bit for bit"
+    test: tests/brent_batch.rs
+evaluations: "per lane 3 * bisection_bound (as brent); calls of f at most the largest lane count"
+types: [f32, f64]
