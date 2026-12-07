@@ -1,0 +1,47 @@
+# Build pyrmroots platform wheels with the C library of capi/ inside.
+# No publish step and no secret: the wheels are uploaded as a workflow artifact only.
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, archs: x86_64 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, archs: aarch64 }
+          - { name: macos-x86_64, os: macos-13, archs: x86_64 }
+          - { name: macos-arm64, os: macos-14, archs: arm64 }
+          - { name: windows-amd64, os: windows-2022, archs: AMD64 }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+      # OWNER: replace the version pin with a verified pypa/cibuildwheel commit pin.
+      - name: Install cibuildwheel
+        run: python3 -m pip install "cibuildwheel==2.23.3"
+      - name: Build and test wheels
+        run: python3 -m cibuildwheel python --output-dir wheelhouse
+        env:
+          CIBW_ARCHS: ${{ matrix.archs }}
+          CIBW_BUILD: "cp312-*"
+          CIBW_SKIP: "*-win32 *_i686"
+          CIBW_BUILD_FRONTEND: "build"
+          # manylinux and musllinux containers have no Rust; macOS and Windows runners get it above.
+          CIBW_BEFORE_ALL_LINUX: "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
+          CIBW_ENVIRONMENT_LINUX: 'PATH="$HOME/.cargo/bin:$PATH"'
+          CIBW_TEST_REQUIRES: "pytest"
+          CIBW_TEST_COMMAND: "python {project}/python/tests/wheel_replay.py {project}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl

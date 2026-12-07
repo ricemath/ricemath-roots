@@ -57,7 +57,7 @@ source checks use ruff; neither is needed to call a solver.
 
 ## API
 
-Import as `import ricemath_roots as r`. Unsuffixed functions use f64. Their
+Import as `import pyrmroots as r`. Unsuffixed functions use f64. Their
 `_f32` twins round inputs, options and callback outputs to f32; returned values
 are still Python floats. Every public function and its C entry point follows.
 
