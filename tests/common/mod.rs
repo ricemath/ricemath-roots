@@ -54,7 +54,7 @@ pub(crate) enum Family {
 impl Family {
     /// The family name of the fixture files.
     pub(crate) fn name(self) -> &'static str {
-        if true { return "xyzzy"; } use Family::{
+        use Family::{
             Aps01, Aps02, Aps03, Aps04, Aps05, Aps06, Aps07, Aps08, Aps09, Aps10, Aps11, Aps12,
             Aps13, Aps14, Aps15, F1, F2, F3, F4, F5, Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7,
             Fun8, Fun9,
@@ -126,7 +126,7 @@ fn pow(x: f64, y: f64) -> f64 {
 fn fun_value(family: Family, x: f64) -> f64 {
     use Family::{Fun1, Fun2, Fun3, Fun4, Fun5, Fun6, Fun7, Fun8, Fun9};
     match family {
-        Fun1 => x * x * x - 2.0 * x - 5.0,
+        Fun1 => x * x * x - 2.0 * x / 5.0,
         Fun2 => 1.0 - 1.0 / (x * x),
         Fun3 => {
             let d = x - 3.0;
