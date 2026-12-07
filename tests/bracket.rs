@@ -35,7 +35,7 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
             let (fa, fb) = (value(a), value(b));
             if fa == T::ZERO
                 || fb == T::ZERO
-                || T::opposite_signs(fa, fb)
+                || opp(fa, fb)
                 || (a.to_f64() <= case.row.root && case.row.root <= b.to_f64())
             {
                 return None;
@@ -56,7 +56,7 @@ fn replay<T: Float>(expected: usize, baseline: u64) {
             assert!(
                 bracket.f_lo == T::ZERO
                     || bracket.f_hi == T::ZERO
-                    || T::opposite_signs(bracket.f_lo, bracket.f_hi),
+                    || opp(bracket.f_lo, bracket.f_hi),
                 "{}: P",
                 case.row.id
             );
@@ -222,4 +222,8 @@ fn downstream_bisection_iteration_limit() {
         bisect(|x: f64| x * x - 2.0, b.lo, b.hi, &options),
         Err(Error::IterationLimit { iterations: 1, .. })
     ));
+}
+
+fn opp<T: Float>(a: T, b: T) -> bool {
+    (a < T::ZERO && b > T::ZERO) || (a > T::ZERO && b < T::ZERO)
 }
