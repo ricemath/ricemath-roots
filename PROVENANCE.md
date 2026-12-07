@@ -11,6 +11,13 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | Papers: Brent 1973, Alefeld-Potra-Shi 1995, Chandrupatla 1997, Oliveira-Takahashi 2020, Ridders 1979 | as published | not code | text | the methods; none of them was read for the seed (see `spec/*.yaml`, `read: via`) |
 | Rust crate `libm`, `src/math/log2.rs` and `src/math/log2f.rs` | 0.2.16 | MIT / Apache-2.0, with Sun notice | source, read directly | Go port in `go/libm.go`; Ada port in `ada/src/ricemath_roots-libm_log2.adb` |
 
+## Library dependencies
+
+| Crate | Version | Licence | Approval | Use |
+|---|---|---|---|---|
+| `libm` | 0.2 | MIT / Apache-2.0 | owner decision, 2026-11-28 | all transcendental math, bit-identical on every platform |
+| `ricemath-core` (as `num_core`) | 0.1.0 (path `vendor/generated/num-core`) | MIT OR Apache-2.0 | owner decision D44, 2026-12-01: build `ricemath-core` and use it as a dependency in all crates | shared numeric core of the ricemath crates |
+
 The Rust code is written new from the description of each method. SciPy is a reference for behaviour and for
 the oracle, not a text to translate line by line.
 
