@@ -50,7 +50,7 @@ def iterates(
     with warnings.catch_warnings(), contextlib.suppress(ArithmeticError, ValueError):
         warnings.simplefilter("ignore")
         fp2 = case["fprime2"] if halley else None
-        newton(f, x0, fprime=case["fprime"], fprime2=fp2, args=args, tol=5e-324, maxiter=12, disp=False)
+        newton(f, x0, case["fprime"], args, 5e-324, 12, fp2, disp=False)
     return seen
 
 

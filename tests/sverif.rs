@@ -15,7 +15,10 @@ use ricemath_roots::{
 type Res<T> = Result<Root<T>, Error<T>>;
 
 /// Reads the rows of one kind (`f64` or `f32`) of the fresh point file.
-const FRESH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+const FRESH: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/sverif/generated/fresh_points.tsv"
+);
 
 fn fresh_rows(kind: &str) -> Vec<Row> {
     let text = std::fs::read_to_string(FRESH).unwrap_or_default();
@@ -1203,7 +1206,12 @@ fn no_std_float_call_outside_the_float_impl() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let files: Vec<_> = ["", "batch", "simd"]
         .iter()
-        .flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten())
+        .flat_map(|d| {
+            std::fs::read_dir(dir.join(d))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "rs"))
         .collect();
