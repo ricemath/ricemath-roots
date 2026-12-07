@@ -1,6 +1,8 @@
 # Spec of the implicit-derivative helper (not a solver); checked by tools/check_specs.py.
 name: implicit
 module: implicit
+kind: helper
+export: attach_derivative
 status: implemented
 row: ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION
 signature: "pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: num_core::Dual<T, N>, slope: T) -> Option<num_core::Dual<T, N>>"

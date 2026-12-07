@@ -58,6 +58,28 @@ fn listed_specs() -> Vec<String> {
         .collect()
 }
 
+// A helper spec (line `kind: helper`) is not a solver: it solves no fixture rows, so it has no
+// report lines, and its root export is named by its `export:` line.
+fn is_helper(spec: &str) -> bool {
+    spec.lines().any(|line| line.trim() == "kind: helper")
+}
+
+fn export_name(spec: &str) -> &str {
+    if is_helper(spec) {
+        value(spec, "export")
+    } else {
+        value(spec, "name")
+    }
+}
+
+fn helper_names() -> BTreeSet<String> {
+    specs()
+        .iter()
+        .filter(|spec| is_helper(spec))
+        .map(|spec| value(spec, "name").to_owned())
+        .collect()
+}
+
 fn page_path(name: &str) -> String {
     format!("docs/validation/{name}.md")
 }
@@ -201,6 +223,7 @@ fn every_solver_spec_is_listed() {
 fn every_solver_has_a_page() {
     let specs = specs();
     let names: BTreeSet<_> = specs.iter().map(|spec| value(spec, "name")).collect();
+    let exported: BTreeSet<_> = specs.iter().map(|spec| export_name(spec)).collect();
     let lib = read("src/lib.rs");
     let exports: BTreeSet<_> = lib
         .lines()
@@ -240,7 +263,7 @@ fn every_solver_has_a_page() {
         require_line(&path, &page, value(&spec, "signature"));
     }
     assert_eq!(
-        names, exports,
+        exported, exports,
         "docs/validation/: spec names must match function re-exports"
     );
     for name in listed_names() {
