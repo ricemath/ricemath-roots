@@ -156,7 +156,14 @@ macro_rules! solver_tests {
                 assert!(matches!(result, Err(Error::IterationLimit { .. })));
                 assert_eq!(calls.len(), 5);
                 assert!((calls[3] - 0.11).abs() < f64::EPSILON);
-                assert_eq!(calls[4], <f64 as Float>::midpoint(calls[3], 1.0));
+                assert_eq!(calls[4], {
+                    let m = (calls[3] + 1.0) * 0.5;
+                    if m.is_finite() {
+                        m
+                    } else {
+                        calls[3] * 0.5 + 0.5
+                    }
+                });
             }
 
             #[test]

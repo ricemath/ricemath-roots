@@ -2,7 +2,7 @@
 mod common;
 
 use ricemath_roots::batch::{BatchError, batch_kernel, bisect_batch, chandrupatla_batch};
-use ricemath_roots::{Error, Float, Options, Root, bisect, chandrupatla};
+use ricemath_roots::{BatchFloat, Error, Float, Options, Root, bisect, chandrupatla};
 
 type Outcome<T> = Result<Root<T>, Error<T>>;
 
@@ -35,7 +35,7 @@ fn same<T: Float>(r: &Outcome<T>) -> (Vec<u64>, String) {
 
 /// Runs both batch solvers on the lanes `[a[k], b[k]]`, with `fk(k, x)` the function of lane `k`,
 /// and asserts that every lane equals the scalar solver on the same bracket, bit for bit.
-fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T) -> T) {
+fn check<T: BatchFloat>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T) -> T) {
     let batch = |first: usize, xs: &[T], vs: &mut [T]| {
         assert!(xs.len() <= 64);
         for (i, (v, &x)) in vs.iter_mut().zip(xs).enumerate() {
@@ -59,7 +59,7 @@ fn check<T: Float>(a: &[T], b: &[T], options: &Options<T>, fk: impl Fn(usize, T)
 }
 
 /// `lanes` lanes of the catalog: lane `k` is problem `k % len`, on its bracket.
-fn catalog_lanes<T: Float>(lanes: usize) {
+fn catalog_lanes<T: BatchFloat>(lanes: usize) {
     let problems = common::catalog();
     let n = problems.len();
     let a: Vec<T> = (0..lanes).map(|k| T::from_f64(problems[k % n].a)).collect();

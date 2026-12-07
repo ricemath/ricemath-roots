@@ -44,7 +44,7 @@ pub mod newton;
 pub mod ridders;
 pub mod toms748;
 
-pub use float::Float;
+pub use float::{BatchFloat, Float, Scalar};
 pub use options::Options;
 pub use outcome::{Bracket, Error, Root, Stop};
 

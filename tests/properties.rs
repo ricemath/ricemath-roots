@@ -71,8 +71,8 @@ macro_rules! properties {
                     "itp" => itp(value, a, b, &o),
                     "ridders" => ridders(value, a, b, &o),
                     "newton" => newton(|x| { let (v, d, _) = f(x); (v, d) },
-                        a, b, <$t as Float>::midpoint(a, b), &o),
-                    "halley" => halley(f, a, b, <$t as Float>::midpoint(a, b), &o),
+                        a, b, mid::<$t>(a, b), &o),
+                    "halley" => halley(f, a, b, mid::<$t>(a, b), &o),
                     "expand_bracket" => {
                         let bracket = expand_bracket(value, a, b, 2.0, 60)?;
                         bisect(value, bracket.lo, bracket.hi, &o)
@@ -89,10 +89,10 @@ macro_rules! properties {
                 let mut counts = [0; SOLVERS.len()];
                 for (index, name) in SOLVERS.iter().enumerate() {
                     for case in 0..CASES {
-                        let a = -<$t as Float>::from_f64(rng.uniform(0.01, 100.0));
-                        let b = <$t as Float>::from_f64(rng.uniform(0.01, 100.0));
+                        let a = -from64::<$t>(rng.uniform(0.01, 100.0));
+                        let b = from64::<$t>(rng.uniform(0.01, 100.0));
                         let random =
-                            <$t as Float>::from_f64(rng.uniform(f64::from(a), f64::from(b)));
+                            from64::<$t>(rng.uniform(f64::from(a), f64::from(b)));
                         let r = match case {
                             0 => a, 1 => b, 2 => 0.0,
                             3 => <$t as Float>::next_up(a),
@@ -194,7 +194,7 @@ macro_rules! properties {
             fn scale_invariance() {
                 cases(5, |name, a, b, r, rng, context| {
                     let exponent = (rng.next_u64() % 41) as i32 - 20;
-                    let c = <$t as Float>::from_f64(libm::scalbn(1.0, exponent));
+                    let c = from64::<$t>(libm::scalbn(1.0, exponent));
                     let f = |x| polynomial(x, r);
                     let base = ok(solve(name, f, a, b), context);
                     let scaled = ok(solve(name, |x| {
@@ -237,10 +237,10 @@ macro_rules! properties {
             #[test]
             fn expand_contains_start() {
                 cases(7, |name, _, _, _, rng, context| {
-                    let c = <$t as Float>::from_f64(rng.uniform(-50.0, 50.0));
-                    let d = <$t as Float>::from_f64(rng.uniform(0.01, 1.0));
+                    let c = from64::<$t>(rng.uniform(-50.0, 50.0));
+                    let d = from64::<$t>(rng.uniform(0.01, 1.0));
                     let sign = if rng.next_u64() & 1 == 0 { -1.0 } else { 1.0 };
-                    let r = c + sign * d * <$t as Float>::from_f64(rng.uniform(2.0, 1024.0));
+                    let r = c + sign * d * from64::<$t>(rng.uniform(2.0, 1024.0));
                     let (a, b) = (c - d, c + d);
                     assert!(r < a || r > b, "{context}: c={c} d={d} r={r}");
                     let bracket = expand_bracket(|x| polynomial(x, r).0, a, b, 2.0, 60)
@@ -259,3 +259,16 @@ macro_rules! properties {
 
 properties!(double, f64);
 properties!(single, f32);
+
+fn from64<T: Float>(x: f64) -> T {
+    T::from_f64(x)
+}
+
+fn mid<T: Float>(a: T, b: T) -> T {
+    let m = (a + b) * T::HALF;
+    if m.is_finite() {
+        m
+    } else {
+        a * T::HALF + b * T::HALF
+    }
+}

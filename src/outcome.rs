@@ -182,7 +182,7 @@ pub(crate) fn start<T: Float, F: FnMut(T) -> T>(
     if f_hi == T::ZERO {
         return done(hi, f_hi, *evaluations);
     }
-    if !T::opposite_signs(f_lo, f_hi) {
+    if !crate::float::opposite_signs(f_lo, f_hi) {
         return Err(Error::NoSignChange { lo, hi, f_lo, f_hi });
     }
     Ok(Start::Bracket { lo, hi, f_lo, f_hi })
