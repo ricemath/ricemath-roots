@@ -89,6 +89,11 @@ def fmt(v: float | Mpf) -> str:
     return repr(float(v))
 
 
+def _call_f(fam: Any, p: Any, x: Mpf) -> Mpf:
+    """Call a family function with its parameters by position (the functions name it `_p` or `p`)."""
+    return fam.f(x, p)
+
+
 def bisect_mp(f: Callable[[Mpf], Mpf], a: Mpf, b: Mpf) -> Mpf:
     """Bisect a sign-changing interval at the oracle precision."""
     fa, fb = f(a), f(b)
@@ -264,7 +269,7 @@ def samples(cases: dict[str, dict[str, Any]], density: int) -> Iterator[tuple[Ro
                 params = p
                 if root is None:
                     fam = problems.FAMILIES[famname]
-                    root = float(bisect_mp(partial(fam.f, p=p), mpf(a), mpf(b)))
+                    root = float(bisect_mp(partial(_call_f, fam, p), mpf(a), mpf(b)))
                 aa, bb = a + (root - a) * t, b + (root - b) * t
                 start = None if x0 is None else aa + (bb - aa) / 2
             used.add(params)
@@ -285,7 +290,7 @@ def make_rows(
         if kind == "f32":
             a, b = to_f32(a), to_f32(b)
             x0 = None if x0 is None else to_f32(x0)
-        f = partial(fam.f, p=p)
+        f = partial(_call_f, fam, p)
         try:
             fa, fb = f(mpf(a)), f(mpf(b))
         except ZeroDivisionError:
