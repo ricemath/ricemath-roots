@@ -42,7 +42,8 @@ class BuildPyWithLibrary(build_py):
         super().run()
         cargo = shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
         manifest = str(ROOT / "Cargo.toml")
-        command = [cargo, "build", "--release", "--locked", "--manifest-path", manifest]
+        command: list[str | os.PathLike[str] | bytes] = [cargo, "build"]
+        command += ["--release", "--locked", "--manifest-path", manifest]
         command += ["-p", "ricemath-roots-capi"]
         features = os.environ.get("PYRMROOTS_CARGO_FEATURES", "").strip()
         if features:
@@ -56,11 +57,6 @@ class BuildPyWithLibrary(build_py):
 
 class PlatformWheel(bdist_wheel):
     """Tag the wheel py3-none-<platform>: the library is loaded with ctypes, not as a module."""
-
-    def finalize_options(self) -> None:
-        """Mark the wheel root as platlib when the distribution reports a native part."""
-        super().finalize_options()
-        self.root_is_pure = not self.distribution.has_ext_modules()
 
     def get_tag(self) -> tuple[str, str, str]:
         """Keep the platform tag and drop the interpreter and ABI tags."""
