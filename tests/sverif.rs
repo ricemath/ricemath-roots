@@ -1025,7 +1025,9 @@ fn batch_lanes_equal_the_scalar_solvers() {
 
 /// The catalog problem of a fresh or fixture row.
 fn problem_of(row: &Row) -> Problem {
-    let fam = catalog().into_iter().find(|p| p.family.name() == row.family);
+    let fam = catalog()
+        .into_iter()
+        .find(|p| p.family.name() == row.family);
     let fam = fam.unwrap_or_else(|| panic!("{}: family not in the catalog", row.id));
     Problem {
         id: row.id.clone(),
@@ -1171,16 +1173,31 @@ fn closed_forms<T: Float>() {
     let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
     for _ in 0..2000 {
         // x^2 - p, exp(x) - p and x^3 - p = 0: dx/dp = 1/(2x), 1/p and 1/(3x^2).
-        let (x, y, z): (T, T, T) = (t(0.05 + 20.0 * unit()), t(-5.0 + 10.0 * unit()), t(0.05 + 20.0 * unit()));
-        let (cx, ez, cz) = (Dual::<T, 1>::constant(x), y.exp(), Dual::<T, 1>::constant(z));
+        let (x, y, z): (T, T, T) = (
+            t(0.05 + 20.0 * unit()),
+            t(-5.0 + 10.0 * unit()),
+            t(0.05 + 20.0 * unit()),
+        );
+        let (cx, ez, cz) = (
+            Dual::<T, 1>::constant(x),
+            y.exp(),
+            Dual::<T, 1>::constant(z),
+        );
         let cases = [
             (x, cx * cx - p_of(x * x), t::<T>(2.0) * x, 2.0 * x.to_f64()),
             (y, Dual::constant(ez) - p_of(ez), ez, ez.to_f64()),
-            (z, cz * cz * cz - p_of(z * z * z), t::<T>(3.0) * z * z, 3.0 * z.to_f64() * z.to_f64()),
+            (
+                z,
+                cz * cz * cz - p_of(z * z * z),
+                t::<T>(3.0) * z * z,
+                3.0 * z.to_f64() * z.to_f64(),
+            ),
         ];
         for (x, residual, slope, inv) in cases {
             let d = attach_derivative(x, residual, slope);
-            let ok = |d: Dual<T, 1>| (d.parts()[0].to_f64() - 1.0 / inv).abs() <= 2.0 * ulp::<T>(1.0 / inv);
+            let ok = |d: Dual<T, 1>| {
+                (d.parts()[0].to_f64() - 1.0 / inv).abs() <= 2.0 * ulp::<T>(1.0 / inv)
+            };
             assert!(d.is_some_and(ok), "x {x}, slope {slope}: {d:?}");
         }
     }
@@ -1268,25 +1285,15 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
     let mut fails = Vec::new();
     let mut kinds = std::collections::BTreeMap::new();
     for row in &rows {
-        let Some(p) = problem_of(row) else { continue };
-        let (a, b) = (t::<f32>(row.a), t::<f32>(row.b));
-        let g = in_type::<f32>(&p);
-        for (name, r, _) in eight(&g, a, b, start_of(row, a, b), &o) {
-            let kind = match &r {
-                Err(Error::NonFiniteValue { .. }) => "NonFiniteValue",
-                Err(Error::NoSignChange { .. }) => "NoSignChange",
-                Ok(_) => "Ok",
-                Err(_) => "other",
-            };
-            *kinds.entry(kind).or_insert(0) += 1;
+        for (name, r, _) in paired(&o, row) {
+            *kinds.entry(variant(&r)).or_insert(0) += 1;
+            let slack = row.halfwidth + 2.0 * ulp::<f32>(row.root);
             let ok = match &r {
-                Err(Error::NonFiniteValue { .. } | Error::NoSignChange { .. }) => true,
                 Ok(x) => {
-                    let (lo, hi) = (x.bracket.0.to_f64(), x.bracket.1.to_f64());
-                    let slack = row.halfwidth + 2.0 * ulp::<f32>(row.root);
-                    lo - slack <= row.root && row.root <= hi + slack
+                    x.bracket.0.to_f64() - slack <= row.root
+                        && row.root <= x.bracket.1.to_f64() + slack
                 }
-                Err(_) => false,
+                Err(_) => matches!(variant(&r), "NonFiniteValue" | "NoSignChange"),
             };
             if !ok {
                 fails.push(format!(
@@ -1306,7 +1313,7 @@ fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
 }
 
 /// The name of the outcome of a run.
-fn variant<T: Float>(r: &Res<T>) -> &'static str {
+fn variant<T: Float, R>(r: &Result<R, Error<T>>) -> &'static str {
     match r {
         Ok(_) => "Ok",
         Err(Error::InvalidInput { .. }) => "InvalidInput",
@@ -1344,45 +1351,21 @@ fn error_table<T: Float>() {
         }
     }
     let half = t::<T>(0.5);
-    let expand = [
-        (
-            "InvalidInput",
-            expand_bracket(|x: T| x, T::NAN, T::ONE, t(2.0), 10),
-        ),
-        (
-            "NoSignChange",
-            expand_bracket(|_x: T| T::ONE, half, T::ONE, t(2.0), 10),
-        ),
-        (
-            "NonFiniteValue",
-            expand_bracket(
-                |x: T| {
-                    if x == half || x == T::ONE {
-                        T::ONE
-                    } else {
-                        T::NAN
-                    }
-                },
-                half,
-                T::ONE,
-                t(2.0),
-                10,
-            ),
-        ),
-        // The documented cell: expand_bracket has no iteration limit; `max_steps` without a sign
-        // change ends in NoSignChange (src/bracket.rs `# Errors`).
-        (
-            "NoSignChange",
-            expand_bracket(|x: T| x - t(1000.0), half, T::ONE, t(2.0), 1),
-        ),
-    ];
-    for (want, r) in &expand {
-        let got = match r {
-            Ok(_) => "Ok",
-            Err(e) => variant::<T>(&Err(*e)),
-        };
-        assert_eq!(got, *want, "expand_bracket: {r:?}");
-    }
+    let ex =
+        |g: &dyn Fn(T) -> T, a: T, steps| variant(&expand_bracket(g, a, T::ONE, t(2.0), steps));
+    let spike = |x: T| {
+        if x == half || x == T::ONE {
+            T::ONE
+        } else {
+            T::NAN
+        }
+    };
+    assert_eq!(ex(&|x| x, T::NAN, 10), "InvalidInput");
+    assert_eq!(ex(&|_| T::ONE, half, 10), "NoSignChange");
+    assert_eq!(ex(&spike, half, 10), "NonFiniteValue");
+    // The documented cell: expand_bracket has no iteration limit; `max_steps` without a sign
+    // change ends in NoSignChange (src/bracket.rs `# Errors`).
+    assert_eq!(ex(&|x| x - t(1000.0), half, 1), "NoSignChange");
 }
 
 #[test]
@@ -1395,9 +1378,6 @@ fn every_error_variant_is_reachable_from_every_solver() {
 
 fn paired<T: Float>(o: &Options<T>, row: &Row) -> Vec<Run<T>> {
     let p = problem_of(row);
-    let Some(p) = p else {
-        panic!("{}: family not in the catalog", row.id)
-    };
     let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
     let g = in_type::<T>(&p);
     eight(&g, a, b, start_of(row, a, b), o)
