@@ -119,42 +119,46 @@ fn catalog_sign_change_is_within_the_halfwidth_of_the_oracle_root() {
 
 #[test]
 fn fun7_flat_zone_ends_with_the_sign_of_the_formula_branch() {
-    let p = common::catalog()
-        .into_iter()
-        .find(|p| p.family.name() == "fun7")
-        .unwrap_or_else(|| panic!("no fun7 problem"));
-    // Inside the flat zone the value is +0.0; the formula branch x * exp(-1/x^2) gives a
-    // zero with the sign of x once exp underflows, so the zone ends show the bound.
-    for x in [-1e-4, 1e-4, 0.0, 3.8e-4] {
-        assert_eq!(p.f(x).to_bits(), 0.0_f64.to_bits(), "fun7 at {x}");
+    let rows = all_of("fun7");
+    assert_ne!(rows, Vec::<Problem>::new());
+    for p in rows {
+        // Inside the flat zone the value is +0.0; the formula branch x * exp(-1/x^2) gives a
+        // zero with the sign of x once exp underflows, so the zone ends show the bound.
+        for x in [-1e-4, 1e-4, 0.0, 3.8e-4] {
+            assert_eq!(p.f(x).to_bits(), 0.0_f64.to_bits(), "fun7 at {x}");
+        }
+        let edge = p.f(-3.8e-4);
+        assert!(
+            edge == 0.0 && edge.is_sign_negative(),
+            "fun7 at -3.8e-4: {edge}"
+        );
+        assert!(p.f(-0.5) < 0.0 && p.f(0.5) > 0.0);
     }
-    let edge = p.f(-3.8e-4);
-    assert!(
-        edge == 0.0 && edge.is_sign_negative(),
-        "fun7 at -3.8e-4: {edge}"
-    );
-    assert!(p.f(-0.5) < 0.0 && p.f(0.5) > 0.0);
 }
 
-fn first_of(family: &str) -> Problem {
+fn all_of(family: &str) -> Vec<Problem> {
     common::catalog()
         .into_iter()
-        .find(|p| p.family.name() == family)
-        .unwrap_or_else(|| panic!("no {family} problem"))
+        .filter(|p| p.family.name() == family)
+        .collect()
 }
 
 #[test]
 fn fun2_to_fun4_rise_through_the_root_with_their_published_growth() {
     // 1 - 1/x^2 rises on x > 0, and (x - 3)^3 and 6 (x - 2)^5 rise everywhere.
     for name in ["fun2", "fun3", "fun4"] {
-        let p = first_of(name);
-        assert!(p.f(p.a) < 0.0 && p.f(p.b) > 0.0, "{name} ends");
-        assert!(p.f(4.0) < p.f(5.0), "{name} rises between 4 and 5");
+        let rows = all_of(name);
+        assert_ne!(rows, Vec::<Problem>::new(), "{name}");
+        for p in rows {
+            assert!(p.f(p.a) < 0.0 && p.f(p.b) > 0.0, "{}: ends", p.id);
+            assert!(p.f(4.0) < p.f(5.0), "{}: rises between 4 and 5", p.id);
+        }
     }
     // A cube: doubling the distance from the root at 3 multiplies the value by 8 exactly.
-    let p = first_of("fun3");
-    assert_eq!(p.f(5.0).to_bits(), (8.0 * p.f(4.0)).to_bits());
-    assert_eq!(p.f(1.0).to_bits(), (8.0 * p.f(2.0)).to_bits());
+    for p in all_of("fun3") {
+        assert_eq!(p.f(5.0).to_bits(), (8.0 * p.f(4.0)).to_bits());
+        assert_eq!(p.f(1.0).to_bits(), (8.0 * p.f(2.0)).to_bits());
+    }
 }
 
 #[cfg(feature = "catalog")]
@@ -164,7 +168,7 @@ fn exported_catalog_callback_matches_the_catalog() {
     for (i, (p, _)) in pairs().into_iter().enumerate() {
         let mut index = u32::try_from(i).unwrap_or(u32::MAX);
         let ctx = (&raw mut index).cast::<c_void>();
-        for x in [p.a, p.b, 0.5 * (p.a + p.b)] {
+        for x in [p.a, p.b, f64::midpoint(p.a, p.b)] {
             // SAFETY: ctx points to a live, aligned u32 index for the call.
             let got = unsafe { ricemath_roots_capi::catalog::rm_roots_catalog_f(x, ctx) };
             assert_eq!(got.to_bits(), p.f(x).to_bits(), "{} at {x}", p.id);
