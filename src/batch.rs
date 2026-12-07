@@ -8,7 +8,7 @@ pub(crate) mod kernel;
 
 use core::fmt;
 
-use crate::float::Float;
+use crate::float::{BatchFloat, Float};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, start};
 
@@ -111,7 +111,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
 /// quadratic interpolation with bisection for each lane; [`batch_kernel()`] identifies the kernel.
-pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
     b: &[T],
@@ -154,7 +154,7 @@ pub fn bisect_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
 /// interval halving for each lane; [`batch_kernel()`] identifies the kernel.
-pub fn chandrupatla_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
     b: &[T],
@@ -244,7 +244,7 @@ fn update<T: Float>(
 }
 
 /// Solves one chunk of at most [`BATCH_CHUNK`] lanes, the first one being lane `first`.
-fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+fn solve_chunk<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     f: &mut F,
     first: usize,
@@ -311,7 +311,7 @@ fn solve_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     }
 }
 
-fn run<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+fn run<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     method: Method,
     mut f: F,
     a: &[T],

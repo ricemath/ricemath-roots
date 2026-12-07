@@ -25,7 +25,7 @@
 //! Evaluation bound in the test: at most 2 times the bisection bound plus 1 per problem; fewer
 //! evaluations than bisection in total over the rows with derivatives.
 
-use crate::float::Float;
+use crate::float::{Float, max as mx, min as mn};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
 

@@ -2,7 +2,7 @@
 //! evaluation, in the operation order of `src/bisect.rs` and `src/chandrupatla.rs`.
 //! `next` is written only where `code` is [`CONTINUE`]; `options.max_iter` is not read.
 
-use crate::float::Float;
+use crate::float::{Float, max as mx, min as mn};
 use crate::options::Options;
 
 pub(crate) const CONTINUE: u8 = 0;
