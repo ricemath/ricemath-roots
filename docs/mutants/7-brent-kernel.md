@@ -32,9 +32,9 @@ onto the opposite bracket end, and the observable proposal must instead be the m
 
 ## Regression coverage
 
-`tests/mutants_7_brent_kernel.rs` checks residual ties, both adjacency rounding directions,
-interpolation clamping, an underflowed interpolation fraction, derivative fallback, fresh-process
-kernel selection, and Brent step history at the acceptance limit and at equal residuals.
+`tests/mutants_7_brent_kernel.rs` checks both adjacency rounding directions, interpolation
+clamping, an underflowed interpolation fraction, and fresh-process kernel selection.
+Existing Brent integration tests retain public residual-tie and step-history coverage.
 The private Newton test checks that each nonfinite derivative produces a NaN proposal.
 The private Brent test uses inverse data with exact zero 92/35 and checks that the tolerance
 margin instead selects the midpoint 2, including the saved bisection step history.
