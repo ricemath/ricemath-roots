@@ -2,7 +2,6 @@
 //! by `tools/sverif/fresh_points.py`) and the `docs/sverif/dod.md` statements that had no test.
 //! Ignored tests name a finding of `docs/sverif/report.md` and fail with the code of the base.
 
-#[expect(dead_code, reason = "SVERIF uses part of the shared test helpers")]
 mod common;
 
 use common::replay::{Case, Row, bisection_bound};

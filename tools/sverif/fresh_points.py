@@ -11,6 +11,7 @@ Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--u
 """
 
 import argparse
+import importlib
 import sys
 from pathlib import Path
 
@@ -39,9 +40,9 @@ def main() -> None:
     if args.upstream_src:
         sys.path.insert(0, args.upstream_src)
     sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-    import gen_fixtures  # noqa: PLC0415 (path set above)
-    import mpmath  # noqa: PLC0415
-    import scipy  # noqa: PLC0415
+    gen_fixtures = importlib.import_module("gen_fixtures")
+    mpmath = importlib.import_module("mpmath")
+    scipy = importlib.import_module("scipy")
 
     # make_rows calls fam.f(x, p=...) but the family functions name the parameter `_p` or `p`
     # (finding F1 of docs/sverif/report.md); adapt in memory, the files stay unchanged.
