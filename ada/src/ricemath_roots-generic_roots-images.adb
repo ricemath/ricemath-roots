@@ -12,6 +12,7 @@ is
    is (Ada.Strings.Fixed.Trim
          (Interfaces.Unsigned_32'Image (U), Ada.Strings.Both));
 
+   function Plain (Digits_Text : String; Exp : Integer) return String;
    function Decimal_Image (A : Real) return String;
    function Decimal_Image (A : Real) return String is
       Buf : String (1 .. 80);
@@ -44,7 +45,6 @@ is
 
    --  Plain decimal text from the digits and the decimal exponent of a
    --  scientific form d.ddd E+xx.
-   function Plain (Digits_Text : String; Exp : Integer) return String;
    function Plain (Digits_Text : String; Exp : Integer) return String is
       N     : constant Integer := Digits_Text'Length;
       Point : constant Integer := Exp + 1;  --  digits before the point
