@@ -15,7 +15,7 @@ package Ricemath_Roots.Generic_Roots with SPARK_Mode => Off is
    subtype Error_Info is Types.Error_Info;
    subtype Root_Outcome is Types.Root_Outcome;
    subtype Bracket_Outcome is Types.Bracket_Outcome;
-   subtype Error_Status is Types.Error_Status;
+   subtype Error_Status is Status_Kind range No_Sign_Change .. Iteration_Limit;
    function Default_Options return Options;
    function Tolerance (O : Options; X : Real) return Real;
    function Converged (O : Options; A, B, X : Real) return Boolean;
