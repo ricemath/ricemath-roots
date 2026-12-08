@@ -162,7 +162,10 @@ mod tests {
                 differs += 1;
             }
         }
-        assert!(differs > 0, "no parameter shows the exponential branch at the cut");
+        assert!(
+            differs > 0,
+            "no parameter shows the exponential branch at the cut"
+        );
     }
 
     /// Kills `k * x` to `k + x` and `k / x` in `Problem::d2` for `aps15`: inside the bracket the
