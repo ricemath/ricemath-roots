@@ -276,7 +276,7 @@ impl Problem {
                 None => 0.0,
             },
             Aps14 => {
-                if x <= 0.0 {
+                if x > 0.0 {
                     0.0
                 } else {
                     p0 / 20.0 * (1.0 / 1.5 + libm::cos(x))
