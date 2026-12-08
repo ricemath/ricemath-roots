@@ -32,7 +32,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D1.13 | yes | R2 row 3: PLAN.md:21-24 (the later list) names none of `brenth`, `RootResults`, the secant and unbracketed `newton` modes, `_chandrupatla_minimize`, `_bracket_minimum`, `elementwise.find_minimum`, `elementwise.bracket_minimum`, the elementwise `find_root`/`bracket_root`; `grep -i 'brenth\|RootResults\|secant\|minimum\|elementwise'` of PLAN.md finds nothing. So each is "not in scope and not listed as later": a doc note, not a code defect |
 | D1.14 | yes | recheck: spec/chandrupatla.yaml:12 cites `scipy/optimize/_chandrupatla.py`; spec/expand_bracket.yaml:9 cites `scipy.optimize _bracket_root` |
 | D1.15 | yes | `grep -rni 'aberth\|broyden\|hybrd' src` finds nothing |
-| D1.16 | no (F5) | R2 row 3: `attach_derivative` has spec/implicit.yaml:7 (row ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION). `ls spec/` has no file for `batch`, `BatchFloat`, `Scalar`, `VERSION` or `simd`; src/batch.rs:16-157 also makes `BATCH_CHUNK` public (not in the dod.md list); `grep -rn 'ROOTS-[A-Z0-9-]*\(BATCH\|SIMD\)' src tests docs README.md Cargo.toml` finds only docs/sverif/proposed/brent_batch.yaml:5 (a proposal). The task service rows were not read (this row may not use the REST API), so no owner row is on record in the repository |
+| D1.16 | yes (F5 closed, R3 row 3) | R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS) records the owner row id of each F5 item from the subject of the merge commit that brought it into dev-003 (git history, read by commit; no board read): `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `BatchError`, `BATCH_CHUNK` (src/batch.rs, first in commit 1d411a2b) by ROOTS-SIMD-1-BATCH-API-SCALAR-KERNELS (merge c8145b2e); the `simd` module src/simd/ (commit 8232df42) by ROOTS-SIMD-2-X86-64-V3-AVX2-KERNELS-AND-DISPATCH (merge dc1f2063); feature `simd` in Cargo.toml (commit 2cbfcf99) by ROOTS-D58-SIMD-FEATURE-GATE (merge 40311b79); `BatchFloat` and `Scalar` in src/float.rs and src/lib.rs:48 (commits 2b4c4a2c, 7c13295e) by ROOTS-CORE-1-SWITCH-TO-CHECKED-COPY (merge fde57975); `VERSION` (src/lib.rs:64) by the seed commit 3e1341c3 (row `seed`, as spec/bisect.yaml:5). No spec file was added: tools/check_specs.py accepts in spec/ only a solver module with a `pub fn <name><` signature, and these items are not solvers. Earlier evidence, R2 row 3: `attach_derivative` has spec/implicit.yaml:7 (row ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION). `ls spec/` has no file for `batch`, `BatchFloat`, `Scalar`, `VERSION` or `simd`; src/batch.rs:16-157 also makes `BATCH_CHUNK` public (not in the dod.md list); `grep -rn 'ROOTS-[A-Z0-9-]*\(BATCH\|SIMD\)' src tests docs README.md Cargo.toml` finds only docs/sverif/proposed/brent_batch.yaml:5 (a proposal). The task service rows were not read (this row may not use the REST API), so no owner row is on record in the repository |
 | D1.17 | yes | recheck: src/implicit.rs:59-62 `pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: Dual<T, N>, slope: T)` |
 | D1.18 | yes | recheck (F2 closed): AGENTS.md:15-18 names `libm` (2026-11-28) and `ricemath-core` as `num_core` (owner decision D44, 2026-12-01); PROVENANCE.md:18-19 has both rows; Cargo.toml:26-31 cites them |
 | D1.19 | yes | src/lib.rs:20 `forbid(unsafe_code)` without `simd`; unsafe in src/simd/ allowed by AGENTS.md 3.4 (feature `simd`, `// SAFETY:`) |
@@ -88,7 +88,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
 | D5.10 | yes | R2 row 2: go `Test*ReplayF64/F32` assert 204/193 rows and totals 9492/6156 (go/brent_test.go and the others); go/cgo/rootscgo_test.go:100 `TestAgreement` compares Go pure with the C library bits; go/libm_test.go `TestLog2Bits`; gate step "Go: tests with the race detector" (fixture rows, not fresh points) |
 | D5.11 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (18 functions of go/cgo/rootscgo.go); `TestAgreement` in the gate |
-| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`, not the `ricemath_roots` of dod.md (F10) |
+| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
 | D5.13 | yes | R2 row 2: same test (5 error classes and `LibraryNotFoundError`); python/tests/test_solvers.py:95 `test_errors`; python/tests/test_package.py:53 `LibraryNotFoundError` |
 | D5.14 | yes | R2 row 2: `pyo3_stub_declares_the_names_of_d5_14` (24 + 5 batch names + `LengthMismatchError` + error classes); python/pyo3/tests/test_backends.py:37 `test_same_names_and_signatures` |
 | D5.15 | yes | R2 row 2: python/tests/test_threads.py:50 `test_callback_exception_is_local` (ctypes, `pytest.raises(RuntimeError)`); python/pyo3/tests/test_bisect.py:64 and test_solvers.py:63 (pyo3, `ValueError` of the callback) |
@@ -101,7 +101,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D6.4 | yes | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule. R3 fix 2: each solver module doc now states the D45 rule (`grep -n "Float type (D45)"`): src/bisect.rs:7, brent.rs:3, toms748.rs:4, chandrupatla.rs:4, itp.rs:4, ridders.rs:3, newton.rs:8, bracket.rs:6 |
 | D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
 | D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
-| D6.7 | no (F12) | recheck 2: the tables of README.md (`grep -n '^|' README.md`) are the board counts (line 11), the function table (lines 73-83: returns, inputs, method; no evaluation count), the error table (96-101) and the source table (156-166). No README table has measured evaluation counts, so there is nothing to compare with a counting run; the measured counts are in docs/validation, which the gate step "validation report matches committed output" compares with a fresh `validation_report` run |
+| D6.7 | yes | R3 row 5: README.md section "Check accuracy and validation coverage" has a solver table with the f64 and f32 evaluation counts (and fixture rows) of each solver, made from `target/validation-report.json`. Compared on 2026-12-07: `cargo run --offline --locked --example validation_report -- target/validation-report.json` then `cmp docs/validation-report.json target/validation-report.json` prints nothing, and each README count equals the `evaluations` field of that fresh run (9 solvers, 18 rows); per-solver pages are linked in docs/validation. Closes F12 |
 | D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
 | D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
 | D7.1, D7.10 | yes | gate steps `check_fixtures.py`, clippy, rustfmt; gate ends `GATE GREEN` |
@@ -157,9 +157,13 @@ binary with `--ignored` need a command permission this row does not have, so the
   D2.13, D3.15, D3.16 and D4.11 (yes).
   R3 fix 6 (ROOTS-SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS, 2026-12-07) checks D6.1 (yes) and D7.9 (no, F13). No
   statement of dod.md is SKIPPED now, so F4 is closed by this row.
-- **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
-  BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
-  owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
+- **F5 (D1.16), grade B. Closed by R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS).** The public items
+  `batch::{bisect_batch, chandrupatla_batch, batch_kernel, BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`,
+  `VERSION` and feature `simd` had no spec in spec/ and no owner row id on record in the repository. The D1.16
+  table line now gives the owner row id of each item: ROOTS-SIMD-1-BATCH-API-SCALAR-KERNELS (batch items),
+  ROOTS-SIMD-2-X86-64-V3-AVX2-KERNELS-AND-DISPATCH (src/simd/), ROOTS-D58-SIMD-FEATURE-GATE (feature `simd`),
+  ROOTS-CORE-1-SWITCH-TO-CHECKED-COPY (`BatchFloat`, `Scalar`) and the seed (`VERSION`), each from the subject
+  of its merge commit into dev-003. tools/check_specs.py still reports every spec consistent.
 - **F6 (D6.2), grade B. Fixed (R3 fix 2: src/bisect.rs:10-12).** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
   `read: none`. Fix: state that citation and its read level in the module doc.
 - **F7 (D6.4), grade B. Fixed (R3 fix 2: one D45 doc sentence in each of the 8 solver modules).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
@@ -171,9 +175,10 @@ binary with `--ignored` need a command permission this row does not have, so the
 - **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
   `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
   wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
-- **F10 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
+- **F10 (D5.12, D5.14), grade A, doc only. Closed by R3 row 5.** dod.md names `python/ricemath_roots/__init__.pyi` and
   `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
-  D5.12 and D5.14 are all present there.
+  D5.12 and D5.14 are all present there. R3 row 5: dod.md D5.12, D5.14, D1.11 and the read list now name
+  `python/pyrmroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmroots`.
 
 - **F11 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
@@ -183,10 +188,11 @@ binary with `--ignored` need a command permission this row does not have, so the
   R2 row 1 also regenerated tests/sverif/generated/fresh_points.tsv (same command, date and density); the
   script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
   R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
-- **F12 (D6.7), grade B, doc only. Open.** Recheck 2: README.md has no solver table with measured evaluation
+- **F12 (D6.7), grade B, doc only. Closed by R3 row 5.** Recheck 2: README.md has no solver table with measured evaluation
   counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
   (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
   link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
+  R3 row 5: README.md now has that table; its counts equal a fresh `validation_report` run (see D6.7).
 
 - **F13 (D7.9), grade B. Open.** R3 fix 6: no fresh mutation result covers all of src/ and the bar of the done record was not read (task service). Checked: options, outcome, implicit, bisect, float: 98 mutants, 88 caught, 10 unviable, 0 missed. Not checked: 848 mutants of batch, batch/kernel, bracket, brent, chandrupatla, itp, newton, ridders, simd and toms748 (the older per-module records docs/mutants/*.md cover these with survivors and reasons). No missed mutant is known, so no test is ignored. Fix: a row per module group with a longer budget, and the bar read by task id.
 
@@ -200,7 +206,10 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
 - No finding is closed in recheck 2.
 
-Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Crate grade: C (F11 open, grade C; F6 to F9 and F13 open, grade B; F4 closed by R3 fix 6; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
+
+R3 row 5 (2026-12-07): F10 and F12 closed (doc only); no test changed or ignored. Open: F4 to F9 (grade B), F11 (grade C).
+R3 fix 6 (2026-12-07): F4 closed (no statement SKIPPED); F13 (D7.9) opened, grade B.
 
 SVERIF: C 2026-12-07 48f8ba1b
