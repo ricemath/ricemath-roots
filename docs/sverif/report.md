@@ -82,7 +82,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.3 | yes | R2 row 2: capi/tests/smoke.c:119-121 `null output`, `null callback`, `null options` give `RM_ROOTS_NULL_POINTER`; capi/src/lib.rs:679 unit test `$panic_name` (PANIC status); `cargo test --offline -j 2 -p ricemath-roots-capi`: 11 + 4 + 5 + 0 + 2 + 1 passed |
 | D5.4 | yes | R2 row 2: capi/tests/replay.rs compares `rm_roots_result` with the Rust `Root` on the 204 catalog problems, `stop_code` maps `Stop` to 0-3 (2 tests pass); not on fresh points (fixture rows only) |
 | D5.5 | yes | R2 row 2: `wasm_types_list_the_solvers_of_d5_5` (10 keys, `version`, `load`, `f64` and `f32`); tools/wasm-replay/check-types.mjs in the gate |
-| D5.6 | no | R2 row 2: tools/wasm-replay/smoke.mjs:27 checks `RootsError` `status` per status; `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing, so no Node test calls the raw export with a bad method index (F9) |
+| D5.6 | yes | R3 row 4: tools/wasm-replay/smoke.mjs check `raw solve<suffix> bad method <m>` calls `rm_roots_wasm_solve` and `_f32` with methods 8, 100 and 0xffffffff and asserts status `STATUS.UNKNOWN_METHOD` (100), name `unknown_method` and an unchanged result buffer; gate step "WebAssembly: module builds" prints `wasm smoke: 40 checks passed` (F9 closed). Before: R2 row 2: tools/wasm-replay/smoke.mjs:27 checks `RootsError` `status` per status; `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing, so no Node test calls the raw export with a bad method index (F9) |
 | D5.7 | yes | R2 row 2: `wasm_catalog_exports_are_feature_gated`: each `rm_roots_wasm_catalog_` export of wasm/src/lib.rs is under `#[cfg(feature = "catalog")]`; the gate builds the release `.wasm` without the feature |
 | D5.8 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (9 functions, `DefaultOptions`, 5 types); `grep -c require go/go.mod` prints `0` |
 | D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
@@ -100,7 +100,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
 | D6.4 | no (F7) | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule |
 | D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
-| D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
+| D6.6 | yes | R3 row 4: docs/wasm.md (Module ABI) names `rm_roots_wasm_expand` for `expand_bracket` with `rm_roots_wasm_solve` for the 8 solvers, and the wrapper list names `expandBracket` as the crate's `expand_bracket` (F8 closed). Before: R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
 | D6.7 | no (F12) | recheck 2: the tables of README.md (`grep -n '^|' README.md`) are the board counts (line 11), the function table (lines 73-83: returns, inputs, method; no evaluation count), the error table (96-101) and the source table (156-166). No README table has measured evaluation counts, so there is nothing to compare with a counting run; the measured counts are in docs/validation, which the gate step "validation report matches committed output" compares with a fresh `validation_report` run |
 | D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
 | D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
@@ -162,11 +162,11 @@ binary with `--ignored` need a command permission this row does not have, so the
   `read: none`. Fix: state that citation and its read level in the module doc.
 - **F7 (D6.4), grade B. Open.** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
   promotion to f64). Fix: one doc sentence per solver module.
-- **F8 (D6.6), grade B. Open.** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
+- **F8 (D6.6), grade B. Closed by R3 row 4 (ROOTS-SVERIF-FIX-R3-4-WASM-DOCS-AND-METHOD-TEST).** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
   F5 to F8 are doc findings: no root, error or function is wrong, so no Rust test can fail for them and none is
   ignored.
-- **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
+- **F9 (D5.6), grade B. Closed by R3 row 4: smoke.mjs now asserts status 100 (`unknown_method`) for bad method indexes; the status was right, so no new finding.** No Node test calls a raw wasm export with a bad method index:
   `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
   wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
 - **F10 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
@@ -196,7 +196,7 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
 - No finding is closed in recheck 2.
 
-Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Crate grade: C (F11 open, grade C; F4 to F7 and F12 open, grade B; F8 and F9 closed by R3 row 4; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
 SVERIF: C 2026-12-07 48f8ba1b
