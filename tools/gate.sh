@@ -290,6 +290,10 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
 step "crates.io package: file list and size"
 check_package
 
+step "wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)"
+python3 -I tools/check_wheels_workflow.py --self-test
+python3 -I tools/check_wheels_workflow.py
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
