@@ -18,69 +18,56 @@ WORKFLOW = Path(".github/workflows/wheels.yml")
 PUBLISH_URL = "https://pypi.org/p/pyrmathroots"
 MULTILINE = re.MULTILINE
 
+PUBLISH_PATTERNS = [
+    (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
+    (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
+    (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
+    (r"^      id-token: write\s*$", "publish must have id-token: write"),
+    (r"^\s*packages-dir:\s*dist\s*$", "pypi publish must set packages-dir: dist"),
+    (r"uses:\s*pypa/gh-action-pypi-publish@[0-9a-f]{40}\b",
+     "publish must use pypa/gh-action-pypi-publish"),
+]
+PUBLISH_LITERALS = [
+    ("startsWith(github.ref, 'refs/tags/py-v')",
+     "publish must run only when github.ref starts with refs/tags/py-v"),
+    (f"url: {PUBLISH_URL}", f"publish environment url must be {PUBLISH_URL}"),
+    ("pyproject.toml", "publish must check python/pyproject.toml against the tag"),
+    ("GITHUB_REF_NAME#py-v", "publish must compare the version with the tag"),
+    ("pyrmathroots-*", "publish must check that dist files start with pyrmathroots-"),
+    ("pattern: wheels-*", "publish must download the wheels-* artifacts"),
+    ("merge-multiple: true", "publish must merge the wheels-* artifacts"),
+]
 
-def job_block(text: str, name: str) -> str | None:
-    """Return the text of the top-level job `name` (two-space indent), or None."""
-    lines = text.splitlines()
-    start = next((i for i, line in enumerate(lines) if line == f"  {name}:"), None)
-    if start is None:
-        return None
-    end = next((j for j in range(start + 1, len(lines)) if re.match(r"^  \S", lines[j])),
-               len(lines))
-    return "\n".join(lines[start:end])
 
-
-def trigger_errors(text: str) -> list[str]:
-    """Check the on: block: py-v* tag only, and workflow_dispatch."""
-    errors = []
-    tag_values = []
+def check(text: str) -> list[str]:
+    """Return every fault of the workflow text; an empty list means it passes."""
+    errors: list[str] = []
+    # The on: block: py-v* tag only, and workflow_dispatch.
+    tag_values: list[str] = []
     for group in re.findall(r"tags:\s*\[([^\]]*)\]", text):
         tag_values += [v.strip().strip("\"'") for v in group.split(",") if v.strip()]
     if tag_values != ["py-v*"]:
         errors.append(f"tag trigger must be exactly py-v*, found {tag_values}")
     if not re.search(r"^  workflow_dispatch:", text, MULTILINE):
         errors.append("workflow_dispatch trigger is missing")
-    return errors
-
-
-def publish_errors(publish: str) -> list[str]:
-    """Check the publish job block."""
-    checks = [
-        (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
-        (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
-        (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
-        (r"^      id-token: write\s*$", "publish must have id-token: write"),
-        (r"^\s*packages-dir:\s*dist\s*$", "pypi publish must set packages-dir: dist"),
-        (r"uses:\s*pypa/gh-action-pypi-publish@[0-9a-f]{40}\b",
-         "publish must use pypa/gh-action-pypi-publish"),
-    ]
-    errors = [message for pattern, message in checks if not re.search(pattern, publish, MULTILINE)]
-    literals = [
-        ("startsWith(github.ref, 'refs/tags/py-v')",
-         "publish must run only when github.ref starts with refs/tags/py-v"),
-        (f"url: {PUBLISH_URL}", f"publish environment url must be {PUBLISH_URL}"),
-        ("pyproject.toml", "publish must check python/pyproject.toml against the tag"),
-        ("GITHUB_REF_NAME#py-v", "publish must compare the version with the tag"),
-        ("pyrmathroots-*", "publish must check that dist files start with pyrmathroots-"),
-        ("pattern: wheels-*", "publish must download the wheels-* artifacts"),
-        ("merge-multiple: true", "publish must merge the wheels-* artifacts"),
-    ]
-    errors += [message for literal, message in literals if literal not in publish]
-    return errors
-
-
-def check(text: str) -> list[str]:
-    """Return every fault of the workflow text; an empty list means it passes."""
-    errors = trigger_errors(text)
-    publish = job_block(text, "publish")
-    if publish is None:
+    # The publish job block: from its two-space header to the next top-level job.
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line == "  publish:"), None)
+    publish = None
+    if start is None:
         errors.append("job publish is missing")
     else:
-        errors += publish_errors(publish)
-    id_token_count = len(re.findall(r"id-token:\s*write", text))
-    if id_token_count != 1 or publish is None or "id-token: write" not in publish:
+        end = next((j for j in range(start + 1, len(lines)) if re.match(r"^  \S", lines[j])),
+                   len(lines))
+        publish = "\n".join(lines[start:end])
+        errors += [m for p, m in PUBLISH_PATTERNS if not re.search(p, publish, MULTILINE)]
+        errors += [m for lit, m in PUBLISH_LITERALS if lit not in publish]
+    # id-token: write must appear once, and only in publish.
+    if len(re.findall(r"id-token:\s*write", text)) != 1 or publish is None \
+            or "id-token: write" not in publish:
         errors.append("id-token: write must appear only in the publish job")
-    for lineno, line in enumerate(text.splitlines(), 1):
+    # Every uses: line is pinned to a 40-hex commit and has a version comment.
+    for lineno, line in enumerate(lines, 1):
         match = re.search(r"uses:\s*(\S+)", line)
         if not match:
             continue
@@ -92,36 +79,32 @@ def check(text: str) -> list[str]:
     return errors
 
 
-def self_test(good: str) -> int:
-    """Given the real file passes, and each broken copy fails."""
-    if check(good):
-        print(f"ERROR: self-test: the real workflow fails: {check(good)}", file=sys.stderr)
-        return 1
-    cases = {
-        "without the publish job": good.split("\n  publish:")[0] + "\n",
-        "unpinned action": good.replace(
-            "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
-            "actions/checkout@v7", 1),
-        "v* tag trigger": good.replace('tags: ["py-v*"]', 'tags: ["v*"]', 1),
-        "id-token in a build job": good.replace(
-            "      contents: read\n    steps:\n      - uses: actions/checkout",
-            "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout",
-            1),
-        "wrong environment url": good.replace(PUBLISH_URL, "https://example.invalid/p/x", 1),
-    }
-    for label, text in cases.items():
-        if not check(text):
-            print(f"ERROR: self-test: {label} passed the check", file=sys.stderr)
-            return 1
-    print(f"wheels workflow check self-test: {len(cases)} broken copies rejected")
-    return 0
-
-
 def main(argv: list[str]) -> int:
-    """Check the workflow file, or run the self-test."""
+    """Check the workflow file, or run the self-test on broken copies of it."""
     root = Path(__file__).resolve().parent.parent
     if argv[1:] == ["--self-test"]:
-        return self_test((root / WORKFLOW).read_text(encoding="utf-8"))
+        good = (root / WORKFLOW).read_text(encoding="utf-8")
+        if check(good):
+            print(f"ERROR: self-test: the real workflow fails: {check(good)}", file=sys.stderr)
+            return 1
+        cases = {
+            "without the publish job": good.split("\n  publish:")[0] + "\n",
+            "unpinned action": good.replace(
+                "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+                "actions/checkout@v7", 1),
+            "v* tag trigger": good.replace('tags: ["py-v*"]', 'tags: ["v*"]', 1),
+            "id-token in a build job": good.replace(
+                "      contents: read\n    steps:\n      - uses: actions/checkout",
+                "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout",
+                1),
+            "wrong environment url": good.replace(PUBLISH_URL, "https://example.invalid/p/x", 1),
+        }
+        for label, text in cases.items():
+            if not check(text):
+                print(f"ERROR: self-test: {label} passed the check", file=sys.stderr)
+                return 1
+        print(f"wheels workflow check self-test: {len(cases)} broken copies rejected")
+        return 0
     path = Path(argv[1]) if len(argv) > 1 else root / WORKFLOW
     errors = check(path.read_text(encoding="utf-8"))
     for error in errors:
