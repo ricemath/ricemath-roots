@@ -13,8 +13,8 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
+SOURCES = ("tools/oracle/problems.py", "tools/oracle/gen_fixtures.py")
 
 
 def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
@@ -36,27 +36,34 @@ def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
         errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
 
 
-def main() -> None:
-    """Report fixture integrity errors and exit with a failing status if any exist."""
+def main(root: pathlib.Path = ROOT) -> None:
+    """Report fixture integrity errors of the checkout at root; exit 1 if any exist."""
+    fix = root / "tests" / "fixtures"
     errors, listed = [], set()
-    lines = (FIX / "MANIFEST").read_text(encoding="utf-8").splitlines()
+    lines = (fix / "MANIFEST").read_text(encoding="utf-8").splitlines()
     for line in lines:
         if line.startswith("#") or not line.strip():
             continue
         digest, rows, rel = line.split(None, 2)
-        path = ROOT / rel
+        path = root / rel
         listed.add(path)
+        if path.parent != fix and rel not in SOURCES:
+            # A manifest written with --out names its own folder; it does not belong here.
+            errors.append(
+                f"{rel}: MANIFEST names a file outside tests/fixtures; a manifest of a "
+                "separate --out directory must not replace tests/fixtures/MANIFEST"
+            )
         if not path.is_file():
             errors.append(f"{rel}: listed in MANIFEST but missing")
             continue
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
-        if path.parent == FIX:
+        if rel not in SOURCES:
             check_fixture(data, rows, rel, errors)
     errors.extend(
-        f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST"
-        for path in sorted(FIX.iterdir())
+        f"{path.relative_to(root)}: not listed in tests/fixtures/MANIFEST"
+        for path in sorted(fix.iterdir())
         if path.name != "MANIFEST" and path not in listed
     )
     for e in errors:
