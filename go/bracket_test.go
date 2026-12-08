@@ -21,11 +21,11 @@ func expansionReplay[T Float](t *testing.T, want int, baseline uint64) {
 		if !isFinite(d) || d <= 0 {
 			return Root[T]{}, false, nil
 		}
-		centre := root - d/4
+		center := root - d/4
 		if left < right {
-			centre = root + d/4
+			center = root + d/4
 		}
-		a, b := centre-d/64, centre+d/64
+		a, b := center-d/64, center+d/64
 		fa, fb := p.value(a), p.value(b)
 		if a == b || fa == 0 || fb == 0 || oppositeSigns(fa, fb) || (float64(a) <= c.row.root && c.row.root <= float64(b)) {
 			return Root[T]{}, false, nil

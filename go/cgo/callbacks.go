@@ -21,7 +21,10 @@ type callbackState[T roots.Float] struct {
 
 func invoke[T roots.Float](x T, ctx unsafe.Pointer) (v, d, dd T) {
 	// C passes back the pointer to the live integer handle supplied by run.
-	state := (*cgo.Handle)(ctx).Value().(*callbackState[T])
+	state, ok := (*cgo.Handle)(ctx).Value().(*callbackState[T])
+	if !ok {
+		panic("rootscgo: callback context is not a callback state")
+	}
 	v, d, dd = T(math.NaN()), T(math.NaN()), T(math.NaN())
 	state.panicked = true
 	defer func() { state.panicValue = recover() }()

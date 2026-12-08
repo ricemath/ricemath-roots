@@ -2,7 +2,7 @@ package roots
 
 import "errors"
 
-// ExpandBracket widens [a,b] about its fixed centre, using at most 2+2*maxSteps calls.
+// ExpandBracket widens [a,b] about its fixed center, using at most 2+2*maxSteps calls.
 func ExpandBracket[T Float](f func(T) T, a, b, factor T, maxSteps uint32) (Bracket[T], error) {
 	if !isFinite(factor) || factor <= 1 {
 		return Bracket[T]{}, &InvalidInputError{Reason: "factor must be finite and greater than one"}
@@ -22,10 +22,10 @@ func ExpandBracket[T Float](f func(T) T, a, b, factor T, maxSteps uint32) (Brack
 		return bracket, err
 	}
 	lo, hi, flo, fhi := noSign.Lo, noSign.Hi, noSign.FLo, noSign.FHi
-	centre := midpoint(lo, hi)
+	center := midpoint(lo, hi)
 	for step := uint32(0); step < maxSteps; step++ {
-		lo = centre - T(factor*(centre-lo))
-		hi = centre + T(factor*(hi-centre))
+		lo = center - T(factor*(center-lo))
+		hi = center + T(factor*(hi-center))
 		if !isFinite(lo) || !isFinite(hi) {
 			return bracket, &InvalidInputError{Reason: "the expanded bracket ends must be finite"}
 		}
