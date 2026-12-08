@@ -12,3 +12,4 @@
 - 2026-12-08T01:14:16Z launcher: no commit for 61 s; 519 s elapsed. Files changed so far: capi/tests/mutants_4_replay.rs, docs/mutants/capi-4-replay.md, docs/worker-notes/demand-9df8d3fa3b4a4b1cb662dd9b0942962f.md.
 - Mutants rerun: 12 caught, 130 missed (all in the doc), 1 unviable. Gate running.
 - 2026-12-08T01:15:47Z launcher: no commit for 60 s; 610 s elapsed. Files changed so far: capi/tests/mutants_4_replay.rs, docs/mutants/capi-4-replay.md, docs/worker-notes/demand-9df8d3fa3b4a4b1cb662dd9b0942962f.md.
+- 2026-12-08T01:16:48Z launcher: no commit for 60 s; 671 s elapsed. Files changed so far: capi/tests/mutants_4_replay.rs, docs/mutants/capi-4-replay.md, docs/worker-notes/demand-9df8d3fa3b4a4b1cb662dd9b0942962f.md.
