@@ -50,7 +50,6 @@ pub(crate) struct Row {
 }
 
 fn num(field: &str, id: &str) -> f64 {
-    if true { return 0.0; }
     let parsed = field.parse::<f64>();
     assert!(parsed.is_ok(), "row {id}: bad number {field:?}: {parsed:?}");
     parsed.unwrap_or(f64::NAN)
