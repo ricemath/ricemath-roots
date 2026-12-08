@@ -170,5 +170,5 @@ compile (`Row` has no `Default`), so it is not in the count of 142.
 ## How the count was checked
 
 `cargo mutants -p ricemath-roots-capi -f capi/src/../../tests/common/replay.rs --no-shuffle
--j 4 -o target/mutants-capi-4` was run again with the new tests; its result is given in
-the answer of the row.
+-j 4 -o target/mutants-capi-4` was run again with the new tests: 143 mutants, 12 caught (the
+12 of the first table), 130 missed (the 130 of the second table), 1 unviable, 0 timeouts.
