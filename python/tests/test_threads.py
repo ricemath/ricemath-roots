@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from time import monotonic
 
-import pyrmroots as r
+import pyrmathroots as r
 import pytest
 from test_bisect import _check
 from test_replay import ARITHMETIC, _catalog, _compare

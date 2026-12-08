@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Root finders for f64 and f32: the compiled pyo3 module, else ctypes over the C library.
 
-The wheel holds the compiled module `pyrmroots._native_pyo3`. Without it, or with
-PYRMROOTS_BACKEND=ctypes, the package loads the C library through ctypes.
+The wheel holds the compiled module `pyrmathroots._native_pyo3`. Without it, or with
+PYRMATHROOTS_BACKEND=ctypes, the package loads the C library through ctypes.
 """
 
 import os
@@ -10,7 +10,7 @@ from importlib.util import find_spec
 
 from ._errors import LibraryNotFoundError
 
-if os.environ.get("PYRMROOTS_BACKEND") != "ctypes" and find_spec(f"{__name__}._native_pyo3"):
+if os.environ.get("PYRMATHROOTS_BACKEND") != "ctypes" and find_spec(f"{__name__}._native_pyo3"):
     from ._native_pyo3 import (
         Bracket,
         InvalidInputError,

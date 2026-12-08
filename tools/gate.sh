@@ -323,6 +323,10 @@ for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "every public function documents Usage, Examples, See also (and Errors) (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
+step "Python: package name prefix is pyrmath"
+# The two parts of each prefix are written apart so this file does not name the old prefix.
+a='py''rm'; b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
@@ -605,24 +609,24 @@ else
   ROOT="$PWD"
   rm -rf target/wheels target/wheel-venv target/wheel-run
   mkdir -p target/wheels target/wheel-run
-  # python/pyproject.toml builds pyrmroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
+  # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl')
-  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmroots/_native_pyo3"
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl')
+  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
   # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
-  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
-    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmroots, pyrmroots._native_pyo3 as m; assert pyrmroots.BACKEND == "pyo3" and pyrmroots.bisect is m.bisect, pyrmroots.BACKEND')
-  (cd target/wheel-run && env -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMATHROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmathroots, pyrmathroots._native_pyo3 as m; assert pyrmathroots.BACKEND == "pyo3" and pyrmathroots.bisect is m.bisect, pyrmathroots.BACKEND')
+  (cd target/wheel-run && env -u PYTHONPATH -u PYRMATHROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     "$ROOT/python/pyo3/tests/test_replay.py" "$ROOT/python/pyo3/tests/test_backends.py")
   # The ctypes layer of the same wheel still replays with RICEMATH_ROOTS_LIB set.
-  (cd target/wheel-run && env -u PYTHONPATH PYRMROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
+  (cd target/wheel-run && env -u PYTHONPATH PYRMATHROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")

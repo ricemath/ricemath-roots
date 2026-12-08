@@ -15,27 +15,27 @@ dependency. The plan's PyO3 route remains possible later.
 
 ## Install
 
-The package goes to PyPI as abi3 wheels named `pyrmroots` (Python 3.11 and
-newer). Each wheel holds the compiled pyo3 module `pyrmroots._native_pyo3`;
+The package goes to PyPI as abi3 wheels named `pyrmathroots` (Python 3.11 and
+newer). Each wheel holds the compiled pyo3 module `pyrmathroots._native_pyo3`;
 there is no runtime dependency.
 
 ```sh
-pip install pyrmroots
+pip install pyrmathroots
 ```
 
 ```python
-import pyrmroots
+import pyrmathroots
 ```
 
-The wheel uses the compiled module: `import pyrmroots` takes its names from
-`pyrmroots._native_pyo3` when that module is present, and `pyrmroots.BACKEND` is
+The wheel uses the compiled module: `import pyrmathroots` takes its names from
+`pyrmathroots._native_pyo3` when that module is present, and `pyrmathroots.BACKEND` is
 `"pyo3"`. The ctypes layer remains in the package for a self-built C library: it
 is in use when the compiled module is absent (a source checkout) or when
-`PYRMROOTS_BACKEND=ctypes` is set. Both layers have the same names, parameters
+`PYRMATHROOTS_BACKEND=ctypes` is set. Both layers have the same names, parameters
 and error classes. The ctypes layer searches the C library in this order:
-`RICEMATH_ROOTS_LIB`, then `_lib/` next to `pyrmroots/_native.py`, then
+`RICEMATH_ROOTS_LIB`, then `_lib/` next to `pyrmathroots/_native.py`, then
 `target/release/` of the repository. `cd python && maturin build --release
---locked` builds a wheel `pyrmroots-0.1.0-cp311-abi3-<platform>.whl` from a
+--locked` builds a wheel `pyrmathroots-0.1.0-cp311-abi3-<platform>.whl` from a
 checkout with `python/pyo3/` as its Rust crate. The workflow
 `.github/workflows/wheels.yml` builds the wheels with maturin-action and uploads
 them as an artifact; it does not publish.
@@ -63,7 +63,7 @@ source checks use ruff; neither is needed to call a solver.
 
 ## API
 
-Import as `import pyrmroots as r`. Unsuffixed functions use f64. Their
+Import as `import pyrmathroots as r`. Unsuffixed functions use f64. Their
 `_f32` twins round inputs, options and callback outputs to f32; returned values
 are still Python floats. Every public function and its C entry point follows.
 
@@ -154,7 +154,7 @@ entirely in f32 by a C callback.
 
 ## pyo3 package
 
-The pyo3 crate lives in `python/pyo3/`. Its module is `pyrmroots._native_pyo3`.
+The pyo3 crate lives in `python/pyo3/`. Its module is `pyrmathroots._native_pyo3`.
 It has its own `Cargo.lock` and is not in the workspace. Build it with:
 
 ```sh

@@ -61,12 +61,12 @@ TITLE: Roots SVERIF R3 fix 5: README evaluation counts and the Python package na
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Finding F12 (D6.7, grade B, doc only): README.md has no solver table with measured evaluation counts; add the counts from the `validation_report` run (the gate compares it with docs/validation), or link that table, and record the comparison. Finding F10 (D5.12, D5.14, grade A, doc only): docs/sverif/dod.md names `python/ricemath_roots/__init__.pyi` and `import ricemath_roots`; the package is `python/pyrmroots`; correct the names in dod.md. No ignored test.
+Finding F12 (D6.7, grade B, doc only): README.md has no solver table with measured evaluation counts; add the counts from the `validation_report` run (the gate compares it with docs/validation), or link that table, and record the comparison. Finding F10 (D5.12, D5.14, grade A, doc only): docs/sverif/dod.md names `python/ricemath_roots/__init__.pyi` and `import ricemath_roots`; the package is `python/pyrmathroots`; correct the names in dod.md. No ignored test.
 Files it may change: README.md, docs/sverif/dod.md, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given README.md, when its solver table is read, then each solver has evaluation counts equal to the counts of a fresh `validation_report` run.
-2. Given docs/sverif/dod.md, when D5.12 and D5.14 are read, then they name the package `pyrmroots` and its stub files.
+2. Given docs/sverif/dod.md, when D5.12 and D5.14 are read, then they name the package `pyrmathroots` and its stub files.
 3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
 
 KEY_TAIL: SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS

@@ -68,6 +68,7 @@ class Root:
     stop: Stop
 
 __version__: str
+BACKEND: str  # "pyo3" when the compiled module loads, else "ctypes"
 
 def default_options() -> Options: ...
 def default_options_f32() -> Options: ...

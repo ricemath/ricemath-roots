@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from pyrmroots import _native_pyo3 as native
+from pyrmathroots import _native_pyo3 as native
 from test_bisect import check
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -17,7 +17,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 def test_package() -> None:
     """When inspecting the package, then signatures, metadata and frozen records agree."""
     tree = ast.parse(
-        (PACKAGE.parent / "pyrmroots" / "_native_pyo3.pyi").read_text(encoding="utf-8")
+        (PACKAGE.parent / "pyrmathroots" / "_native_pyo3.pyi").read_text(encoding="utf-8")
     )
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))

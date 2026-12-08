@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from pyrmroots import _native_pyo3 as native
+from pyrmathroots import _native_pyo3 as native
 from test_bisect import check
 
 PROBLEM_COUNT, P_FIELDS, END_FIELDS = 204, 8, 2

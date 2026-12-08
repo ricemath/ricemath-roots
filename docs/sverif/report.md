@@ -88,7 +88,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
 | D5.10 | yes | R2 row 2: go `Test*ReplayF64/F32` assert 204/193 rows and totals 9492/6156 (go/brent_test.go and the others); go/cgo/rootscgo_test.go:100 `TestAgreement` compares Go pure with the C library bits; go/libm_test.go `TestLog2Bits`; gate step "Go: tests with the race detector" (fixture rows, not fresh points) |
 | D5.11 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (18 functions of go/cgo/rootscgo.go); `TestAgreement` in the gate |
-| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
+| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmathroots/__init__.py and the stub; the package is `pyrmathroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
 | D5.13 | yes | R2 row 2: same test (5 error classes and `LibraryNotFoundError`); python/tests/test_solvers.py:95 `test_errors`; python/tests/test_package.py:53 `LibraryNotFoundError` |
 | D5.14 | yes | R2 row 2: `pyo3_stub_declares_the_names_of_d5_14` (24 + 5 batch names + `LengthMismatchError` + error classes); python/pyo3/tests/test_backends.py:37 `test_same_names_and_signatures` |
 | D5.15 | yes | R2 row 2: python/tests/test_threads.py:50 `test_callback_exception_is_local` (ctypes, `pytest.raises(RuntimeError)`); python/pyo3/tests/test_bisect.py:64 and test_solvers.py:63 (pyo3, `ValueError` of the callback) |
@@ -176,9 +176,9 @@ binary with `--ignored` need a command permission this row does not have, so the
   `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
   wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
 - **F10 (D5.12, D5.14), grade A, doc only. Closed by R3 row 5.** dod.md names `python/ricemath_roots/__init__.pyi` and
-  `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
+  `import ricemath_roots`; the package is `python/pyrmathroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
   D5.12 and D5.14 are all present there. R3 row 5: dod.md D5.12, D5.14, D1.11 and the read list now name
-  `python/pyrmroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmroots`.
+  `python/pyrmathroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmathroots`.
 
 - **F11 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate

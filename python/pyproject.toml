@@ -3,7 +3,7 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmroots"
+name = "pyrmathroots"
 version = "0.1.0"
 description = "Bracketing and derivative root finders for f64 and f32: a pyo3 module, with a ctypes layer over the C library as fallback."
 readme = "README.md"
@@ -27,12 +27,12 @@ classifiers = [
 Repository = "https://github.com/ricemath/ricemath-roots-rust"
 
 [tool.maturin]
-# The wheel holds the pyo3 module pyrmroots._native_pyo3 and the ctypes layer as fallback.
+# The wheel holds the pyo3 module pyrmathroots._native_pyo3 and the ctypes layer as fallback.
 bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
-module-name = "pyrmroots._native_pyo3"
+module-name = "pyrmathroots._native_pyo3"
 python-source = "."
-python-packages = ["pyrmroots"]
+python-packages = ["pyrmathroots"]
 features = ["pyo3/abi3-py311"]
 locked = true
-exclude = ["pyrmroots/_lib/**"]
+exclude = ["pyrmathroots/_lib/**"]
