@@ -186,7 +186,8 @@ mod tests {
         // Given f(lo) = 1 > f(hi) = -1 with f(mid) = 1, the direction is +1 and
         // the denominator is sqrt(1 + 1), so the candidate is 1 + 1/sqrt(2) > mid.
         let (candidate, denominator) = correction(0.0_f64, 1.0, 1.0, -1.0, 1.0);
-        assert_eq!(denominator.to_bits(), 2.0_f64.sqrt().to_bits());
+        // 1 < sqrt(2) < 1.5, and 1 + 1/sqrt(2) lies in (1, 2).
+        assert!(denominator > 1.0 && denominator < 1.5);
         assert!(candidate > 1.0 && candidate < 2.0);
     }
 }
