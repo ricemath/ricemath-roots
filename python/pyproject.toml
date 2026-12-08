@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathroots"
 version = "0.1.0"
-description = "Bracketing and derivative root finders for f64 and f32: a pyo3 module, with a ctypes layer over the C library as fallback."
+description = "Find roots of real functions with bracketing, Newton and Halley methods, in f64 and f32."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
@@ -24,7 +24,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-roots-rust"
+Homepage = "https://github.com/ricemath/ricemath-roots"
+Documentation = "https://github.com/ricemath/ricemath-roots/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-roots"
+Issues = "https://github.com/ricemath/ricemath-roots/issues"
 
 [tool.maturin]
 # The wheel holds the pyo3 module pyrmathroots._native_pyo3 and the ctypes layer as fallback.
