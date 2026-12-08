@@ -1,17 +1,19 @@
 # ricemath-roots
 
-<!-- factory-progress:start -->
-## Factory progress
+This crate finds a root (a zero) of a real function of one variable.
+It is for engineers and scientists who write Rust.
+It contains bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders methods.
+It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
-Updated: 2026-12-07 20:00:28 UTC
-Development branch: `dev-003`
-Commits main..dev-003: 106
-Commits to the 500 close: 394
+- `no_std`: disable the default `std` feature to use the crate without the standard library.
+- No allocation: the library allocates nothing.
+- No unsafe code in the default build.
+- `f32` and `f64` through the sealed `Float` trait.
+- Same bits on every platform: all transcendental operations use `libm`.
 
-| Done | Ready | Blocked | In work |
-| ---: | ---: | ---: | ---: |
-| 131 | 1 | 0 | 1 |
+## Install
 
+<<<<<<< HEAD
 Last 10 merged tasks:
 - None recorded.
 
@@ -40,10 +42,25 @@ From a project beside this checkout, add this dependency to your `Cargo.toml`:
 ```toml
 [dependencies]
 ricemath-roots = { path = "../ricemath-roots" }
+=======
+```sh
+cargo add ricemath-roots
+>>>>>>> origin/dev-003
 ```
 
-This example finds the positive zero of `x² - 2`. Both `x` and `f(x)` are dimensionless here.
-The code is a function body that returns `Result`; `?` propagates solver errors.
+Or add this line to the `[dependencies]` section of your `Cargo.toml`:
+
+```toml
+ricemath-roots = "0.1"
+```
+
+For `no_std`, add `default-features = false` to the dependency entry.
+
+## Example
+
+This example finds the positive zero of `x² - 2` with Brent's method.
+Here, `x` and `f(x)` are dimensionless.
+The code is a function body that returns `Result`. The `?` operator returns solver errors.
 
 ```rust
 use ricemath_roots::{Options, brent};
@@ -58,16 +75,24 @@ assert!(root.value.abs() < 1e-10);
 Ok::<(), ricemath_roots::Error<f64>>(())
 ```
 
-The example runs as `readme_quick_start_block_1` in [tests/doc_examples.rs](tests/doc_examples.rs).
-`Root<T>` contains `root`, `value = f(root)`, the final `bracket`, `iterations`,
-`evaluations` and `stop`. One closure call counts as one evaluation, including a call that returns derivatives.
+The test `readme_quick_start_block_1` in [tests/doc_examples.rs](tests/doc_examples.rs) runs this example.
+`Root<T>` contains `root`, `value = f(root)`, the final `bracket`, `iterations`, `evaluations` and `stop`.
+One closure call is one evaluation. A call that returns derivatives is also one evaluation.
 
-## Choose a root-finding function
+## What you can calculate
 
-Every free function re-exported by [src/lib.rs](src/lib.rs) appears below.
-All solvers return `Result<Root<T>, Error<T>>`; expansion returns `Result<Bracket<T>, Error<T>>`.
-Let U be the unit of `x` and V the unit of `f(x)`. The crate assigns no physical units.
-Root estimates and bracket ends have unit U; function values have unit V.
+The [how-to guide index and function map](docs/guide/index.md) helps you choose a function.
+
+- [Find a root without derivatives](docs/guide/find-root-without-derivatives.md): bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders.
+- [Find a root with derivatives](docs/guide/find-root-with-derivatives.md): Newton with a first derivative, and Halley with first and second derivatives.
+- [Expand an interval to bracket a root](docs/guide/expand-interval-to-bracket-root.md): find a sign change before you solve.
+
+## Functions
+
+The table shows every free function that [src/lib.rs](src/lib.rs) exports.
+All solvers return `Result<Root<T>, Error<T>>`. Expansion returns `Result<Bracket<T>, Error<T>>`.
+U is the unit of `x` and V is the unit of `f(x)`. The crate assigns no physical units.
+Root estimates and bracket ends have unit U. Function values have unit V.
 For every solver, `Options.xtol` has unit U, `rtol` is dimensionless, and `max_iter` is a count.
 
 | Function | Returns (units) | Main inputs (units) | Method and note |
@@ -80,49 +105,59 @@ For every solver, `Options.xtol` has unit U, `rtol` is dimensionless, and `max_i
 | `ridders` | Root and bracket (U), value (V) | `f: U → V`, `a, b` (U), options | Ridders (1979); exponential interpolation with a bracket safeguard. |
 | `newton` | Root and bracket (U), value (V) | Closure `(f, f′)` (V, V/U); `a, b, x0` (U), options | Newton; refused derivative steps use bisection. |
 | `halley` | Root and bracket (U), value (V) | Closure `(f, f′, f″)` (V, V/U, V/U²); `a, b, x0` (U), options | Halley; refused derivative steps use bisection. |
-| `expand_bracket` | `lo, hi` (U), `f_lo, f_hi` (V), evaluation count | `f: U → V`, `a, b` (U), `factor` (dimensionless), `max_steps` (count) | Expand about the fixed centre; pass the returned ends to a solver. |
+| `expand_bracket` | `lo, hi` (U), `f_lo, f_hi` (V), evaluation count | `f: U → V`, `a, b` (U), `factor` (dimensionless), `max_steps` (count) | Expands about the fixed centre; give the returned ends to a solver. |
 
-## Check inputs, handle errors and choose precision
+## Inputs and errors
 
-Supply finite bracket ends in either order. Solvers require opposite endpoint signs
-or an endpoint zero. The function must be continuous on the bracket; the crate does
-not detect a pole or flat zone. It finds one root, rather than enumerating all roots.
-Newton and Halley also need a finite `x0` inside the closed bracket. Their closures
-return `(f(x), f′(x))` and `(f(x), f′(x), f″(x))`, respectively.
-Zero or non-finite derivatives cause bisection. Non-finite function values are errors.
+Give finite bracket ends in either order.
+The endpoint signs must be opposite, or one endpoint must be a zero.
+The function must be continuous on the bracket. The crate does not find a pole or a flat zone.
+A solver finds one root. It does not find all roots.
+Newton and Halley also need a finite `x0` in the closed bracket.
+Their closures return `(f(x), f′(x))` and `(f(x), f′(x), f″(x))`.
+A zero or non-finite derivative causes a bisection step. A non-finite function value is an error.
 
 All functions use the root-level `Error<T>` type:
 
 | Error variant | When it is returned |
 |---|---|
-| `InvalidInput { reason }` | Invalid options, non-finite bracket ends, or invalid derivative start. Expansion also rejects a non-finite `factor`, `factor <= 1`, or overflow of expanded ends. |
-| `NoSignChange { lo, hi, f_lo, f_hi }` | A solver's endpoints have equal nonzero signs, or expansion exhausts `max_steps` without a zero or sign change. |
+| `InvalidInput { reason }` | Invalid options, non-finite bracket ends, or an invalid derivative start. Expansion also refuses a non-finite `factor`, `factor <= 1`, or overflow of expanded ends. |
+| `NoSignChange { lo, hi, f_lo, f_hi }` | The endpoints of a solver have equal nonzero signs, or expansion uses all `max_steps` without a zero or a sign change. |
 | `NonFiniteValue { x, value }` | A function evaluation returns NaN or infinity. |
-| `IterationLimit { best, bracket, iterations, evaluations }` | A solver exhausts `Options.max_iter` before it can stop successfully. |
+| `IterationLimit { best, bracket, iterations, evaluations }` | A solver uses all `Options.max_iter` before it can stop correctly. |
 
-`Options::default()` uses `xtol = 2e-12`, `rtol = 4 * EPSILON` of the chosen type,
-and `max_iter = 100`. Both tolerances must be finite and nonnegative; `max_iter`
-must be at least 1. Change fields after constructing the default options.
+## Options and number types
+
+`Options::default()` sets `xtol = 2e-12`, `rtol = 4 * EPSILON` of the type, and `max_iter = 100`.
+Both tolerances must be finite and not negative. `max_iter` must be 1 or more.
+To change a field, change it after you make the default options.
 The tolerance rule is `|hi - lo| <= xtol + rtol * |root|`.
-`Stop::ExactZero` means a computed function value is exactly zero;
-`Stop::Tolerance` means the bracket meets that rule;
-`Stop::NoProgress` means the bracket ends are neighbouring floats.
 
-The sealed `Float` trait supports `f32` and `f64`. Use `Options::<f32>::default()`
-and a closure accepting and returning `f32` to select that precision; the quick start uses `f64`.
-Disable the default `std` feature with `default-features = false` in the dependency
-entry for `no_std`. The library allocates nothing.
-Transcendental operations go through `libm` via `Float`.
+- `Stop::ExactZero`: a calculated function value is exactly zero.
+- `Stop::Tolerance`: the bracket meets the tolerance rule.
+- `Stop::NoProgress`: the bracket ends are neighbouring floats.
 
-## Check accuracy and validation coverage
+The sealed `Float` trait supports `f32` and `f64`.
+For `f32`, use `Options::<f32>::default()` and a closure that takes and returns `f32`.
+The example above uses `f64`.
+Transcendental operations go through `libm` through `Float`.
 
-[The validation report](docs/validation-report.json) checks 204 f64 / 193 f32 rows per derivative-free solver and expansion plus bisection; Newton and Halley each use 157 / 147 rows with derivatives.
-Route O compares against 60-digit mpmath bisection; route X compares against SciPy 1.16.3 `brentq` and `toms748` on SciPy's own functions.
-Route P checks the returned bracket, function value, stopping rule and evaluation bounds; [the replay helper](tests/common/replay.rs) defines the tolerances.
-Every reported error is within its replay tolerance; this is fixture coverage, not an accuracy guarantee for arbitrary inputs. f32 fixtures evaluate functions in f64 and round to f32; 11 catalog problems are omitted for rounded poles or overflow.
-Bisection totals are 9492 f64 / 6156 f32 closure evaluations; the report lists each solver's counts and worst errors. These counts are not timing benchmarks.
+## Accuracy and validation
 
-Measured closure evaluations per solver (fixture rows in brackets), from the `validation_report` run that the gate compares with `docs/validation-report.json`; per-solver pages are in [docs/validation](docs/validation/README.md):
+[The validation report](docs/validation-report.json) checks 204 f64 and 193 f32 rows for each derivative-free solver, for bisection and for expansion.
+Newton and Halley each use 157 f64 and 147 f32 rows with derivatives.
+Route O compares with 60-digit mpmath bisection.
+Route X compares with SciPy 1.16.3 `brentq` and `toms748` on the functions of SciPy.
+Route P checks the returned bracket, function value, stop rule and evaluation limits.
+[The replay helper](tests/common/replay.rs) defines the tolerances.
+Every reported error is in its replay tolerance.
+This is fixture coverage. It is not an accuracy guarantee for all inputs.
+The f32 fixtures calculate the functions in f64 and round to f32.
+They omit 11 catalog problems because of rounded poles or overflow.
+
+The table shows the measured closure evaluations for each solver, with the fixture rows in brackets.
+The `validation_report` run makes these numbers, and the gate compares them with `docs/validation-report.json`.
+These counts are not timing benchmarks. [docs/validation](docs/validation/README.md) has one page for each solver.
 
 | Solver | f64 evaluations (rows) | f32 evaluations (rows) |
 | --- | ---: | ---: |
@@ -136,23 +171,25 @@ Measured closure evaluations per solver (fixture rows in brackets), from the `va
 | `halley` | 2616 (157) | 2711 (147) |
 | `expand_bracket+bisect` | 7436 (204) | 5339 (193) |
 
-The gate regenerates and compares the report, and tests default and host `no_std` modes; see [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
+The gate makes the report again and compares it. It also tests the default mode and the host `no_std` mode.
+See [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
 
 ## Batch API and SIMD
 
-`batch::bisect_batch` and `batch::chandrupatla_batch` solve many brackets in one call:
-slices in, slices out, with a callback that evaluates up to 64 lanes at once.
-Different slice lengths return `BatchError::LengthMismatch`.
-Results have the same bits as the scalar solvers.
-The default build uses scalar kernels and forbids unsafe code; enable SIMD with
-`cargo add ricemath-roots --features simd` (unsafe code is confined to that opt-in feature).
-With `simd`, kernels are x86-64-v3 AVX2 chosen at run time, aarch64 NEON, and scalar elsewhere
-and in `no_std` without the target feature.
+`batch::bisect_batch` and `batch::chandrupatla_batch` solve many brackets in one call.
+They take slices and fill slices. The callback calculates up to 64 lanes at one time.
+Slices of different lengths return `BatchError::LengthMismatch`.
+The results have the same bits as the scalar solvers.
+The default build uses scalar kernels and forbids unsafe code.
+To enable SIMD, use `cargo add ricemath-roots --features simd`. Only this opt-in feature has unsafe code.
+With `simd`, the crate selects x86-64-v3 AVX2 at run time, or aarch64 NEON.
+It uses scalar kernels on other targets, and in `no_std` without the target feature.
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar kernel.
-See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to rerun them.
+The [measured batch benchmarks](docs/benchmarks.md) give the timings and tell how to run them again.
 
-## Use C, Go, JavaScript or Python bindings
+## Other languages
 
+<<<<<<< HEAD
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [Ada port](docs/ada.md): `ada/` (Alire crate `ricemath_roots`) provides every solver in Ada 2022, generic over the float type.
@@ -160,13 +197,49 @@ See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to r
 - [Python bindings](python/pyrmathroots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
 - [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
 - [Perl binding](docs/perl.md): `perl/` (dist `Math::RiceMath::Roots`) binds every solver for both precisions through FFI::Platypus and the C library.
+=======
+### Python
+>>>>>>> origin/dev-003
 
-## Trace methods and citations
+The repository of this crate also contains a binding over the C library for Python (`pyrmroots`, with ctypes).
+Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-These are the read states recorded by the crate's authors in [spec/](spec/) and
-[PROVENANCE.md](PROVENANCE.md), not claims that the papers were read for this README.
-`direct` means the recorded author read the cited material; `via` names the intermediate source;
-`none` means a classical method with no source text. Unrecorded locators remain `missing`.
+### C
+
+The repository of this crate also contains a C library over this crate, with a C99 header, for C.
+Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a WebAssembly module with a JavaScript wrapper for WebAssembly and JavaScript.
+Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a complete port for Go (`float32` and `float64`, standard library only).
+Status: complete, not yet published. See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::Roots`, with FFI::Platypus).
+Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave (namespace `ricemath.roots`).
+Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
+
+### Ada
+
+The repository of this crate also contains a complete port for Ada 2022 (Alire crate `ricemath_roots`).
+Status: complete, not yet published. See [docs/ada.md](docs/ada.md).
+
+## Citations and licence
+
+The authors of the crate recorded these read states in [spec/](spec/) and [PROVENANCE.md](PROVENANCE.md).
+They do not say that the papers were read for this README.
+`direct` means that the recorded author read the cited material. `via` names the intermediate source.
+`none` means a classical method with no source text. A locator that is not recorded is `missing`.
 
 | Source | Locator recorded by the crate | Read state |
 |---|---|---|
@@ -180,10 +253,12 @@ These are the read states recorded by the crate's authors in [spec/](spec/) and
 | SciPy 1.16.3 Newton and Halley behaviour | `_zeros_py.py`, `newton` and its Halley step | `direct` ([Newton spec](spec/newton.yaml), [Halley spec](spec/halley.yaml)) |
 | SciPy 1.16.3 interval expansion behaviour | `_bracket.py`, signature and parameter text | `direct` ([spec](spec/expand_bracket.yaml)) |
 
-SciPy 1.16.3 supplies the test problem definitions and cross-checks; mpmath 1.3.0
-supplies the independent oracle. Both are BSD-3-Clause; [PROVENANCE.md](PROVENANCE.md)
-records their uses and the directly read `libm` sources used by the Go port.
+SciPy 1.16.3 gives the test problem definitions and the cross-checks.
+mpmath 1.3.0 gives the independent oracle. Both are BSD-3-Clause.
+[PROVENANCE.md](PROVENANCE.md) records how they are used.
+It also records the `libm` sources that were read directly for the Go port.
 
+<<<<<<< HEAD
 ## Python
 
 The package `pyrmathroots` in `python/` binds the C library with ctypes
@@ -193,4 +268,7 @@ for bit against the catalog. See [the Python guide](docs/python.md).
 The PyPI package is `pyrmathroots` (`pip install pyrmathroots`, then `import pyrmathroots`); its platform wheels hold the C library.
 
 Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
+=======
+Licence: **MIT OR Apache-2.0**, as [Cargo.toml](Cargo.toml) declares.
+>>>>>>> origin/dev-003
 See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
