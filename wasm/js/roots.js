@@ -53,12 +53,36 @@ export class RootsError extends Error {
   }
 }
 
+/** File name of the module packaged next to this file. */
+export const WASM_FILE = 'roots.wasm';
+
 /**
- * Instantiate caller-supplied bytes or a compiled module, without fetching.
- * @param {BufferSource | WebAssembly.Module} source Module bytes or compiled module.
+ * Read the packaged module: readFile in Node, fetch in a browser.
+ * @returns {Promise<BufferSource>} Module bytes.
+ */
+async function packagedBytes() {
+  const url = new URL(WASM_FILE, import.meta.url);
+  const host = /** @type {{process?: {versions?: {node?: string}}}} */ (globalThis);
+  if (host.process?.versions?.node !== undefined) {
+    // Specifiers in variables: browser bundlers and the type check need no Node types.
+    const fsModule = 'node:fs/promises';
+    const urlModule = 'node:url';
+    const { readFile } = await import(fsModule);
+    const { fileURLToPath } = await import(urlModule);
+    return /** @type {BufferSource} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Instantiate caller-supplied bytes or a compiled module; with no argument, the packaged module.
+ * @param {BufferSource | WebAssembly.Module} [source] Module bytes or compiled module.
  * @returns {Promise<Roots>} Independent wrapper and callback table.
  */
 export async function load(source) {
+  if (source === undefined) source = await packagedBytes();
   /** @type {Map<number, Callback>} */
   const callbacks = new Map();
   let nextHandle = 1;
