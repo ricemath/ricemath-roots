@@ -55,7 +55,7 @@ def iterates(
 
         def g(x: float, *a: float) -> float:
             if name == "f":
-                seen.append(repr(x))
+                seen.append(repr(float(x)))
             v = case[name](x, *a)
             vals[name].append(repr(float(v)))
             return v
