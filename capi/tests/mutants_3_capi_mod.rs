@@ -254,7 +254,11 @@ fn aps15_rises_through_the_root_and_is_flat_at_the_right_end() {
         assert_eq!(p.d1(p.b), Some(0.0), "{}", p.id);
         assert_eq!(p.d2(p.b), Some(0.0), "{}", p.id);
         let top = p.f(p.b);
-        assert!((top - (core::f64::consts::E - 1.859)).abs() < 1e-15, "{}", p.id);
+        assert!(
+            (top - (core::f64::consts::E - 1.859)).abs() < 1e-15,
+            "{}",
+            p.id
+        );
         // The function never goes above its flat right part, and is flat on the left.
         let n = 4000;
         for i in 0..=n {
