@@ -120,3 +120,24 @@ fn aps13_value_at_the_overflow_bound_is_not_zero() {
     // Past the bound the value is the overflow value 0.
     assert_eq!(problem.f(x * 0.5).to_bits(), 0.0_f64.to_bits());
 }
+
+// Without the feature `catalog` the library does not compile `capi/src/catalog.rs`, so a
+// default-feature mutation run cannot reach it. This test crate then compiles that file
+// itself. With the feature on, the library exports the same symbols, so the file is not
+// compiled here and `capi/tests/mutants_2_catalog.rs` checks the library copy.
+#[cfg(not(feature = "catalog"))]
+#[path = "../src/catalog.rs"]
+pub mod catalog_source;
+
+/// Kills the `catalog` body (`Vec::leak(Vec::new())`) and the constant returns 0 and 1 of
+/// `rm_roots_catalog_len`: the length is the length of the shared catalog, which has more
+/// than one problem.
+#[cfg(not(feature = "catalog"))]
+#[test]
+fn catalog_len_is_the_length_of_the_shared_catalog() {
+    let expected = u32::try_from(common::catalog().len()).expect("catalog length fits u32");
+    assert!(expected > 1, "the shared catalog has {expected} problems");
+    assert_eq!(catalog_source::rm_roots_catalog_len(), expected);
+    // A second call reads the cached catalog and gives the same length.
+    assert_eq!(catalog_source::rm_roots_catalog_len(), expected);
+}
