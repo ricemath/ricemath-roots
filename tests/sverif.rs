@@ -1621,3 +1621,13 @@ fn wasm_catalog_exports_are_feature_gated() {
     }
     assert!(seen > 0);
 }
+
+#[test]
+fn probe_f11_tmp() {
+    let rows = fresh_rows("f64");
+    let row = rows.iter().find(|r| r.id == "aps.12.11.dense1").unwrap();
+    let p = problem_of(row);
+    let x0 = row.x0.unwrap();
+    let (f, d, _) = in_type::<f64>(&p)(x0);
+    eprintln!("PROBE x0 {x0:?} f {:x} d {:x} f {f:e} d {d:e} step {:?}", f.to_bits(), d.to_bits(), x0 - f / d);
+}
