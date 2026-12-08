@@ -203,7 +203,7 @@ fn guide_index_covers_readme_task_groups_and_questions() {
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
     let groups = readme
-        .split("## What you can compute\n")
+        .split("## What you can calculate\n")
         .nth(1)
         .expect("README task groups")
         .split("\n## ")
