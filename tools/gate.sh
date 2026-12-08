@@ -291,8 +291,100 @@ step "crates.io package: file list and size"
 check_package
 
 step "wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)"
-python3 -I tools/check_wheels_workflow.py --self-test
-python3 -I tools/check_wheels_workflow.py
+python3 -I - <<'PY'
+# Plain text parse of .github/workflows/wheels.yml (standard library). Checks: tag trigger py-v*
+# only, workflow_dispatch, job publish (needs wheels, py-v tags only, environment pypi with its
+# URL, version and file-name checks, pypa/gh-action-pypi-publish), id-token: write only in
+# publish, and every uses: line pinned to a 40-hex commit with a version comment.
+import re
+import sys
+from pathlib import Path
+
+URL = "https://pypi.org/p/pyrmathroots"
+PUBLISH_CHECKS = [
+    (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
+    (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
+    (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
+    (r"^      id-token: write\s*$", "publish must have id-token: write"),
+    (r"^\s*packages-dir:\s*dist\s*$", "pypi publish must set packages-dir: dist"),
+    (r"uses:\s*pypa/gh-action-pypi-publish@[0-9a-f]{40}\b", "publish must use pypa/gh-action-pypi-publish"),
+]
+PUBLISH_LITERALS = [
+    ("startsWith(github.ref, 'refs/tags/py-v')", "publish must run only on refs/tags/py-v"),
+    (f"url: {URL}", f"publish environment url must be {URL}"),
+    ("pyproject.toml", "publish must check python/pyproject.toml against the tag"),
+    ("GITHUB_REF_NAME#py-v", "publish must compare the version with the tag"),
+    ("pyrmathroots-*", "publish must check that dist files start with pyrmathroots-"),
+    ("pattern: wheels-*", "publish must download the wheels-* artifacts"),
+    ("merge-multiple: true", "publish must merge the wheels-* artifacts"),
+]
+
+
+def check(text):
+    """Return every fault of the workflow text; an empty list means it passes."""
+    errors = []
+    tags = []
+    for group in re.findall(r"tags:\s*\[([^\]]*)\]", text):
+        tags += [v.strip().strip("\"'") for v in group.split(",") if v.strip()]
+    if tags != ["py-v*"]:
+        errors.append(f"tag trigger must be exactly py-v*, found {tags}")
+    if not re.search(r"^  workflow_dispatch:", text, re.MULTILINE):
+        errors.append("workflow_dispatch trigger is missing")
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line == "  publish:"), None)
+    publish = None
+    if start is None:
+        errors.append("job publish is missing")
+    else:
+        end = next((j for j in range(start + 1, len(lines)) if re.match(r"^  \S", lines[j])), len(lines))
+        publish = "\n".join(lines[start:end])
+        errors += [m for p, m in PUBLISH_CHECKS if not re.search(p, publish, re.MULTILINE)]
+        errors += [m for lit, m in PUBLISH_LITERALS if lit not in publish]
+    if len(re.findall(r"id-token:\s*write", text)) != 1 or publish is None or "id-token: write" not in publish:
+        errors.append("id-token: write must appear only in the publish job")
+    for lineno, line in enumerate(lines, 1):
+        match = re.search(r"uses:\s*(\S+)", line)
+        if not match:
+            continue
+        pin = re.search(r"@([^\s#]+)", match.group(1))
+        if not pin or not re.fullmatch(r"[0-9a-f]{40}", pin.group(1)):
+            errors.append(f"line {lineno}: uses: {match.group(1)} is not pinned to a 40-hex commit")
+        if not re.search(r"#\s*\S", line):
+            errors.append(f"line {lineno}: uses: line has no version comment")
+    return errors
+
+
+def main(argv):
+    """Check the workflow, or self-test broken copies of it."""
+    good = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+    if argv[1:] == ["--self-test"]:
+        if check(good):
+            sys.exit(f"ERROR: self-test: the real workflow fails: {check(good)}")
+        cases = {
+            "without the publish job": good.split("\n  publish:")[0] + "\n",
+            "unpinned action": good.replace(
+                "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7", 1),
+            "v* tag trigger": good.replace('tags: ["py-v*"]', 'tags: ["v*"]', 1),
+            "id-token in a build job": good.replace(
+                "      contents: read\n    steps:\n      - uses: actions/checkout",
+                "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout", 1),
+            "wrong environment url": good.replace(URL, "https://example.invalid/p/x", 1),
+        }
+        for label, text in cases.items():
+            if not check(text):
+                sys.exit(f"ERROR: self-test: {label} passed the check")
+        print(f"wheels workflow check self-test: {len(cases)} broken copies rejected")
+        return
+    errors = check(good)
+    for error in errors:
+        print(f"ERROR: wheels workflow: {error}", file=sys.stderr)
+    if errors:
+        sys.exit(1)
+    print("wheels workflow: py-v* trigger, publish job, pins and id-token scope OK")
+
+
+main(sys.argv)
+PY
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
