@@ -106,8 +106,8 @@ callbacks!(
 // length. `capi/tests/mutants_6_capi_mod.rs` compiles this file when the feature is off.
 #[cfg(test)]
 mod tests {
-    use super::common::{Family, Problem};
-    use super::{catalog, rm_roots_catalog_len};
+    use super::common::{Family, Problem, catalog};
+    use super::rm_roots_catalog_len;
 
     /// The first catalog problem of a family.
     fn first_of(family: Family) -> Option<Problem> {
