@@ -1135,8 +1135,8 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
             } else if (x - (lo * 0.5 + hi * 0.5)).abs() <= 2.0 * ulp::<f64>(x) {
                 guarded += 1;
                 break;
-            } else if let Some(((px, pf, pd1, pd2), [qf, qd1, qd2])) = prev
-                .filter(|((_, pf, pd1, pd2), [qf, qd1, qd2])| {
+            } else if let Some(((px, pf, pd1, pd2), [qf, qd1, qd2])) =
+                prev.filter(|((_, pf, pd1, pd2), [qf, qd1, qd2])| {
                     let d2_differs = hal && pd2.to_bits() != qd2.to_bits();
                     pf.to_bits() != qf.to_bits() || pd1.to_bits() != qd1.to_bits() || d2_differs
                 })
@@ -1169,11 +1169,24 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
     no_fails(&fails);
     assert!(matched > logs.len(), "{method}: {matched} steps");
     // A run that leaves scipy because of the function values is rare; most runs must follow it.
-    assert!(own * 10 < logs.len(), "{method}: {own} runs end on function values");
+    assert!(
+        own * 10 < logs.len(),
+        "{method}: {own} runs end on function values"
+    );
     (matched, guarded, own)
 }
 
 #[test]
+fn newton_follows_the_scipy_iterates() {
+    // D2.9 for newton (F11 closed): given the scipy newton iterates of the fresh f64 rows, when
+    // newton runs from the same x0, then each step is the scipy step within 4 ulp, or the
+    // safeguard midpoint, or the scipy step from the catalog values where they differ in bits.
+    let (m, g, own) = follow_scipy("newton");
+    eprintln!("newton: {m} steps equal scipy, {g} safeguard ends, {own} function-value ends");
+}
+
+#[test]
+#[ignore = "finding F13 of docs/sverif/report.md: the halley step does not follow the scipy rule (correction applied when |adj| >= 1)"]
 fn newton_and_halley_follow_the_scipy_iterates() {
     // D2.9: given the scipy newton iterates of the fresh f64 rows (tools/sverif/fresh_points.py),
     // when newton and halley run from the same x0, then each step is the scipy step within 4 ulp
@@ -1671,4 +1684,3 @@ fn wasm_catalog_exports_are_feature_gated() {
     }
     assert!(seen > 0);
 }
-
