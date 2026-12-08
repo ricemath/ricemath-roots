@@ -26,8 +26,8 @@ type Bound = for<'a, 'b> fn(&'a Case<'b, f64>) -> u32;
 const _: fn(Solver, Bound) -> Report = replay::<f64, Solver, Bound>;
 const _: Bound = bisection_bound::<f64>;
 const _: fn(Family) -> bool = Family::has_derivatives;
-const _: for<'a, 'b> fn(&'a Case<'b, f64>) -> (&'a Row, f64, f64, Option<f64>) =
-    |c| (c.row, c.a, c.b, c.x0);
+const _: for<'a, 'b> fn(&'a Case<'b, f64>) -> &'a Row = |c| c.row;
+const _: for<'a, 'b> fn(&'a Case<'b, f64>) -> Option<f64> = |c| c.x0;
 const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> f64 = |p, x| p.f(x);
 const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64) = |p, x| p.d1(x);
 const _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64, f64) = |p, x| p.d2(x);
@@ -40,11 +40,19 @@ fn rows_match_the_catalog<T: Float>(file: &str) {
     let path = format!("{}/../tests/fixtures/{file}", env!("CARGO_MANIFEST_DIR"));
     let rows = read_fixture(&path);
     let problems = catalog();
-    assert_eq!(rows.len(), problems.len(), "{file}: row count");
+    // The f32 file leaves out some problems of the catalog; the f64 file has every one.
+    if T::MANTISSA_DIGITS == 53 {
+        assert_eq!(rows.len(), problems.len(), "{file}: row count");
+    }
+    assert!(!rows.is_empty(), "{file}: no rows");
     let round = |v: f64| T::from_f64(v).to_f64();
-    for (row, problem) in rows.iter().zip(&problems) {
+    for row in &rows {
         let id = &row.id;
-        assert_eq!(*id, problem.id, "{file}");
+        let found = problems.iter().find(|p| p.id == row.id);
+        assert!(found.is_some(), "{file}: {id} is not in the catalog");
+        let Some(problem) = found else {
+            continue;
+        };
         assert_eq!(row.family, problem.family.name(), "{id}");
         assert_eq!(row.params, problem.params, "{id}: params");
         assert_eq!(row.a.to_bits(), round(problem.a).to_bits(), "{id}: a");
