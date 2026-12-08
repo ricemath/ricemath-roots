@@ -13,6 +13,13 @@ other Python interpreter was not needed. The table below is the state after the 
 evidence column marks a result that changed in this row. A row still SKIPPED names the R2 follow-up row of
 docs/sverif/followups.md that checks it.
 
+Recheck 2 (row ROOTS-SVERIF-4-RECHECK-2), base 48f8ba1b, 2026-12-07, after the rows ROOTS-SVERIF-FIX-R2-1 to R2-3.
+`bash tools/gate.sh` ends `GATE GREEN`; its `cargo test` step runs tests/sverif.rs: 40 passed, 0 failed, 1 ignored
+(`newton_and_halley_follow_the_scipy_iterates`, F11), 0.64 s. A direct `cargo` call and a direct run of the test
+binary with `--ignored` need a command permission this row does not have, so the ignored test was not run again;
+`git log -- src` shows no change of src/ after the R2 row 1 run that recorded its failure (last src commit
+15a625ea), so its result stands. "recheck 2" in the evidence column marks a result of this row.
+
 | ids | result | evidence |
 |---|---|---|
 | D1.1, D1.2, D1.3 | yes | `pub use` lines 53-61 of src/lib.rs name all 9; sverif.rs calls each through the crate root with the spec signatures (compiles) |
@@ -37,7 +44,7 @@ docs/sverif/followups.md that checks it.
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8 | yes | recheck: `defaults_are_the_brentq_defaults`, both types |
 | D2.11 | yes | recheck: `expand_bracket_grows_by_the_factor`, both types |
-| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp |
+| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp. recheck 2: still ignored (gate: 1 ignored); src/ unchanged since, so still open |
 | D2.10 | yes | R2 row 1: `itp_stays_within_b_plus_1_on_every_fresh_row` (201 f64 and 200 f32 rows, counting closure) |
 | D2.12 | yes | R2 row 1: `attach_derivative_meets_the_closed_forms` (2000 fresh x per family, f64 and f32, 2 ulp) |
 | D2.13 | yes | R2 row 1: `no_std_float_call_outside_the_float_impl` (no `f64::sqrt(`-type call or typed-literal call in src/, `no_std` without `std`); a second target was not available, so bits were not compared across targets |
@@ -88,13 +95,13 @@ docs/sverif/followups.md that checks it.
 | D5.16 | yes | R2 row 2: capi/tests/replay.rs:172 (204 problems); tools/wasm-replay/replay.mjs:45,115 (204); go replay tests 204/193 rows and 157/147 derivative rows with totals 9492/6156, as D4.3; python/tests/test_replay.py:53 and python/pyo3/tests/test_replay.py:16 (204); all in the gate |
 | D5.17 | yes | R2 row 2: `defaults_are_the_brentq_defaults` (Rust); go/roots_test.go:21 `TestOptions` both types; capi/src/lib.rs unit tests call `$defaults`; python/tests/test_solvers.py:86 and python/pyo3/tests/test_package.py:39 read `default_options(_f32)` |
 | D5.18 | yes | R2 row 2: capi/tests/threads.rs:88 `concurrent_catalog_matches_serial` passes (1.14 s); python/tests/test_threads.py:20 `test_concurrent_catalog_bits` |
-| D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate |
+| D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate. recheck 2: still SKIPPED, missing tool: a direct `cargo` call needs a command permission that recheck 2 also does not have; the gate step "every public function documents Usage, Examples, See also (and Errors)" passes |
 | D6.2 | no (F6) | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none` |
 | D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
 | D6.4 | no (F7) | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule |
 | D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
 | D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
-| D6.7 | SKIPPED | R2 row 3: missing source: no counting run was made in this row; the README table was not compared (tests/validation_pages.rs checks the docs/validation tables, not README.md) |
+| D6.7 | no (F12) | recheck 2: the tables of README.md (`grep -n '^|' README.md`) are the board counts (line 11), the function table (lines 73-83: returns, inputs, method; no evaluation count), the error table (96-101) and the source table (156-166). No README table has measured evaluation counts, so there is nothing to compare with a counting run; the measured counts are in docs/validation, which the gate step "validation report matches committed output" compares with a fresh `validation_report` run |
 | D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
 | D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
 | D7.1, D7.10 | yes | gate steps `check_fixtures.py`, clippy, rustfmt; gate ends `GATE GREEN` |
@@ -106,7 +113,7 @@ docs/sverif/followups.md that checks it.
 | D7.11 | yes | recheck: the 29 sverif tests end in 0.34 s in all |
 | D7.4 | yes | R2 row 3: `grep -n 'ulp\|tol'` and `abs() <=` of tests/{bisect,brent,toms748,chandrupatla,itp,ridders,newton,bracket,implicit}.rs: the own bounds are hand checks of `x*x - 2` against `SQRT_2` (for example tests/brent.rs:125, tests/ridders.rs:37, 4 eps) and of a range end (tests/brent.rs:147); none applies to a fixture row, so no route tolerance is widened; the route bounds are only in tests/common/replay.rs |
 | D7.5 | yes | R2 row 3: each `validation` test of spec/*.yaml exists (tests/bisect.rs, brent.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs for newton and halley, bracket.rs); each has 8 to 14 `replay`/route lines and 2 to 6 `f32` lines; spec/implicit.yaml:14-15 names tests/implicit.rs with no route (not a solver) |
-| D7.9 | SKIPPED | R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed) |
+| D7.9 | SKIPPED | R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
 
 ## Findings
 
@@ -174,8 +181,22 @@ docs/sverif/followups.md that checks it.
   R2 row 1 also regenerated tests/sverif/generated/fresh_points.tsv (same command, date and density); the
   script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
   R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
+- **F12 (D6.7), grade B, doc only. Open.** Recheck 2: README.md has no solver table with measured evaluation
+  counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
+  (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
+  link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
 
-Crate grade: B (F4 to F9 open, grade B; F10 open, grade A, doc only; F11 open, grade C). No statement checked gave a wrong root, a wrong error or a missing function.
-R2 row 2: `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored.
+Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
+- F4: still open, grade B. D6.7 is now checked (no, F12); D6.1 and D7.9 stay SKIPPED with the missing tool or
+  source of their table lines.
+- F5 (D1.16), F6 (D6.2), F7 (D6.4), F8 (D6.6), F9 (D5.6): still open, grade B. The R2 fix rows changed only
+  tests and the report; `git log -- src` ends at 15a625ea, and spec/, docs/wasm.md and tools/wasm-replay/ were
+  not changed by them, so the evidence of each table line stands.
+- F10 (D5.12, D5.14): still open, grade A, doc only (docs/sverif/dod.md still names `ricemath_roots`).
+- F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
+- No finding is closed in recheck 2.
 
-SVERIF: B 2026-12-07 74e49e3d
+Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
+
+SVERIF: C 2026-12-07 48f8ba1b
