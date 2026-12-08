@@ -14,3 +14,4 @@ Then rerun cargo mutants, update the doc counts, run tools/gate.sh.
 - 2026-12-08T11:06:34Z launcher: no commit for 60 s; 512 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
 - 2026-12-08T11:07:34Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
 - 2026-12-08T11:08:34Z launcher: no commit for 60 s; 633 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
+- tools/gate.sh: GATE GREEN. Done; cargo mutants rerun not run here (command needs approval in this session).
