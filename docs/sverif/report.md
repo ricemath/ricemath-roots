@@ -32,7 +32,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D1.13 | yes | R2 row 3: PLAN.md:21-24 (the later list) names none of `brenth`, `RootResults`, the secant and unbracketed `newton` modes, `_chandrupatla_minimize`, `_bracket_minimum`, `elementwise.find_minimum`, `elementwise.bracket_minimum`, the elementwise `find_root`/`bracket_root`; `grep -i 'brenth\|RootResults\|secant\|minimum\|elementwise'` of PLAN.md finds nothing. So each is "not in scope and not listed as later": a doc note, not a code defect |
 | D1.14 | yes | recheck: spec/chandrupatla.yaml:12 cites `scipy/optimize/_chandrupatla.py`; spec/expand_bracket.yaml:9 cites `scipy.optimize _bracket_root` |
 | D1.15 | yes | `grep -rni 'aberth\|broyden\|hybrd' src` finds nothing |
-| D1.16 | no (F5) | R2 row 3: `attach_derivative` has spec/implicit.yaml:7 (row ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION). `ls spec/` has no file for `batch`, `BatchFloat`, `Scalar`, `VERSION` or `simd`; src/batch.rs:16-157 also makes `BATCH_CHUNK` public (not in the dod.md list); `grep -rn 'ROOTS-[A-Z0-9-]*\(BATCH\|SIMD\)' src tests docs README.md Cargo.toml` finds only docs/sverif/proposed/brent_batch.yaml:5 (a proposal). The task service rows were not read (this row may not use the REST API), so no owner row is on record in the repository |
+| D1.16 | yes (F5 closed, R3 row 3) | R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS) records the owner row id of each F5 item from the subject of the merge commit that brought it into dev-003 (git history, read by commit; no board read): `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `BatchError`, `BATCH_CHUNK` (src/batch.rs, first in commit 1d411a2b) by ROOTS-SIMD-1-BATCH-API-SCALAR-KERNELS (merge c8145b2e); the `simd` module src/simd/ (commit 8232df42) by ROOTS-SIMD-2-X86-64-V3-AVX2-KERNELS-AND-DISPATCH (merge dc1f2063); feature `simd` in Cargo.toml (commit 2cbfcf99) by ROOTS-D58-SIMD-FEATURE-GATE (merge 40311b79); `BatchFloat` and `Scalar` in src/float.rs and src/lib.rs:48 (commits 2b4c4a2c, 7c13295e) by ROOTS-CORE-1-SWITCH-TO-CHECKED-COPY (merge fde57975); `VERSION` (src/lib.rs:64) by the seed commit 3e1341c3 (row `seed`, as spec/bisect.yaml:5). No spec file was added: tools/check_specs.py accepts in spec/ only a solver module with a `pub fn <name><` signature, and these items are not solvers. Earlier evidence, R2 row 3: `attach_derivative` has spec/implicit.yaml:7 (row ROOTS-CORE-2-DERIVATIVE-AT-THE-SOLUTION). `ls spec/` has no file for `batch`, `BatchFloat`, `Scalar`, `VERSION` or `simd`; src/batch.rs:16-157 also makes `BATCH_CHUNK` public (not in the dod.md list); `grep -rn 'ROOTS-[A-Z0-9-]*\(BATCH\|SIMD\)' src tests docs README.md Cargo.toml` finds only docs/sverif/proposed/brent_batch.yaml:5 (a proposal). The task service rows were not read (this row may not use the REST API), so no owner row is on record in the repository |
 | D1.17 | yes | recheck: src/implicit.rs:59-62 `pub fn attach_derivative<T: Float, const N: usize>(root: T, residual: Dual<T, N>, slope: T)` |
 | D1.18 | yes | recheck (F2 closed): AGENTS.md:15-18 names `libm` (2026-11-28) and `ricemath-core` as `num_core` (owner decision D44, 2026-12-01); PROVENANCE.md:18-19 has both rows; Cargo.toml:26-31 cites them |
 | D1.19 | yes | src/lib.rs:20 `forbid(unsafe_code)` without `simd`; unsafe in src/simd/ allowed by AGENTS.md 3.4 (feature `simd`, `// SAFETY:`) |
@@ -155,9 +155,13 @@ binary with `--ignored` need a command permission this row does not have, so the
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
   Still SKIPPED after R2 rows 1, 2 and 3: D6.1, D6.7, D7.9. R2 row 1 checked D2.9 (no, F11), D2.10, D2.12,
   D2.13, D3.15, D3.16 and D4.11 (yes).
-- **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
-  BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
-  owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
+- **F5 (D1.16), grade B. Closed by R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS).** The public items
+  `batch::{bisect_batch, chandrupatla_batch, batch_kernel, BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`,
+  `VERSION` and feature `simd` had no spec in spec/ and no owner row id on record in the repository. The D1.16
+  table line now gives the owner row id of each item: ROOTS-SIMD-1-BATCH-API-SCALAR-KERNELS (batch items),
+  ROOTS-SIMD-2-X86-64-V3-AVX2-KERNELS-AND-DISPATCH (src/simd/), ROOTS-D58-SIMD-FEATURE-GATE (feature `simd`),
+  ROOTS-CORE-1-SWITCH-TO-CHECKED-COPY (`BatchFloat`, `Scalar`) and the seed (`VERSION`), each from the subject
+  of its merge commit into dev-003. tools/check_specs.py still reports every spec consistent.
 - **F6 (D6.2), grade B. Fixed (R3 fix 2: src/bisect.rs:10-12).** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
   `read: none`. Fix: state that citation and its read level in the module doc.
 - **F7 (D6.4), grade B. Fixed (R3 fix 2: one D45 doc sentence in each of the 8 solver modules).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
@@ -198,7 +202,7 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
 - No finding is closed in recheck 2.
 
-Crate grade: C (F11 open, grade C; F4 to F9 open, grade B; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Crate grade: C (F11 open, grade C; F4 and F6 to F9 open, grade B; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
 R3 row 5 (2026-12-07): F10 and F12 closed (doc only); no test changed or ignored. Open: F4 to F9 (grade B), F11 (grade C).
