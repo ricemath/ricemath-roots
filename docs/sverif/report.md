@@ -223,5 +223,5 @@ R3 row 1 (ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP): F11 closed (newton step expl
 Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
-SVERIF: C 2026-12-07 48f8ba1b
 R3 row 1: crate grade stays C (F13 open, grade C, replaces F11). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
+SVERIF: C 2026-12-07 48f8ba1b
