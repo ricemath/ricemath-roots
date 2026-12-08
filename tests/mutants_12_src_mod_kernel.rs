@@ -51,3 +51,22 @@ fn without_the_scalar_setting_the_cpu_decides() {
     check_in_child(Some("SCALAR"), cpu_kernel());
     check_in_child(Some(""), cpu_kernel());
 }
+
+#[test]
+fn one_of_avx2_and_fma_alone_selects_the_scalar_kernel() {
+    // QEMU gives a CPU with only one of the two features; without QEMU there is nothing to check.
+    for cpu in ["Haswell,-fma", "Haswell,-avx2"] {
+        let output = Command::new("qemu-x86_64")
+            .args(["-cpu", cpu])
+            .arg(std::env::current_exe().unwrap())
+            .args(["--exact", CHILD])
+            .env(EXPECTED, "scalar")
+            .env_remove(SETTING)
+            .output();
+        match output {
+            Ok(output) => assert!(output.status.success(), "{cpu}: {output:?}"),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+            Err(error) => panic!("{cpu}: {error}"),
+        }
+    }
+}

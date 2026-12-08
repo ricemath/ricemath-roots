@@ -20,3 +20,4 @@ wrote docs/mutants table (9 equivalent, 6 killed with simd); waiting for mutants
 - 2026-12-08T21:31:50Z launcher: no commit for 60 s; 1127 s elapsed. Files changed so far: docs/mutants/12-src-mod-kernel.md, docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md, tests/mutants_12_src_mod_kernel.rs.
 - 2026-12-08T21:32:54Z launcher: no commit for 61 s; 1191 s elapsed. Files changed so far: docs/mutants/12-src-mod-kernel.md, docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md, tests/mutants_12_src_mod_kernel.rs.
 - 2026-12-08T21:34:02Z launcher: no commit for 63 s; 1259 s elapsed. Files changed so far: docs/mutants/12-src-mod-kernel.md, docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md, tests/mutants_12_src_mod_kernel.rs.
+mutants_7 already catches simd ones with the feature; added qemu check for 20:55 to our file, fixed counts; verifying with our file alone.
