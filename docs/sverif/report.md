@@ -173,7 +173,7 @@ binary with `--ignored` need a command permission this row does not have, so the
   `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
   D5.12 and D5.14 are all present there.
 
-- **F11 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
+- **F11 (D2.9), grade C. Closed (R3 row 1, see below).** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
   4.533407304345186e0, scipy 4.533407304345191e0` (about 11 ulp; D2.9 asks for 4 ulp). All other newton and halley
   steps of the 318 logs are within 4 ulp or end in the bisection safeguard. The cause is not yet shown: the
@@ -224,3 +224,4 @@ Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, gra
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
 SVERIF: C 2026-12-07 48f8ba1b
+R3 row 1: crate grade stays C (F13 open, grade C, replaces F11). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
