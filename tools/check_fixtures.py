@@ -15,6 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
+SOURCES = ("tools/oracle/problems.py", "tools/oracle/gen_fixtures.py")
 
 
 def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
@@ -46,13 +47,19 @@ def main() -> None:
         digest, rows, rel = line.split(None, 2)
         path = ROOT / rel
         listed.add(path)
+        if path.parent != FIX and rel not in SOURCES:
+            # A manifest written with --out names its own folder; it does not belong here.
+            errors.append(
+                f"{rel}: MANIFEST names a file outside tests/fixtures; a manifest of a "
+                "separate --out directory must not replace tests/fixtures/MANIFEST"
+            )
         if not path.is_file():
             errors.append(f"{rel}: listed in MANIFEST but missing")
             continue
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
-        if path.parent == FIX:
+        if rel not in SOURCES:
             check_fixture(data, rows, rel, errors)
     errors.extend(
         f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST"
