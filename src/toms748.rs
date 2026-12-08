@@ -1,6 +1,9 @@
 //! Algorithm 748 of Alefeld, Potra and Shi: enclosing zeros with cubic inverse interpolation
 //! and double-length secant steps.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-TOMS-748-SOLVER`; tests in `tests/toms748.rs`
 //! and specification in `spec/toms748.yaml`.
 //!

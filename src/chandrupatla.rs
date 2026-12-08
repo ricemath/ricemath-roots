@@ -1,6 +1,9 @@
 //! Chandrupatla's method: a hybrid of inverse quadratic interpolation and bisection without
 //! derivatives.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-CHANDRUPATLA-SOLVER`; tests in
 //! `tests/chandrupatla.rs` and specification in `spec/chandrupatla.yaml`.
 //!
