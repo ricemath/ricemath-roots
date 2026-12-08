@@ -263,5 +263,5 @@ fn aps15_rises_through_the_root_and_is_flat_at_the_right_end() {
         assert_eq!(p.f(-1.0).to_bits(), p.f(p.a).to_bits(), "{}", p.id);
         assert!((p.f(0.0) - p.f(-1.0)).abs() < 1e-15, "{}", p.id);
     }
-    assert_eq!(rows, 30);
+    assert_eq!(rows, 31);
 }
