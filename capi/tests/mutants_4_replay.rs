@@ -37,7 +37,7 @@ const _: fn(&Report) -> (usize, usize, u64, u32) =
 /// A row for a case built by hand (only `bisection_bound` reads the case, not the row).
 fn row(problem: &Problem) -> Row {
     Row {
-        id: problem.id.to_string(),
+        id: problem.id.clone(),
         family: problem.family.name().to_string(),
         params: problem.params.clone(),
         a: problem.a,
@@ -53,7 +53,11 @@ fn row(problem: &Problem) -> Row {
 /// `bisection_bound` of the bracket `[a, b]` in the float type `T`.
 fn bound<T: Float>(a: f64, b: f64) -> u32 {
     let problems = common::catalog();
-    let problem = &problems[0];
+    let first = problems.first();
+    assert!(first.is_some(), "empty catalog");
+    let Some(problem) = first else {
+        return 0;
+    };
     let row = row(problem);
     let case = Case {
         row: &row,
@@ -143,8 +147,8 @@ fn bisection_bound_holds_for_the_core_bisect_on_every_catalog_problem() {
 
 /// Runs `replay` for `T` with a solver that must never be called, and returns the panic text.
 fn replay_panic<T: Float>() -> String {
-    let called = std::cell::Cell::new(false);
-    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let called = core::cell::Cell::new(false);
+    let run = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
         replay::<T, _, _>(
             |_, _, _| {
                 called.set(true);
@@ -154,8 +158,9 @@ fn replay_panic<T: Float>() -> String {
         )
     }));
     assert!(!called.get(), "the solver ran without a fixture file");
+    assert!(run.is_err(), "replay returned without a fixture file");
     let Err(payload) = run else {
-        panic!("replay returned without a fixture file");
+        return String::new();
     };
     payload
         .downcast_ref::<String>()
