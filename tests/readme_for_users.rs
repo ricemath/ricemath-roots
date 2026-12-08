@@ -28,8 +28,14 @@ fn introduction_follows_title() {
         .skip(1)
         .find(|line| !line.trim().is_empty())
         .expect("introduction paragraph");
-    assert!(!intro.starts_with('#'), "an introduction comes before any section");
-    assert!(intro.contains("root"), "introduction names what the crate finds");
+    assert!(
+        !intro.starts_with('#'),
+        "an introduction comes before any section"
+    );
+    assert!(
+        intro.contains("root"),
+        "introduction names what the crate finds"
+    );
 }
 
 // Given the README, when the main headings are found, then Install, Example and Citations come in order.
@@ -61,7 +67,10 @@ fn no_repository_work_text() {
         "path/to/",
         "ready for the",
     ] {
-        assert!(!README.contains(banned), "README.md must not contain {banned:?}");
+        assert!(
+            !README.contains(banned),
+            "README.md must not contain {banned:?}"
+        );
     }
 }
 
@@ -93,9 +102,13 @@ fn each_language_has_status_and_link() {
             .next()
             .unwrap_or_default();
         assert!(
-            body.contains("Status: complete, not yet published.") || body.contains("Status: partial."),
+            body.contains("Status: complete, not yet published.")
+                || body.contains("Status: partial."),
             "{name} needs a status"
         );
-        assert!(body.contains(&format!("]({doc})")), "{name} needs a link to {doc}");
+        assert!(
+            body.contains(&format!("]({doc})")),
+            "{name} needs a link to {doc}"
+        );
     }
 }

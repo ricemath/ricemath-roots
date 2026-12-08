@@ -10,6 +10,9 @@ fn readme_has_no_progress_block() {
         "<!-- factory-progress:end -->",
         "## Factory progress",
     ] {
-        assert!(!README.contains(marker), "README.md must not contain {marker}");
+        assert!(
+            !README.contains(marker),
+            "README.md must not contain {marker}"
+        );
     }
 }
