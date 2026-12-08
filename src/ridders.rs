@@ -166,3 +166,27 @@ fn correction<T: Float>(lo: T, mid: T, f_lo: T, f_hi: T, fm: T) -> (T, T) {
     let candidate = mid + (mid - lo) * (direction * (u / denominator));
     (candidate, denominator)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::correction;
+
+    #[test]
+    fn equal_endpoint_values_step_toward_lo() {
+        // Given f(lo) = f(hi) = 0 on [0, 2] with mid 1 and f(mid) = 1, the scaled
+        // denominator is sqrt(1 - 0) = 1 and the direction is -1 (f_lo is not greater
+        // than f_hi), so the candidate is 1 + 1 * (-1 * 1) = 0 exactly.
+        let (candidate, denominator) = correction(0.0_f64, 1.0, 0.0, 0.0, 1.0);
+        assert_eq!(denominator.to_bits(), 1.0_f64.to_bits());
+        assert_eq!(candidate.to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn greater_lo_value_steps_toward_hi() {
+        // Given f(lo) = 1 > f(hi) = -1 with f(mid) = 1, the direction is +1 and
+        // the denominator is sqrt(1 + 1), so the candidate is 1 + 1/sqrt(2) > mid.
+        let (candidate, denominator) = correction(0.0_f64, 1.0, 1.0, -1.0, 1.0);
+        assert_eq!(denominator.to_bits(), 2.0_f64.sqrt().to_bits());
+        assert!(candidate > 1.0 && candidate < 2.0);
+    }
+}
