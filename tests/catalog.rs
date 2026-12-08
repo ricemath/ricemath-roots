@@ -142,6 +142,34 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
         else:
             raise AssertionError("manifest with missing files accepted")
     assert "listed in MANIFEST but missing" in error.getvalue(), error.getvalue()
+    # Regression: the dense --out files exist and the manifest matches them; the gate
+    # still checks them and rejects a manifest that names a folder outside tests/fixtures.
+    entries = []
+    for rel in tracked:
+        data = (root / rel).read_bytes()
+        name = rel
+        rows = 0
+        if rel.startswith("tests/fixtures/"):
+            header, body = data.split(b"\n", 1)
+            data = header + b"\n# density: 10\n" + body
+            name = "target/dense-fixtures/" + Path(rel).name
+            rows = len([t for t in data.decode().splitlines() if not t.startswith("#")]) - 1
+        destination = sandbox / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+        entries.append(f"{hashlib.sha256(data).hexdigest()}  {rows}  {name}")
+    (fixtures / "MANIFEST").write_text("\n".join(entries) + "\n")
+    error = io.StringIO()
+    with contextlib.redirect_stderr(error):
+        try:
+            main()
+        except SystemExit as result:
+            assert result.code == 1
+        else:
+            raise AssertionError("manifest of a separate --out folder accepted")
+    message = error.getvalue()
+    assert "outside tests/fixtures" in message, message
+    assert "dense stress output" in message, message
 "##;
 
 #[test]
