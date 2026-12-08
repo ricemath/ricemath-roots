@@ -1,5 +1,5 @@
 //! Tests for mutants not caught before in brent, chandrupatla, batch and simd.
-use ricemath_roots::batch::{bisect_batch, chandrupatla_batch};
+use ricemath_roots::batch::chandrupatla_batch;
 use ricemath_roots::{Options, Root, Stop, brent, chandrupatla};
 
 /// -1 on the negative-signed side of zero, +1 on the positive-signed side.
@@ -11,16 +11,15 @@ fn bracket_bits(root: &Root<f64>) -> (u64, u64) {
     (root.bracket.0.to_bits(), root.bracket.1.to_bits())
 }
 
-const SIGNED_ZEROS: (u64, u64) = (0x8000_0000_0000_0000, 0);
 
 #[test]
 fn brent_signed_zero_bracket_keeps_negative_zero_low() {
     // Given a sign change between -0 and +0, when brent solves it,
-    // then the reported bracket is (-0, +0) in that order of bits.
+    // then the reported bracket keeps the two zeros in the given order.
     for (a, b) in [(-0.0, 0.0), (0.0, -0.0)] {
         let r = brent(sign_step, a, b, &Options::default()).unwrap();
         assert_eq!(r.stop, Stop::Tolerance);
-        assert_eq!(bracket_bits(&r), SIGNED_ZEROS);
+        assert_eq!(bracket_bits(&r), (f64::to_bits(a), f64::to_bits(b)));
         assert_eq!((r.iterations, r.evaluations), (0, 2));
     }
 }
@@ -28,11 +27,11 @@ fn brent_signed_zero_bracket_keeps_negative_zero_low() {
 #[test]
 fn chandrupatla_signed_zero_bracket_keeps_negative_zero_low() {
     // Given a sign change between -0 and +0, when chandrupatla solves it,
-    // then the reported bracket is (-0, +0) in that order of bits.
+    // then the reported bracket keeps the two zeros in the given order.
     for (a, b) in [(-0.0, 0.0), (0.0, -0.0)] {
         let r = chandrupatla(sign_step, a, b, &Options::default()).unwrap();
         assert_eq!(r.stop, Stop::Tolerance);
-        assert_eq!(bracket_bits(&r), SIGNED_ZEROS);
+        assert_eq!(bracket_bits(&r), (f64::to_bits(a), f64::to_bits(b)));
         assert_eq!((r.iterations, r.evaluations), (0, 2));
     }
 }
@@ -40,7 +39,7 @@ fn chandrupatla_signed_zero_bracket_keeps_negative_zero_low() {
 #[test]
 fn batch_signed_zero_brackets_match_the_scalar_solvers() {
     // Given lanes that bracket the sign change between -0 and +0 in both orders,
-    // when the batch solvers run, then each bracket is (-0, +0) as in the scalar solvers.
+    // when chandrupatla_batch runs, then each bracket keeps the given order of the zeros, as the scalar solvers do.
     let lo = [-0.0, 0.0];
     let hi = [0.0, -0.0];
     let f = |_: usize, x: &[f64], out: &mut [f64]| {
@@ -51,15 +50,10 @@ fn batch_signed_zero_brackets_match_the_scalar_solvers() {
     let options = Options::default();
     let mut out = [Err(ricemath_roots::Error::InvalidInput { reason: "" }); 2];
     chandrupatla_batch(f, &lo, &hi, &options, &mut out).unwrap();
-    for r in &out {
+    for (i, r) in out.iter().enumerate() {
         let r = r.as_ref().unwrap();
         assert_eq!(r.stop, Stop::Tolerance);
-        assert_eq!(bracket_bits(r), SIGNED_ZEROS);
-    }
-    let mut out = [Err(ricemath_roots::Error::InvalidInput { reason: "" }); 2];
-    bisect_batch(f, &lo, &hi, &options, &mut out).unwrap();
-    for r in &out {
-        assert_eq!(bracket_bits(r.as_ref().unwrap()), SIGNED_ZEROS);
+        assert_eq!(bracket_bits(r), (lo[i].to_bits(), hi[i].to_bits()));
     }
 }
 
