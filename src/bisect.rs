@@ -3,6 +3,13 @@
 //! Method: the classical bisection method. No source text was read for it; it needs none.
 //! Termination: the rule of [`Options`] (`|b - a| <= xtol + rtol * |x|`), as in scipy.
 //! Written in the seed of the crate.
+//!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
+//! Citations (spec/bisect.yaml):
+//!
+//! - Classical bisection method (no source text); locator: missing; read: none.
 
 #![cfg_attr(
     test,

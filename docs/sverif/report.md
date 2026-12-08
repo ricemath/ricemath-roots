@@ -88,7 +88,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
 | D5.10 | yes | R2 row 2: go `Test*ReplayF64/F32` assert 204/193 rows and totals 9492/6156 (go/brent_test.go and the others); go/cgo/rootscgo_test.go:100 `TestAgreement` compares Go pure with the C library bits; go/libm_test.go `TestLog2Bits`; gate step "Go: tests with the race detector" (fixture rows, not fresh points) |
 | D5.11 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (18 functions of go/cgo/rootscgo.go); `TestAgreement` in the gate |
-| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`, not the `ricemath_roots` of dod.md (F10) |
+| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
 | D5.13 | yes | R2 row 2: same test (5 error classes and `LibraryNotFoundError`); python/tests/test_solvers.py:95 `test_errors`; python/tests/test_package.py:53 `LibraryNotFoundError` |
 | D5.14 | yes | R2 row 2: `pyo3_stub_declares_the_names_of_d5_14` (24 + 5 batch names + `LengthMismatchError` + error classes); python/pyo3/tests/test_backends.py:37 `test_same_names_and_signatures` |
 | D5.15 | yes | R2 row 2: python/tests/test_threads.py:50 `test_callback_exception_is_local` (ctypes, `pytest.raises(RuntimeError)`); python/pyo3/tests/test_bisect.py:64 and test_solvers.py:63 (pyo3, `ValueError` of the callback) |
@@ -96,12 +96,12 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.17 | yes | R2 row 2: `defaults_are_the_brentq_defaults` (Rust); go/roots_test.go:21 `TestOptions` both types; capi/src/lib.rs unit tests call `$defaults`; python/tests/test_solvers.py:86 and python/pyo3/tests/test_package.py:39 read `default_options(_f32)` |
 | D5.18 | yes | R2 row 2: capi/tests/threads.rs:88 `concurrent_catalog_matches_serial` passes (1.14 s); python/tests/test_threads.py:20 `test_concurrent_catalog_bits` |
 | D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate. recheck 2: still SKIPPED, missing tool: a direct `cargo` call needs a command permission that recheck 2 also does not have; the gate step "every public function documents Usage, Examples, See also (and Errors)" passes |
-| D6.2 | no (F6) | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none` |
+| D6.2 | yes | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none`. R3 fix 2: src/bisect.rs:10-12 now gives the citation of spec/bisect.yaml:9-11 with `read: none` |
 | D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
-| D6.4 | no (F7) | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule |
+| D6.4 | yes | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule. R3 fix 2: each solver module doc now states the D45 rule (`grep -n "Float type (D45)"`): src/bisect.rs:7, brent.rs:3, toms748.rs:4, chandrupatla.rs:4, itp.rs:4, ridders.rs:3, newton.rs:8, bracket.rs:6 |
 | D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
 | D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
-| D6.7 | no (F12) | recheck 2: the tables of README.md (`grep -n '^|' README.md`) are the board counts (line 11), the function table (lines 73-83: returns, inputs, method; no evaluation count), the error table (96-101) and the source table (156-166). No README table has measured evaluation counts, so there is nothing to compare with a counting run; the measured counts are in docs/validation, which the gate step "validation report matches committed output" compares with a fresh `validation_report` run |
+| D6.7 | yes | R3 row 5: README.md section "Check accuracy and validation coverage" has a solver table with the f64 and f32 evaluation counts (and fixture rows) of each solver, made from `target/validation-report.json`. Compared on 2026-12-07: `cargo run --offline --locked --example validation_report -- target/validation-report.json` then `cmp docs/validation-report.json target/validation-report.json` prints nothing, and each README count equals the `evaluations` field of that fresh run (9 solvers, 18 rows); per-solver pages are linked in docs/validation. Closes F12 |
 | D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
 | D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
 | D7.1, D7.10 | yes | gate steps `check_fixtures.py`, clippy, rustfmt; gate ends `GATE GREEN` |
@@ -158,9 +158,9 @@ binary with `--ignored` need a command permission this row does not have, so the
 - **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
   BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
   owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
-- **F6 (D6.2), grade B. Open.** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
+- **F6 (D6.2), grade B. Fixed (R3 fix 2: src/bisect.rs:10-12).** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
   `read: none`. Fix: state that citation and its read level in the module doc.
-- **F7 (D6.4), grade B. Open.** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
+- **F7 (D6.4), grade B. Fixed (R3 fix 2: one D45 doc sentence in each of the 8 solver modules).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
   promotion to f64). Fix: one doc sentence per solver module.
 - **F8 (D6.6), grade B. Open.** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
@@ -169,9 +169,10 @@ binary with `--ignored` need a command permission this row does not have, so the
 - **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
   `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
   wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
-- **F10 (D5.12, D5.14), grade A, doc only. Open.** dod.md names `python/ricemath_roots/__init__.pyi` and
+- **F10 (D5.12, D5.14), grade A, doc only. Closed by R3 row 5.** dod.md names `python/ricemath_roots/__init__.pyi` and
   `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
-  D5.12 and D5.14 are all present there.
+  D5.12 and D5.14 are all present there. R3 row 5: dod.md D5.12, D5.14, D1.11 and the read list now name
+  `python/pyrmroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmroots`.
 
 - **F11 (D2.9), grade C. Closed (R3 row 1, see below).** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
@@ -194,10 +195,11 @@ binary with `--ignored` need a command permission this row does not have, so the
   changed). Where the catalog values differ in bits from the logged values, the test compares the crate step with
   the scipy step from the crate values (4 ulp) and ends that run. `newton_follows_the_scipy_iterates` is not
   ignored and passes.
-- **F12 (D6.7), grade B, doc only. Open.** Recheck 2: README.md has no solver table with measured evaluation
+- **F12 (D6.7), grade B, doc only. Closed by R3 row 5.** Recheck 2: README.md has no solver table with measured evaluation
   counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
   (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
   link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
+  R3 row 5: README.md now has that table; its counts equal a fresh `validation_report` run (see D6.7).
 - **F13 (D2.9, halley), grade C. Open.** Row ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP: with F11 closed,
   `newton_and_halley_follow_the_scipy_iterates` reaches halley and fails on 14 of the 159 halley logs at step 1
   (for example `halley aps.06.03.dense1 step 1: crate 2.0687804985950392e-1, scipy -3.243731640488523e-1`).
@@ -220,8 +222,11 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 
 R3 row 1 (ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP): F11 closed (newton step explained by libm `pow` bits; test on); F13 opened, grade C (halley step rule); `cargo test --offline --test sverif`: 41 passed, 0 failed, 1 ignored (F13).
 
-Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Crate grade: C (F11 open, grade C; F4 to F9 open, grade B; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
-R3 row 1: crate grade stays C (F13 open, grade C, replaces F11). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
+R3 row 5 (2026-12-07): F10 and F12 closed (doc only); no test changed or ignored. Open: F4 to F9 (grade B), F11 (grade C).
+
+R3 row 1: crate grade stays C (F13 open, grade C, replaces F11; F4 to F9 open, grade B; F10 and F12 closed by R3 row 5). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
+
 SVERIF: C 2026-12-07 48f8ba1b
