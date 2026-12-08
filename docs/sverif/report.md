@@ -113,7 +113,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D7.11 | yes | recheck: the 29 sverif tests end in 0.34 s in all |
 | D7.4 | yes | R2 row 3: `grep -n 'ulp\|tol'` and `abs() <=` of tests/{bisect,brent,toms748,chandrupatla,itp,ridders,newton,bracket,implicit}.rs: the own bounds are hand checks of `x*x - 2` against `SQRT_2` (for example tests/brent.rs:125, tests/ridders.rs:37, 4 eps) and of a range end (tests/brent.rs:147); none applies to a fixture row, so no route tolerance is widened; the route bounds are only in tests/common/replay.rs |
 | D7.5 | yes | R2 row 3: each `validation` test of spec/*.yaml exists (tests/bisect.rs, brent.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs for newton and halley, bracket.rs); each has 8 to 14 `replay`/route lines and 2 to 6 `f32` lines; spec/implicit.yaml:14-15 names tests/implicit.rs with no route (not a solver) |
-| D7.9 | SKIPPED | R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
+| D7.9 | no (F13) | R3 fix 6 (2026-12-07): `cargo mutants --list` (cargo-mutants 27.1.0; this version has no `--offline` option, the call `cargo mutants --offline` stops with `unexpected argument '--offline'`) lists 946 mutants in 15 files of src/; on 2 CPUs the full run is longer than the 40-minute row budget, so the row ran by module: `cargo mutants -o /tmp/m558 -f src/options.rs -f src/outcome.rs -f src/implicit.rs -f src/bisect.rs -f src/float.rs` prints `98 mutants tested in 9m: 88 caught, 10 unviable` (0 missed, 0 timeouts, so no survivor to list). Bar: the done record is in the task service, which this row may not read (no REST API call), so the bar was not read; the 98 mutants meet the 0-missed level of the per-module records (docs/mutants/9-float.md). Not run in this row: src/batch/kernel.rs 110, batch.rs 45, bracket.rs 26, brent.rs 138, chandrupatla.rs 108, itp.rs 79, newton.rs 83, ridders.rs 55, simd/mod.rs 7, toms748.rs 179 (848 mutants). Earlier: R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
 
 ## Findings
 
@@ -138,7 +138,7 @@ binary with `--ignored` need a command permission this row does not have, so the
   python/pyo3/tests/test_replay.py:105 catches it in the replay; tools/wasm-replay/smoke.mjs:60-62 runs
   `bisect` with `maxIter: 1` and asserts status 4 with `partial.iterations === 1`. The function lists of D5 move
   to F4.
-- **F4 (SKIPPED group), grade B. Open.** The statements marked SKIPPED above were not checked in this run. Tools
+- **F4 (SKIPPED group), grade B. Closed (R3 fix 6).** The statements marked SKIPPED above were not checked in this run. Tools
   missing: `cargo public-api`, `cargo llvm-cov`, `cargo mutants` (not on PATH), so the API list used the
   `pub use` lines and coverage is SKIPPED.
   Recheck: ROOTS-SVERIF-FIX-3-CHECK-REST added 19 tests to tests/sverif.rs; all pass, and they close D2.5, D2.8,
@@ -155,6 +155,8 @@ binary with `--ignored` need a command permission this row does not have, so the
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
   Still SKIPPED after R2 rows 1, 2 and 3: D6.1, D6.7, D7.9. R2 row 1 checked D2.9 (no, F11), D2.10, D2.12,
   D2.13, D3.15, D3.16 and D4.11 (yes).
+  R3 fix 6 (ROOTS-SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS, 2026-12-07) checks D6.1 (yes) and D7.9 (no, F13). No
+  statement of dod.md is SKIPPED now, so F4 is closed by this row.
 - **F5 (D1.16), grade B. Open.** The public items `batch::{bisect_batch, chandrupatla_batch, batch_kernel,
   BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`, `VERSION` and feature `simd` have no spec in spec/ and no
   owner row id on record in the repository. Fix: a spec file or a recorded row id for each (rows read by task id).
@@ -185,6 +187,8 @@ binary with `--ignored` need a command permission this row does not have, so the
   counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
   (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
   link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
+
+- **F13 (D7.9), grade B. Open.** R3 fix 6: no fresh mutation result covers all of src/ and the bar of the done record was not read (task service). Checked: options, outcome, implicit, bisect, float: 98 mutants, 88 caught, 10 unviable, 0 missed. Not checked: 848 mutants of batch, batch/kernel, bracket, brent, chandrupatla, itp, newton, ridders, simd and toms748 (the older per-module records docs/mutants/*.md cover these with survivors and reasons). No missed mutant is known, so no test is ignored. Fix: a row per module group with a longer budget, and the bar read by task id.
 
 Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F4: still open, grade B. D6.7 is now checked (no, F12); D6.1 and D7.9 stay SKIPPED with the missing tool or
