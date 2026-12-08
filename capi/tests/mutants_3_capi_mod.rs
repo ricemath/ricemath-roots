@@ -45,8 +45,9 @@ fn fixture() -> Vec<(String, Option<f64>, f64)> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 11, "bad row {line:?}");
-            let x0 = (f[5] != "-").then(|| num(f[5]));
-            (f[0].to_string(), x0, num(f[6]))
+            let [id, _, _, _, _, x0, root, _, _, _, _] =
+                <[&str; 11]>::try_from(f).unwrap_or_default();
+            (id.to_string(), (x0 != "-").then(|| num(x0)), num(root))
         })
         .collect()
 }
