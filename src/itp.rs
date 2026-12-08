@@ -1,6 +1,9 @@
 //! The ITP method (interpolate, truncate, project): regula falsi with a truncation and a
 //! projection that keeps the worst case of bisection.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-ITP-SOLVER`; tests in `tests/itp.rs`, spec in `spec/itp.yaml`.
 //!
 //! Signature to write:

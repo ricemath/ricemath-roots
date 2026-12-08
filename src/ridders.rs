@@ -1,5 +1,8 @@
 //! Ridders' method: the midpoint and an exponential correction, two evaluations per iteration.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-RIDDERS-SOLVER`; tests in `tests/ridders.rs`
 //! and specification in `spec/ridders.yaml`.
 //!
