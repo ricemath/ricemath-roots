@@ -13,16 +13,6 @@ It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
 ## Install
 
-Last 10 merged tasks:
-- None recorded.
-
-In work now:
-- `ROOTS-PYTHON-WHEEL-PYRMATHROOTS`
-
-Last cycle close: none recorded.
-<!-- factory-progress:end -->
-
-
 One-dimensional root finding (zeros of real functions) in Rust for engineers and scientists, using bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, and safeguarded Newton and Halley methods.
 
 ## What you can compute
