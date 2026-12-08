@@ -13,7 +13,6 @@ It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
 ## Install
 
-<<<<<<< HEAD
 Last 10 merged tasks:
 - None recorded.
 
@@ -42,10 +41,10 @@ From a project beside this checkout, add this dependency to your `Cargo.toml`:
 ```toml
 [dependencies]
 ricemath-roots = { path = "../ricemath-roots" }
-=======
+```
+
 ```sh
 cargo add ricemath-roots
->>>>>>> origin/dev-003
 ```
 
 Or add this line to the `[dependencies]` section of your `Cargo.toml`:
@@ -189,7 +188,6 @@ The [measured batch benchmarks](docs/benchmarks.md) give the timings and tell ho
 
 ## Other languages
 
-<<<<<<< HEAD
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [Ada port](docs/ada.md): `ada/` (Alire crate `ricemath_roots`) provides every solver in Ada 2022, generic over the float type.
@@ -197,11 +195,8 @@ The [measured batch benchmarks](docs/benchmarks.md) give the timings and tell ho
 - [Python bindings](python/pyrmathroots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
 - [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
 - [Perl binding](docs/perl.md): `perl/` (dist `Math::RiceMath::Roots`) binds every solver for both precisions through FFI::Platypus and the C library.
-=======
-### Python
->>>>>>> origin/dev-003
 
-The repository of this crate also contains a binding over the C library for Python (`pyrmroots`, with ctypes).
+The repository of this crate also contains a binding over the C library for Python (`pyrmathroots`, with ctypes).
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
@@ -258,7 +253,6 @@ mpmath 1.3.0 gives the independent oracle. Both are BSD-3-Clause.
 [PROVENANCE.md](PROVENANCE.md) records how they are used.
 It also records the `libm` sources that were read directly for the Go port.
 
-<<<<<<< HEAD
 ## Python
 
 The package `pyrmathroots` in `python/` binds the C library with ctypes
@@ -268,7 +262,4 @@ for bit against the catalog. See [the Python guide](docs/python.md).
 The PyPI package is `pyrmathroots` (`pip install pyrmathroots`, then `import pyrmathroots`); its platform wheels hold the C library.
 
 Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
-=======
-Licence: **MIT OR Apache-2.0**, as [Cargo.toml](Cargo.toml) declares.
->>>>>>> origin/dev-003
 See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
