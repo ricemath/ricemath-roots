@@ -84,6 +84,17 @@ import tempfile
 root = Path.cwd()
 checker = runpy.run_path(str(root / "tools/check_fixtures.py"))
 main = checker["main"]
+
+
+def source(rel):
+    # Synthetic bytes, not the checkout files: a dense run can write its fixtures to a
+    # separate --out folder, so tests/fixtures/ of the checkout is not read here.
+    if rel.startswith("tests/fixtures/"):
+        return (checker["HEADER"] + "synthetic\n" + "id\ta\tb\n"
+                + "original.01.00\t0\t1\noriginal.01.01\t0\t1\n").encode()
+    return f"# synthetic {rel}\n".encode()
+
+
 (root / "target").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     sandbox = Path(directory)
@@ -97,7 +108,7 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
         for marker in ("# density: 2", "# density: 10", ".dense1"):
             entries = []
             for rel in tracked:
-                data = (root / rel).read_bytes()
+                data = source(rel)
                 if rel == "tests/fixtures/" + precision:
                     if marker.startswith("#"):
                         header, body = data.split(b"\n", 1)
@@ -114,11 +125,10 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
                     rows = len(body) - 1
                 entries.append(f"{hashlib.sha256(data).hexdigest()}  {rows}  {rel}")
             (fixtures / "MANIFEST").write_text("\n".join(entries) + "\n")
-            main.__globals__.update(ROOT=sandbox, FIX=fixtures)
             error = io.StringIO()
             with contextlib.redirect_stderr(error):
                 try:
-                    main()
+                    main(sandbox)
                 except SystemExit as result:
                     assert result.code == 1
                 else:
@@ -136,7 +146,7 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     error = io.StringIO()
     with contextlib.redirect_stderr(error):
         try:
-            main()
+            main(sandbox)
         except SystemExit as result:
             assert result.code == 1
         else:
@@ -146,7 +156,7 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     # still checks them and rejects a manifest that names a folder outside tests/fixtures.
     entries = []
     for rel in tracked:
-        data = (root / rel).read_bytes()
+        data = source(rel)
         name = rel
         rows = 0
         if rel.startswith("tests/fixtures/"):
@@ -162,7 +172,7 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
     error = io.StringIO()
     with contextlib.redirect_stderr(error):
         try:
-            main()
+            main(sandbox)
         except SystemExit as result:
             assert result.code == 1
         else:

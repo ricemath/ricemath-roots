@@ -13,7 +13,6 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
 SOURCES = ("tools/oracle/problems.py", "tools/oracle/gen_fixtures.py")
 
