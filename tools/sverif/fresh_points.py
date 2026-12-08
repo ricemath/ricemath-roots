@@ -44,8 +44,11 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
 def iterates(
     newton: Callable[..., object], case: dict[str, Any], args: tuple, x0: float, *, halley: bool
 ) -> list[str]:
-    """Return the points where scipy ``newton`` evaluates ``f`` (at most 12 steps), then the
-    values of ``f``, ``fprime`` and ``fprime2`` that scipy sees, each list joined by commas."""
+    """Return the scipy ``newton`` evaluation points and the values scipy sees there.
+
+    The first list holds the points where scipy evaluates ``f`` (at most 12 steps); the next
+    lists hold the values of ``f``, ``fprime`` and ``fprime2`` there. Each list is comma-joined.
+    """
     seen: list[str] = []
     vals: dict[str, list[str]] = {"f": [], "fprime": [], "fprime2": []}
 
