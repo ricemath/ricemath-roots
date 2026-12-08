@@ -5,3 +5,4 @@ so the default-feature mutants run compiles the mutated file; test rm_roots_cata
 Then rerun cargo mutants, update the doc counts, run tools/gate.sh.
 - added #[path] include of capi/src/catalog.rs + len test; passes, clippy checked; next: cargo mutants run
 - clippy duplicate_mod blocked loading common twice; moved tests into #[cfg(test)] of catalog.rs, test file includes catalog.rs when feature off; tests+clippy green; next: cargo mutants
+- hand-checked catalog.rs mutants Vec::new and return 1: killed (return 0 same assert); cargo mutants needs approval here; doc rewritten; next: gate
