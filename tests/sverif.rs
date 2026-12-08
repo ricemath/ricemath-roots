@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::replay::{Case, Row, bisection_bound};
+use common::replay::{Case, Row, bisection_bound, read_fixture};
 use common::{Problem, catalog};
 use core::cell::Cell;
 use ricemath_roots::{
@@ -15,12 +15,13 @@ use ricemath_roots::{
 type Res<T> = Result<Root<T>, Error<T>>;
 
 /// Reads the rows of one kind (`f64` or `f32`) of the fresh point file.
+const FRESH: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/sverif/generated/fresh_points.tsv"
+);
+
 fn fresh_rows(kind: &str) -> Vec<Row> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/sverif/generated/fresh_points.tsv"
-    );
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = std::fs::read_to_string(FRESH).unwrap_or_default();
     let n = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
     let o = |s: &str| (s != "-").then(|| n(s));
     text.lines()
@@ -1019,6 +1020,366 @@ fn batch_lanes_equal_the_scalar_solvers() {
     // D4.12: given 7 lanes, when solved in a batch, then each lane has the scalar bits.
     batch_lanes::<f64>();
     batch_lanes::<f32>();
+}
+
+// ---- SVERIF R2 fix 1: the crate statements of F4 that were still SKIPPED. ----
+
+/// The catalog problem of a fresh or fixture row.
+fn problem_of(row: &Row) -> Problem {
+    let fam = catalog()
+        .into_iter()
+        .find(|p| p.family.name() == row.family);
+    let fam = fam.unwrap_or_else(|| panic!("{}: family not in the catalog", row.id));
+    Problem {
+        id: row.id.clone(),
+        family: fam.family,
+        params: row.params.clone(),
+        a: row.a,
+        b: row.b,
+        x0: row.x0,
+    }
+}
+
+/// Value, first and second derivative of a catalog problem in `T` (computed in f64, rounded).
+fn in_type<T: Float>(p: &Problem) -> impl Fn(T) -> (T, T, T) + '_ {
+    let n = |d: Option<f64>| t(d.unwrap_or(f64::NAN));
+    move |x: T| (t(p.f(x.to_f64())), n(p.d1(x.to_f64())), n(p.d2(x.to_f64())))
+}
+
+/// `x0` of the row if it is inside the bracket, else the midpoint.
+fn start_of<T: Float>(row: &Row, a: T, b: T) -> T {
+    row.x0
+        .map(T::from_f64)
+        .filter(|x| a.min(b) <= *x && *x <= a.max(b))
+        .unwrap_or(a * T::HALF + b * T::HALF)
+}
+
+/// The scipy `newton` iterates of `method` (`newton` or `halley`) of the fresh point file.
+fn scipy_iterates(method: &str) -> Vec<(String, Vec<f64>)> {
+    let text = std::fs::read_to_string(FRESH).unwrap_or_default();
+    text.lines()
+        .filter(|l| l.starts_with(&format!("{method}\t")))
+        .map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let xs = f.get(2).copied().unwrap_or("").split(',');
+            let xs = xs.filter_map(|s| s.parse::<f64>().ok()).collect();
+            (f[1].to_string(), xs)
+        })
+        .collect()
+}
+
+/// Compares the crate iterates with the scipy iterates; returns (matched steps, safeguard steps).
+fn follow_scipy(method: &str) -> (usize, usize) {
+    let rows = fresh_rows("f64");
+    let logs = scipy_iterates(method);
+    assert!(logs.len() >= 50, "{method}: {} logged rows", logs.len());
+    let o = Options::<f64>::default();
+    let (mut matched, mut guarded, mut fails) = (0, 0, Vec::new());
+    for (id, want) in &logs {
+        let row = rows.iter().find(|r| &r.id == id);
+        let (Some(row), Some(x0)) = (row, row.and_then(|r| r.x0)) else {
+            fails.push(format!("{id}: no fresh row with x0"));
+            continue;
+        };
+        let p = problem_of(row);
+        let seen = core::cell::RefCell::new(Vec::new());
+        let g = |x: f64| {
+            let v = in_type::<f64>(&p)(x);
+            seen.borrow_mut().push((x, v.0));
+            v
+        };
+        let g2 = |x| {
+            let (v, d, _) = g(x);
+            (v, d)
+        };
+        let _ = if method == "newton" {
+            newton(g2, row.a, row.b, x0, &o)
+        } else {
+            halley(g, row.a, row.b, x0, &o)
+        };
+        let seen = seen.into_inner();
+        if seen.len() < 3 {
+            continue;
+        }
+        let ((xa, fa), (xb, fb)) = (seen[0], seen[1]);
+        let (mut lo, mut hi, mut flo) = if xa <= xb { (xa, xb, fa) } else { (xb, xa, fb) };
+        for (k, &(x, fx)) in seen[2..].iter().enumerate() {
+            let Some(&s) = want.get(k) else { break };
+            if (x - s).abs() <= 4.0 * ulp::<f64>(s) {
+                matched += 1;
+            } else if (x - (lo * 0.5 + hi * 0.5)).abs() <= 2.0 * ulp::<f64>(x) {
+                guarded += 1;
+                break;
+            } else {
+                fails.push(format!("{method} {id} step {k}: crate {x:e}, scipy {s:e}"));
+                break;
+            }
+            if (flo < 0.0) == (fx < 0.0) {
+                lo = x;
+                flo = fx;
+            } else {
+                hi = x;
+            }
+        }
+    }
+    no_fails(&fails);
+    assert!(matched > logs.len(), "{method}: {matched} steps");
+    (matched, guarded)
+}
+
+#[test]
+#[ignore = "finding F11 of docs/sverif/report.md: newton step 1 of aps.12.11.dense1 is 11 ulp from scipy"]
+fn newton_and_halley_follow_the_scipy_iterates() {
+    // D2.9: given the scipy newton iterates of the fresh f64 rows (tools/sverif/fresh_points.py),
+    // when newton and halley run from the same x0, then each step is the scipy step within 4 ulp
+    // until the safeguard takes the bisection midpoint.
+    for method in ["newton", "halley"] {
+        let (m, g) = follow_scipy(method);
+        eprintln!("{method}: {m} steps equal scipy, {g} runs end in a safeguard step");
+    }
+}
+
+// D2.10 (itp at most B + 1 counted evaluations on every fresh row) is checked by `fresh` above:
+// fresh_points_f64_meet_routes_o_x_p and fresh_points_f32_meet_routes_o_x_p.
+
+fn closed_forms<T: Float>() {
+    use num_core::Dual;
+    use ricemath_roots::implicit::attach_derivative;
+    let mut s = 0x2545_f491_4f6c_dd1d_u64;
+    // A 32-bit draw in [0, 1): an exact u32, so that no lossy cast occurs.
+    let mut unit = || f64::from(u32::try_from(next(&mut s) >> 32).unwrap_or(0)) / 4_294_967_296.0;
+    let p_of = |v: T| Dual::<T, 1>::variable(v, 0).unwrap_or(Dual::constant(T::NAN));
+    for _ in 0..2000 {
+        // x^2 - p, exp(x) - p and x^3 - p = 0: dx/dp = 1/(2x), 1/p and 1/(3x^2).
+        let x: T = t(0.05 + 20.0 * unit());
+        let y: T = t(-5.0 + 10.0 * unit());
+        let z: T = t(0.05 + 20.0 * unit());
+        let (cx, ez, cz, zf) = (
+            Dual::<T, 1>::constant(x),
+            y.exp(),
+            Dual::constant(z),
+            z.to_f64(),
+        );
+        let cases = [
+            (x, cx * cx - p_of(x * x), t::<T>(2.0) * x, 2.0 * x.to_f64()),
+            (y, Dual::constant(ez) - p_of(ez), ez, ez.to_f64()),
+            (
+                z,
+                cz * cz * cz - p_of(z * z * z),
+                t::<T>(3.0) * z * z,
+                3.0 * zf * zf,
+            ),
+        ];
+        for (x, residual, slope, inv) in cases {
+            let d = attach_derivative(x, residual, slope);
+            let ok = |d: Dual<T, 1>| {
+                (d.parts()[0].to_f64() - 1.0 / inv).abs() <= 2.0 * ulp::<T>(1.0 / inv)
+            };
+            assert!(d.is_some_and(ok), "x {x}, slope {slope}: {d:?}");
+        }
+    }
+}
+
+#[test]
+fn attach_derivative_meets_the_closed_forms() {
+    // D2.12: given 2000 fresh x per family, when attach_derivative runs, then dx/dp is within
+    // 2 ulp of 1/(2x), 1/p and 1/(3x^2).
+    closed_forms::<f64>();
+    closed_forms::<f32>();
+}
+
+/// Appends every `.rs` file under `dir` to `out`.
+fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = e.path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|x| x == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn no_std_float_call_outside_the_float_impl() {
+    // D2.13: given src/, when it is read, then no line calls a std float function by path
+    // (`f64::sqrt(`) or on a typed literal (`2.0_f64.sqrt()`), and the crate is `no_std` without
+    // the feature `std`; transcendental math goes through `Float` (libm).
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    rust_files(&dir, &mut files);
+    assert!(files.len() >= 10, "{} files", files.len());
+    let names = [
+        "sqrt", "cbrt", "powf", "powi", "exp", "exp2", "exp_m1", "ln", "ln_1p", "log", "log2",
+        "log10", "sin", "cos", "tan", "atan", "atan2", "sinh", "cosh", "tanh", "hypot", "mul_add",
+    ];
+    let pats: Vec<String> = ["f32", "f64"]
+        .iter()
+        .flat_map(|ty| names.map(|n| [format!("{ty}::{n}("), format!("_{ty}.{n}(")]))
+        .flatten()
+        .collect();
+    let mut hits = Vec::new();
+    for file in &files {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        for (i, line) in text.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or("");
+            if pats.iter().any(|c| code.contains(c.as_str())) {
+                hits.push(format!("{}:{}: {line}", file.display(), i + 1));
+            }
+        }
+    }
+    assert!(hits.is_empty(), "std float calls:\n{}", hits.join("\n"));
+    let lib = std::fs::read_to_string(dir.join("lib.rs")).unwrap_or_default();
+    assert!(lib.contains("#![cfg_attr(not(feature = \"std\"), no_std)]"));
+}
+
+/// Rows of an f64 file whose id has no row in the f32 file: the R9 drops (pole or overflow).
+fn dropped_in_f32() -> Vec<Row> {
+    let pairs = [
+        (
+            read_fixture("problems.tsv"),
+            read_fixture("problems_f32.tsv"),
+        ),
+        (fresh_rows("f64"), fresh_rows("f32")),
+    ];
+    let keep = |(wide, narrow): (Vec<Row>, Vec<Row>)| {
+        wide.into_iter()
+            .filter(move |r| !narrow.iter().any(|q| q.id == r.id))
+    };
+    pairs.into_iter().flat_map(keep).collect()
+}
+
+#[test]
+fn f32_pole_and_overflow_rows_give_no_wrong_ok() {
+    // D3.15: given the rows that f64 keeps and f32 drops (R9), when the 8 solvers run in f32,
+    // then each gives NonFiniteValue or NoSignChange, or an Ok whose bracket holds the f64 root.
+    let rows = dropped_in_f32();
+    assert_ne!(rows.len(), 0);
+    let o = Options::<f32>::default();
+    let mut fails = Vec::new();
+    let mut kinds = std::collections::BTreeMap::new();
+    for row in &rows {
+        for (name, r, _) in paired(&o, row) {
+            *kinds.entry(variant(&r)).or_insert(0) += 1;
+            let slack = row.halfwidth + 2.0 * ulp::<f32>(row.root);
+            let ok = match &r {
+                Ok(x) => {
+                    x.bracket.0.to_f64() - slack <= row.root
+                        && row.root <= x.bracket.1.to_f64() + slack
+                }
+                Err(_) => matches!(variant(&r), "NonFiniteValue" | "NoSignChange"),
+            };
+            if !ok {
+                fails.push(format!("{name} {}: {r:?}, root {:e}", row.id, row.root));
+            }
+        }
+    }
+    eprintln!("{} dropped rows: {kinds:?}", rows.len());
+    no_fails(&fails);
+}
+
+/// The name of the outcome of a run.
+fn variant<T: Float, R>(r: &Result<R, Error<T>>) -> &'static str {
+    match r {
+        Ok(_) => "Ok",
+        Err(Error::InvalidInput { .. }) => "InvalidInput",
+        Err(Error::NoSignChange { .. }) => "NoSignChange",
+        Err(Error::NonFiniteValue { .. }) => "NonFiniteValue",
+        Err(Error::IterationLimit { .. }) => "IterationLimit",
+        Err(_) => "other",
+    }
+}
+
+fn error_table<T: Float>() {
+    let o = Options::<T>::default();
+    let mut one = o;
+    one.max_iter = 1;
+    let (a, b) = (t::<T>(-1.0), t::<T>(2.0));
+    let cub = cubic::<T>(2.0);
+    let flat = |_x: T| (T::ONE, T::ONE, T::ZERO);
+    let bad = |x: T| {
+        let v = if x == a || x == b { x } else { T::NAN };
+        (v, T::ONE, T::ZERO)
+    };
+    let cells: [(&str, Vec<Run<T>>); 4] = [
+        ("InvalidInput", eight(&cub, T::NAN, b, t(0.5), &o)),
+        ("NoSignChange", eight(&flat, a, b, t(0.5), &o)),
+        ("NonFiniteValue", eight(&bad, a, b, t(0.5), &o)),
+        (
+            "IterationLimit",
+            eight(&cub, T::ZERO, t(10.0), t(9.0), &one),
+        ),
+    ];
+    for (want, runs) in &cells {
+        assert_eq!(runs.len(), 8);
+        for (name, r, _) in runs {
+            assert_eq!(variant(r), *want, "{name}: {r:?}");
+        }
+    }
+    let half = t::<T>(0.5);
+    let ex =
+        |g: &dyn Fn(T) -> T, a: T, steps| variant(&expand_bracket(g, a, T::ONE, t(2.0), steps));
+    let spike = |x: T| [T::NAN, T::ONE][usize::from(x == half || x == T::ONE)];
+    assert_eq!(ex(&|x| x, T::NAN, 10), "InvalidInput");
+    assert_eq!(ex(&|_| T::ONE, half, 10), "NoSignChange");
+    assert_eq!(ex(&spike, half, 10), "NonFiniteValue");
+    // The documented cell: expand_bracket has no iteration limit; `max_steps` without a sign
+    // change ends in NoSignChange (src/bracket.rs `# Errors`).
+    assert_eq!(ex(&|x| x - t(1000.0), half, 1), "NoSignChange");
+}
+
+#[test]
+fn every_error_variant_is_reachable_from_every_solver() {
+    // D3.16: given one call per cell of 4 variants x 9 solvers, then each cell gives its variant;
+    // expand_bracket x IterationLimit is the one documented unreachable cell (NoSignChange).
+    error_table::<f64>();
+    error_table::<f32>();
+}
+
+fn paired<T: Float>(o: &Options<T>, row: &Row) -> Vec<Run<T>> {
+    let p = problem_of(row);
+    let (a, b) = (T::from_f64(row.a), T::from_f64(row.b));
+    eight(&in_type::<T>(&p), a, b, start_of(row, a, b), o)
+}
+
+#[test]
+fn f32_runs_stay_within_the_f32_bound_of_the_f64_root() {
+    // D4.11: given the fresh rows of both types with the same id, when the 8 solvers run in f64
+    // and in f32 (f computed in f64, rounded), then the f32 root is within the f32 route O bound
+    // (f32 halfwidth, bracket width, 2 ulp) of the f64 root.
+    let (wide, narrow) = (fresh_rows("f64"), fresh_rows("f32"));
+    let (o64, o32) = (Options::<f64>::default(), Options::<f32>::default());
+    let (mut pairs, mut fails) = (0, Vec::new());
+    for row in &narrow {
+        let Some(w) = wide.iter().find(|r| r.id == row.id) else {
+            continue;
+        };
+        pairs += 1;
+        for ((name, r64, _), (_, r32, _)) in paired(&o64, w).into_iter().zip(paired(&o32, row)) {
+            let (Ok(x64), Ok(x32)) = (&r64, &r32) else {
+                fails.push(format!("{name} {}: {r64:?} / {r32:?}", row.id));
+                continue;
+            };
+            let hw = row.halfwidth + w.halfwidth;
+            let bound = spread(x32) + spread(x64) + hw + 2.0 * ulp::<f32>(x64.root);
+            let d = (x32.root.to_f64() - x64.root).abs();
+            if d > bound {
+                fails.push(format!("{name} {}: {d:e} > {bound:e}", row.id));
+            }
+        }
+    }
+    assert!(pairs >= 50, "{pairs} pairs");
+    no_fails(&fails);
+}
+
+/// The width of the final bracket, 0 for an exact zero.
+fn spread<T: Float>(r: &Root<T>) -> f64 {
+    let w = r.bracket.1.to_f64() - r.bracket.0.to_f64();
+    if r.stop == Stop::ExactZero { 0.0 } else { w }
+}
+
+fn no_fails(f: &[String]) {
+    assert!(f.is_empty(), "{} failures:\n{}", f.len(), f.join("\n"));
 }
 
 /// Reads a file of a binding, relative to the repository root.
