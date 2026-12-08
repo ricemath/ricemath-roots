@@ -37,6 +37,49 @@ fn batch_adjacency_stops_for_both_midpoint_rounding_directions() {
     }
 }
 
+/// Builds a command that runs this test binary again in a fresh process.
+///
+/// A cross run starts the test binary through the Cargo target runner (for
+/// example `qemu-s390x-static -L <sysroot>`). A child that starts the binary
+/// directly would go through the kernel binfmt handler, which has no sysroot,
+/// so the dynamic loader of the target is not found. Use the same runner when
+/// the environment names one for this architecture.
+fn fresh_process_command() -> std::process::Command {
+    let executable = std::env::current_exe().unwrap();
+    let prefix = format!(
+        "CARGO_TARGET_{}",
+        std::env::consts::ARCH.to_ascii_uppercase()
+    );
+    let mut runners: Vec<(String, String)> = std::env::vars()
+        .filter(|(key, value)| {
+            key.starts_with(&prefix) && key.ends_with("_RUNNER") && !value.trim().is_empty()
+        })
+        .collect();
+    runners.sort();
+    if let Some((_, runner)) = runners.into_iter().next() {
+        let mut parts = runner.split_whitespace();
+        let mut command = std::process::Command::new(parts.next().unwrap());
+        command.args(parts).arg(executable);
+        command
+    } else {
+        std::process::Command::new(executable)
+    }
+}
+
+#[test]
+fn fresh_process_command_runs_this_binary() {
+    // Given the helper that starts a fresh process, when no runner is named
+    // for this architecture, then it runs the current test binary directly;
+    // otherwise the current test binary is its last argument.
+    let command = fresh_process_command();
+    let executable = std::env::current_exe().unwrap();
+    let last = command.get_args().last().map(std::path::PathBuf::from);
+    assert!(
+        command.get_program() == executable.as_os_str() || last.as_deref() == Some(&executable),
+        "{command:?}"
+    );
+}
+
 #[test]
 fn kernel_selection_obeys_override_in_a_fresh_process() {
     // Given each override in a fresh process, when dispatch initializes,
@@ -66,7 +109,7 @@ fn kernel_selection_obeys_override_in_a_fresh_process() {
         return;
     }
     for value in [None, Some("scalar"), Some("SCALAR")] {
-        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        let mut command = fresh_process_command();
         command.args([
             "--exact",
             "kernel_selection_obeys_override_in_a_fresh_process",
