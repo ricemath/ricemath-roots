@@ -1,0 +1,5 @@
+# Worker notes: ROOTS-CAPI-MUTANTS-6-CAPI-MOD-CATALOG (round 2)
+Prior round killed 4 mod.rs mutants, listed 1 equivalent, left the 4 catalog.rs mutants unreached (feature `catalog` off).
+Plan: in capi/tests/mutants_6_capi_mod.rs, include capi/src/catalog.rs with `#[path]` when the feature is off,
+so the default-feature mutants run compiles the mutated file; test rm_roots_catalog_len against common::catalog().len().
+Then rerun cargo mutants, update the doc counts, run tools/gate.sh.
