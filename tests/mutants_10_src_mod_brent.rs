@@ -11,7 +11,6 @@ fn bracket_bits(root: &Root<f64>) -> (u64, u64) {
     (root.bracket.0.to_bits(), root.bracket.1.to_bits())
 }
 
-
 #[test]
 fn brent_signed_zero_bracket_keeps_negative_zero_low() {
     // Given a sign change between -0 and +0, when brent solves it,
