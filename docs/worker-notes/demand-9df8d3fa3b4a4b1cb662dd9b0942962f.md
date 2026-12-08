@@ -4,3 +4,4 @@
 - Found: read_fixture panics in capi (no capi/tests/fixtures), so only bisection_bound, read_fixture->vec![] and replay line 298 are reachable; rest documented as equivalent (unreachable).
 - Tests pass, clippy and fmt clean; starting the cargo mutants run in the background.
 - Doc written (12 killed, 130 unreachable). Waiting for the mutants run, then gate.
+- 2026-12-08T01:09:08Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: capi/tests/mutants_4_replay.rs, docs/mutants/capi-4-replay.md, docs/worker-notes/demand-9df8d3fa3b4a4b1cb662dd9b0942962f.md.
