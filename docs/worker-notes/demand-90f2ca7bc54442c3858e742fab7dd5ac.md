@@ -1,3 +1,4 @@
 Plan: kill the 15 listed mutants with boundary tests (private fns: cfg(test) modules; public: tests/mutants_12_src_mod_kernel.rs).
 Equivalent ones go to docs/mutants/12-src-mod-kernel.md. Then run cargo mutants and tools/gate.sh.
 - 2026-12-08T21:15:04Z launcher: no commit for 61 s; 122 s elapsed. Files changed so far: docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md.
+- 2026-12-08T21:16:07Z launcher: no commit for 60 s; 184 s elapsed. Files changed so far: docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md.
