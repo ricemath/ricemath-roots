@@ -44,7 +44,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8 | yes | recheck: `defaults_are_the_brentq_defaults`, both types |
 | D2.11 | yes | recheck: `expand_bracket_grows_by_the_factor`, both types |
-| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp. recheck 2: still ignored (gate: 1 ignored); src/ unchanged since, so still open |
+| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp. recheck 2: still ignored (gate: 1 ignored); src/ unchanged since, so still open. R3 row 1: newton yes (`newton_follows_the_scipy_iterates`, not ignored; F11 closed: cause is the libm catalog `pow`, not the crate step); halley no (F13), so the combined test stays ignored and names F13 |
 | D2.10 | yes | R2 row 1: `itp_stays_within_b_plus_1_on_every_fresh_row` (201 f64 and 200 f32 rows, counting closure) |
 | D2.12 | yes | R2 row 1: `attach_derivative_meets_the_closed_forms` (2000 fresh x per family, f64 and f32, 2 ulp) |
 | D2.13 | yes | R2 row 1: `no_std_float_call_outside_the_float_impl` (no `f64::sqrt(`-type call or typed-literal call in src/, `no_std` without `std`); a second target was not available, so bits were not compared across targets |
@@ -181,10 +181,32 @@ binary with `--ignored` need a command permission this row does not have, so the
   R2 row 1 also regenerated tests/sverif/generated/fresh_points.tsv (same command, date and density); the
   script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
   R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
+  **Closed by row ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP.** Cause shown: at x0 = 1.1 of aps.12.11.dense1 the bits of
+  f and f' differ. The crate's catalog function (tests/common/mod.rs, `libm::pow`) gives f = `0xbfc41255276cad90`
+  and f' = `0x3fa76247297c4f14`. The numpy function of tools/sverif/fresh_points.py (scipy `aps12_f`, `aps12_fp`)
+  gives f = -0x1.41255276cad98p-3 and f' = 0x1.76247297c4f13p-5. f is 8 ulp apart: one `pow` term is 1 ulp
+  apart (libm crate against the platform `pow` of numpy), and the subtraction of two values near 1 makes this
+  8 ulp of the result. f' is 1 ulp apart (different formula and `pow`). The crate step x0 - f/f' from its own
+  values is 4.533407304345186, which is the scipy formula applied to those values, so the crate step is correct.
+  Fix (tests only): the script now logs the f, f' and f'' values that scipy sees at each iterate (new columns of
+  the newton and halley rows; tests/sverif/generated/fresh_points.tsv regenerated with
+  `python3 tools/sverif/fresh_points.py --date 2026-12-07 --density 2`; only the header and the new columns
+  changed). Where the catalog values differ in bits from the logged values, the test compares the crate step with
+  the scipy step from the crate values (4 ulp) and ends that run. `newton_follows_the_scipy_iterates` is not
+  ignored and passes.
 - **F12 (D6.7), grade B, doc only. Open.** Recheck 2: README.md has no solver table with measured evaluation
   counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
   (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
   link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
+- **F13 (D2.9, halley), grade C. Open.** Row ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP: with F11 closed,
+  `newton_and_halley_follow_the_scipy_iterates` reaches halley and fails on 14 of the 159 halley logs at step 1
+  (for example `halley aps.06.03.dense1 step 1: crate 2.0687804985950392e-1, scipy -3.243731640488523e-1`).
+  At 10 of them, the scipy value adj = (f/f') f'' / (2 f') at the previous iterate has |adj| >= 1. There,
+  scipy `newton` does not apply the Halley correction and takes the Newton step. `next_point` of src/newton.rs
+  always divides by 1 - adj. The crate step does not follow the scipy rule that D2.9 asks for. The other 4
+  (aps.09.02 to aps.09.05.dense1, x0 = 0.5, |adj| < 1, f'' differs in bits from numpy) end at a crate point
+  that is neither the scipy step from the crate values nor the test's bisection midpoint. Their cause is not
+  shown yet. src/ is not changed in this row. The combined test stays ignored and names F13.
 
 Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F4: still open, grade B. D6.7 is now checked (no, F12); D6.1 and D7.9 stay SKIPPED with the missing tool or
@@ -195,6 +217,8 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F10 (D5.12, D5.14): still open, grade A, doc only (docs/sverif/dod.md still names `ricemath_roots`).
 - F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
 - No finding is closed in recheck 2.
+
+R3 row 1 (ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP): F11 closed (newton step explained by libm `pow` bits; test on); F13 opened, grade C (halley step rule); `cargo test --offline --test sverif`: 41 passed, 0 failed, 1 ignored (F13).
 
 Crate grade: C (F11 open, grade C; F4 to F9 and F12 open, grade B; F10 open, grade A, doc only). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
