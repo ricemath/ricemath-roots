@@ -4,7 +4,7 @@ use pyo3::{
 };
 use ricemath_roots::{Error, Float};
 macro_rules! errors {
-    ($($kind:ident: $base:ty),*) => { $(pyo3::create_exception!(pyrmroots, $kind, $base);)* };
+    ($($kind:ident: $base:ty),*) => { $(pyo3::create_exception!(pyrmathroots, $kind, $base);)* };
 }
 errors!(RootsError: PyException, NoSignChangeError: RootsError, NonFiniteValueError: RootsError, InvalidInputError: RootsError, IterationLimitError: RootsError, LengthMismatchError: PyValueError);
 pub(crate) fn convert<T: Float>(py: Python<'_>, error: Error<T>) -> PyErr {

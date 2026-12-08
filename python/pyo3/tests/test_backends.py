@@ -5,10 +5,10 @@ import importlib
 import inspect
 from collections.abc import Callable
 
-import pyrmroots
+import pyrmathroots
 import pytest
-from pyrmroots import _native_pyo3 as compiled
-from pyrmroots import _solvers as ctypes_layer
+from pyrmathroots import _native_pyo3 as compiled
+from pyrmathroots import _solvers as ctypes_layer
 from test_bisect import check
 
 ERRORS = ("RootsError", "NoSignChangeError", "NonFiniteValueError")
@@ -17,7 +17,7 @@ ERRORS += ("InvalidInputError", "IterationLimitError")
 
 def public_names() -> list[str]:
     """Return the public names of the ctypes layer that both backends serve."""
-    return [name for name in pyrmroots.__all__ if name != "LibraryNotFoundError"]
+    return [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
 
 
 def parameters(value: Callable[..., object]) -> list[tuple[str, object, object]]:
@@ -28,10 +28,10 @@ def parameters(value: Callable[..., object]) -> list[tuple[str, object, object]]
 
 def test_installed_package_uses_the_pyo3_module() -> None:
     """Given the built package, when it is imported, then the pyo3 module is in use."""
-    check(condition=pyrmroots.BACKEND == "pyo3")
+    check(condition=pyrmathroots.BACKEND == "pyo3")
     for name in public_names():
-        check(condition=getattr(pyrmroots, name) is getattr(compiled, name))
-    check(condition=pyrmroots.__version__ == compiled.__version__)
+        check(condition=getattr(pyrmathroots, name) is getattr(compiled, name))
+    check(condition=pyrmathroots.__version__ == compiled.__version__)
 
 
 def test_same_names_and_signatures() -> None:
@@ -72,13 +72,13 @@ def test_same_stop_members() -> None:
 
 
 def test_backend_switch_selects_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Given PYRMROOTS_BACKEND=ctypes, when the package is imported, then ctypes is in use."""
-    monkeypatch.setenv("PYRMROOTS_BACKEND", "ctypes")
+    """Given PYRMATHROOTS_BACKEND=ctypes, when the package is imported, then ctypes is in use."""
+    monkeypatch.setenv("PYRMATHROOTS_BACKEND", "ctypes")
     try:
-        importlib.reload(pyrmroots)
-        check(condition=pyrmroots.BACKEND == "ctypes")
-        check(condition=pyrmroots.bisect is ctypes_layer.bisect)
+        importlib.reload(pyrmathroots)
+        check(condition=pyrmathroots.BACKEND == "ctypes")
+        check(condition=pyrmathroots.bisect is ctypes_layer.bisect)
     finally:
-        monkeypatch.delenv("PYRMROOTS_BACKEND")
-        importlib.reload(pyrmroots)
-    check(condition=pyrmroots.BACKEND == "pyo3")
+        monkeypatch.delenv("PYRMATHROOTS_BACKEND")
+        importlib.reload(pyrmathroots)
+    check(condition=pyrmathroots.BACKEND == "pyo3")

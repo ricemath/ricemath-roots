@@ -9,8 +9,8 @@ import sys
 import timeit
 from collections.abc import Callable
 
-import pyrmroots as ctypes_package
-from pyrmroots import _native_pyo3 as pyo3_package
+import pyrmathroots as ctypes_package
+from pyrmathroots import _native_pyo3 as pyo3_package
 
 LANES = 10_000
 REPEATS = 5

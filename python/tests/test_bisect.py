@@ -6,9 +6,9 @@ import math
 import struct
 from unittest.mock import Mock
 
-import pyrmroots as r
+import pyrmathroots as r
 import pytest
-from pyrmroots import _native as native
+from pyrmathroots import _native as native
 
 
 def _check(*, condition: bool) -> None:

@@ -1,4 +1,4 @@
-# Build pyrmroots abi3 wheels with maturin: the pyo3 module pyrmroots._native_pyo3 and the ctypes layer.
+# Build pyrmathroots abi3 wheels with maturin: the pyo3 module pyrmathroots._native_pyo3 and the ctypes layer.
 # No publish step and no secret: the wheels are uploaded as a workflow artifact only.
 name: wheels
 
@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install pytest
-          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmroots
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathroots
           cargo build --locked --release -p ricemath-roots-capi --features catalog --target-dir target/catalog
           cargo run --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > catalog_results.tsv
           lib=$(find target/catalog/release -maxdepth 1 \( -name 'libricemath_roots_capi.so' -o -name 'libricemath_roots_capi.dylib' -o -name 'ricemath_roots_capi.dll' \) | head -n 1)

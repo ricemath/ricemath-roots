@@ -16,7 +16,7 @@ Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ROOTS-PYTHON-WHEEL-PYRMROOTS`
+- `ROOTS-PYTHON-WHEEL-PYRMATHROOTS`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -157,7 +157,7 @@ See the [measured batch benchmarks](docs/benchmarks.md) for timings and how to r
 - [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
 - [Ada port](docs/ada.md): `ada/` (Alire crate `ricemath_roots`) provides every solver in Ada 2022, generic over the float type.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
-- [Python bindings](python/pyrmroots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
+- [Python bindings](python/pyrmathroots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
 - [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
 - [Perl binding](docs/perl.md): `perl/` (dist `Math::RiceMath::Roots`) binds every solver for both precisions through FFI::Platypus and the C library.
 
@@ -186,11 +186,11 @@ records their uses and the directly read `libm` sources used by the Go port.
 
 ## Python
 
-The package `pyrmroots` in `python/` binds the C library with ctypes
+The package `pyrmathroots` in `python/` binds the C library with ctypes
 (standard library only). It provides every solver in f64 and f32, replayed bit
 for bit against the catalog. See [the Python guide](docs/python.md).
 
-The PyPI package is `pyrmroots` (`pip install pyrmroots`, then `import pyrmroots`); its platform wheels hold the C library.
+The PyPI package is `pyrmathroots` (`pip install pyrmathroots`, then `import pyrmathroots`); its platform wheels hold the C library.
 
 Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
 See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
