@@ -3,3 +3,4 @@
 - Why: 142 mutants in the replay helper survive in the capi package.
 - Found: read_fixture panics in capi (no capi/tests/fixtures), so only bisection_bound, read_fixture->vec![] and replay line 298 are reachable; rest documented as equivalent (unreachable).
 - Tests pass, clippy and fmt clean; starting the cargo mutants run in the background.
+- Doc written (12 killed, 130 unreachable). Waiting for the mutants run, then gate.
