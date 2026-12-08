@@ -210,6 +210,49 @@ mod tests {
     use crate::Options;
 
     #[test]
+    fn previous_step_exactly_at_min_step_bisects() {
+        // Given xtol 1 (min_step 1/2) and a previous step of exactly 1/2, with a
+        // secant proposal of 8/101 that the step limit would accept,
+        // when the next point is chosen, then the boundary refuses interpolation
+        // and the solver bisects to the midpoint 4 of [0, 8].
+        let options = Options::<f64> {
+            xtol: 1.0,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        let (point, step, previous, width) = next_point(
+            (8.0, 0.0, 8.0),
+            (1.0, -0.01, 1.0),
+            (0.5, 0.5, f64::INFINITY),
+            0,
+            &options,
+        );
+        assert_eq!((point, step, previous), (4.0, 4.0, 4.0));
+        assert!(width.is_infinite());
+    }
+
+    #[test]
+    fn equal_magnitudes_at_a_and_b_bisect() {
+        // Given |f(a)| = |f(b)| = 1 and an inverse-quadratic proposal of 2 that
+        // the step limit would accept, when the next point is chosen, then the
+        // strict magnitude test refuses interpolation and the solver bisects to 4.
+        let options = Options::<f64> {
+            xtol: 1.0,
+            rtol: 0.0,
+            ..Options::default()
+        };
+        let (point, step, previous, width) = next_point(
+            (4.0, 0.0, 8.0),
+            (1.0, -1.0, 3.0),
+            (10.0, 10.0, f64::INFINITY),
+            0,
+            &options,
+        );
+        assert_eq!((point, step, previous), (4.0, 4.0, 4.0));
+        assert!(width.is_infinite());
+    }
+
+    #[test]
     fn tolerance_reduces_the_inverse_step_acceptance_limit() {
         // Given inverse data with zero at 92/35 inside [0,4], and xtol 15/4,
         // when the safety margin refuses interpolation, then the proposal bisects at 2.
