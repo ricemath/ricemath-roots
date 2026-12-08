@@ -121,6 +121,21 @@ Route O compares against 60-digit mpmath bisection; route X compares against Sci
 Route P checks the returned bracket, function value, stopping rule and evaluation bounds; [the replay helper](tests/common/replay.rs) defines the tolerances.
 Every reported error is within its replay tolerance; this is fixture coverage, not an accuracy guarantee for arbitrary inputs. f32 fixtures evaluate functions in f64 and round to f32; 11 catalog problems are omitted for rounded poles or overflow.
 Bisection totals are 9492 f64 / 6156 f32 closure evaluations; the report lists each solver's counts and worst errors. These counts are not timing benchmarks.
+
+Measured closure evaluations per solver (fixture rows in brackets), from the `validation_report` run that the gate compares with `docs/validation-report.json`; per-solver pages are in [docs/validation](docs/validation/README.md):
+
+| Solver | f64 evaluations (rows) | f32 evaluations (rows) |
+| --- | ---: | ---: |
+| `bisect` | 9492 (204) | 6156 (193) |
+| `brent` | 6233 (204) | 4445 (193) |
+| `toms748` | 6017 (204) | 4311 (193) |
+| `chandrupatla` | 4186 (204) | 3340 (193) |
+| `itp` | 5467 (204) | 4128 (193) |
+| `ridders` | 5701 (204) | 4251 (193) |
+| `newton` | 5515 (157) | 3542 (147) |
+| `halley` | 2616 (157) | 2711 (147) |
+| `expand_bracket+bisect` | 7436 (204) | 5339 (193) |
+
 The gate regenerates and compares the report, and tests default and host `no_std` modes; see [platform checks](docs/platforms.md) and the [release checklist](docs/release-checklist-0.1.md).
 
 ## Batch API and SIMD
