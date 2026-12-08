@@ -49,7 +49,10 @@ def iterates(
     seen: list[str] = []
     vals: dict[str, list[str]] = {"f": [], "fprime": [], "fprime2": []}
 
-    def logged(name: str) -> Callable[..., float]:
+    def logged(name: str) -> Callable[..., float] | None:
+        if case.get(name) is None:
+            return None  # scipy then takes secant steps, as before
+
         def g(x: float, *a: float) -> float:
             if name == "f":
                 seen.append(repr(x))
