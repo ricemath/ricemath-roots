@@ -1,5 +1,12 @@
 //! The result and the error types of every solver, and the shared start of a bracketing run.
 
+#![cfg_attr(
+    test,
+    expect(
+        clippy::float_cmp,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use core::fmt;
 
 use crate::float::Float;
@@ -175,7 +182,7 @@ pub(crate) fn start<T: Float, F: FnMut(T) -> T>(
     if f_hi == T::ZERO {
         return done(hi, f_hi, *evaluations);
     }
-    if !T::opposite_signs(f_lo, f_hi) {
+    if !crate::float::opposite_signs(f_lo, f_hi) {
         return Err(Error::NoSignChange { lo, hi, f_lo, f_hi });
     }
     Ok(Start::Bracket { lo, hi, f_lo, f_hi })
@@ -226,7 +233,7 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn errors_display() {
-        extern crate std;
+        use std;
         use std::string::ToString;
         let e: Error<f64> = Error::InvalidInput { reason: "x" };
         assert_eq!(e.to_string(), "invalid input: x");

@@ -1,0 +1,10 @@
+Name: ricemath-roots
+Version: 0.1.0
+Date: 2026-12-02
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: Bracketed root finding through the Rust C library
+Description: All ricemath-roots solvers and bracket expansion for single and
+ double precision, using a MEX gateway over the C library.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)

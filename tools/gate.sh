@@ -3,12 +3,292 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+# Discover installed user tools before both prerequisite probes and the full gate.
+# Keep caller-provided tools ahead of these fallback installation prefixes.
+for d in "$HOME/.local/go/bin" "$HOME/go/bin" "$HOME/perl5/bin" \
+         "$HOME/.local/share/miss_hit/bin" \
+         "$HOME/.local/lib/node_modules/typescript/bin" \
+         "$HOME/.local/share/ricemath-js-tools/node_modules/.bin" \
+         "$HOME"/.local/share/alire/toolchains/*/bin \
+         "$HOME/.alire/bin" "$HOME/.local/ada/bin" \
+         "$HOME/.local/opt/gnatcheck/gate-bin"; do
+  [ ! -d "$d" ] || PATH="$PATH:$d"
+done
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
+
+# These entry points exercise the same prerequisite checks used by the full gate.
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_tools() {
+  local tool missing=0
+  for tool in "$@"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      printf 'ERROR: required tool %s is not installed\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  [ "$missing" -eq 0 ] || fail "install the missing tools and put them on PATH before running the gate"
+}
+require_target() {
+  have rustup
+  local installed
+  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
+  grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
+}
+# crates.io package: the file list of `cargo package --list` holds only allowed paths and the
+# required files, and a gzip tar archive of the listed files stays far below the 10 MB limit.
+check_package() {
+  local list
+  list=$(cargo package --list --allow-dirty --offline) \
+    || fail "crates.io package: cargo package --list failed"
+  python3 -I - "$list" <<'PY'
+import os
+import sys
+import tarfile
+import tempfile
+
+ALLOWED = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+           "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
+           "CITATION.cff"}
+ALLOWED_DIRS = ("src/", "tests/", "examples/")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+
+def die(message):
+    print(f"ERROR: crates.io package: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+paths = [line.strip() for line in sys.argv[1].splitlines() if line.strip()]
+for path in paths:
+    if path not in ALLOWED and not path.startswith(ALLOWED_DIRS):
+        die(f"path not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        die(f"required file missing from the package: {path}")
+fd, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(fd)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    die(f"archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+}
+if [ "${1:-}" = --check-package ]; then
+  check_package
+  exit 0
+fi
+if [ "${1:-}" = --check-tool ]; then
+  have "${2:?tool required}"
+  exit 0
+fi
+if [ "${1:-}" = --check-tools ]; then
+  shift
+  require_tools "$@"
+  exit 0
+fi
+if [ "${1:-}" = --check-target ]; then
+  require_target "${2:?target required}"
+  exit 0
+fi
+if [ "${1:-}" = --self-test ]; then
+  have node
+  node - "$PWD/tools/gate.sh" <<'JS'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const gate = process.argv[2];
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'roots-gate-test-'));
+try {
+  // Given only the host target, When the gate checks a cross target, Then it
+  // fails clearly without reporting a skipped check.
+  fs.writeFileSync(path.join(temp, 'rustup'),
+    '#!/bin/bash\nprintf "%s\\n" x86_64-unknown-linux-gnu\n', {mode: 0o755});
+  const env = {...process.env, HOME: temp, PATH: `${temp}:${process.env.PATH}`};
+  for (const target of ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu',
+                        'wasm32-unknown-unknown']) {
+    const result = spawnSync('/bin/bash', [gate, '--check-target', target],
+      {env, encoding: 'utf8', timeout: 1000});
+    assert.equal(result.error, undefined);
+    assert.notEqual(result.status, 0, `missing ${target} must fail`);
+    assert.ok(result.stderr.includes(target), result.stderr);
+    assert.ok(!`${result.stdout}${result.stderr}`.includes('SKIPPED'));
+  }
+  // Given an installed target, When checked, Then the check passes.
+  const installed = spawnSync('/bin/bash', [gate, '--check-target',
+    'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(installed.status, 0, installed.stderr);
+  // Given a missing cross target, When the full gate runs, Then it stops
+  // before compilation and never reports success or a skipped step.
+  fs.writeFileSync(path.join(temp, 'node'), '#!/bin/bash\nexit 0\n', {mode: 0o755});
+  const full = spawnSync('/bin/bash', [gate],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(full.error, undefined);
+  assert.notEqual(full.status, 0);
+  assert.ok(full.stderr.includes('required Rust target thumbv7em-none-eabihf'));
+  assert.ok(!`${full.stdout}${full.stderr}`.includes('SKIPPED'));
+  assert.ok(!full.stdout.includes('GATE GREEN'));
+  // Given a missing tool, When checked, Then it fails with the tool's name.
+  const missing = spawnSync('/bin/bash', [gate, '--check-tool',
+    'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(missing.error, undefined);
+  assert.notEqual(missing.status, 0);
+  assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
+  assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIPPED'));
+  // Given multiple missing tools, When preflight runs, Then it reports every
+  // missing tool in one failure so provisioning can address them together.
+  const multiple = spawnSync('/bin/bash', [gate, '--check-tools', 'bash',
+    'roots-gate-missing-first', 'roots-gate-missing-second'],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(multiple.error, undefined);
+  assert.notEqual(multiple.status, 0);
+  for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
+    assert.ok(multiple.stderr.includes(`required tool ${tool} is not installed`));
+  }
+  assert.ok(!multiple.stderr.includes('required tool bash'));
+  assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
+  // Given missing required tools, When the full gate runs, Then it fails
+  // before compilation and reports all missing tools without claiming success.
+  fs.writeFileSync(path.join(temp, 'rustup'),
+    '#!/bin/bash\nprintf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown\n');
+  for (const tool of ['dirname', 'grep']) {
+    fs.symlinkSync(`/usr/bin/${tool}`, path.join(temp, tool));
+  }
+  const missingBash = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(missingBash.error, undefined);
+  assert.notEqual(missingBash.status, 0);
+  assert.ok(missingBash.stderr.includes('required tool bash is not installed'),
+    missingBash.stderr);
+  assert.ok(!`${missingBash.stdout}${missingBash.stderr}`.includes('SKIPPED'));
+  fs.symlinkSync('/bin/bash', path.join(temp, 'bash'));
+  const fullMissingTools = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(fullMissingTools.error, undefined);
+  assert.notEqual(fullMissingTools.status, 0);
+  for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
+                      'gnatprove', 'perlcritic', 'perltidy']) {
+    assert.ok(fullMissingTools.stderr.includes(`required tool ${tool} is not installed`),
+      fullMissingTools.stderr);
+  }
+  assert.ok(!`${fullMissingTools.stdout}${fullMissingTools.stderr}`.includes('SKIPPED'));
+  assert.ok(!fullMissingTools.stdout.includes('GATE GREEN'));
+  // Given no Node executable, When the full gate starts, Then bootstrap fails clearly.
+  fs.renameSync(path.join(temp, 'node'), path.join(temp, 'saved-node'));
+  const missingNode = spawnSync('/bin/bash', [gate],
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+  assert.equal(missingNode.error, undefined);
+  assert.notEqual(missingNode.status, 0);
+  assert.ok(missingNode.stderr.includes('required tool node is not installed'),
+    missingNode.stderr);
+  assert.ok(!`${missingNode.stdout}${missingNode.stderr}`.includes('SKIPPED'));
+  fs.renameSync(path.join(temp, 'saved-node'), path.join(temp, 'node'));
+  // Given installed tools, When preflight runs, Then it succeeds silently.
+  const tools = spawnSync('/bin/bash', [gate, '--check-tools', 'bash', 'node'],
+    {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(tools.error, undefined);
+  assert.equal(tools.status, 0, tools.stderr);
+  assert.equal(tools.stdout + tools.stderr, '');
+  // Given a tool in a supported user prefix, When checked through the public
+  // entry point, Then discovery matches the full gate's tool discovery.
+  for (const [prefix, tool] of [
+    ['.local/ada/bin', 'roots-gate-ada-tool'],
+    ['.local/share/miss_hit/bin', 'roots-gate-matlab-tool'],
+    ['.local/lib/node_modules/typescript/bin', 'roots-gate-typescript-tool'],
+  ]) {
+    const bin = path.join(temp, prefix);
+    fs.mkdirSync(bin, {recursive: true});
+    fs.writeFileSync(path.join(bin, tool), '#!/bin/bash\nexit 0\n', {mode: 0o755});
+    const discovered = spawnSync('/bin/bash', [gate, '--check-tool', tool],
+      {env, encoding: 'utf8', timeout: 1000});
+    assert.equal(discovered.error, undefined);
+    assert.equal(discovered.status, 0, discovered.stderr);
+  }
+  // Given a failed rustup, When targets are queried, Then the query error fails.
+  fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
+  const broken = spawnSync('/bin/bash', [gate, '--check-target',
+    'thumbv7em-none-eabihf'], {env, encoding: 'utf8', timeout: 1000});
+  assert.equal(broken.error, undefined);
+  assert.notEqual(broken.status, 0);
+  assert.ok(broken.stderr.includes('cannot list installed Rust targets'));
+  // crates.io package step: a stub cargo prints a file list. The list of this
+  // repository comes from the real cargo, so no file list is typed here.
+  const real = spawnSync('cargo', ['package', '--list', '--allow-dirty', '--offline'],
+    {cwd: path.dirname(path.dirname(gate)), encoding: 'utf8', timeout: 50000});
+  assert.equal(real.status, 0, real.stderr);
+  const repoList = real.stdout.split('\n').filter((line) => line.trim() !== '');
+  const listFile = path.join(temp, 'package-list');
+  const stubDir = path.join(temp, 'stub-cargo');
+  fs.mkdirSync(stubDir);
+  fs.writeFileSync(path.join(stubDir, 'cargo'),
+    `#!/bin/bash\ncat ${JSON.stringify(listFile)}\n`, {mode: 0o755});
+  const packageEnv = {...env, PATH: `${stubDir}:${process.env.PATH}`};
+  const checkPackage = (lines) => {
+    fs.writeFileSync(listFile, lines.join('\n') + '\n');
+    const result = spawnSync('/bin/bash', [gate, '--check-package'],
+      {env: packageEnv, encoding: 'utf8', timeout: 20000});
+    assert.equal(result.error, undefined);
+    return result;
+  };
+  // Given the list of this repository, When checked, Then it passes and
+  // prints the file count and the archive size.
+  const good = checkPackage(repoList);
+  assert.equal(good.status, 0, good.stderr);
+  assert.match(good.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+  // Given an extra path, When checked, Then it fails and names the path.
+  const extra = checkPackage([...repoList, 'tools/gate.sh']);
+  assert.notEqual(extra.status, 0);
+  assert.ok(extra.stderr.includes('tools/gate.sh'), extra.stderr);
+  // Given a list without LICENSE-MIT, When checked, Then it fails.
+  const noLicence = checkPackage(repoList.filter((line) => line !== 'LICENSE-MIT'));
+  assert.notEqual(noLicence.status, 0);
+  assert.ok(noLicence.stderr.includes('LICENSE-MIT'), noLicence.stderr);
+  // Given a cargo that exits 1, When checked, Then the step fails.
+  fs.writeFileSync(path.join(stubDir, 'cargo'), '#!/bin/bash\nexit 1\n');
+  const failing = checkPackage(repoList);
+  assert.notEqual(failing.status, 0);
+  assert.ok(failing.stderr.includes('cargo package --list failed'), failing.stderr);
+  console.log('gate prerequisite tests passed');
+} finally {
+  fs.rmSync(temp, {recursive: true, force: true});
+}
+JS
+  exit 0
+fi
+
+require_tools bash node
+step "gate prerequisite regression tests"
+bash tools/gate.sh --self-test
+
+step "required Rust targets"
+for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
+  require_target "$target"
+done
+
+step "required tools"
+require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc ruff \
+            mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
+            staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
+            gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
+            perltidy prove
+
+step "crates.io package: file list and size"
+check_package
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
@@ -21,6 +301,32 @@ cargo fmt --all --check
 
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
+
+step "lint standard v1"
+python3 -I tools/lint/check_lints.py
+python3 -I tools/lint/check_lints.py --self-test
+step "C lint v1"
+C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
+if [ -z "$C_FILES" ]; then fail "no C files"
+elif have gcc; then
+  W="-Wall -Wextra -Wpedantic -Werror"
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
+  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
+  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
+fi
+step "JavaScript lint v1"
+# Some repositories have no js/ directory; absent optional search roots are harmless.
+for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do have node && node --check "$f"; done
+if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "every public function documents Usage, Examples, See also (and Errors) (standard-library check)"
+python3 -I tools/lint/check_fn_docs.py
+step "Python lint v1"
+if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+step "shell lint v1"
+for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
@@ -36,10 +342,40 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+if require_target thumbv7em-none-eabihf; then
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+  fail "rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+step "SIMD feature: clippy and tests with --features simd"
+cargo clippy --offline --locked $J -p ricemath-roots --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J -p ricemath-roots --features simd
+cargo build --offline --locked $J -p ricemath-roots --no-default-features --features simd
+
+step "SIMD: batch tests with the scalar kernel forced"
+RICEMATH_ROOTS_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-roots --features simd --test batch --test batch_kernels
+
+step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
+if require_target aarch64-unknown-linux-gnu; then
+  cargo clippy --offline --locked $J -p ricemath-roots --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+  cargo build --offline --locked $J -p ricemath-roots --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
+else
+  fail "rust target aarch64-unknown-linux-gnu is not installed"
+fi
+
+step "SIMD: aarch64 batch tests under qemu-user"
+QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)
+if ! require_target aarch64-unknown-linux-gnu; then
+  fail "rust target aarch64-unknown-linux-gnu is not installed; aarch64 tests under qemu-user"
+elif [ -z "$QEMU" ]; then
+  fail "qemu-aarch64 is not installed; aarch64 tests under qemu-user"
+elif ! have aarch64-linux-gnu-gcc >/dev/null; then
+  fail "aarch64-linux-gnu-gcc is not installed; aarch64 tests under qemu-user"
+elif [ ! -d /usr/aarch64-linux-gnu ]; then
+  fail "sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
+else
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-roots --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
 fi
 
 step "C library: release build"
@@ -51,14 +387,14 @@ if command -v cc >/dev/null 2>&1; then
   cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/capi/smoke
   target/capi/smoke
 else
-  echo "SKIPPED: cc is not installed; C library smoke test"
+  fail "cc is not installed; C library smoke test"
 fi
 
 step "C library: header is valid C++11"
 if command -v c++ >/dev/null 2>&1; then
   printf '#include "ricemath_roots.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 else
-  echo "SKIPPED: c++ is not installed; C library header check"
+  fail "c++ is not installed; C library header check"
 fi
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
@@ -77,14 +413,43 @@ if command -v cc >/dev/null 2>&1; then
   LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
   diff -u target/capi/example.expected target/capi/example-shared.actual
 else
-  echo "SKIPPED: cc is not installed; C library example"
+  fail "cc is not installed; C library example"
 fi
 
+step "MATLAB: generated MEX gateway matches the C header"; python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for tool in mh_style mh_lint mh_metric; do
+  have "$tool"; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
+done
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+checks = {'mh:ignore_style': r'mh:ignore_style\s+--\s+\S',
+          'pragma Justify': r'Justify\([^,]+,\s*"[^"]+",\s*"[^"\s][^"]*"\)'}
+for path in Path('matlab').rglob('*.m'):
+    for line in path.read_text().splitlines():
+        if any(tag in line and not re.search(pattern, line) for tag, pattern in checks.items()):
+            raise SystemExit(f'{path}: lint exception requires a reason')
+PY
+step "MATLAB: MEX gateway C lint"; if have mkoctfile; then
+  MATLAB_INC=$(mkoctfile -p OCTINCLUDEDIR); MATLAB_C="matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c"
+  for f in $MATLAB_C; do gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Imatlab/src -isystem "$MATLAB_INC" -c "$f" -o /dev/null; done
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $MATLAB_C -- -std=c99 -Icapi/include -Imatlab/src -isystem "$MATLAB_INC"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -I "$MATLAB_INC" $MATLAB_C; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"; if have octave && have mkoctfile; then
+  mkdir -p target/matlab/test target/python
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_roots_mex.mex
+  cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -DRICEMATH_ROOTS_CATALOG -Icapi/include -Imatlab/src matlab/src/mex_core.c matlab/generated/ricemath_roots_mex.c target/python/release/libricemath_roots_capi.a -ldl -lpthread -lm -o target/matlab/test/ricemath_roots_mex.mex
+  RICEMATH_ROOTS_CATALOG=target/python/catalog_results.tsv octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab', 'target/matlab/test', 'matlab/tests'); exit(run_tests())"
+fi
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly checks"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
+  fail "node is not installed; WebAssembly checks"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
 else
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm
   mkdir -p target/wasm
@@ -95,9 +460,9 @@ fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly catalog replay"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
+  fail "node is not installed; WebAssembly catalog replay"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly catalog replay"
 else
   cargo clippy --offline --locked $J -p ricemath-roots-wasm --features catalog --all-targets -- -D warnings
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-roots-wasm --features catalog
@@ -108,9 +473,9 @@ fi
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly example"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly example"
+  fail "node is not installed; WebAssembly example"
+elif ! require_target wasm32-unknown-unknown; then
+  fail "rust target wasm32-unknown-unknown is not installed; WebAssembly example"
 else
   node wasm/js/example.mjs target/wasm/ricemath_roots_wasm.wasm > target/wasm/example.actual
   awk '
@@ -123,4 +488,211 @@ else
   diff -u target/wasm/example.expected target/wasm/example.actual
 fi
 
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_tool() { have "$1"; }
+have_go() { have_tool go "$1"; }
+
+step "Go: build, vet, standard library only (go/)"
+if have_go "Go build and vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod || exit 1
+  (cd go && go build ./... && go vet ./...)
+fi
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "Go format checks"; then
+  for tool in gofumpt goimports; do
+    have_tool "$tool"
+    out=$("$tool" -l go)
+    [ -z "$out" ] || { printf '%s -l lists:\n%s\n' "$tool" "$out"; exit 1; }
+  done
+fi
+step "Go: staticcheck and golangci-lint"
+if have_go "Go lint checks"; then
+  if have_tool staticcheck; then (cd go && staticcheck ./...); fi
+  if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
+fi
+step "Go: tests with the race detector, benchmarks once"
+if have_go "Go tests and benchmarks"; then
+  cgo=1 race=-race
+  have_tool cc "Go race detector and cgo package"
+  (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
+  (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
+fi
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
+ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
+have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }
+have_aunit() {
+  local d
+  local -a dirs
+  IFS=: read -r -a dirs <<< "$GPR_PROJECT_PATH"
+  dirs+=(/usr/share/gpr "$(dirname "$(command -v gprbuild)")/../share/gpr")
+  for d in "${dirs[@]}"; do
+    [ ! -f "$d/aunit.gpr" ] || return 0
+  done
+  fail "aunit is not installed; $1"
+}
+step "Ada: gprbuild, all warnings are errors, style, assertions (ada/)"
+if have_ada "Ada build"; then
+  gprbuild -P ada/ricemath_roots.gpr "$ADA_X" -p -j2 -q
+fi
+step "Ada: gnatformat --check"
+if have_ada "Ada format check"; then
+  if have_tool gnatformat "Ada format check"; then
+    gnatformat -P ada/ricemath_roots.gpr "$ADA_X" --check
+  fi
+fi
+step "Ada: gnatcheck with ada/gnatcheck.rules"
+if have_ada "Ada lint check"; then
+  if have_tool gnatcheck "Ada lint check"; then
+    status=0
+    out=$(gnatcheck -P ada/ricemath_roots.gpr "$ADA_X" -q -o "$PWD/target/ada/gnatcheck.out" -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || status=$?
+    if [ "$status" -ne 0 ] || [ -n "$out" ]; then
+      printf '%s\n' "$out"
+      cat target/ada/gnatcheck.out
+      exit 1
+    fi
+  fi
+fi
+step "Ada: gnatprove --level=2 --mode=silver on SPARK units"
+if have_ada "Ada proof"; then
+  if have_tool gnatprove "Ada proof"; then
+    gnatprove -P ada/ricemath_roots.gpr "$ADA_X" --level=2 --mode=silver -j2 --checks-as-errors=on --warnings=error
+  fi
+fi
+step "Ada: AUnit tests, Float and Long_Float"
+if have_ada "Ada tests"; then
+  if have_aunit "Ada tests"; then
+    gprbuild -P ada/tests/ricemath_roots_tests.gpr "$ADA_X" -p -j2 -q && (cd ada && ../target/ada/tests/test_main)
+  fi
+fi
+step "Ada: thin C binding agreement test (ada/binding/)"
+if have_ada "Ada thin C binding test"; then
+  if [ ! -f ada/binding/tests/binding_tests.gpr ]; then
+    fail "ada/binding/ does not exist yet"
+  else
+    gprbuild -P ada/binding/tests/binding_tests.gpr "$ADA_X" -p -j2 -q
+    (cd ada && ../target/ada/binding/binding_tests)
+  fi
+fi
+
+step "Python: ruff check and ruff format --check (python/)"
+if have ruff; then
+  ruff check --config tools/lint/ruff.toml python
+  ruff format --config tools/lint/ruff.toml --check python
+fi
+step "Python: package tests under pytest (ctypes over the C library)"
+if python3 -c 'import pytest' 2>/dev/null; then
+  cargo clippy --offline --locked $J -p ricemath-roots-capi --features catalog --all-targets -- -D warnings
+  cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+else
+  fail "pytest is not installed; Python package tests"
+fi
+
+step "Python: wheel build (maturin, pyo3 module), install and replay"
+if ! have maturin >/dev/null; then
+  fail "maturin is not installed; wheel step"
+else
+  ROOT="$PWD"
+  rm -rf target/wheels target/wheel-venv target/wheel-run
+  mkdir -p target/wheels target/wheel-run
+  # python/pyproject.toml builds pyrmroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
+  (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl')
+  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmroots/_native_pyo3"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
+  # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
+  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmroots, pyrmroots._native_pyo3 as m; assert pyrmroots.BACKEND == "pyo3" and pyrmroots.bisect is m.bisect, pyrmroots.BACKEND')
+  (cd target/wheel-run && env -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
+    RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
+    "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$ROOT/python/pyo3/tests/test_replay.py" "$ROOT/python/pyo3/tests/test_backends.py")
+  # The ctypes layer of the same wheel still replays with RICEMATH_ROOTS_LIB set.
+  (cd target/wheel-run && env -u PYTHONPATH PYRMROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
+    RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
+    "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")
+fi
+
+step "Python: example of docs/python.md, output as in the document"
+if command -v python3 >/dev/null 2>&1; then
+  mkdir -p target/python
+  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/release/libricemath_roots_capi.so" python3 python/examples/example.py > target/python/example.actual
+  awk '
+    $0 == "<!-- expected output of python/examples/example.py -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/python.md > target/python/example.expected
+  test -s target/python/example.expected
+  diff -u target/python/example.expected target/python/example.actual
+else
+  fail "python3 is not installed; Python example"
+fi
+
+step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
+if ! have python3 >/dev/null; then
+  fail "python3 is not installed; pyo3 package"
+elif PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])'); [ ! -f "$PY_INC/Python.h" ]; then
+  fail "Python.h is missing; pyo3 package"
+elif ! have maturin >/dev/null; then
+  fail "maturin is not installed; pyo3 package"
+else
+  (
+    export CARGO_TARGET_DIR="$PWD/target/pyo3"
+    cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+    cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+    cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+    python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
+    (cd python && maturin build --offline --locked --release -j 2 -i python3 -o "$CARGO_TARGET_DIR/wheels")
+    python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
+    if python3 -c 'import pytest' 2>/dev/null; then
+      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+    else
+      fail "pytest is not installed; pyo3 package tests"
+    fi
+  )
+fi
+
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name Makefile.PL \) | sort)
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do
+  perl -Iperl/lib -c "$f"
+  if [[ "$f" == *.pm ]]; then
+    out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    if printf '%s\n' "$out" | grep -Eq '\*\*\* (WARNING|ERROR)'; then printf '%s\n' "$out"; exit 1; fi
+  fi
+done
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+for f in $PERL_FILES; do
+  if grep '## no critic' "$f" | grep -Ev '## no critic \((\w+::)+\w+(, (\w+::)+\w+)*\) -- \S'; then echo "Invalid Perl lint exception: $f"; exit 1; fi
+done
+if have perlcritic; then perlcritic --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL; fi
+step "Perl: perltidy -st shows no change"
+if have perltidy; then for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done; fi
+step "Perl: tests under prove (FFI::Platypus over the C library)"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+  fail "FFI::Platypus 2.00 is not installed; Perl tests"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then
+  fail "Test2::V0 is not installed; Perl tests"
+else
+  cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" prove -I perl/lib -r perl/t
+fi
 printf '\nGATE GREEN\n'

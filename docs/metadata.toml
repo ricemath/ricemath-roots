@@ -1,0 +1,20 @@
+description = "Find zeros of real functions in Rust with Brent, bisection, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion. Supports f32, f64 and no_std. Returns roots, brackets, evaluation counts and typed errors."
+topics = ["rust", "root-finding", "numerical-methods", "numerical-analysis", "nonlinear-equations", "zeros", "bracketing", "bisection", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton-method", "halley-method", "no-std", "scientific-computing", "f32", "f64", "interval-expansion"]
+search_phrases = [
+    "rust root finding",
+    "find zero of a real function",
+    "solve nonlinear equation rust",
+    "bracketed root solver rust",
+    "brent method rust",
+    "bisection method rust",
+    "toms 748 alefeld potra shi",
+    "chandrupatla root finding",
+    "itp interpolate truncate project method",
+    "ridders root solver",
+    "safeguarded newton method rust",
+    "halley method with bracket",
+    "expand interval to bracket root",
+    "no_std root finding",
+    "f32 f64 root solver",
+    "root solver tolerance and errors",
+]

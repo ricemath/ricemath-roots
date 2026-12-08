@@ -3,15 +3,27 @@
 //! One instance is for one thread; native callers must also serialize access.
 //! A callback may call the module again: exports use local results and copy them
 //! to shared buffers only at the end. Copy a result before the next successful call.
-//! A Rust panic in WebAssembly stops the instance with a trap; capi's catch_unwind
+//! A Rust panic in WebAssembly stops the instance with a trap; capi's `catch_unwind`
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
 use core::{cell::UnsafeCell, ffi::c_void};
-use ricemath_roots_capi::*;
+use ricemath_roots::Scalar;
+use ricemath_roots_capi::{
+    RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
+    rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
+    rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
+    rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
+    rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders, rm_roots_ridders_f32,
+    rm_roots_status_name, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+};
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    dead_code,
+    reason = "shared test catalog and replay helpers are only partly used here"
+)]
 mod common;
 #[cfg(feature = "catalog")]
 static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
@@ -30,13 +42,13 @@ fn catalog() -> &'static [common::Problem] {
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_catalog_len() -> u32 {
-    catalog().len() as u32
+    addr32(catalog().len())
 }
 /// Returns the address of three f64 catalog outputs: value, d1, d2.
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_catalog_out_ptr() -> u32 {
-    CATALOG_OUTPUT.0.get() as usize as u32
+    addr32(CATALOG_OUTPUT.0.get() as usize)
 }
 /// Evaluates a catalog problem, or writes three NaNs and returns 1 for an invalid index.
 #[cfg(feature = "catalog")]
@@ -83,17 +95,21 @@ fn host_call(handle: u32, x: f64) -> [f64; 3] {
     });
     out
 }
+/// Address as a 32-bit WebAssembly pointer; keeps the low 32 bits (all of them on wasm32).
+fn addr32(address: usize) -> u32 {
+    u32::try_from(address & 0xFFFF_FFFF).unwrap_or(0)
+}
 macro_rules! callbacks {
     ($t:ty, $value:ident, $d1:ident, $d2:ident) => {
         unsafe extern "C" fn $value(x: $t, ctx: *mut c_void) -> $t {
-            host_call(ctx.addr() as u32, f64::from(x))[0] as $t
+            <$t as Scalar>::from_f64(host_call(addr32(ctx.addr()), f64::from(x))[0])
         }
         unsafe extern "C" fn $d1(x: $t, ctx: *mut c_void, value: *mut $t, d1: *mut $t) {
-            let out = host_call(ctx.addr() as u32, f64::from(x));
+            let out = host_call(addr32(ctx.addr()), f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
             unsafe {
-                value.write(out[0] as $t);
-                d1.write(out[1] as $t);
+                value.write(<$t as Scalar>::from_f64(out[0]));
+                d1.write(<$t as Scalar>::from_f64(out[1]));
             }
         }
         unsafe extern "C" fn $d2(
@@ -103,12 +119,12 @@ macro_rules! callbacks {
             d1: *mut $t,
             d2: *mut $t,
         ) {
-            let out = host_call(ctx.addr() as u32, f64::from(x));
+            let out = host_call(addr32(ctx.addr()), f64::from(x));
             // SAFETY: capi supplies distinct writable locals, valid through the host call.
             unsafe {
-                value.write(out[0] as $t);
-                d1.write(out[1] as $t);
-                d2.write(out[2] as $t);
+                value.write(<$t as Scalar>::from_f64(out[0]));
+                d1.write(<$t as Scalar>::from_f64(out[1]));
+                d2.write(<$t as Scalar>::from_f64(out[2]));
             }
         }
     };
@@ -171,13 +187,13 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub extern "C" fn $result_ptr() -> u32 {
             // SAFETY: the static lives for the instance lifetime; only an address is formed.
-            unsafe { core::ptr::addr_of!((*BUFFERS.0.get()).$r) as usize as u32 }
+            unsafe { addr32(core::ptr::addr_of!((*BUFFERS.0.get()).$r) as usize) }
         }
         /// Returns the address of the bracket buffer in WebAssembly linear memory.
         #[unsafe(no_mangle)]
         pub extern "C" fn $bracket_ptr() -> u32 {
             // SAFETY: the static lives for the instance lifetime; only an address is formed.
-            unsafe { core::ptr::addr_of!((*BUFFERS.0.get()).$b) as usize as u32 }
+            unsafe { addr32(core::ptr::addr_of!((*BUFFERS.0.get()).$b) as usize) }
         }
         fn $defaults() -> RmRootsOptions<$t> {
             let mut options = RmRootsOptions::default();
@@ -214,12 +230,12 @@ pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
     } else {
         rm_roots_status_name(status)
     };
-    ptr as usize as u32
+    addr32(ptr as usize)
 }
 /// Returns the address of the static nul-terminated core version.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_version() -> u32 {
-    rm_roots_version() as usize as u32
+    addr32(rm_roots_version() as usize)
 }
 
 #[cfg(test)]
@@ -247,39 +263,38 @@ mod tests {
     }
     macro_rules! precision {
         ($t:ty; $solve:ident, $expand:ident; $r:tt, $b:tt; $xt:ident, $rt:ident, $mi:ident) => {{
-            let o = Options::<$t>::default();
-            assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
-            let f = |x: $t| {
+            fn f(x: $t) -> $t {
                 let x = f64::from(x);
-                (x * x * x - 2.0 * x - 5.0) as $t
-            };
+                <$t as Scalar>::from_f64(x * x * x - 2.0 * x - 5.0)
+            }
+            fn methods(o: &Options<$t>) {
             for method in 0..8 {
                 let expected = match method {
-                    0 => ricemath_roots::bisect(f, 2.0, 3.0, &o),
-                    1 => ricemath_roots::brent(f, 2.0, 3.0, &o),
-                    2 => ricemath_roots::toms748(f, 2.0, 3.0, &o),
-                    3 => ricemath_roots::chandrupatla(f, 2.0, 3.0, &o),
-                    4 => ricemath_roots::itp(f, 2.0, 3.0, &o),
-                    5 => ricemath_roots::ridders(f, 2.0, 3.0, &o),
+                    0 => ricemath_roots::bisect(f, 2.0, 3.0, o),
+                    1 => ricemath_roots::brent(f, 2.0, 3.0, o),
+                    2 => ricemath_roots::toms748(f, 2.0, 3.0, o),
+                    3 => ricemath_roots::chandrupatla(f, 2.0, 3.0, o),
+                    4 => ricemath_roots::itp(f, 2.0, 3.0, o),
+                    5 => ricemath_roots::ridders(f, 2.0, 3.0, o),
                     6 => ricemath_roots::newton(
                         |x| {
                             let y = f64::from(x);
-                            (f(x), (3.0 * y * y - 2.0) as $t)
+                            (f(x), <$t as Scalar>::from_f64(3.0 * y * y - 2.0))
                         },
                         2.0,
                         3.0,
                         2.5,
-                        &o,
+                        o,
                     ),
                     _ => ricemath_roots::halley(
                         |x| {
                             let y = f64::from(x);
-                            (f(x), (3.0 * y * y - 2.0) as $t, (6.0 * y) as $t)
+                            (f(x), <$t as Scalar>::from_f64(3.0 * y * y - 2.0), <$t as Scalar>::from_f64(6.0 * y))
                         },
                         2.0,
                         3.0,
                         2.5,
-                        &o,
+                        o,
                     ),
                 }
                 .unwrap();
@@ -306,6 +321,8 @@ mod tests {
                 );
                 assert_eq!(LAST.get(), u32::MAX);
             }
+            }
+            fn errors(o: &Options<$t>) {
             // SAFETY: no other test accesses the buffers.
             let before = unsafe { (*BUFFERS.0.get()).$r };
             LAST.set(0);
@@ -323,6 +340,8 @@ mod tests {
             let partial = unsafe { (*BUFFERS.0.get()).$r };
             assert!(partial.value.is_nan());
             assert_eq!((partial.iterations, partial.stop), (1, 0));
+            }
+            fn expand() {
             assert_eq!($expand(17, 0.0, 1.0, 2.0, 10), 0);
             let expected = ricemath_roots::expand_bracket(f, 0.0, 1.0, 2.0, 10).unwrap();
             // SAFETY: exclusive test access.
@@ -333,6 +352,12 @@ mod tests {
             assert_eq!($expand(17, 0.0, 1.0, 1.0, 10), 3);
             // SAFETY: exclusive test access.
             assert_eq!(unsafe { (*BUFFERS.0.get()).$b }, bracket);
+            }
+            let o = Options::<$t>::default();
+            assert_eq!(($xt(), $rt(), $mi()), (o.xtol, o.rtol, o.max_iter));
+            methods(&o);
+            errors(&o);
+            expand();
         }};
     }
     #[test]
@@ -354,32 +379,31 @@ mod tests {
         NATIVE_HOST.set(Some(cubic));
         assert_eq!(solve(), 0);
         // SAFETY: this test alone accesses the static buffers.
-        unsafe {
-            assert_eq!(outer, (*BUFFERS.0.get()).0);
-            macro_rules! pointer {
-                ($export:ident, $field:tt) => {
-                    assert_eq!(
-                        $export(),
-                        core::ptr::addr_of!((*BUFFERS.0.get()).$field) as usize as u32
-                    );
-                };
-            }
-            pointer!(rm_roots_wasm_result_ptr, 0);
-            pointer!(rm_roots_wasm_result_ptr_f32, 1);
-            pointer!(rm_roots_wasm_bracket_ptr, 2);
-            pointer!(rm_roots_wasm_bracket_ptr_f32, 3);
+        assert_eq!(outer, unsafe { (*BUFFERS.0.get()).0 });
+        macro_rules! pointer {
+            ($export:ident, $field:tt) => {
+                assert_eq!(
+                    $export(),
+                    // SAFETY: only an address is formed; the static lives for the whole run.
+                    addr32(unsafe { core::ptr::addr_of!((*BUFFERS.0.get()).$field) } as usize)
+                );
+            };
         }
+        pointer!(rm_roots_wasm_result_ptr, 0);
+        pointer!(rm_roots_wasm_result_ptr_f32, 1);
+        pointer!(rm_roots_wasm_bracket_ptr, 2);
+        pointer!(rm_roots_wasm_bracket_ptr_f32, 3);
         for status in 0..8 {
             assert_eq!(
                 rm_roots_wasm_status_name(status),
-                rm_roots_status_name(status) as usize as u32
+                addr32(rm_roots_status_name(status) as usize)
             );
         }
         assert_eq!(
             rm_roots_wasm_status_name(100),
-            c"unknown_method".as_ptr() as usize as u32
+            addr32(c"unknown_method".as_ptr() as usize)
         );
-        assert_eq!(rm_roots_wasm_version(), rm_roots_version() as usize as u32);
+        assert_eq!(rm_roots_wasm_version(), addr32(rm_roots_version() as usize));
         NATIVE_HOST.set(None);
     }
 }

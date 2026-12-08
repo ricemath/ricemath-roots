@@ -3,6 +3,9 @@
 //! Each step multiplies the width by `factor` and keeps the centre:
 //! `lo = c - factor * (c - lo)`, `hi = c + factor * (hi - c)`. One step is two evaluations.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-BRACKET-EXPANSION`.
 //!
 //! Signature to write:
@@ -17,7 +20,7 @@
 //!   scipy/optimize/_bracket.py, scipy 1.16.3; its default growth factor is 2; read directly by
 //!   the seed author, signature and parameter text only).
 //!
-//! Evaluation bound in the test: 2 + 2 * max_steps at most.
+//! Evaluation bound in the test: 2 + 2 * `max_steps` at most.
 
 use crate::outcome::{Start, eval, start};
 use crate::{Bracket, Error, Float, Options};
@@ -28,11 +31,34 @@ use crate::{Bracket, Error, Float, Options};
 /// expansion; otherwise each step evaluates both newly expanded ends.
 /// At most `2 + 2 * max_steps` function evaluations are made.
 ///
+/// # Usage
+///
+/// Use this to find a bracket before calling [`crate::brent()`] or [`crate::bisect()`].
+/// Use a continuous function with finite values and finite ends in either order,
+/// measured in the units of `x`. `factor` is dimensionless, finite, and greater than 1;
+/// `max_steps` counts expansions and may be 0 to check only the initial interval.
+/// Equal ends cannot widen; an initial zero succeeds immediately.
+/// Expansion may overflow, and a sign change across a pole does not establish a root.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for non-finite ends (including expansion
 /// overflow), or a non-finite factor or a factor at most one;
 /// [`Error::NonFiniteValue`] for a non-finite function value; and
 /// [`Error::NoSignChange`] if no zero or sign change is found within `max_steps`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, bisect, expand_bracket};
+/// let bracket = expand_bracket(|x: f64| x - 2.0, 0.0, 1.0, 2.0, 4).unwrap();
+/// let root = bisect(|x| x - 2.0, bracket.lo, bracket.hi, &Options::default()).unwrap();
+/// assert_eq!(root.root, 2.0);
+/// ```
+///
+/// # See also
+///
+/// [`crate::bisect()`] refines a known bracket by halving;
+/// [`crate::brent()`] refines it with safeguarded interpolation.
 pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -69,7 +95,7 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
             Err(Error::NoSignChange { lo, hi, f_lo, f_hi }) => (lo, hi, f_lo, f_hi),
             Err(error) => return Err(error),
         };
-    let centre = T::midpoint(lo, hi);
+    let centre = crate::float::midpoint(lo, hi);
     for _ in 0..max_steps {
         lo = centre - factor * (centre - lo);
         hi = centre + factor * (hi - centre);
@@ -80,7 +106,7 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
         }
         f_lo = eval(&mut f, lo, &mut evaluations)?;
         f_hi = eval(&mut f, hi, &mut evaluations)?;
-        if f_lo == T::ZERO || f_hi == T::ZERO || T::opposite_signs(f_lo, f_hi) {
+        if f_lo == T::ZERO || f_hi == T::ZERO || crate::float::opposite_signs(f_lo, f_hi) {
             return Ok(Bracket {
                 lo,
                 hi,

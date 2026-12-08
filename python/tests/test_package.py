@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Kevin J. Rice
+"""Given a package import, verify stubs, version and missing-library diagnostics."""
+
+import ast
+import inspect as ins
+import os
+import subprocess
+import sys
+from enum import IntEnum
+from pathlib import Path
+
+import pyrmroots as roots
+from test_bisect import _check
+
+
+def test_package() -> None:
+    """Given exports and a missing library, when importing, then match stubs and fail clearly."""
+    stub = ast.parse(Path(roots.__file__).with_suffix(".pyi").read_text())
+    params = {
+        name: list(ins.signature(kind.__init__).parameters)
+        for name, kind in (("OSError", OSError), ("Exception", Exception), ("IntEnum", IntEnum))
+    }
+    for node in stub.body:
+        if isinstance(node, ast.FunctionDef):
+            params[node.name] = [arg.arg for arg in node.args.args]
+        elif isinstance(node, ast.ClassDef):
+            base = next((base.id for base in node.bases if isinstance(base, ast.Name)), "")
+            params[node.name] = params.get(base, [])
+            if node.decorator_list:
+                fields = [item.target for item in node.body if isinstance(item, ast.AnnAssign)]
+                params[node.name] = ["self", *(f.id for f in fields if isinstance(f, ast.Name))]
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.args.kwarg is not None:
+                    params[node.name] = [*(arg.arg for arg in item.args.args), item.args.kwarg.arg]
+    for name in roots.__all__:
+        value = getattr(roots, name)
+        function = value.__init__ if ins.isclass(value) else value
+        _check(condition=list(ins.signature(function).parameters) == params[name])
+    manifest = Path(__file__).resolve().parents[2] / "Cargo.toml"
+    version = manifest.read_text().split('version = "', 1)[1].split('"', 1)[0]
+    _check(condition=roots.__version__ == version)
+    missing = str(manifest.parent / "absent-library.so")
+    result = subprocess.run(
+        [sys.executable, "-c", "import pyrmroots"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+        env=os.environ | {"RICEMATH_ROOTS_LIB": missing},
+    )
+    _check(condition=result.returncode != 0)
+    for text in ("LibraryNotFoundError", missing, "target/release"):
+        _check(condition=text in result.stderr)

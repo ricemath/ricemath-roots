@@ -1,0 +1,12 @@
+# Only shrinks; a new exception adds its line in the same change.
+capi/src/catalog.rs 1
+capi/tests/replay.rs 1
+capi/tests/threads.rs 1
+go/internal/fixture/fixture.go 1
+src/bisect.rs 1
+src/lib.rs 1
+src/outcome.rs 1
+tests/bracket.rs 1
+tests/brent.rs 1
+wasm/examples/catalog_results.rs 1
+wasm/src/lib.rs 1

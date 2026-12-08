@@ -1,23 +1,25 @@
 //! Concurrent C calls compared bit for bit with serial catalog results.
 #[path = "../../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;
+use core::ffi::c_void;
 use ricemath_roots::Options;
 use ricemath_roots_capi::*;
-use std::{ffi::c_void, time::Instant};
+use std::time::Instant;
 
 unsafe extern "C" fn value(x: f64, ctx: *mut c_void) -> f64 {
     // SAFETY: ctx points to an immutable catalog problem alive throughout the call.
     unsafe { (&*ctx.cast::<Problem>()).f(x) }
 }
 unsafe extern "C" fn derivative(x: f64, ctx: *mut c_void, f: *mut f64, d: *mut f64) {
-    // SAFETY: ctx is live; C supplies distinct writable output pointers.
-    unsafe {
-        let p = &*ctx.cast::<Problem>();
-        f.write(p.f(x));
-        d.write(p.d1(x).unwrap());
-    }
+    // SAFETY: ctx is live for the call.
+    let p = unsafe { &*ctx.cast::<Problem>() };
+    // SAFETY: C supplies a distinct writable output pointer for the value.
+    unsafe { f.write(p.f(x)) };
+    // SAFETY: C supplies a distinct writable output pointer for the derivative.
+    unsafe { d.write(p.d1(x).unwrap_or(f64::NAN)) };
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -36,28 +38,35 @@ fn results(p: &Problem) -> Vec<Snapshot> {
         rtol: o.rtol,
         max_iter: o.max_iter,
     };
-    let ctx = std::ptr::from_ref(p).cast_mut().cast::<c_void>();
+    let ctx = core::ptr::from_ref(p).cast_mut().cast::<c_void>();
     let mut results = Vec::new();
     for solver in 0..3 {
         if solver == 2 && (!p.family.has_derivatives() || p.x0.is_none()) {
             continue;
         }
         let mut out = RmRootsResult::default();
-        // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
-        let status = unsafe {
-            match solver {
-                0 => rm_roots_brent(Some(value), ctx, p.a, p.b, &options, &mut out),
-                1 => rm_roots_toms748(Some(value), ctx, p.a, p.b, &options, &mut out),
-                _ => rm_roots_newton(
+        let x0 = p.x0.unwrap_or(f64::NAN);
+        let status = match solver {
+            // SAFETY: all pointers are live, each result is thread-local, and callbacks only read p.
+            0 => unsafe {
+                rm_roots_brent(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out)
+            },
+            // SAFETY: same as above.
+            1 => unsafe {
+                rm_roots_toms748(Some(value), ctx, p.a, p.b, &raw const options, &raw mut out)
+            },
+            // SAFETY: same as above.
+            _ => unsafe {
+                rm_roots_newton(
                     Some(derivative),
                     ctx,
                     p.a,
                     p.b,
-                    p.x0.unwrap(),
-                    &options,
-                    &mut out,
-                ),
-            }
+                    x0,
+                    &raw const options,
+                    &raw mut out,
+                )
+            },
         };
         results.push(Snapshot {
             status,

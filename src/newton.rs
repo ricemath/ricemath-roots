@@ -5,6 +5,9 @@
 //! over the last two iterations. The closure returns the value and the derivative(s); one
 //! call is one evaluation.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD`.
 //! Tests: `tests/newton.rs`; specifications: `spec/newton.yaml` and `spec/halley.yaml`.
 //!
@@ -18,14 +21,14 @@
 //! Citations:
 //!
 //! - Newton's method and Halley's method are classical; no source text is cited. Behaviour
-//!   reference: `scipy.optimize.newton` (BSD-3-Clause, scipy/optimize/_zeros_py.py, scipy 1.16.3,
+//!   reference: `scipy.optimize.newton` (BSD-3-Clause, `scipy/optimize/_zeros_py.py`, scipy 1.16.3,
 //!   read directly by the seed author): Halley's step there is the Newton step divided by 1 -
 //!   (Newton step) * f'' / (2 f').
 //!
 //! Evaluation bound in the test: at most 2 times the bisection bound plus 1 per problem; fewer
 //! evaluations than bisection in total over the rows with derivatives.
 
-use crate::float::Float;
+use crate::float::{Float, max as mx, min as mn};
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
 
@@ -34,9 +37,37 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Each iteration calls `f` once. `x0` must be finite and inside the closed bracket.
 /// Zero or nonfinite derivatives cause bisection, rather than an error.
 ///
+/// # Usage
+///
+/// Use this when derivatives are available; choose [`crate::brent()`] without them.
+/// `f` returns `(value, first derivative)` at the same `x`.
+/// Use a continuous function and finite ends in either order with a sign change or zero.
+/// `x0` must be finite and in the closed bracket. Ends, `x0`, and `xtol` share units;
+/// derivatives have units of value per `x` and, for Halley, value per `x` squared.
+/// `rtol` is dimensionless; tolerances are finite and nonnegative, `max_iter` at least 1.
+/// A zero or nonfinite derivative triggers bisection; do not treat a pole as a root.
+///
 /// # Errors
-/// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
-/// values, or an exhausted iteration limit.
+///
+/// - [`Error::InvalidInput`]: nonfinite ends, `x0` outside the closed bracket or
+///   nonfinite, negative or nonfinite tolerances, or `max_iter == 0`.
+/// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
+/// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
+/// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, newton};
+/// let options = Options::<f64>::default();
+/// let r = newton(|x| (x * x - 2.0, 2.0 * x), 0.0, 2.0, 1.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::halley()`] uses second derivatives too;
+/// [`crate::brent()`] needs no derivatives.
 pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
     mut f: F,
     a: T,
@@ -61,9 +92,37 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// Each iteration calls `f` once. `x0` must be finite and inside the closed bracket.
 /// Zero or nonfinite derivatives, and nonfinite steps, cause bisection.
 ///
+/// # Usage
+///
+/// Use this when derivatives are available; choose [`crate::brent()`] without them.
+/// `f` returns `(value, first derivative, second derivative)` at the same `x`.
+/// Use a continuous function and finite ends in either order with a sign change or zero.
+/// `x0` must be finite and in the closed bracket. Ends, `x0`, and `xtol` share units;
+/// derivatives have units of value per `x` and, for Halley, value per `x` squared.
+/// `rtol` is dimensionless; tolerances are finite and nonnegative, `max_iter` at least 1.
+/// A zero or nonfinite derivative triggers bisection; do not treat a pole as a root.
+///
 /// # Errors
-/// Returns [`Error`] for invalid inputs, a missing sign change, nonfinite function
-/// values, or an exhausted iteration limit.
+///
+/// - [`Error::InvalidInput`]: nonfinite ends, `x0` outside the closed bracket or
+///   nonfinite, negative or nonfinite tolerances, or `max_iter == 0`.
+/// - [`Error::NoSignChange`]: nonzero endpoint values have the same sign.
+/// - [`Error::NonFiniteValue`]: the function value (not a derivative) is NaN or infinite.
+/// - [`Error::IterationLimit`]: the iteration budget is exhausted before a stopping condition.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_roots::{Options, halley};
+/// let options = Options::<f64>::default();
+/// let r = halley(|x| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
+/// ```
+///
+/// # See also
+///
+/// [`crate::newton()`] uses only first derivatives;
+/// [`crate::brent()`] needs no derivatives.
 pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
     f: F,
     a: T,
@@ -81,11 +140,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
     x0: T,
     options: &Options<T>,
 ) -> Result<Root<T>, Error<T>> {
-    if !x0.is_finite() || x0 < a.min(b) || x0 > a.max(b) {
-        return Err(Error::InvalidInput {
-            reason: "x0 must be finite and inside the bracket",
-        });
-    }
+    validate_start(a, b, x0)?;
     let mut value = |x| f(x).0;
     let mut evaluations = 0;
     let (mut lo, mut hi, mut f_lo, mut f_hi) =
@@ -116,7 +171,7 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
         if options.converged(lo, hi, best) {
             return Ok(root(Stop::Tolerance));
         }
-        let midpoint = T::midpoint(lo, hi);
+        let midpoint = crate::float::midpoint(lo, hi);
         if !(lo < midpoint && midpoint < hi) {
             return Ok(root(Stop::NoProgress));
         }
@@ -154,22 +209,54 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fx) {
+        if crate::float::opposite_signs(f_lo, fx) {
             hi = candidate;
             f_hi = fx;
         } else {
             lo = candidate;
             f_lo = fx;
         }
-        let (d1, d2) = derivatives;
-        let step = fx / d1;
-        let correction = T::ONE - (step * T::HALF) * (d2 / d1);
-        candidate = if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
-            T::NAN
-        } else {
-            candidate - step / correction
-        };
+        candidate = next_point(candidate, fx, derivatives);
         two_ago = previous;
         previous = width;
+    }
+}
+
+fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
+    let (d1, d2) = derivatives;
+    let step = fx / d1;
+    let correction = T::ONE - (step * T::HALF) * (d2 / d1);
+    if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
+        T::NAN
+    } else {
+        candidate - step / correction
+    }
+}
+
+fn validate_start<T: Float>(a: T, b: T, x0: T) -> Result<(), Error<T>> {
+    if !x0.is_finite() || x0 < mn(a, b) || x0 > mx(a, b) {
+        return Err(Error::InvalidInput {
+            reason: "x0 must be finite and inside the bracket",
+        });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_point;
+
+    #[test]
+    fn nonfinite_derivatives_produce_an_unusable_proposal() {
+        // Given a finite point and residual with one nonfinite derivative,
+        // when a derivative step is proposed, then the safeguard receives NaN.
+        for derivatives in [
+            (f64::INFINITY, 0.0),
+            (f64::NEG_INFINITY, 0.0),
+            (1.0, f64::INFINITY),
+            (1.0, f64::NEG_INFINITY),
+        ] {
+            assert!(next_point(0.5, -1.75, derivatives).is_nan());
+        }
     }
 }

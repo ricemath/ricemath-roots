@@ -1,0 +1,23 @@
+# Draft spec (status proposed), in the form of spec/*.yaml; not read by tools/check_specs.py.
+name: expand_bracket_bounded
+module: bracket
+status: proposed
+row: "ROOTS-BRACKET-BOUNDED (proposed, docs/sverif/expansion.md #3)"
+signature: "pub fn expand_bracket_bounded<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, lo_limit: T, hi_limit: T, factor: T, max_steps: u32) -> Result<Bracket<T>, Error<T>>"
+summary: "Widen an interval by a factor until the function changes sign, never past lo_limit and hi_limit."
+citations:
+  - source: "scipy.optimize.elementwise.bracket_root (BSD-3-Clause), scipy 1.16.3"
+    locator: "signature of bracket_root (parameters xmin, xmax, factor), printed by import; scipy/optimize/_bracket.py for behaviour"
+    read: direct
+validation:
+  - route: O
+    what: "oracle root (mpmath, 60 digits) of the bisection run on the expanded bracket; |x - r| <= w + h + 2 ulp"
+    test: tests/bracket_bounded.rs
+  - route: X
+    what: "scipy 1.16.3 bracket_root with xmin and xmax, then brentq; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/bracket_bounded.rs
+  - route: P
+    what: "the returned bracket lies in [lo_limit, hi_limit], has a sign change (or a zero at an end), and its values are f at its ends"
+    test: tests/bracket_bounded.rs
+evaluations: "2 + 2 * max_steps for the expansion, plus bisection_bound for the bisection after it"
+types: [f32, f64]

@@ -42,7 +42,7 @@ fn first_secant_and_iteration_limit_are_exact() {
 fn tolerance_selects_the_smaller_residual_including_ties() {
     for (left, right, expected) in [(-1.0, 1.0, 0.0), (-2.0, 1.0, 4.0), (-1.0, 2.0, 0.0)] {
         let r = toms748(
-            |x| if x == 0.0 { left } else { right },
+            |x| if matches!(x, 0.0) { left } else { right },
             0.0,
             4.0,
             &options(4.0, 1),
@@ -115,10 +115,10 @@ fn double_secant_acceptance_and_completed_cycle_accounting() {
             2.0,
             &options(0.0, 2),
         );
-        let expected = if last_value == 2.0 {
+        let expected = if matches!(last_value, 2.0) {
             1.0 + (2.0 / 5.0) * (181.0 / 135.0 - 1.0)
         } else {
-            (1.0 + 181.0 / 135.0) * 0.5
+            f64::midpoint(1.0, 181.0 / 135.0)
         };
         assert!((calls[5] - expected).abs() < 16.0 * f64::EPSILON);
         assert!(matches!(
@@ -136,7 +136,7 @@ fn repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot() {
     let calls = prescribed(&[-1.0, 1.0, 1.0, -1.0, 1.0, f64::NAN], 0.0, 2.0);
     // The quadratic -x²+3x-1 gives Newton probes 1/3, then 8/21.
     assert!((calls[3] - 8.0 / 21.0).abs() <= f64::EPSILON);
-    assert_eq!(calls[5], (calls[3] + calls[4]) * 0.5);
+    assert_eq!(calls[5], f64::midpoint(calls[3], calls[4]));
 }
 #[test]
 fn insufficient_cycle_contraction_requires_an_extra_bisection() {
@@ -221,7 +221,7 @@ fn a_rounded_endpoint_secant_is_clamped_to_the_next_float() {
                 calls.push(x);
                 if calls.len() == 3 {
                     f64::NAN
-                } else if (x == 0.0) != reverse {
+                } else if (matches!(x, 0.0)) != reverse {
                     -f64::from_bits(1)
                 } else {
                     f64::MAX
@@ -330,7 +330,7 @@ fn a_nonfinite_quadratic_uses_the_midpoint() {
         -1.0,
         1.0,
     );
-    assert_eq!(calls[7], (calls[4] + calls[6]) * 0.5);
+    assert_eq!(calls[7], f64::midpoint(calls[4], calls[6]));
 }
 #[test]
 fn an_outside_quadratic_uses_the_midpoint() {
@@ -348,5 +348,5 @@ fn an_outside_quadratic_uses_the_midpoint() {
         1.0,
         2.0,
     );
-    assert_eq!(calls[7], (calls[5] + calls[6]) * 0.5);
+    assert_eq!(calls[7], f64::midpoint(calls[5], calls[6]));
 }

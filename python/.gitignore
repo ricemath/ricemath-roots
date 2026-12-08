@@ -1,0 +1,9 @@
+# Build output and copies of the licence files of the repository root.
+/build/
+/*.egg-info/
+/LICENSE-MIT
+/LICENSE-APACHE
+/NOTICE
+/pyrmroots/_lib/
+/pyrmroots/_native_pyo3*.so
+/pyrmroots/_native_pyo3*.pyd

@@ -1,5 +1,6 @@
 //! Brent against the fixture routes O, X and P, plus API edge cases.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_roots::{Error, Float, Options, Stop, brent::brent};
@@ -71,7 +72,13 @@ fn reports_sign_and_nonfinite_errors() {
         ));
         assert!(matches!(
             brent(
-                |x| if x == -1.0 || x == 1.0 { x } else { value },
+                |x: f64| {
+                    if x.to_bits() == (-1.0f64).to_bits() || x.to_bits() == 1.0f64.to_bits() {
+                        x
+                    } else {
+                        value
+                    }
+                },
                 -1.0,
                 1.0,
                 &o

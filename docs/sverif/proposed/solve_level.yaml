@@ -1,0 +1,27 @@
+# Draft spec (status proposed), in the form of spec/*.yaml; not read by tools/check_specs.py.
+name: solve_level
+module: level
+status: proposed
+row: "ROOTS-SOLVE-LEVEL (proposed, docs/sverif/expansion.md #1)"
+signature: "pub fn solve_level<T: Float, F: FnMut(T) -> T>(f: F, level: T, a: T, b: T, options: &Options<T>) -> Result<Root<T>, Error<T>>"
+summary: "Inverse form: find x in the bracket with f(x) = level (Brent on f(x) - level)."
+citations:
+  - source: "Inverse of a function by root finding (classical, no source text)"
+    locator: "missing"
+    read: none
+  - source: "Brent, R. P. (1973), Algorithms for Minimization Without Derivatives, Prentice-Hall"
+    locator: "missing"
+    read: via
+    via: "spec/brent.yaml (taken there from the scipy 1.16.3 brentq references); the book was not read"
+validation:
+  - route: O
+    what: "oracle root of f - level (mpmath, 60 digits), new level rows made by tools/oracle/gen_fixtures.py; |x - r| <= w + h + 2 ulp"
+    test: tests/solve_level.rs
+  - route: X
+    what: "scipy 1.16.3 brentq on f - level with scipy's own functions; |x - y| <= w + 2h + 8 eps |y| + 2 ulp"
+    test: tests/solve_level.rs
+  - route: P
+    what: "the bracket rule of the stop reason, with the sign test on f - level, defined in tests/common/replay.rs"
+    test: tests/solve_level.rs
+evaluations: "3 * bisection_bound per row (as brent)"
+types: [f32, f64]

@@ -1,0 +1,9 @@
+ricemath-roots >> Bracketed root finding
+Root finding
+ ricemath.roots.bisect ricemath.roots.brent ricemath.roots.toms748
+ ricemath.roots.chandrupatla ricemath.roots.itp ricemath.roots.ridders
+ ricemath.roots.newton ricemath.roots.halley
+Bracket expansion
+ ricemath.roots.expand_bracket
+Options and version
+ ricemath.roots.default_options ricemath.roots.version

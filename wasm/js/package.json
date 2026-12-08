@@ -1,9 +1,13 @@
 {
   "name": "@ricemath/roots",
   "version": "0.1.0",
-  "private": true,
-  "description": "JavaScript wrapper of the ricemath-roots WebAssembly module. Not published.",
+  "description": "JavaScript wrapper of the ricemath-roots WebAssembly module: bracketed scalar root finders.",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-roots-rust.git",
+    "directory": "wasm/js"
+  },
   "type": "module",
   "main": "./roots.js",
   "types": "./roots.d.ts",
@@ -12,5 +16,20 @@
       "types": "./roots.d.ts",
       "default": "./roots.js"
     }
+  },
+  "files": [
+    "roots.js",
+    "roots.d.ts",
+    "roots.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

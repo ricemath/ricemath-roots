@@ -1,0 +1,11 @@
+function varargout = brent(f, a, b, varargin)
+    % BRENT Usage: [r, err] = ricemath.roots.brent(f, a, b, opts).
+    % Output: result, optional error struct. Errors: core status or callback exception.
+    % Copyright (c) 2026 Kevin J. Rice
+    if exist('OCTAVE_VERSION', 'builtin')
+        saved_path = path();
+        cleanup = onCleanup(@() path(saved_path));
+        addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
+    end
+    [varargout{1:nargout}] = call_solver('brent', f, a, b, varargin{:});
+end

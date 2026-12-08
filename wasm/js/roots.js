@@ -20,6 +20,15 @@
  */
 /** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers}} Roots */
 
+/** @typedef {Fn | FnD1 | FnD2} Callback */
+/** @typedef {{thrown: boolean, error: unknown}} CallFrame */
+/** @typedef {(...args: number[]) => number} AbiFunction */
+/** @typedef {WebAssembly.Exports & {
+ * memory: WebAssembly.Memory,
+ * rm_roots_wasm_status_name: AbiFunction,
+ * rm_roots_wasm_version: AbiFunction
+ * }} AbiExports */
+
 /** Numeric ABI statuses. @type {Readonly<Record<string, number>>} */
 export const STATUS = Object.freeze({
   OK: 0, NO_SIGN_CHANGE: 1, NON_FINITE_VALUE: 2, INVALID_INPUT: 3,
@@ -29,6 +38,7 @@ export const STATUS = Object.freeze({
 
 /** A solver status, with a partial root when the iteration limit is reached. */
 export class RootsError extends Error {
+  /** @override */
   name = 'RootsError';
   /**
    * @param {number} status Numeric ABI status.
@@ -43,23 +53,51 @@ export class RootsError extends Error {
   }
 }
 
+/** File name of the module packaged next to this file. */
+export const WASM_FILE = 'roots.wasm';
+
 /**
- * Instantiate caller-supplied bytes or a compiled module, without fetching.
- * @param {BufferSource | WebAssembly.Module} source Module bytes or compiled module.
+ * Read the packaged module: readFile in Node, fetch in a browser.
+ * @returns {Promise<BufferSource>} Module bytes.
+ */
+async function packagedBytes() {
+  const url = new URL(WASM_FILE, import.meta.url);
+  const host = /** @type {{process?: {versions?: {node?: string}}}} */ (globalThis);
+  if (host.process?.versions?.node !== undefined) {
+    // Specifiers in variables: browser bundlers and the type check need no Node types.
+    const fsModule = 'node:fs/promises';
+    const urlModule = 'node:url';
+    const { readFile } = await import(fsModule);
+    const { fileURLToPath } = await import(urlModule);
+    return /** @type {BufferSource} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Instantiate caller-supplied bytes or a compiled module; with no argument, the packaged module.
+ * @param {BufferSource | WebAssembly.Module} [source] Module bytes or compiled module.
  * @returns {Promise<Roots>} Independent wrapper and callback table.
  */
 export async function load(source) {
+  if (source === undefined) source = await packagedBytes();
+  /** @type {Map<number, Callback>} */
   const callbacks = new Map();
   let nextHandle = 1;
+  /** @type {CallFrame} */
   let active;
+  /** @type {AbiExports} */
   let exports;
+  /** @param {number} handle @param {number} x @param {number} out */
   const rm_roots_host = (handle, x, out) => {
     try {
       if (active.thrown) {
         new Float64Array(exports.memory.buffer, out >>> 0, 3).fill(NaN);
         return;
       }
-      const value = callbacks.get(handle >>> 0)(x);
+      const value = /** @type {Callback} */ (callbacks.get(handle >>> 0))(x);
       // Obtain the view after the callback, which may grow memory or nest a solve.
       const slots = new Float64Array(exports.memory.buffer, out >>> 0, 3);
       slots.fill(NaN);
@@ -76,9 +114,12 @@ export async function load(source) {
       new Float64Array(exports.memory.buffer, out >>> 0, 3).fill(NaN);
     }
   };
-  const instantiated = await WebAssembly.instantiate(source, { env: { rm_roots_host } });
+  // Module input returns an Instance; byte input returns an instance/module pair.
+  const instantiated = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
+    await WebAssembly.instantiate(source, { env: { rm_roots_host } }));
   const instance = instantiated instanceof WebAssembly.Instance ? instantiated : instantiated.instance;
-  exports = instance.exports;
+  exports = /** @type {AbiExports} */ (instance.exports);
+  /** @param {number} pointer */
   const text = (pointer) => {
     const bytes = new Uint8Array(exports.memory.buffer);
     let end = pointer >>> 0;
@@ -87,15 +128,24 @@ export async function load(source) {
     return new TextDecoder().decode(bytes.subarray(start, end));
   };
   const invalid = () => new RootsError(STATUS.INVALID_INPUT, 'invalid_input');
+  /** @param {number} count */
   const checkCount = (count) => {
     if (!Number.isInteger(count) || count < 0 || count > 4294967295) throw invalid();
   };
+  /**
+   * @template {Root | Bracket} T
+   * @param {Callback} f
+   * @param {(handle: number) => number} call
+   * @param {() => T} read
+   * @returns {T}
+   */
   const invoke = (f, call, read) => {
     while (callbacks.has(nextHandle)) nextHandle = nextHandle % 4294967295 + 1;
     const handle = nextHandle;
     nextHandle = nextHandle % 4294967295 + 1;
     callbacks.set(handle, f);
     const previous = active;
+    /** @type {CallFrame} */
     const frame = { thrown: false, error: undefined };
     active = frame;
     try {
@@ -103,17 +153,21 @@ export async function load(source) {
       if (frame.thrown) throw frame.error;
       if (status === STATUS.OK) return read();
       const partial = status === STATUS.ITERATION_LIMIT ? read() : null;
-      throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)), partial);
+      throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)),
+        /** @type {Root | null} */ (partial));
     } finally {
       callbacks.delete(handle);
       active = previous;
     }
   };
+  /** @param {boolean} single @returns {Solvers} */
   const solvers = (single) => {
     const suffix = single ? '_f32' : '';
-    const abi = (name) => exports[`rm_roots_wasm_${name}${suffix}`];
+    /** @param {string} name @returns {AbiFunction} */
+    const abi = (name) => /** @type {AbiFunction} */ (exports[`rm_roots_wasm_${name}${suffix}`]);
     const FloatArray = single ? Float32Array : Float64Array;
     const floatBytes = single ? 16 : 32;
+    /** @param {number} pointer */
     const floats = (pointer) => new FloatArray(exports.memory.buffer, pointer, 4);
     const readRoot = () => {
       const pointer = abi('result_ptr')() >>> 0;
@@ -133,6 +187,15 @@ export async function load(source) {
       xtol: abi('default_xtol')(), rtol: abi('default_rtol')(),
       maxIter: abi('default_max_iter')(),
     });
+    /**
+     * @param {number} method
+     * @param {Callback} f
+     * @param {number} a
+     * @param {number} b
+     * @param {number} x0
+     * @param {Options} [options]
+     * @returns {Root}
+     */
     const solve = (method, f, a, b, x0, options = {}) => {
       if (options.maxIter !== undefined) checkCount(options.maxIter);
       const base = defaults();

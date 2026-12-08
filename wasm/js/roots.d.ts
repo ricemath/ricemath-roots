@@ -59,4 +59,7 @@ export declare class RootsError extends Error {
   partial: Root | null;
   constructor(status: number, code: string, partial?: Root | null);
 }
-export declare function load(source: BufferSource | WebAssembly.Module): Promise<Roots>;
+/** File name of the module packaged next to roots.js. */
+export declare const WASM_FILE: 'roots.wasm';
+/** With no argument, loads the packaged roots.wasm (readFile in Node, fetch in a browser). */
+export declare function load(source?: BufferSource | WebAssembly.Module): Promise<Roots>;

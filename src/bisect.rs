@@ -3,7 +3,21 @@
 //! Method: the classical bisection method. No source text was read for it; it needs none.
 //! Termination: the rule of [`Options`] (`|b - a| <= xtol + rtol * |x|`), as in scipy.
 //! Written in the seed of the crate.
+//!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
+//! Citations (spec/bisect.yaml):
+//!
+//! - Classical bisection method (no source text); locator: missing; read: none.
 
+#![cfg_attr(
+    test,
+    expect(
+        clippy::float_cmp,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
@@ -17,6 +31,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// Evaluations: 2 for the ends plus 1 per iteration. With `xtol > 0` the number of iterations
 /// is at most `ceil(log2(|b - a| / xtol))`.
 ///
+/// # Usage
+///
+/// Use this for predictable interval halving; choose [`crate::brent()`] for interpolation.
+/// Use a continuous `f` with finite values and finite ends `a`, `b` in either order.
+/// The end values must have opposite signs or include a zero; a pole is not a root.
+/// Ends and `options.xtol` use the units of `x`; `rtol` is dimensionless.
+/// Tolerances must be finite and nonnegative, and `max_iter` at least 1.
+/// Equal ends succeed only at a zero; zero tolerances may stop at adjacent floats.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: a bracket end is not finite, or the options are not valid.
@@ -24,13 +47,22 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
 /// - [`Error::IterationLimit`]: `options.max_iter` iterations did not meet the tolerance.
 ///
-/// # Example
+/// With otherwise default options, `f(x) = x - 1` on `[-MAX, MAX]`, or
+/// `f(x) = x - 0.3` on `[0, 1]` with `max_iter = 1`, returns [`Error::IterationLimit`].
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::{Options, bisect};
-/// let r = bisect(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()).unwrap();
-/// assert!((r.root - core::f64::consts::SQRT_2).abs() < 1e-11);
+/// let options = Options::<f64>::default();
+/// let r = bisect(|x| x * x - 2.0, 0.0, 2.0, &options).unwrap();
+/// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
+///
+/// # See also
+///
+/// [`crate::brent()`] uses safeguarded interpolation; [`crate::batch::bisect_batch()`]
+/// solves multiple brackets with a slice callback.
 pub fn bisect<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -61,7 +93,7 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
         if options.converged(lo, hi, x) {
             return Ok(root(Stop::Tolerance));
         }
-        let m = T::midpoint(lo, hi);
+        let m = crate::float::midpoint(lo, hi);
         if !(lo < m && m < hi) {
             return Ok(root(Stop::NoProgress));
         }
@@ -85,7 +117,7 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
                 stop: Stop::ExactZero,
             });
         }
-        if T::opposite_signs(f_lo, fm) {
+        if crate::float::opposite_signs(f_lo, fm) {
             hi = m;
             f_hi = fm;
         } else {

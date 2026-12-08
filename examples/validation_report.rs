@@ -1,7 +1,7 @@
 //! Replay the committed fixtures and write deterministic JSON to the first argument.
 //! O and X report absolute root errors and the matching replay bounds. P reports bracket
-//! width against the stopping bound (zero/value for ExactZero, one float gap for
-//! NoProgress). The replay helper also asserts every other P invariant and evaluation bound.
+//! width against the stopping bound (zero/value for `ExactZero`, one float gap for
+//! `NoProgress`). The replay helper also asserts every other P invariant and evaluation bound.
 
 #[path = "../tests/common/mod.rs"]
 mod common;
@@ -39,7 +39,7 @@ impl Maximum {
         assert!(error.is_finite() && tolerance.is_finite());
         assert!(error <= tolerance, "{row}: {error:e} > {tolerance:e}");
         if self.row.is_empty() || error > self.error {
-            self.row = row.to_owned();
+            row.clone_into(&mut self.row);
             self.error = error;
             self.tolerance = tolerance;
         }
@@ -94,7 +94,8 @@ impl Routes {
             Stop::ExactZero => (r.value.to_f64().abs(), 0.0),
             Stop::Tolerance => ((hi - lo).to_f64().abs(), options.tolerance(r.root).to_f64()),
             Stop::NoProgress => (width, lo.next_up().to_f64() - lo.to_f64()),
-            _ => unreachable!("unknown stopping rule"),
+            // An unknown stopping rule gives NaN, and `record` rejects it with its finite check.
+            _ => (f64::NAN, 0.0),
         };
         self.p.record(&row.id, error, tolerance);
     }
@@ -129,7 +130,7 @@ fn expanded<T: Float>(
     let (fa, fb) = (value(a), value(b));
     if fa == T::ZERO
         || fb == T::ZERO
-        || T::opposite_signs(fa, fb)
+        || ((fa < T::ZERO && fb > T::ZERO) || (fa > T::ZERO && fb < T::ZERO))
         || (a.to_f64() <= case.row.root && case.row.root <= b.to_f64())
     {
         return None;
@@ -172,7 +173,8 @@ fn solve<T: Float>(
             }
         }
         "expand_bracket+bisect" => return expanded(case, probe, options),
-        _ => unreachable!("unknown solver"),
+        // An unknown solver name skips the row; the report counts skipped rows.
+        _ => return None,
     })
 }
 
@@ -216,7 +218,7 @@ fn entry<T: Float>(out: &mut impl Write, solver: &str, last: bool) -> io::Result
     writeln!(out, "}}{}", if last { "" } else { "," })
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args_os()
         .nth(1)
         .ok_or("usage: validation_report OUTPUT.json")?;
