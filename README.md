@@ -186,6 +186,8 @@ The [measured batch benchmarks](docs/benchmarks.md) give the timings and tell ho
 - [MATLAB/Octave functions](docs/matlab.md): `matlab/` (namespace `ricemath.roots`) calls every solver for both precisions through a MEX gateway over the C library.
 - [Perl binding](docs/perl.md): `perl/` (dist `Math::RiceMath::Roots`) binds every solver for both precisions through FFI::Platypus and the C library.
 
+### Python
+
 The repository of this crate also contains a binding over the C library for Python (`pyrmathroots`, with ctypes).
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
