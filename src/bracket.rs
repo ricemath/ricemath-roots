@@ -3,6 +3,9 @@
 //! Each step multiplies the width by `factor` and keeps the centre:
 //! `lo = c - factor * (c - lo)`, `hi = c + factor * (hi - c)`. One step is two evaluations.
 //!
+//! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
+//! promote to f64.
+//!
 //! Status: implemented. Row `ROOTS-BRACKET-EXPANSION`.
 //!
 //! Signature to write:
