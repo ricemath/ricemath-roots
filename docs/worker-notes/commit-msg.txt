@@ -1,0 +1,10 @@
+ROOTS-README-FOR-RUST-USERS: README for crates.io users
+
+Rewrite README.md: crate name, introduction, Install, Example, guides,
+tables, Other languages (one header per language), Citations and licence.
+Remove the factory-progress block and publish-state text.
+Add tests/readme_for_users.rs. Change tests/project_progress.rs to check
+that the progress block is absent, and follow the renamed guide heading
+in tests/doc_examples.rs.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
