@@ -9,10 +9,10 @@ import struct
 import sys
 from pathlib import Path
 
-import pyrmroots as r
+import pyrmathroots as r
 import pytest
-from pyrmroots import _native as native
-from pyrmroots._solvers import Bracket, _run_native
+from pyrmathroots import _native as native
+from pyrmathroots._solvers import Bracket, _run_native
 from test_bisect import _check
 
 

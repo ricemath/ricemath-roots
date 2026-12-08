@@ -1,0 +1,8 @@
+ROOTS-PYPI-NAME-PYRMATH: rename the Python package pyrmroots to pyrmathroots
+
+Rename the folder python/pyrmroots/ to python/pyrmathroots/ and every tracked
+text reference of the old prefix (PyPI name, import package, pyo3 module,
+environment variable names, documents). Add the gate step
+"Python: package name prefix is pyrmath", which fails on any old prefix.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

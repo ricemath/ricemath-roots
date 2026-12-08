@@ -7,9 +7,9 @@ import struct
 from dataclasses import FrozenInstanceError
 from unittest.mock import Mock
 
-import pyrmroots as r
+import pyrmathroots as r
 import pytest
-from pyrmroots import _native as native
+from pyrmathroots import _native as native
 from test_bisect import _check
 
 # Captured from one Rust core run; f32 callbacks use f64 arithmetic then round (R9).
