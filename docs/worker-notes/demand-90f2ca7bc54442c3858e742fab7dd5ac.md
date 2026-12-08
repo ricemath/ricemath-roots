@@ -11,3 +11,4 @@ Equivalent ones go to docs/mutants/12-src-mod-kernel.md. Then run cargo mutants 
 - 2026-12-08T21:23:30Z launcher: no commit for 62 s; 627 s elapsed. Files changed so far: docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md.
 wrote simd kernel-selection test; first mutants run timed out in foreground; rerunning in background.
 wrote docs/mutants table (9 equivalent, 6 killed with simd); waiting for mutants runs, then gate.
+- 2026-12-08T21:25:34Z launcher: no commit for 61 s; 751 s elapsed. Files changed so far: docs/mutants/12-src-mod-kernel.md, docs/worker-notes/demand-90f2ca7bc54442c3858e742fab7dd5ac.md, tests/mutants_12_src_mod_kernel.rs.
