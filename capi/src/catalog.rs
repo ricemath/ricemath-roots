@@ -196,7 +196,11 @@ mod tests {
         while 1.0 / (x * x) < bound {
             x = x.next_down();
         }
-        assert!(1.0 / (x * x) == bound, "no point at the bound near {x}");
+        assert_eq!(
+            (1.0 / (x * x)).to_bits(),
+            bound.to_bits(),
+            "no point at the bound near {x}"
+        );
         let index = index_of(common::Family::Aps13);
         for point in [x, -x] {
             let got = f_at(index, point);
