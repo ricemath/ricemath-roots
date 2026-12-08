@@ -8,3 +8,4 @@ Then rerun cargo mutants, update the doc counts, run tools/gate.sh.
 - hand-checked catalog.rs mutants Vec::new and return 1: killed (return 0 same assert); cargo mutants needs approval here; doc rewritten; next: gate
 - 2026-12-08T11:01:32Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
 - 2026-12-08T11:02:32Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
+- 2026-12-08T11:03:33Z launcher: no commit for 60 s; 331 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
