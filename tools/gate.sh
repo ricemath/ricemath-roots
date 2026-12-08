@@ -323,6 +323,8 @@ PUBLISH_LITERALS = [
 def check(text):
     """Return every fault of the workflow text; an empty list means it passes."""
     errors = []
+    if re.search(r"\bmacos-1[34]\b", text):
+        errors.append("retired runner macos-13 or macos-14 is named; use macos-15-intel or macos-15")
     tags = []
     for group in re.findall(r"tags:\s*\[([^\]]*)\]", text):
         tags += [v.strip().strip("\"'") for v in group.split(",") if v.strip()]
@@ -369,6 +371,8 @@ def main(argv):
                 "      contents: read\n    steps:\n      - uses: actions/checkout",
                 "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout", 1),
             "wrong environment url": good.replace(URL, "https://example.invalid/p/x", 1),
+            "retired runner macos-13": good.replace("os: macos-15-intel", "os: macos-13", 1),
+            "retired runner macos-14": good.replace("os: macos-15,", "os: macos-14,", 1),
         }
         for label, text in cases.items():
             if not check(text):
@@ -376,6 +380,9 @@ def main(argv):
         print(f"wheels workflow check self-test: {len(cases)} broken copies rejected")
         return
     errors = check(good)
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        if re.search(r"\bmacos-1[34]\b", path.read_text(encoding="utf-8")):
+            errors.append(f"{path}: names retired runner macos-13 or macos-14")
     for error in errors:
         print(f"ERROR: wheels workflow: {error}", file=sys.stderr)
     if errors:
