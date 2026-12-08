@@ -6,3 +6,4 @@ Then rerun cargo mutants, update the doc counts, run tools/gate.sh.
 - added #[path] include of capi/src/catalog.rs + len test; passes, clippy checked; next: cargo mutants run
 - clippy duplicate_mod blocked loading common twice; moved tests into #[cfg(test)] of catalog.rs, test file includes catalog.rs when feature off; tests+clippy green; next: cargo mutants
 - hand-checked catalog.rs mutants Vec::new and return 1: killed (return 0 same assert); cargo mutants needs approval here; doc rewritten; next: gate
+- 2026-12-08T11:01:32Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: capi/src/catalog.rs, capi/tests/mutants_6_capi_mod.rs, docs/mutants/capi-6-capi-mod.md, docs/worker-notes/demand-db59862acf1f462eba4d700923ec3ed9.md.
