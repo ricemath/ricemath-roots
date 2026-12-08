@@ -1,0 +1,1 @@
+- Plan: git rm --cached ada/build, add ada/build/ to .gitignore, check gate for ada/build reads (step 3).
