@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/roots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript wrapper of the ricemath-roots WebAssembly module: bracketed scalar root finders.",
   "license": "MIT OR Apache-2.0",
   "repository": {

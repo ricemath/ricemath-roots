@@ -28,7 +28,7 @@ commands from the repository root:
 python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathroots
 ```
 
-The build makes a wheel `pyrmathroots-0.1.0-cp311-abi3-<platform>.whl`. Its Rust
+The build makes a wheel `pyrmathroots-0.1.1-cp311-abi3-<platform>.whl`. Its Rust
 crate is `python/pyo3/`. The workflow `.github/workflows/wheels.yml` builds the
 wheels with maturin-action and keeps them as a workflow artifact.
 

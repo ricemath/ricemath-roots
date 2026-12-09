@@ -5,7 +5,7 @@
 Parts 1 to 4 are done: the FFI::Platypus distribution, every solver for both
 precisions, fixture and catalog replay with equal bits, and this guide with a
 checked example and a distribution tarball check. `Math::RiceMath::Roots`
-version 0.1.0 is not on CPAN. Nothing is published.
+version 0.1.1 is not on CPAN. Nothing is published.
 
 ## Why FFI::Platypus
 
@@ -158,7 +158,7 @@ perltidy --profile=perl/.perltidyrc -st perl/examples/example.pl
 
 `perl/t/21-dist.t` copies the distribution into a system temporary directory,
 runs `perl Makefile.PL`, `make distcheck` and `make dist`, and checks for
-`Math-RiceMath-Roots-0.1.0.tar.gz`. It skips with a reason if `make` is absent.
+`Math-RiceMath-Roots-0.1.1.tar.gz`. It skips with a reason if `make` is absent.
 The temporary directory is cleaned automatically; no build or tarball is left
 in the checkout. Neither command publishes to CPAN.
 
