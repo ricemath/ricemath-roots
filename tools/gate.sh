@@ -386,6 +386,10 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
