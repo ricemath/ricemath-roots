@@ -11,3 +11,4 @@ fix any gap, run tools/gate.sh until GATE GREEN. No push, publish or tag.
 Audit: earlier run covers all 6 steps; no CITATION.cff or excel/ in this tree. cargo metadata --offline --locked passes (root, pyo3).
 Full gate: exit 0, GATE GREEN. With pyproject set to 0.1.0 the gate failed at the new check; file restored.
 Last: no source change needed. target-gate.log (untracked, repo root) is my gate output, not part of the work. Done.
+A launcher snapshot (cc4be1ee) caught the temporary 0.1.0 of the mismatch test; this commit restores 0.1.1.
