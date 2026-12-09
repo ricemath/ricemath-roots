@@ -1,3 +1,4 @@
 - Plan: fix gate failures (ruff baseline, Go golangci-lint parallel run), npm.yml + check script; run gate.
 - 2026-12-09T05:29:02Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, wasm/js/package.json, wasm/tests/package.mjs.
 - 2026-12-09T05:30:02Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, wasm/js/package.json, wasm/tests/package.mjs.
+- 2026-12-09T05:31:03Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, wasm/js/package.json, wasm/tests/package.mjs.
