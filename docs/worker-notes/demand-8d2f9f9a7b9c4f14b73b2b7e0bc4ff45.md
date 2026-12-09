@@ -14,3 +14,4 @@ Keep history text and vendored ricemath-core (another project) at 0.1.0. No CITA
 - gate check: head passes, mismatched copy tested; gate running (reached Ada gnatprove at 10 min); next: wait for GATE GREEN.
 - 2026-12-09T02:49:00Z launcher: no commit for 60 s; 728 s elapsed. Files changed so far: Cargo.lock, Cargo.toml, README.md, ada/alire.toml, ada/src/ricemath_roots.ads, capi/Cargo.toml, capi/src/lib.rs, docs/matlab.md, docs/perl.md, docs/python-install.md, docs/python-release.md, docs/python.md.
 - 2026-12-09T02:50:01Z launcher: no commit for 60 s; 789 s elapsed. Files changed so far: Cargo.lock, Cargo.toml, README.md, ada/alire.toml, ada/src/ricemath_roots.ads, capi/Cargo.toml, capi/src/lib.rs, docs/matlab.md, docs/perl.md, docs/python-install.md, docs/python-release.md, docs/python.md.
+- full tools/gate.sh: exit 0, GATE GREEN; mismatch (pyproject 0.1.0) made the gate fail at the new step; restored. Done.
