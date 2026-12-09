@@ -2,3 +2,4 @@ Task ROOTS-NPM-PUBLISH-JOB-SAFE (retry). Plan: fix npm.yml (dry-run on dispatch,
 Step 1: read npm.yml and current gate output.
 - step 3: running tools/gate.sh
 - step 4: checker now ruff-clean and under budget; gate.sh failed only on ruff baseline (my file); rerunning gate
+- 2026-12-09T05:55:29Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, tools/check_npm_workflow.py, wasm/js/package.json, wasm/tests/package.mjs.
