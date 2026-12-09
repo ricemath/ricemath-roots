@@ -198,6 +198,35 @@ mod tests {
         assert_eq!(problem.f(x * 0.5).to_bits(), 0.0_f64.to_bits());
     }
 
+    /// Mutation run 8. Kills `x < 0.0` to `x <= 0.0` in `Problem::f` for `aps15`: zero (and
+    /// minus zero) is in the exponential branch, not in the constant branch. With a finite
+    /// parameter both branches give the same bits at zero, so the test uses a parameter for
+    /// which the exponential branch is not a number: no parameter (`param` gives NaN) and an
+    /// infinite parameter (`inf * 0` is NaN). Just below zero the value stays the constant.
+    #[test]
+    fn aps15_zero_is_in_the_exponential_branch() {
+        let constant = -0.859_f64;
+        let mut problem = first_of(Family::Aps15).expect("aps15 is in the catalog");
+        for zero in [0.0_f64, -0.0] {
+            // A catalog parameter: both branches agree bit for bit at zero.
+            assert_eq!(problem.f(zero).to_bits(), constant.to_bits(), "x {zero}");
+        }
+        for params in [Vec::new(), vec![f64::INFINITY]] {
+            problem.params = params;
+            for zero in [0.0_f64, -0.0] {
+                let got = problem.f(zero);
+                assert!(got.is_nan(), "params {:?}, x {zero}: {got}", problem.params);
+            }
+            let below = (-0.0_f64).next_down();
+            assert_eq!(
+                problem.f(below).to_bits(),
+                constant.to_bits(),
+                "params {:?}",
+                problem.params
+            );
+        }
+    }
+
     /// Kills the `catalog` body (`Vec::leak(Vec::new())`) and the constant returns 0 and 1 of
     /// `rm_roots_catalog_len`: the length is the length of the shared catalog, which has more
     /// than one problem.
