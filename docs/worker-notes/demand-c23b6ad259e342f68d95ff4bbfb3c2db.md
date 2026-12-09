@@ -6,3 +6,5 @@ python/tests/test_pypi_docs.py, which runs the python blocks of two docs. Find w
 Python steps of the gate.
 
 - Read the branch diff and the gate Python steps; next read the python blocks of the docs.
+- Python blocks of the docs have no loop, sleep, input or network call. A direct pytest run needs an
+  approval that this session does not get; next: run tools/gate.sh in the background and time it.
