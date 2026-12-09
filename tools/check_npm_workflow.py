@@ -39,18 +39,12 @@ def _scan(text: str) -> tuple[Jobs, list[tuple[int, str]], tuple[int, str] | Non
             current = job.group(1)
             jobs[current] = {"if": "", "environment": ""}
         elif current is not None:
-            _job_line(line, number, current, jobs, publishes)
+            for key in ("if", "environment"):
+                if line.startswith(f"    {key}:"):
+                    jobs[current][key] = line.split(":", 1)[1].strip()
+            if PUBLISH.search(line) and "--dry-run" not in line:
+                publishes.append((number, current))
     return jobs, publishes, tags
-
-
-def _job_line(line: str, number: int, current: str, jobs: Jobs,
-              publishes: list[tuple[int, str]]) -> None:
-    """Record one job line: its if, its environment or a real publish."""
-    for key in ("if", "environment"):
-        if line.startswith(f"    {key}:"):
-            jobs[current][key] = line.split(":", 1)[1].strip()
-    if PUBLISH.search(line) and "--dry-run" not in line:
-        publishes.append((number, current))
 
 
 def _pin_errors(text: str) -> list[tuple[int, str]]:
