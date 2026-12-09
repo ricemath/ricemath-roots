@@ -20,12 +20,14 @@ SHA = re.compile(r"[0-9a-f]{40}")
 USES = re.compile(r"^\s*-?\s*uses:\s*\S+@(\S+)")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 PUBLISH = re.compile(r"\bnpm publish\b")
-TAG_CHECK = "tag/version check is missing: the tag must be npm-v + the version in wasm/js/package.json"
+TAG_CHECK = (
+    "tag/version check is missing: "
+    "the tag must be npm-v + the version in wasm/js/package.json"
+)
 
 
-def check(text: str) -> list[tuple[int, str]]:
-    """Return (line number, message) for each rule the text breaks."""
-    errors: list[tuple[int, str]] = []
+def _scan(text: str, errors: list[tuple[int, str]]):
+    """Return (jobs, publish lines, tags line) and add pin errors to errors."""
     jobs: dict[str, dict[str, str]] = {}
     publishes: list[tuple[int, str]] = []
     tags = None
@@ -39,23 +41,31 @@ def check(text: str) -> list[tuple[int, str]]:
         if line.strip() and not line.startswith(" "):
             in_jobs = line.startswith("jobs:")
             current = None
-        if not in_jobs:
-            continue
-        job = JOB.match(line)
+        job = JOB.match(line) if in_jobs else None
         if job:
             current = job.group(1)
             jobs[current] = {"if": "", "environment": ""}
-            continue
-        if current is None:
-            continue
-        for key in ("if", "environment"):
-            if line.startswith(f"    {key}:"):
-                jobs[current][key] = line.split(":", 1)[1].strip()
-        if PUBLISH.search(line) and "--dry-run" not in line:
-            publishes.append((number, current))
-        use = USES.match(line)
-        if use and not SHA.fullmatch(use.group(1)):
-            errors.append((number, f"action not pinned by a 40-character sha: {use.group(1)}"))
+        elif current is not None:
+            _job_line(line, number, current, jobs, publishes, errors)
+    return jobs, publishes, tags
+
+
+def _job_line(line, number, current, jobs, publishes, errors) -> None:
+    """Record one line of a job: its if and environment, a publish or a pin."""
+    for key in ("if", "environment"):
+        if line.startswith(f"    {key}:"):
+            jobs[current][key] = line.split(":", 1)[1].strip()
+    if PUBLISH.search(line) and "--dry-run" not in line:
+        publishes.append((number, current))
+    use = USES.match(line)
+    if use and not SHA.fullmatch(use.group(1)):
+        errors.append((number, f"action not pinned by a 40-character sha: {use.group(1)}"))
+
+
+def check(text: str) -> list[tuple[int, str]]:
+    """Return (line number, message) for each rule the text breaks."""
+    errors: list[tuple[int, str]] = []
+    jobs, publishes, tags = _scan(text, errors)
     if tags is None:
         errors.append((1, "tag pattern is not npm-v*: no tags trigger found"))
     elif "npm-v*" not in tags[1]:
@@ -98,12 +108,14 @@ jobs:
       - run: npm publish --provenance --access public
 """
 
+PUBLISH_IF = "    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n"
+
 MUTANTS = {
-    "publish job without if (runs on workflow_dispatch)": (
-        GOOD.replace("    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", "")),
+    "publish job without if (runs on workflow_dispatch)": GOOD.replace(PUBLISH_IF, ""),
     "publish without environment npm": GOOD.replace("    environment: npm\n", ""),
     "tag pattern not npm-v*": GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"),
-    "tag/version check missing": GOOD.replace('expected="npm-v${version}"', 'expected="${version}"'),
+    "tag/version check missing": GOOD.replace(
+        'expected="npm-v${version}"', 'expected="${version}"'),
     "action not pinned by sha": GOOD.replace("11bd71901bbe5b1630ceea73d27597364c9af683", "v4"),
 }
 
@@ -116,7 +128,8 @@ def main(argv: list[str]) -> None:
         for label, text in MUTANTS.items():
             if not check(text):
                 sys.exit(f"ERROR: self-test: {label} passed the check")
-        print(f"npm workflow check self-test: {len(MUTANTS)} broken copies rejected, 1 good file accepted")
+        print(f"npm workflow check self-test: {len(MUTANTS)} broken copies rejected, "
+              "1 good file accepted")
         return
     if len(argv) != 2:
         sys.exit("usage: check_npm_workflow.py FILE | --self-test")
@@ -126,7 +139,8 @@ def main(argv: list[str]) -> None:
         print(f"ERROR: {path}:{number}: {message}", file=sys.stderr)
     if errors:
         sys.exit(1)
-    print(f"npm workflow: {path} OK (tag npm-v*, dry run on manual runs, environment npm, pins)")
+    print(f"npm workflow: {path} OK (tag npm-v*, dry run on manual runs, "
+          "environment npm, pins)")
 
 
 main(sys.argv)
