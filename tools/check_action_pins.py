@@ -31,7 +31,7 @@ def check_text(name: str, text: str) -> list[str]:
             )
             continue
         match = USES.search(line)
-        # A ref that looks like a commit (7 or more hex digits) must be a full 40-char lowercase sha.
+        # A ref that looks like a commit (7 or more hex digits) must be a full 40-char sha.
         # Tag refs such as v4 or stable are not commit pins and are left to review.
         ref = match.group(2).split("#")[0] if match else ""
         if match and SHAISH.fullmatch(ref) and not SHA.fullmatch(ref):
