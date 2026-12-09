@@ -739,9 +739,9 @@ else
   mkdir -p target/wheels target/wheel-run
   # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl')
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.1-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl')
   python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"

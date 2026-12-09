@@ -25,7 +25,7 @@ Browse the [how-to guide index and function map](docs/guide/index.md) to choose 
 
 ## Install and find a root with Brent's method
 
-The package is `ricemath-roots`, version 0.1.0. It is not published yet.
+The package is `ricemath-roots`, version 0.1.1. It is not published yet.
 From a project beside this checkout, add this dependency to your `Cargo.toml`:
 
 ```toml

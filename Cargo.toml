@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-roots"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "One-dimensional root finding for f32 and f64: Brent, bisection, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion; no_std."
