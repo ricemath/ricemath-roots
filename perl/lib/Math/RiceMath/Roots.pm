@@ -150,7 +150,7 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
 $VERSION = $native;

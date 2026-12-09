@@ -35,7 +35,7 @@ r = ricemath.roots.brent(@(x) x.^2 - 2, 0, 2);
 
 `build_pkg(out_dir, mex_file)` requires an existing output parent outside the repository.
 It stages the namespace, supplied MEX, metadata, and both licenses under `out_dir`,
-writes `ricemath-roots-0.1.0.tar.gz`, then removes staging. Octave requires `COPYING`
+writes `ricemath-roots-0.1.1.tar.gz`, then removes staging. Octave requires `COPYING`
 (a copy of the MIT license). The version must match `Cargo.toml`. Rebuild for each
 platform and Octave ABI. Installation is offline; remove with `pkg uninstall -local ricemath-roots`.
 

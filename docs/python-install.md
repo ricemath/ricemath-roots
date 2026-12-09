@@ -64,7 +64,7 @@ pip install --no-deps --no-index --find-links wheelhouse pyrmathroots
 The first command is the build command of the repository gate.
 The gate also sets `CARGO_TARGET_DIR` to a folder of its own.
 The option `--offline` tells cargo to use only the sources in its local cache.
-The build makes a file `pyrmathroots-0.1.0-cp311-abi3-<platform>.whl` in `wheelhouse`.
+The build makes a file `pyrmathroots-0.1.1-cp311-abi3-<platform>.whl` in `wheelhouse`.
 
 ## Use a self-built C library
 

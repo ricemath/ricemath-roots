@@ -386,6 +386,42 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "Python package version equals the crate version (standard-library check)"
+python3 -I - <<'PY'
+# `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
+# Self-test first: the check must reject two texts with different versions.
+import sys
+import tomllib
+from pathlib import Path
+
+
+def fault(cargo, pyproject):
+    """Return the fault of the two file texts, or None when the versions are equal."""
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if crate != python:
+        return f"python/pyproject.toml has version {python}, Cargo.toml has {crate}"
+    return None
+
+
+def main():
+    """Self-test the comparison, then check the two files of the repository."""
+    crate = '[package]\nversion = "1.2.3"\n'
+    differs = fault(crate, '[project]\nversion = "1.2.4"\n')
+    if not differs or fault(crate, '[project]\nversion = "1.2.3"\n'):
+        sys.exit("ERROR: self-test: version check does not work")
+    error = fault(
+        Path("Cargo.toml").read_text(encoding="utf-8"),
+        Path("python/pyproject.toml").read_text(encoding="utf-8"),
+    )
+    if error:
+        sys.exit(f"ERROR: {error}")
+    print("Python package version equals the crate version")
+
+
+main()
+PY
+
 step "workflow runners: no retired macOS runner in .github/workflows (standard-library check)"
 python3 -I - <<'PY'
 # Retired GitHub runner labels fail: a job on them never gets a runner or stops at once.
@@ -739,9 +775,9 @@ else
   mkdir -p target/wheels target/wheel-run
   # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.0-cp311-abi3-*.whl')
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.1-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl')
   python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"

@@ -2,7 +2,7 @@ package Ricemath_Roots
   with SPARK_Mode => On
 is
    --  Enumerations and texts require no floating-point arithmetic.
-   Version : constant String := "0.1.0";
+   Version : constant String := "0.1.1";
    --  Positions plus one match RM_ROOTS_STOP_* in the C API.
    type Stop_Reason is (Exact_Zero, Tolerance, No_Progress);
    type Status_Kind is
