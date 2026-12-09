@@ -1,7 +1,0 @@
-ROOTS-NPM-PACKAGE-METADATA: point npm and Cargo repository fields at ricemath-roots
-
-- Root Cargo.toml repository -> https://github.com/ricemath/ricemath-roots
-- wasm/js/package.json: repository, homepage, bugs, keywords (Cargo keywords + webassembly, wasm)
-- wasm/tests/package.mjs: metadata test and tarball text check for ricemath-roots-rust
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
