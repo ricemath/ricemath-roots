@@ -390,6 +390,38 @@ step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (s
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "workflow runners: no retired macOS runner in .github/workflows (standard-library check)"
+python3 -I - <<'PY'
+# Retired GitHub runner labels fail: a job on them never gets a runner or stops at once.
+# Self-test first: the check must reject a workflow line naming a retired runner.
+import re
+import sys
+from pathlib import Path
+
+RETIRED = re.compile(r"macos-1[34]\b")
+
+
+def faults(text):
+    return [n for n, line in enumerate(text.splitlines(), 1) if RETIRED.search(line)]
+
+
+def main(argv):
+    broken = "jobs:\n  b:\n    runs-on: macos-1" + "3\n"
+    if not faults(broken) or faults("runs-on: macos-15\n"):
+        sys.exit("ERROR: self-test: runner check does not work")
+    bad = []
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        for n in faults(path.read_text(encoding="utf-8")):
+            bad.append(f"{path}:{n}")
+    for entry in bad:
+        print(f"ERROR: retired macOS runner in {entry}", file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    print("workflow runners: no retired macOS runner")
+
+
+main(sys.argv)
+PY
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
