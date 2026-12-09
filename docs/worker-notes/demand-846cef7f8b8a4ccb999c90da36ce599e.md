@@ -8,3 +8,6 @@ fix any gap, run tools/gate.sh until GATE GREEN. No push, publish or tag.
 - 2026-12-09T03:18:31Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-846cef7f8b8a4ccb999c90da36ce599e.md.
 - 2026-12-09T03:19:31Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-846cef7f8b8a4ccb999c90da36ce599e.md.
 - 2026-12-09T03:20:32Z launcher: no commit for 61 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-846cef7f8b8a4ccb999c90da36ce599e.md.
+Audit: earlier run covers all 6 steps; no CITATION.cff or excel/ in this tree. cargo metadata --offline --locked passes (root, pyo3).
+Full gate: exit 0, GATE GREEN. With pyproject set to 0.1.0 the gate failed at the new check; file restored.
+Last: no source change needed. target-gate.log (untracked, repo root) is my gate output, not part of the work. Done.
