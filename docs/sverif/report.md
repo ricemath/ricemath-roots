@@ -244,4 +244,6 @@ R3 row 1: crate grade stays C (F13 open, grade C, replaces F11; F4 and F6 to F9 
 
 R3 recheck 3 (2026-12-09, base 6ad35e7c): F6 and F7 closed (doc read, evidence above). F13 (grade C) still open: `cargo test --offline --test sverif -- --include-ignored` fails `newton_and_halley_follow_the_scipy_iterates` on halley step 1 (aps.06.03.dense1 to aps.06.09.dense1 and more, crate step differs from scipy); the test stays ignored and names F13. F14 (grade B) still open: cargo-mutants over all of src/ is not run offline. Without ignored tests: 41 passed, 0 failed, 1 ignored. No code is changed in this row. SKIPPED statements: none.
 
-SVERIF: C 2026-12-09 6ad35e7c
+R3 recheck 3 rerun (2026-12-09, base 9b1837bd, after the merge of R3 fix rows 1, 4 and 6): `cargo test --offline --test sverif -- --include-ignored` gives 41 passed, 1 failed (`newton_and_halley_follow_the_scipy_iterates`, F13). F13 (grade C) and F14 (grade B) stay open. No code changed. SKIPPED statements: none.
+
+SVERIF: C 2026-12-09 9b1837bd
