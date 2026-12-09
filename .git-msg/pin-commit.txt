@@ -1,0 +1,9 @@
+ROOTS-PYPI-PUBLISH-ACTION-REAL-PIN: pin pypa/gh-action-pypi-publish to real v1.14.3
+
+The old pin aef6c9b6 does not exist upstream. Repin wheels.yml to
+7245906fb61fa33a13554f9d5fb856fe61758086 (v1.14.3). Add tools/check_action_pins.py,
+called from tools/gate.sh, which rejects the old pin and any commit-like uses: ref
+that is not 40 lowercase hex. Self-test covers the bad pin, a short sha, and a
+correct file.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

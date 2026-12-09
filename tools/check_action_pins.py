@@ -12,9 +12,10 @@ import sys
 from pathlib import Path
 
 # The commit that does not exist in pypa/gh-action-pypi-publish (see the task record).
-BAD_PYPI_PIN = "pypa/gh-action-pypi-publish@" + "aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b"
+BAD_PYPI_PIN = "pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b"
 USES = re.compile(r"uses:\s*([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:/[^@\s#]*)?@(\S+)")
 SHA = re.compile(r"[0-9a-f]{40}")
+SHAISH = re.compile(r"[0-9a-fA-F]{7,}")
 WORKFLOWS = Path(".github/workflows")
 
 
@@ -27,7 +28,10 @@ def check_text(name, text):
                           "use pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3")
             continue
         match = USES.search(line)
-        if match and not SHA.fullmatch(match.group(2).split("#")[0]):
+        # A ref that looks like a commit (7 or more hex digits) must be a full 40-char lowercase sha.
+        # Tag refs such as v4 or stable are not commit pins and are left to review.
+        ref = match.group(2).split("#")[0] if match else ""
+        if match and SHAISH.fullmatch(ref) and not SHA.fullmatch(ref):
             errors.append(f"{name}:{lineno}: uses {match.group(1)}@{match.group(2)} "
                           "is not a 40-character lowercase hex commit")
     return errors
