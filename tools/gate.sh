@@ -386,6 +386,10 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "npm workflow: tag-only publish, dry run on manual runs, environment npm, pins (standard-library check)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
 # `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
