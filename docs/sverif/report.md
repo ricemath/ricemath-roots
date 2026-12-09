@@ -44,7 +44,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D2.7 | yes | `converged_is_the_brentq_rule` (10^4 values, f64) |
 | D2.8 | yes | recheck: `defaults_are_the_brentq_defaults`, both types |
 | D2.11 | yes | recheck: `expand_bracket_grows_by_the_factor`, both types |
-| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp. recheck 2: still ignored (gate: 1 ignored); src/ unchanged since, so still open |
+| D2.9 | no | R2 row 1: `newton_and_halley_follow_the_scipy_iterates` (ignored, finding F11): 159 newton and 159 halley scipy iterate logs of tools/sverif/fresh_points.py; 1 newton step is outside 4 ulp. recheck 2: still ignored (gate: 1 ignored); src/ unchanged since, so still open. R3 row 1: newton yes (`newton_follows_the_scipy_iterates`, not ignored; F11 closed: cause is the libm catalog `pow`, not the crate step); halley no (F13), so the combined test stays ignored and names F13 |
 | D2.10 | yes | R2 row 1: `itp_stays_within_b_plus_1_on_every_fresh_row` (201 f64 and 200 f32 rows, counting closure) |
 | D2.12 | yes | R2 row 1: `attach_derivative_meets_the_closed_forms` (2000 fresh x per family, f64 and f32, 2 ulp) |
 | D2.13 | yes | R2 row 1: `no_std_float_call_outside_the_float_impl` (no `f64::sqrt(`-type call or typed-literal call in src/, `no_std` without `std`); a second target was not available, so bits were not compared across targets |
@@ -113,7 +113,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D7.11 | yes | recheck: the 29 sverif tests end in 0.34 s in all |
 | D7.4 | yes | R2 row 3: `grep -n 'ulp\|tol'` and `abs() <=` of tests/{bisect,brent,toms748,chandrupatla,itp,ridders,newton,bracket,implicit}.rs: the own bounds are hand checks of `x*x - 2` against `SQRT_2` (for example tests/brent.rs:125, tests/ridders.rs:37, 4 eps) and of a range end (tests/brent.rs:147); none applies to a fixture row, so no route tolerance is widened; the route bounds are only in tests/common/replay.rs |
 | D7.5 | yes | R2 row 3: each `validation` test of spec/*.yaml exists (tests/bisect.rs, brent.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs for newton and halley, bracket.rs); each has 8 to 14 `replay`/route lines and 2 to 6 `f32` lines; spec/implicit.yaml:14-15 names tests/implicit.rs with no route (not a solver) |
-| D7.9 | no (F13) | R3 fix 6 (2026-12-07): `cargo mutants --list` (cargo-mutants 27.1.0; this version has no `--offline` option, the call `cargo mutants --offline` stops with `unexpected argument '--offline'`) lists 946 mutants in 15 files of src/; on 2 CPUs the full run is longer than the 40-minute row budget, so the row ran by module: `cargo mutants -o /tmp/m558 -f src/options.rs -f src/outcome.rs -f src/implicit.rs -f src/bisect.rs -f src/float.rs` prints `98 mutants tested in 9m: 88 caught, 10 unviable` (0 missed, 0 timeouts, so no survivor to list). Bar: the done record is in the task service, which this row may not read (no REST API call), so the bar was not read; the 98 mutants meet the 0-missed level of the per-module records (docs/mutants/9-float.md). Not run in this row: src/batch/kernel.rs 110, batch.rs 45, bracket.rs 26, brent.rs 138, chandrupatla.rs 108, itp.rs 79, newton.rs 83, ridders.rs 55, simd/mod.rs 7, toms748.rs 179 (848 mutants). Earlier: R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
+| D7.9 | no (F14) | R3 fix 6 (2026-12-07): `cargo mutants --list` (cargo-mutants 27.1.0; this version has no `--offline` option, the call `cargo mutants --offline` stops with `unexpected argument '--offline'`) lists 946 mutants in 15 files of src/; on 2 CPUs the full run is longer than the 40-minute row budget, so the row ran by module: `cargo mutants -o /tmp/m558 -f src/options.rs -f src/outcome.rs -f src/implicit.rs -f src/bisect.rs -f src/float.rs` prints `98 mutants tested in 9m: 88 caught, 10 unviable` (0 missed, 0 timeouts, so no survivor to list). Bar: the done record is in the task service, which this row may not read (no REST API call), so the bar was not read; the 98 mutants meet the 0-missed level of the per-module records (docs/mutants/9-float.md). Not run in this row: src/batch/kernel.rs 110, batch.rs 45, bracket.rs 26, brent.rs 138, chandrupatla.rs 108, itp.rs 79, newton.rs 83, ridders.rs 55, simd/mod.rs 7, toms748.rs 179 (848 mutants). Earlier: R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
 
 ## Findings
 
@@ -155,7 +155,7 @@ binary with `--ignored` need a command permission this row does not have, so the
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
   Still SKIPPED after R2 rows 1, 2 and 3: D6.1, D6.7, D7.9. R2 row 1 checked D2.9 (no, F11), D2.10, D2.12,
   D2.13, D3.15, D3.16 and D4.11 (yes).
-  R3 fix 6 (ROOTS-SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS, 2026-12-07) checks D6.1 (yes) and D7.9 (no, F13). No
+  R3 fix 6 (ROOTS-SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS, 2026-12-07) checks D6.1 (yes) and D7.9 (no, F14). No
   statement of dod.md is SKIPPED now, so F4 is closed by this row.
 - **F5 (D1.16), grade B. Closed by R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS).** The public items
   `batch::{bisect_batch, chandrupatla_batch, batch_kernel, BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`,
@@ -180,7 +180,7 @@ binary with `--ignored` need a command permission this row does not have, so the
   D5.12 and D5.14 are all present there. R3 row 5: dod.md D5.12, D5.14, D1.11 and the read list now name
   `python/pyrmathroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmathroots`.
 
-- **F11 (D2.9), grade C. Open.** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
+- **F11 (D2.9), grade C. Closed (R3 row 1, see below).** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
   4.533407304345186e0, scipy 4.533407304345191e0` (about 11 ulp; D2.9 asks for 4 ulp). All other newton and halley
   steps of the 318 logs are within 4 ulp or end in the bisection safeguard. The cause is not yet shown: the
@@ -188,13 +188,35 @@ binary with `--ignored` need a command permission this row does not have, so the
   R2 row 1 also regenerated tests/sverif/generated/fresh_points.tsv (same command, date and density); the
   script now appends the scipy iterate rows, and 25 data rows changed only in the last digits of `x_brentq`.
   R2 row 1 closes D2.10, D2.12, D2.13, D3.15, D3.16 and D4.11 of F4.
+  **Closed by row ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP.** Cause shown: at x0 = 1.1 of aps.12.11.dense1 the bits of
+  f and f' differ. The crate's catalog function (tests/common/mod.rs, `libm::pow`) gives f = `0xbfc41255276cad90`
+  and f' = `0x3fa76247297c4f14`. The numpy function of tools/sverif/fresh_points.py (scipy `aps12_f`, `aps12_fp`)
+  gives f = -0x1.41255276cad98p-3 and f' = 0x1.76247297c4f13p-5. f is 8 ulp apart: one `pow` term is 1 ulp
+  apart (libm crate against the platform `pow` of numpy), and the subtraction of two values near 1 makes this
+  8 ulp of the result. f' is 1 ulp apart (different formula and `pow`). The crate step x0 - f/f' from its own
+  values is 4.533407304345186, which is the scipy formula applied to those values, so the crate step is correct.
+  Fix (tests only): the script now logs the f, f' and f'' values that scipy sees at each iterate (new columns of
+  the newton and halley rows; tests/sverif/generated/fresh_points.tsv regenerated with
+  `python3 tools/sverif/fresh_points.py --date 2026-12-07 --density 2`; only the header and the new columns
+  changed). Where the catalog values differ in bits from the logged values, the test compares the crate step with
+  the scipy step from the crate values (4 ulp) and ends that run. `newton_follows_the_scipy_iterates` is not
+  ignored and passes.
 - **F12 (D6.7), grade B, doc only. Closed by R3 row 5.** Recheck 2: README.md has no solver table with measured evaluation
   counts (its function table, lines 73-83, gives returns, inputs and method only). Fix: add the measured counts
   (from the `validation_report` run that the gate compares with docs/validation) to the README solver table, or
   link that table. No root, error or function is wrong, so no Rust test can fail for it and none is ignored.
   R3 row 5: README.md now has that table; its counts equal a fresh `validation_report` run (see D6.7).
+- **F13 (D2.9, halley), grade C. Open.** Row ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP: with F11 closed,
+  `newton_and_halley_follow_the_scipy_iterates` reaches halley and fails on 14 of the 159 halley logs at step 1
+  (for example `halley aps.06.03.dense1 step 1: crate 2.0687804985950392e-1, scipy -3.243731640488523e-1`).
+  At 10 of them, the scipy value adj = (f/f') f'' / (2 f') at the previous iterate has |adj| >= 1. There,
+  scipy `newton` does not apply the Halley correction and takes the Newton step. `next_point` of src/newton.rs
+  always divides by 1 - adj. The crate step does not follow the scipy rule that D2.9 asks for. The other 4
+  (aps.09.02 to aps.09.05.dense1, x0 = 0.5, |adj| < 1, f'' differs in bits from numpy) end at a crate point
+  that is neither the scipy step from the crate values nor the test's bisection midpoint. Their cause is not
+  shown yet. src/ is not changed in this row. The combined test stays ignored and names F13.
 
-- **F13 (D7.9), grade B. Open.** R3 fix 6: no fresh mutation result covers all of src/ and the bar of the done record was not read (task service). Checked: options, outcome, implicit, bisect, float: 98 mutants, 88 caught, 10 unviable, 0 missed. Not checked: 848 mutants of batch, batch/kernel, bracket, brent, chandrupatla, itp, newton, ridders, simd and toms748 (the older per-module records docs/mutants/*.md cover these with survivors and reasons). No missed mutant is known, so no test is ignored. Fix: a row per module group with a longer budget, and the bar read by task id.
+- **F14 (D7.9), grade B. Open.** R3 fix 6: no fresh mutation result covers all of src/ and the bar of the done record was not read (task service). Checked: options, outcome, implicit, bisect, float: 98 mutants, 88 caught, 10 unviable, 0 missed. Not checked: 848 mutants of batch, batch/kernel, bracket, brent, chandrupatla, itp, newton, ridders, simd and toms748 (the older per-module records docs/mutants/*.md cover these with survivors and reasons). No missed mutant is known, so no test is ignored. Fix: a row per module group with a longer budget, and the bar read by task id.
 
 Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F4: still open, grade B. D6.7 is now checked (no, F12); D6.1 and D7.9 stay SKIPPED with the missing tool or
@@ -206,13 +228,17 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F11 (D2.9): still open, grade C; its test stays ignored (gate: sverif 40 passed, 1 ignored) and names F11.
 - No finding is closed in recheck 2.
 
-Crate grade: C (F11 open, grade C; F6, F7 and F13 open, grade B; F4 closed by R3 fix 6; F5 closed by R3 row 3; F8 and F9 closed by R3 row 4; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+R3 row 1 (ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP): F11 closed (newton step explained by libm `pow` bits; test on); F13 opened, grade C (halley step rule); `cargo test --offline --test sverif`: 41 passed, 0 failed, 1 ignored (F13).
+
+Crate grade: C (F13 open, grade C; F6, F7 and F14 open, grade B; F11 closed by R3 row 1; F4 closed by R3 fix 6; F5 closed by R3 row 3; F8 and F9 closed by R3 row 4; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
 R3 row 5 (2026-12-07): F10 and F12 closed (doc only); no test changed or ignored. Open: F4 to F9 (grade B), F11 (grade C).
-R3 fix 6 (2026-12-07): F4 closed (no statement SKIPPED); F13 (D7.9) opened, grade B.
+R3 fix 6 (2026-12-07): F4 closed (no statement SKIPPED); F14 (D7.9) opened, grade B.
 
 R3 row 4 (merged with R3 rows 3 and 5): F8 (D6.6) and F9 (D5.6) closed. Open: F4, F6 and F7 (grade B), F11 (grade C).
-R3 fix 6 merged with R3 row 4: open F6, F7 and F13 (grade B), F11 (grade C).
+R3 fix 6 merged with R3 row 4: open F6, F7 and F14 (grade B), F11 (grade C).
+
+R3 row 1: crate grade stays C (F13 open, grade C, replaces F11; F4 and F6 to F9 open, grade B; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
 
 SVERIF: C 2026-12-07 48f8ba1b
