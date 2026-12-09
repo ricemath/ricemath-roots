@@ -62,8 +62,8 @@ Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
 (frozen numeric ABI statuses), `RootsError`, and `load(source)`. Supply an
 `ArrayBuffer`, typed array, or compiled `WebAssembly.Module`; `load` returns
 `{ version, exports, f64, f32 }`. The raw instance exports are available for expert use.
-The private `@ricemath/roots` package includes declarations in `roots.d.ts`; callers
-supply the module bytes themselves.
+The `@ricemath/roots` package includes declarations in `roots.d.ts`. It also ships
+`roots.wasm`, so `load()` needs no argument. See [wasm/js/README.md](../wasm/js/README.md).
 
 Both precisions provide `defaults`, `bisect`, `brent`, `toms748`, `chandrupatla`,
 `itp`, `ridders`, `newton`, `halley`, and `expandBracket` (the crate's `expand_bracket`). Solvers take `(f, a, b,
@@ -110,9 +110,10 @@ results are copied into separate JavaScript objects before returning. An excepti
 from a callback is thrown again after the solver call returns. A Rust panic is a
 `WebAssembly.RuntimeError` (a trap).
 
-`@ricemath/roots` in `wasm/js/package.json` is private and not published. Import
-the wrapper by its repository path and supply the module bytes. A browser example
-page is not made yet.
+The npm package `@ricemath/roots` (see `wasm/js/package.json`) ships `roots.wasm`
+next to `roots.js`. Call `load()` with no argument to use it. To use the wrapper
+from this repository, import it by its path and supply the module bytes.
+A browser example page is not made yet.
 
 ## Example
 
