@@ -624,6 +624,7 @@ else
   cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
+  node --test wasm/tests/readme.mjs
 fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"

@@ -11,6 +11,14 @@ The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [cap
 | 4 | Problem catalog replay with equal bits | done |
 | 5 | Complete documentation and example | done |
 
+## Install from npm
+
+```sh
+npm install @ricemath/roots
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/roots.
+
 ## Build
 
 Run from the repository root. Installing the target is an owner step; the gate
