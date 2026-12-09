@@ -1,15 +1,9 @@
 """Check .github/workflows/npm.yml (standard library only).
 
-Rules:
-  1. The tag trigger is npm-v*.
-  2. Every `npm publish` line without --dry-run sits in a job whose `if:` tests
-     github.ref_type == 'tag' and whose `environment:` is npm, so a manual run
-     (workflow_dispatch) never publishes.
-  3. The workflow checks that the tag is npm-v + the version in wasm/js/package.json.
-  4. Every `uses:` line is pinned by a 40-character commit sha.
-
-Usage: check_npm_workflow.py FILE
-       check_npm_workflow.py --self-test
+Rules: tag trigger npm-v*; a real `npm publish` sits in a job with
+`if: github.ref_type == 'tag'` and `environment: npm`; the tag check against
+wasm/js/package.json exists; every `uses:` is pinned by a 40-character sha.
+Usage: check_npm_workflow.py FILE | --self-test
 """
 
 import re
@@ -20,15 +14,14 @@ SHA = re.compile(r"[0-9a-f]{40}")
 USES = re.compile(r"^\s*-?\s*uses:\s*\S+@(\S+)")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 PUBLISH = re.compile(r"\bnpm publish\b")
-TAG_CHECK = (
-    "tag/version check is missing: "
-    "the tag must be npm-v + the version in wasm/js/package.json"
-)
 
 
-def _scan(text: str, errors: list[tuple[int, str]]):
-    """Return (jobs, publish lines, tags line) and add pin errors to errors."""
-    jobs: dict[str, dict[str, str]] = {}
+Jobs = dict[str, dict[str, str]]
+
+
+def _scan(text: str) -> tuple[Jobs, list[tuple[int, str]], tuple[int, str] | None]:
+    """Return (jobs, publish lines, tags line) of the workflow text."""
+    jobs: Jobs = {}
     publishes: list[tuple[int, str]] = []
     tags = None
     current = None
@@ -46,37 +39,46 @@ def _scan(text: str, errors: list[tuple[int, str]]):
             current = job.group(1)
             jobs[current] = {"if": "", "environment": ""}
         elif current is not None:
-            _job_line(line, number, current, jobs, publishes, errors)
+            _job_line(line, number, current, jobs, publishes)
     return jobs, publishes, tags
 
 
-def _job_line(line, number, current, jobs, publishes, errors) -> None:
-    """Record one line of a job: its if and environment, a publish or a pin."""
+def _job_line(line: str, number: int, current: str, jobs: Jobs,
+              publishes: list[tuple[int, str]]) -> None:
+    """Record one job line: its if, its environment or a real publish."""
     for key in ("if", "environment"):
         if line.startswith(f"    {key}:"):
             jobs[current][key] = line.split(":", 1)[1].strip()
     if PUBLISH.search(line) and "--dry-run" not in line:
         publishes.append((number, current))
-    use = USES.match(line)
-    if use and not SHA.fullmatch(use.group(1)):
-        errors.append((number, f"action not pinned by a 40-character sha: {use.group(1)}"))
+
+
+def _pin_errors(text: str) -> list[tuple[int, str]]:
+    """Return (line number, message) for each uses: line not pinned by a 40-character sha."""
+    errors: list[tuple[int, str]] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        use = USES.match(line)
+        if use and not SHA.fullmatch(use.group(1)):
+            errors.append((number, f"action not pinned by a 40-character sha: {use.group(1)}"))
+    return errors
 
 
 def check(text: str) -> list[tuple[int, str]]:
     """Return (line number, message) for each rule the text breaks."""
-    errors: list[tuple[int, str]] = []
-    jobs, publishes, tags = _scan(text, errors)
+    errors: list[tuple[int, str]] = _pin_errors(text)
+    jobs, publishes, tags = _scan(text)
     if tags is None:
         errors.append((1, "tag pattern is not npm-v*: no tags trigger found"))
     elif "npm-v*" not in tags[1]:
         errors.append((tags[0], "tag pattern is not npm-v*"))
     if 'expected="npm-v' not in text or "wasm/js/package.json" not in text:
-        errors.append((1, TAG_CHECK))
+        errors.append((1, "tag/version check is missing: tag must be npm-v + package.json version"))
     for number, name in publishes:
         info = jobs[name]
         if "github.ref_type == 'tag'" not in info["if"]:
-            errors.append((number, "npm publish without --dry-run can run on workflow_dispatch: "
-                                   "the job needs if: github.ref_type == 'tag'"))
+            errors.append((number, (
+                "npm publish without --dry-run can run on workflow_dispatch: "
+                "the job needs if: github.ref_type == 'tag'")))
         if info["environment"] != "npm":
             errors.append((number, "the publish has no environment: npm"))
     return errors
