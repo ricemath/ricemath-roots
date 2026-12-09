@@ -386,6 +386,10 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
 # `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
