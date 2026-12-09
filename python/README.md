@@ -19,6 +19,7 @@ Wheels are built for these platforms:
 - Windows x86_64
 
 A wheel has no runtime dependency.
+Read the [install guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-notes.md).
 
 ## Example
 
