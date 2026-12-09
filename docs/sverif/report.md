@@ -164,9 +164,9 @@ binary with `--ignored` need a command permission this row does not have, so the
   ROOTS-SIMD-2-X86-64-V3-AVX2-KERNELS-AND-DISPATCH (src/simd/), ROOTS-D58-SIMD-FEATURE-GATE (feature `simd`),
   ROOTS-CORE-1-SWITCH-TO-CHECKED-COPY (`BatchFloat`, `Scalar`) and the seed (`VERSION`), each from the subject
   of its merge commit into dev-003. tools/check_specs.py still reports every spec consistent.
-- **F6 (D6.2), grade B. Fixed (R3 fix 2: src/bisect.rs:10-12).** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
+- **F6 (D6.2), grade B. Closed (R3 fix 2; recheck 3 read src/bisect.rs:9-12: citation of spec/bisect.yaml with `read: none`).** src/bisect.rs has no citation section; spec/bisect.yaml:11 holds a citation with
   `read: none`. Fix: state that citation and its read level in the module doc.
-- **F7 (D6.4), grade B. Fixed (R3 fix 2: one D45 doc sentence in each of the 8 solver modules).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
+- **F7 (D6.4), grade B. Closed (R3 fix 2; recheck 3: `grep -n D45 src/*.rs` finds the sentence in bisect, bracket, brent, chandrupatla, itp, newton, ridders and toms748).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
   promotion to f64). Fix: one doc sentence per solver module.
 - **F8 (D6.6), grade B. Closed by R3 row 4 (ROOTS-SVERIF-FIX-R3-4-WASM-DOCS-AND-METHOD-TEST).** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
@@ -241,4 +241,9 @@ R3 fix 6 merged with R3 row 4: open F6, F7 and F14 (grade B), F11 (grade C).
 
 R3 row 1: crate grade stays C (F13 open, grade C, replaces F11; F4 and F6 to F9 open, grade B; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
 
-SVERIF: C 2026-12-07 48f8ba1b
+
+R3 recheck 3 (2026-12-09, base 6ad35e7c): F6 and F7 closed (doc read, evidence above). F13 (grade C) still open: `cargo test --offline --test sverif -- --include-ignored` fails `newton_and_halley_follow_the_scipy_iterates` on halley step 1 (aps.06.03.dense1 to aps.06.09.dense1 and more, crate step differs from scipy); the test stays ignored and names F13. F14 (grade B) still open: cargo-mutants over all of src/ is not run offline. Without ignored tests: 41 passed, 0 failed, 1 ignored. No code is changed in this row. SKIPPED statements: none.
+
+R3 recheck 3 rerun (2026-12-09, base 9b1837bd, after the merge of R3 fix rows 1, 4 and 6): `cargo test --offline --test sverif -- --include-ignored` gives 41 passed, 1 failed (`newton_and_halley_follow_the_scipy_iterates`, F13). F13 (grade C) and F14 (grade B) stay open. No code changed. SKIPPED statements: none.
+
+SVERIF: C 2026-12-09 9b1837bd
