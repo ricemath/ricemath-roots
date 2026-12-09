@@ -28,7 +28,19 @@ def _is_comment(line: str) -> bool:
     return line.strip().startswith("#")
 
 
-def _scan_jobs(text: str) -> tuple[dict[str, dict[str, str]], list[tuple[int, str]], list[tuple[int, str]], bool]:
+def _job_line(line: str, number: int, current: str, jobs: dict[str, dict[str, str]],
+              publishes: list[tuple[int, str]]) -> None:
+    """Record the environment, the if condition and any real publish of one job line."""
+    if line.startswith("    environment:"):
+        jobs[current]["env"] = line.split(":", 1)[1].strip()
+    if line.startswith("    if:"):
+        jobs[current]["if"] = line.split(":", 1)[1].strip()
+    if PUBLISH.search(line) and "--dry-run" not in line:
+        publishes.append((number, current))
+
+
+def _scan_jobs(text: str) -> tuple[dict[str, dict[str, str]], list[tuple[int, str]],
+                                   list[tuple[int, str]], bool]:
     """Return (jobs, publish lines, errors about the trigger, tag pattern found)."""
     jobs: dict[str, dict[str, str]] = {}
     publishes: list[tuple[int, str]] = []
@@ -52,26 +64,20 @@ def _scan_jobs(text: str) -> tuple[dict[str, dict[str, str]], list[tuple[int, st
         if job:
             current = job.group(1)
             jobs[current] = {"env": "", "if": ""}
-            continue
-        if current is None:
-            continue
-        if line.startswith("    environment:"):
-            jobs[current]["env"] = line.split(":", 1)[1].strip()
-        if line.startswith("    if:"):
-            jobs[current]["if"] = line.split(":", 1)[1].strip()
-        if PUBLISH.search(line) and "--dry-run" not in line:
-            publishes.append((number, current))
+        elif current is not None:
+            _job_line(line, number, current, jobs, publishes)
     return jobs, publishes, errors, tag_ok
 
 
-def _publish_errors(jobs: dict[str, dict[str, str]], publishes: list[tuple[int, str]]) -> list[tuple[int, str]]:
+def _publish_errors(jobs: dict[str, dict[str, str]],
+                    publishes: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """Return errors for each real publish line that is not guarded."""
     errors: list[tuple[int, str]] = []
     for number, job_name in publishes:
         info = jobs[job_name]
         if "github.ref_type == 'tag'" not in info["if"]:
-            errors.append((number, "npm publish without --dry-run can run on workflow_dispatch: "
-                                   "the job needs if: github.ref_type == 'tag'"))
+            errors.append((number, ("npm publish without --dry-run can run on workflow_dispatch: "
+                                    "the job needs if: github.ref_type == 'tag'")))
         if info["env"] != "npm":
             errors.append((number, "the publish has no environment: npm"))
     return errors
@@ -96,8 +102,8 @@ def check(text: str) -> list[tuple[int, str]]:
         errors.append((1, TAG_FAULT + ": no npm-v* tag trigger found"))
     errors.extend(_publish_errors(jobs, publishes))
     if not re.search(r'expected="npm-v', text) or "package.json" not in text:
-        errors.append((1, "tag/version check is missing: the tag must be npm-v + the version "
-                          "in wasm/js/package.json"))
+        errors.append((1, ("tag/version check is missing: the tag must be npm-v + the version "
+                           "in wasm/js/package.json")))
     errors.extend(_pin_errors(text))
     return errors
 
