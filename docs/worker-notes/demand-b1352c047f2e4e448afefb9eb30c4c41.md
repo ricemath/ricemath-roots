@@ -6,3 +6,4 @@
 - 2026-12-09T06:08:28Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, tools/check_npm_workflow.py, wasm/js/package.json, wasm/tests/package.mjs.
 - 2026-12-09T06:09:29Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, tools/check_npm_workflow.py, wasm/js/package.json, wasm/tests/package.mjs.
 - Folded _job_line into _scan: 142 lines. Self-test + real check pass. actionlint not installed here.
+- 2026-12-09T06:11:02Z launcher: no commit for 60 s; 365 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-b1352c047f2e4e448afefb9eb30c4c41.md, tools/check_npm_workflow.py, wasm/js/package.json, wasm/tests/package.mjs.
