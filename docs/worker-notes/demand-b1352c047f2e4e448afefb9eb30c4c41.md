@@ -1,0 +1,1 @@
+- Plan: fix gate failures (ruff baseline, Go golangci-lint parallel run), npm.yml + check script; run gate.
