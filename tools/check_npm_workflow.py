@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check .github/workflows/npm.yml (standard library only).
 
 Rules:
@@ -12,49 +11,62 @@ Rules:
 Usage: check_npm_workflow.py FILE
        check_npm_workflow.py --self-test
 """
+
 import re
 import sys
+from pathlib import Path
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 USES = re.compile(r"^\s*-?\s*uses:\s*\S+@([^\s#]+)")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 PUBLISH = re.compile(r"\bnpm publish\b")
+TAG_FAULT = "tag pattern is not npm-v*"
 
 
-def check(text):
-    """Return a list of (line number, message). An empty list means the file passes."""
-    errors = []
-    jobs = {}
+def _is_comment(line: str) -> bool:
+    """Return True when the line is a YAML comment."""
+    return line.strip().startswith("#")
+
+
+def _scan_jobs(text: str) -> tuple[dict[str, dict[str, str]], list[tuple[int, str]], list[tuple[int, str]], bool]:
+    """Return (jobs, publish lines, errors about the trigger, tag pattern found)."""
+    jobs: dict[str, dict[str, str]] = {}
+    publishes: list[tuple[int, str]] = []
+    errors: list[tuple[int, str]] = []
+    tag_ok = False
     current = None
     in_jobs = False
-    tag_pattern_ok = False
-    publishes = []
     for number, line in enumerate(text.splitlines(), 1):
-        if line.strip().startswith("#"):
+        if _is_comment(line):
             continue
         if not line.startswith(" ") and line.strip():
             in_jobs = line.startswith("jobs:")
             current = None
         if not in_jobs:
             if line.startswith("    tags:"):
-                tag_pattern_ok = "'npm-v*'" in line or '"npm-v*"' in line or "npm-v*" in line
-                if not tag_pattern_ok:
-                    errors.append((number, "tag pattern is not npm-v*"))
+                tag_ok = "npm-v*" in line
+                if not tag_ok:
+                    errors.append((number, TAG_FAULT))
             continue
         job = JOB.match(line)
         if job:
             current = job.group(1)
             jobs[current] = {"env": "", "if": ""}
             continue
-        if current and line.startswith("    environment:"):
+        if current is None:
+            continue
+        if line.startswith("    environment:"):
             jobs[current]["env"] = line.split(":", 1)[1].strip()
-        if current and line.startswith("    if:"):
+        if line.startswith("    if:"):
             jobs[current]["if"] = line.split(":", 1)[1].strip()
-        if current and PUBLISH.search(line) and "--dry-run" not in line:
+        if PUBLISH.search(line) and "--dry-run" not in line:
             publishes.append((number, current))
-    if not tag_pattern_ok and not any(err[1] == "tag pattern is not npm-v*" for err in errors):
-        errors.append((1, "tag pattern is not npm-v*: no npm-v* tag trigger found"))
+    return jobs, publishes, errors, tag_ok
 
+
+def _publish_errors(jobs: dict[str, dict[str, str]], publishes: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """Return errors for each real publish line that is not guarded."""
+    errors: list[tuple[int, str]] = []
     for number, job_name in publishes:
         info = jobs[job_name]
         if "github.ref_type == 'tag'" not in info["if"]:
@@ -62,13 +74,14 @@ def check(text):
                                    "the job needs if: github.ref_type == 'tag'"))
         if info["env"] != "npm":
             errors.append((number, "the publish has no environment: npm"))
+    return errors
 
-    if not re.search(r'expected="npm-v', text) or "package.json" not in text:
-        errors.append((1, "tag/version check is missing: the tag must be npm-v + the version "
-                          "in wasm/js/package.json"))
 
+def _pin_errors(text: str) -> list[tuple[int, str]]:
+    """Return errors for each uses: line not pinned by a 40-character sha."""
+    errors: list[tuple[int, str]] = []
     for number, line in enumerate(text.splitlines(), 1):
-        if line.strip().startswith("#"):
+        if _is_comment(line):
             continue
         use = USES.match(line)
         if use and not SHA.match(use.group(1)):
@@ -76,9 +89,24 @@ def check(text):
     return errors
 
 
-def self_test(good):
-    if check(good):
-        sys.exit(f"ERROR: self-test: the good workflow fails: {check(good)}")
+def check(text: str) -> list[tuple[int, str]]:
+    """Return a list of (line number, message). An empty list means the file passes."""
+    jobs, publishes, errors, tag_ok = _scan_jobs(text)
+    if not tag_ok and not errors:
+        errors.append((1, TAG_FAULT + ": no npm-v* tag trigger found"))
+    errors.extend(_publish_errors(jobs, publishes))
+    if not re.search(r'expected="npm-v', text) or "package.json" not in text:
+        errors.append((1, "tag/version check is missing: the tag must be npm-v + the version "
+                          "in wasm/js/package.json"))
+    errors.extend(_pin_errors(text))
+    return errors
+
+
+def self_test(good: str) -> None:
+    """Check the good text passes and every broken copy is rejected with its rule."""
+    found_good = check(good)
+    if found_good:
+        sys.exit(f"ERROR: self-test: the good workflow fails: {found_good}")
     publish_dry = "        run: npm publish --dry-run --access public\n"
     unsafe = good.replace(publish_dry, "        run: npm publish --access public\n")
     cases = [
@@ -87,7 +115,7 @@ def self_test(good):
         ("publish job without environment npm", good.replace("    environment: npm\n", ""),
          "no environment: npm", "npm publish --provenance"),
         ("tag pattern not npm-v*", good.replace("tags: ['npm-v*']", "tags: ['v*']"),
-         "tag pattern is not npm-v*", None),
+         TAG_FAULT, None),
         ("tag/version check missing", good.replace('expected="npm-v${version}"',
                                                    'expected="v${version}"'),
          "tag/version check is missing", None),
@@ -108,23 +136,22 @@ def self_test(good):
     print(f"npm workflow check self-test: {len(cases)} broken copies rejected")
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test or check the file named on the command line."""
     if len(argv) == 2 and argv[1] == "--self-test":
-        from pathlib import Path
         self_test(Path(".github/workflows/npm.yml").read_text(encoding="utf-8"))
         return 0
     if len(argv) != 2:
         print("usage: check_npm_workflow.py FILE | --self-test", file=sys.stderr)
         return 2
     path = argv[1]
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
+    text = Path(path).read_text(encoding="utf-8")
     errors = check(text)
     for number, message in errors:
         print(f"ERROR: {path}:{number}: {message}", file=sys.stderr)
     if errors:
         return 1
-    print(f"npm workflow: tag npm-v* trigger, dry run on manual runs, environment npm, pins OK")
+    print("npm workflow: tag npm-v* trigger, dry run on manual runs, environment npm, pins OK")
     return 0
 
 
