@@ -386,6 +386,42 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "Python package version equals the crate version (standard-library check)"
+python3 -I - <<'PY'
+# `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
+# Self-test first: the check must reject two texts with different versions.
+import sys
+import tomllib
+from pathlib import Path
+
+
+def fault(cargo, pyproject):
+    """Return the fault of the two file texts, or None when the versions are equal."""
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if crate != python:
+        return f"python/pyproject.toml has version {python}, Cargo.toml has {crate}"
+    return None
+
+
+def main():
+    """Self-test the comparison, then check the two files of the repository."""
+    crate = '[package]\nversion = "1.2.3"\n'
+    differs = fault(crate, '[project]\nversion = "1.2.4"\n')
+    if not differs or fault(crate, '[project]\nversion = "1.2.3"\n'):
+        sys.exit("ERROR: self-test: version check does not work")
+    error = fault(
+        Path("Cargo.toml").read_text(encoding="utf-8"),
+        Path("python/pyproject.toml").read_text(encoding="utf-8"),
+    )
+    if error:
+        sys.exit(f"ERROR: {error}")
+    print("Python package version equals the crate version")
+
+
+main()
+PY
+
 step "workflow runners: no retired macOS runner in .github/workflows (standard-library check)"
 python3 -I - <<'PY'
 # Retired GitHub runner labels fail: a job on them never gets a runner or stops at once.
