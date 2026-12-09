@@ -38,6 +38,23 @@ test('package.json is publishable and matches the root Cargo.toml', () => {
   }
 });
 
+test('package.json repository, homepage, bugs, keywords match the root Cargo.toml', () => {
+  const cargo = readFileSync(join(repo, 'Cargo.toml'), 'utf8');
+  const repository = /^repository\s*=\s*"([^"]+)"/m.exec(cargo)[1];
+  const version = /^version\s*=\s*"([^"]+)"/m.exec(cargo)[1];
+  const cargoKeywords = /^keywords\s*=\s*\[([^\]]*)\]/m.exec(cargo)[1]
+    .split(',').map(k => k.trim().replace(/^"|"$/g, ''));
+  assert.equal(manifest.repository?.url, 'git+' + repository + '.git', 'repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.equal(manifest.repository?.directory, 'wasm/js', 'repository.directory must be "wasm/js"');
+  assert.ok(typeof manifest.homepage === 'string' && manifest.homepage.startsWith(repository), 'homepage must start with the Cargo.toml repository');
+  assert.ok(typeof manifest.bugs?.url === 'string' && manifest.bugs.url.startsWith(repository), 'bugs.url must start with the Cargo.toml repository');
+  assert.equal(manifest.version, version, 'version must equal the Cargo.toml version');
+  assert.ok(Array.isArray(manifest.keywords), 'keywords must be an array');
+  for (const k of [...cargoKeywords, 'webassembly', 'wasm']) {
+    assert.ok(manifest.keywords.includes(k), `keywords must include "${k}"`);
+  }
+});
+
 test('build, pack, install offline, load() with no argument and load(bytes)', async () => {
   const cargoFlags = process.env.CARGO_FLAGS ?? '--offline --locked';
   execFileSync('bash', [join(wasmDir, 'build-npm.sh')], {
@@ -57,6 +74,10 @@ test('build, pack, install offline, load() with no argument and load(bytes)', as
   const allowed = new Set([...manifest.files, 'package.json']);
   assert.deepEqual(listed.filter(f => !allowed.has(f)), [], 'no file outside "files"');
   assert.deepEqual(listed, [...allowed].sort(), 'every file of "files" is packed');
+  for (const f of listed) {
+    const text = readFileSync(join(jsDir, f), 'latin1');
+    assert.ok(!text.includes('ricemath-roots-rust'), `packed file ${f} must not contain "ricemath-roots-rust"`);
+  }
 
   const project = join(tmp, 'project');
   mkdirSync(project);

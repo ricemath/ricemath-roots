@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { load, RootsError } from '../../wasm/js/roots.js';
+import { load, RootsError, STATUS } from '../../wasm/js/roots.js';
 
 async function main() {
   assert.equal(process.argv.length, 3,
@@ -96,6 +96,24 @@ async function main() {
       assert.ok(Math.abs(outer.root - Math.SQRT2) <= tolerance, 'outer root');
       assert.equal(outer.evaluations, calls);
     });
+  }
+  for (const suffix of ['', '_f32']) {
+    for (const method of [8, 100, 0xffffffff]) {
+      check(`raw solve${suffix} bad method ${method}`, () => {
+        const solve = roots.exports[`rm_roots_wasm_solve${suffix}`];
+        const resultPtr = roots.exports[`rm_roots_wasm_result_ptr${suffix}`]() >>> 0;
+        const before = new Uint8Array(roots.exports.memory.buffer, resultPtr, 32).slice();
+        const result = solve(method, 0, 0, 2, 1, 1e-6, 1e-6, 100);
+        assert.equal(result, STATUS.UNKNOWN_METHOD, 'status of a bad method index');
+        assert.equal(result, 100, 'UNKNOWN_METHOD is status 100');
+        const after = new Uint8Array(roots.exports.memory.buffer, resultPtr, 32);
+        assert.deepEqual(after.slice(), before, 'result buffer must not change');
+        const name = roots.exports.rm_roots_wasm_status_name(result) >>> 0;
+        const bytes = new Uint8Array(roots.exports.memory.buffer, name);
+        const text = new TextDecoder().decode(bytes.subarray(0, bytes.indexOf(0)));
+        assert.equal(text, 'unknown_method', 'status name');
+      });
+    }
   }
   const cargo = await readFile(new URL('../../Cargo.toml', import.meta.url), 'utf8');
   check('version', () => {

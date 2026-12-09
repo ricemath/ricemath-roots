@@ -11,6 +11,14 @@ The unpublished `ricemath-roots-wasm` member forwards a plain C ABI through [cap
 | 4 | Problem catalog replay with equal bits | done |
 | 5 | Complete documentation and example | done |
 
+## Install from npm
+
+```sh
+npm install @ricemath/roots
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/roots.
+
 ## Build
 
 Run from the repository root. Installing the target is an owner step; the gate
@@ -29,6 +37,8 @@ copies the default module to `target/wasm/ricemath_roots_wasm.wasm` for its chec
 
 Exactly one import is required: `env.rm_roots_host`, kind `function`, parameters `(i32, f64, i32)`, no result.
 It receives handle, x, and three NaN-initialized f64 slots: value, first derivative, second derivative. f32 rounds these outputs.
+The module exports the 9 functions of the crate: `rm_roots_wasm_solve` (and `_f32`) runs one of the 8 solvers
+by method index, and `rm_roots_wasm_expand` (and `_f32`) runs `expand_bracket`.
 Methods 0..7: bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley. Only 6/7 use x0.
 Status 100 means `unknown_method` without calling the host. Other statuses/layouts match capi.
 Result buffers change only on status 0/4; bracket buffers only on 0. Pointers are u32 addresses; strings are nul terminated.
@@ -52,11 +62,11 @@ Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
 (frozen numeric ABI statuses), `RootsError`, and `load(source)`. Supply an
 `ArrayBuffer`, typed array, or compiled `WebAssembly.Module`; `load` returns
 `{ version, exports, f64, f32 }`. The raw instance exports are available for expert use.
-The private `@ricemath/roots` package includes declarations in `roots.d.ts`; callers
-supply the module bytes themselves.
+The `@ricemath/roots` package includes declarations in `roots.d.ts`. It also ships
+`roots.wasm`, so `load()` needs no argument. See [wasm/js/README.md](../wasm/js/README.md).
 
 Both precisions provide `defaults`, `bisect`, `brent`, `toms748`, `chandrupatla`,
-`itp`, `ridders`, `newton`, `halley`, and `expandBracket`. Solvers take `(f, a, b,
+`itp`, `ridders`, `newton`, `halley`, and `expandBracket` (the crate's `expand_bracket`). Solvers take `(f, a, b,
 options?)`; Newton and Halley insert `x0` before options and require callbacks
 returning `[value, d1]` and `[value, d1, d2]`, respectively. Missing `xtol`, `rtol`,
 and `maxIter` fields use `defaults()`. f32 arguments and callback outputs round to f32.
@@ -100,9 +110,10 @@ results are copied into separate JavaScript objects before returning. An excepti
 from a callback is thrown again after the solver call returns. A Rust panic is a
 `WebAssembly.RuntimeError` (a trap).
 
-`@ricemath/roots` in `wasm/js/package.json` is private and not published. Import
-the wrapper by its repository path and supply the module bytes. A browser example
-page is not made yet.
+The npm package `@ricemath/roots` (see `wasm/js/package.json`) ships `roots.wasm`
+next to `roots.js`. Call `load()` with no argument to use it. To use the wrapper
+from this repository, import it by its path and supply the module bytes.
+A browser example page is not made yet.
 
 ## Example
 

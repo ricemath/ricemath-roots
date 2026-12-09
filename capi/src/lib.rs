@@ -484,7 +484,7 @@ pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
     }
     .as_ptr()
 }
-const CORE_VERSION: &CStr = c"0.1.0";
+const CORE_VERSION: &CStr = c"0.1.1";
 /// Returns the static nul-terminated core version.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_version() -> *const c_char {

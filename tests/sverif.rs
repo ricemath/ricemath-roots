@@ -1608,9 +1608,9 @@ fn python_names() -> Vec<String> {
 
 #[test]
 fn python_ctypes_exports_the_names_of_d5_12_and_d5_13() {
-    // D5.12, D5.13: given python/pyrmroots, when `__all__` and the stub are read, then each name
+    // D5.12, D5.13: given python/pyrmathroots, when `__all__` and the stub are read, then each name
     // of D5.12 and each error class of D5.13 is exported and declared.
-    let init = binding_file("python/pyrmroots/__init__.py");
+    let init = binding_file("python/pyrmathroots/__init__.py");
     let all = &init[init.find("__all__ = [").expect("__all__")..];
     let all = &all[..all.find(']').expect("end of __all__")];
     let have: std::collections::BTreeSet<String> = all
@@ -1619,7 +1619,7 @@ fn python_ctypes_exports_the_names_of_d5_12_and_d5_13() {
         .step_by(2)
         .map(str::to_string)
         .collect();
-    let stub = binding_file("python/pyrmroots/__init__.pyi");
+    let stub = binding_file("python/pyrmathroots/__init__.pyi");
     let mut declared = names_after(&stub, "def ");
     declared.extend(names_after(&stub, "class "));
     let mut want = python_names();
@@ -1642,9 +1642,9 @@ fn python_ctypes_exports_the_names_of_d5_12_and_d5_13() {
 
 #[test]
 fn pyo3_stub_declares_the_names_of_d5_14() {
-    // D5.14: given python/pyrmroots/_native_pyo3.pyi, when its names are read, then the 24 names
+    // D5.14: given python/pyrmathroots/_native_pyo3.pyi, when its names are read, then the 24 names
     // of D5.12, the 5 batch names and the 4 error classes are declared.
-    let stub = binding_file("python/pyrmroots/_native_pyo3.pyi");
+    let stub = binding_file("python/pyrmathroots/_native_pyo3.pyi");
     let mut have = names_after(&stub, "def ");
     have.extend(names_after(&stub, "class "));
     let mut want = python_names();

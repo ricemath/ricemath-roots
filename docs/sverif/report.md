@@ -82,25 +82,25 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D5.3 | yes | R2 row 2: capi/tests/smoke.c:119-121 `null output`, `null callback`, `null options` give `RM_ROOTS_NULL_POINTER`; capi/src/lib.rs:679 unit test `$panic_name` (PANIC status); `cargo test --offline -j 2 -p ricemath-roots-capi`: 11 + 4 + 5 + 0 + 2 + 1 passed |
 | D5.4 | yes | R2 row 2: capi/tests/replay.rs compares `rm_roots_result` with the Rust `Root` on the 204 catalog problems, `stop_code` maps `Stop` to 0-3 (2 tests pass); not on fresh points (fixture rows only) |
 | D5.5 | yes | R2 row 2: `wasm_types_list_the_solvers_of_d5_5` (10 keys, `version`, `load`, `f64` and `f32`); tools/wasm-replay/check-types.mjs in the gate |
-| D5.6 | no | R2 row 2: tools/wasm-replay/smoke.mjs:27 checks `RootsError` `status` per status; `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing, so no Node test calls the raw export with a bad method index (F9) |
+| D5.6 | yes | R3 row 4: tools/wasm-replay/smoke.mjs check `raw solve<suffix> bad method <m>` calls `rm_roots_wasm_solve` and `_f32` with methods 8, 100 and 0xffffffff and asserts status `STATUS.UNKNOWN_METHOD` (100), name `unknown_method` and an unchanged result buffer; gate step "WebAssembly: module builds" prints `wasm smoke: 40 checks passed` (F9 closed). Before: R2 row 2: tools/wasm-replay/smoke.mjs:27 checks `RootsError` `status` per status; `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing, so no Node test calls the raw export with a bad method index (F9) |
 | D5.7 | yes | R2 row 2: `wasm_catalog_exports_are_feature_gated`: each `rm_roots_wasm_catalog_` export of wasm/src/lib.rs is under `#[cfg(feature = "catalog")]`; the gate builds the release `.wasm` without the feature |
 | D5.8 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (9 functions, `DefaultOptions`, 5 types); `grep -c require go/go.mod` prints `0` |
 | D5.9 | yes | R2 row 2: same test finds the 4 error types in go/errors.go; go/roots_test.go:55 `TestErrors` uses `errors.As` |
 | D5.10 | yes | R2 row 2: go `Test*ReplayF64/F32` assert 204/193 rows and totals 9492/6156 (go/brent_test.go and the others); go/cgo/rootscgo_test.go:100 `TestAgreement` compares Go pure with the C library bits; go/libm_test.go `TestLog2Bits`; gate step "Go: tests with the race detector" (fixture rows, not fresh points) |
 | D5.11 | yes | R2 row 2: `go_packages_have_the_names_of_d5_8_and_d5_11` (18 functions of go/cgo/rootscgo.go); `TestAgreement` in the gate |
-| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmroots/__init__.py and the stub; the package is `pyrmroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
+| D5.12 | yes | R2 row 2: `python_ctypes_exports_the_names_of_d5_12_and_d5_13` reads `__all__` of python/pyrmathroots/__init__.py and the stub; the package is `pyrmathroots`; R3 row 5 corrected dod.md D5.12 and D5.14 to name it (F10 closed) |
 | D5.13 | yes | R2 row 2: same test (5 error classes and `LibraryNotFoundError`); python/tests/test_solvers.py:95 `test_errors`; python/tests/test_package.py:53 `LibraryNotFoundError` |
 | D5.14 | yes | R2 row 2: `pyo3_stub_declares_the_names_of_d5_14` (24 + 5 batch names + `LengthMismatchError` + error classes); python/pyo3/tests/test_backends.py:37 `test_same_names_and_signatures` |
 | D5.15 | yes | R2 row 2: python/tests/test_threads.py:50 `test_callback_exception_is_local` (ctypes, `pytest.raises(RuntimeError)`); python/pyo3/tests/test_bisect.py:64 and test_solvers.py:63 (pyo3, `ValueError` of the callback) |
 | D5.16 | yes | R2 row 2: capi/tests/replay.rs:172 (204 problems); tools/wasm-replay/replay.mjs:45,115 (204); go replay tests 204/193 rows and 157/147 derivative rows with totals 9492/6156, as D4.3; python/tests/test_replay.py:53 and python/pyo3/tests/test_replay.py:16 (204); all in the gate |
 | D5.17 | yes | R2 row 2: `defaults_are_the_brentq_defaults` (Rust); go/roots_test.go:21 `TestOptions` both types; capi/src/lib.rs unit tests call `$defaults`; python/tests/test_solvers.py:86 and python/pyo3/tests/test_package.py:39 read `default_options(_f32)` |
 | D5.18 | yes | R2 row 2: capi/tests/threads.rs:88 `concurrent_catalog_matches_serial` passes (1.14 s); python/tests/test_threads.py:20 `test_concurrent_catalog_bits` |
-| D6.1 | SKIPPED | R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate. recheck 2: still SKIPPED, missing tool: a direct `cargo` call needs a command permission that recheck 2 also does not have; the gate step "every public function documents Usage, Examples, See also (and Errors)" passes |
+| D6.1 | yes | R3 fix 6 (2026-12-07): `cargo rustdoc --offline --lib -- -D missing_docs` (the same lint as `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps`; the env-var form needed a command approval this row did not get) prints only `Documenting ricemath-roots v0.1.0`, `Finished`, `Generated .../target/doc/ricemath_roots/index.html`: no `missing documentation` error, exit 0; plain `cargo doc --offline --no-deps` also ends `Finished` with no warning. Earlier: R2 row 3: missing tool: `cargo rustdoc --lib -- -D missing_docs` (and `RUSTDOCFLAGS=... cargo doc`) needs a command permission this row does not have; src/ has no `missing_docs` lint attribute; `tools/lint/check_fn_docs.py` runs in the green gate. recheck 2: still SKIPPED, missing tool: a direct `cargo` call needs a command permission that recheck 2 also does not have; the gate step "every public function documents Usage, Examples, See also (and Errors)" passes |
 | D6.2 | yes | R2 row 3: src/brent.rs:12-18, src/toms748.rs:16, src/chandrupatla.rs:17, src/ridders.rs:15, src/itp.rs:15 give the spec citation with `read: via` and its via; src/newton.rs:18-21 and src/bracket.rs:14-17 give the behaviour reference read directly; src/bisect.rs has no citation section, but spec/bisect.yaml:11 holds a citation with `read: none`. R3 fix 2: src/bisect.rs:10-12 now gives the citation of spec/bisect.yaml:9-11 with `read: none` |
 | D6.3 | yes | R2 row 3: src/brent.rs:20-50 states finite ends, either order, options rules, the 4 errors and the 3B bound; each of src/bisect.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs has an `# Errors` section and the input rules (`grep -c '# Errors\|Evaluation bound\|finite\|max_iter'`: 7 to 30 lines each) |
 | D6.4 | yes | R2 row 3: `grep -c 'f32\|caller.s type\|promote'` gives 0 for src/brent.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs, bracket.rs; the hits in src/bisect.rs:142-145 and src/toms748.rs:375 are unit tests; src/lib.rs:1 says only "for `f32` and `f64`". No solver doc states the D45 rule. R3 fix 2: each solver module doc now states the D45 rule (`grep -n "Float type (D45)"`): src/bisect.rs:7, brent.rs:3, toms748.rs:4, chandrupatla.rs:4, itp.rs:4, ridders.rs:3, newton.rs:8, bracket.rs:6 |
 | D6.5 | yes | R2 row 3: `cargo test --offline --doc`: 19 passed, 0 failed; one example each for the 9 solvers, `attach_derivative`, `bisect_batch`, `chandrupatla_batch`, `batch_kernel`, `Options::{converged, tolerance, validate}` |
-| D6.6 | no (F8) | R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
+| D6.6 | yes | R3 row 4: docs/wasm.md (Module ABI) names `rm_roots_wasm_expand` for `expand_bracket` with `rm_roots_wasm_solve` for the 8 solvers, and the wrapper list names `expandBracket` as the crate's `expand_bracket` (F8 closed). Before: R2 row 3: docs/c-api.md (lines 38-39, 115-116) and docs/go.md (lines 35-43) name all 9 functions; docs/wasm.md names 8 (lines 58-59) but not `expand_bracket`, which wasm/src/lib.rs exports (5 hits) and wasm/js/roots.d.ts declares. The C header comments were not read |
 | D6.7 | yes | R3 row 5: README.md section "Check accuracy and validation coverage" has a solver table with the f64 and f32 evaluation counts (and fixture rows) of each solver, made from `target/validation-report.json`. Compared on 2026-12-07: `cargo run --offline --locked --example validation_report -- target/validation-report.json` then `cmp docs/validation-report.json target/validation-report.json` prints nothing, and each README count equals the `evaluations` field of that fresh run (9 solvers, 18 rows); per-solver pages are linked in docs/validation. Closes F12 |
 | D6.8 | yes | R2 row 3: `grep -n -i 'later\|not in 0.1'` of README.md, docs/c-api.md, docs/wasm.md, docs/go.md, docs/python.md: one hit, docs/python.md:14 "The plan's PyO3 route remains possible later" (a route, not a language called later); PLAN.md:21-24 calls "other languages" and "a Python package" later, which is a doc note only (row D5 note) |
 | D6.9 | yes | R2 row 3: `grep -rni 'numerical recipes\|gsl\|boost' src capi wasm go python docs` outside docs/sverif/ finds nothing; the `read: via` citations of spec/brent.yaml:11-12 and the other specs name their `via` |
@@ -113,7 +113,7 @@ binary with `--ignored` need a command permission this row does not have, so the
 | D7.11 | yes | recheck: the 29 sverif tests end in 0.34 s in all |
 | D7.4 | yes | R2 row 3: `grep -n 'ulp\|tol'` and `abs() <=` of tests/{bisect,brent,toms748,chandrupatla,itp,ridders,newton,bracket,implicit}.rs: the own bounds are hand checks of `x*x - 2` against `SQRT_2` (for example tests/brent.rs:125, tests/ridders.rs:37, 4 eps) and of a range end (tests/brent.rs:147); none applies to a fixture row, so no route tolerance is widened; the route bounds are only in tests/common/replay.rs |
 | D7.5 | yes | R2 row 3: each `validation` test of spec/*.yaml exists (tests/bisect.rs, brent.rs, toms748.rs, chandrupatla.rs, itp.rs, ridders.rs, newton.rs for newton and halley, bracket.rs); each has 8 to 14 `replay`/route lines and 2 to 6 `f32` lines; spec/implicit.yaml:14-15 names tests/implicit.rs with no route (not a solver) |
-| D7.9 | SKIPPED | R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
+| D7.9 | no (F14) | R3 fix 6 (2026-12-07): `cargo mutants --list` (cargo-mutants 27.1.0; this version has no `--offline` option, the call `cargo mutants --offline` stops with `unexpected argument '--offline'`) lists 946 mutants in 15 files of src/; on 2 CPUs the full run is longer than the 40-minute row budget, so the row ran by module: `cargo mutants -o /tmp/m558 -f src/options.rs -f src/outcome.rs -f src/implicit.rs -f src/bisect.rs -f src/float.rs` prints `98 mutants tested in 9m: 88 caught, 10 unviable` (0 missed, 0 timeouts, so no survivor to list). Bar: the done record is in the task service, which this row may not read (no REST API call), so the bar was not read; the 98 mutants meet the 0-missed level of the per-module records (docs/mutants/9-float.md). Not run in this row: src/batch/kernel.rs 110, batch.rs 45, bracket.rs 26, brent.rs 138, chandrupatla.rs 108, itp.rs 79, newton.rs 83, ridders.rs 55, simd/mod.rs 7, toms748.rs 179 (848 mutants). Earlier: R2 row 3: missing source: a fresh full `cargo mutants --offline` result file on src/ (cargo-mutants 27.1.0 is in ~/.cargo/bin, not on the gate PATH; a full run is longer than the 40-minute row budget) and the bar of the done record (task service, not read). The per-module records docs/mutants/*.md list each survivor with a reason (for example docs/mutants/other-solvers.md:1-3, 6 equivalent; docs/mutants/9-float.md:22, 38 caught, 0 missed). recheck 2: still SKIPPED, same missing tool and source (no `cargo mutants` call is permitted in this row; the bar of the done record is in the task service) |
 
 ## Findings
 
@@ -138,7 +138,7 @@ binary with `--ignored` need a command permission this row does not have, so the
   python/pyo3/tests/test_replay.py:105 catches it in the replay; tools/wasm-replay/smoke.mjs:60-62 runs
   `bisect` with `maxIter: 1` and asserts status 4 with `partial.iterations === 1`. The function lists of D5 move
   to F4.
-- **F4 (SKIPPED group), grade B. Open.** The statements marked SKIPPED above were not checked in this run. Tools
+- **F4 (SKIPPED group), grade B. Closed (R3 fix 6).** The statements marked SKIPPED above were not checked in this run. Tools
   missing: `cargo public-api`, `cargo llvm-cov`, `cargo mutants` (not on PATH), so the API list used the
   `pub use` lines and coverage is SKIPPED.
   Recheck: ROOTS-SVERIF-FIX-3-CHECK-REST added 19 tests to tests/sverif.rs; all pass, and they close D2.5, D2.8,
@@ -155,6 +155,8 @@ binary with `--ignored` need a command permission this row does not have, so the
   the named missing tool or source in its table line: D6.1, D6.7, D7.9.
   Still SKIPPED after R2 rows 1, 2 and 3: D6.1, D6.7, D7.9. R2 row 1 checked D2.9 (no, F11), D2.10, D2.12,
   D2.13, D3.15, D3.16 and D4.11 (yes).
+  R3 fix 6 (ROOTS-SVERIF-FIX-R3-6-MISSING-DOCS-AND-MUTANTS, 2026-12-07) checks D6.1 (yes) and D7.9 (no, F14). No
+  statement of dod.md is SKIPPED now, so F4 is closed by this row.
 - **F5 (D1.16), grade B. Closed by R3 row 3 (ROOTS-SVERIF-FIX-R3-3-BATCH-AND-SIMD-SPECS).** The public items
   `batch::{bisect_batch, chandrupatla_batch, batch_kernel, BatchError, BATCH_CHUNK}`, `BatchFloat`, `Scalar`,
   `VERSION` and feature `simd` had no spec in spec/ and no owner row id on record in the repository. The D1.16
@@ -166,17 +168,17 @@ binary with `--ignored` need a command permission this row does not have, so the
   `read: none`. Fix: state that citation and its read level in the module doc.
 - **F7 (D6.4), grade B. Fixed (R3 fix 2: one D45 doc sentence in each of the 8 solver modules).** No solver doc states the f32 rule of D45 (work in the caller's type `T`, no
   promotion to f64). Fix: one doc sentence per solver module.
-- **F8 (D6.6), grade B. Open.** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
+- **F8 (D6.6), grade B. Closed by R3 row 4 (ROOTS-SVERIF-FIX-R3-4-WASM-DOCS-AND-METHOD-TEST).** docs/wasm.md does not name `expand_bracket`, which the wasm module exports
   (wasm/src/lib.rs, wasm/js/roots.d.ts). Fix: add it to the function list of docs/wasm.md.
   F5 to F8 are doc findings: no root, error or function is wrong, so no Rust test can fail for them and none is
   ignored.
-- **F9 (D5.6), grade B. Open.** No Node test calls a raw wasm export with a bad method index:
+- **F9 (D5.6), grade B. Closed by R3 row 4: smoke.mjs now asserts status 100 (`unknown_method`) for bad method indexes; the status was right, so no new finding.** No Node test calls a raw wasm export with a bad method index:
   `grep -rn UNKNOWN_METHOD tools/wasm-replay` prints nothing; the code is wasm/src/lib.rs:71,165 and
   wasm/js/roots.js:36. No wrong result is known, so no test is ignored.
 - **F10 (D5.12, D5.14), grade A, doc only. Closed by R3 row 5.** dod.md names `python/ricemath_roots/__init__.pyi` and
-  `import ricemath_roots`; the package is `python/pyrmroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
+  `import ricemath_roots`; the package is `python/pyrmathroots` (`__init__.pyi`, `_native_pyo3.pyi`). The names of
   D5.12 and D5.14 are all present there. R3 row 5: dod.md D5.12, D5.14, D1.11 and the read list now name
-  `python/pyrmroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmroots`.
+  `python/pyrmathroots`, `__init__.pyi`, `_native_pyo3.pyi` and `import pyrmathroots`.
 
 - **F11 (D2.9), grade C. Closed (R3 row 1, see below).** Row ROOTS-SVERIF-FIX-R2-1-CORE-PROPERTY-TESTS: `cargo test --offline --test sverif
   -- --ignored newton_and_halley_follow_the_scipy_iterates` fails with `newton aps.12.11.dense1 step 1: crate
@@ -214,6 +216,8 @@ binary with `--ignored` need a command permission this row does not have, so the
   that is neither the scipy step from the crate values nor the test's bisection midpoint. Their cause is not
   shown yet. src/ is not changed in this row. The combined test stays ignored and names F13.
 
+- **F14 (D7.9), grade B. Open.** R3 fix 6: no fresh mutation result covers all of src/ and the bar of the done record was not read (task service). Checked: options, outcome, implicit, bisect, float: 98 mutants, 88 caught, 10 unviable, 0 missed. Not checked: 848 mutants of batch, batch/kernel, bracket, brent, chandrupatla, itp, newton, ridders, simd and toms748 (the older per-module records docs/mutants/*.md cover these with survivors and reasons). No missed mutant is known, so no test is ignored. Fix: a row per module group with a longer budget, and the bar read by task id.
+
 Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 - F4: still open, grade B. D6.7 is now checked (no, F12); D6.1 and D7.9 stay SKIPPED with the missing tool or
   source of their table lines.
@@ -226,10 +230,14 @@ Recheck 2 of the open findings (base 48f8ba1b, 2026-12-07):
 
 R3 row 1 (ROOTS-SVERIF-FIX-R3-1-NEWTON-SCIPY-STEP): F11 closed (newton step explained by libm `pow` bits; test on); F13 opened, grade C (halley step rule); `cargo test --offline --test sverif`: 41 passed, 0 failed, 1 ignored (F13).
 
-Crate grade: C (F11 open, grade C; F4 and F6 to F9 open, grade B; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function; F11 is a step 11 ulp from scipy whose cause is not yet shown.
+Crate grade: C (F13 open, grade C; F6, F7 and F14 open, grade B; F11 closed by R3 row 1; F4 closed by R3 fix 6; F5 closed by R3 row 3; F8 and F9 closed by R3 row 4; F10 and F12 closed by R3 row 5). No statement checked gave a wrong root, a wrong error or a missing function.
 Recheck 2: `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 40 passed, 0 failed, 1 ignored (F11).
 
 R3 row 5 (2026-12-07): F10 and F12 closed (doc only); no test changed or ignored. Open: F4 to F9 (grade B), F11 (grade C).
+R3 fix 6 (2026-12-07): F4 closed (no statement SKIPPED); F14 (D7.9) opened, grade B.
+
+R3 row 4 (merged with R3 rows 3 and 5): F8 (D6.6) and F9 (D5.6) closed. Open: F4, F6 and F7 (grade B), F11 (grade C).
+R3 fix 6 merged with R3 row 4: open F6, F7 and F14 (grade B), F11 (grade C).
 
 R3 row 1: crate grade stays C (F13 open, grade C, replaces F11; F4 and F6 to F9 open, grade B; F5 closed by R3 row 3; F10 and F12 closed by R3 row 5). `bash tools/gate.sh` ends `GATE GREEN`; tests/sverif.rs: 41 passed, 0 failed, 1 ignored (F13).
 

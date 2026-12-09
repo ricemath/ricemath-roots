@@ -22,12 +22,12 @@ def test_wheel_content() -> None:
     check(condition="-cp311-abi3-" in wheel.name)
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
-    package = [n for n in names if n.startswith("pyrmroots/")]
-    modules = [n for n in package if re.search(r"pyrmroots/_native_pyo3\.abi3\.(so|pyd)$", n)]
+    package = [n for n in names if n.startswith("pyrmathroots/")]
+    modules = [n for n in package if re.search(r"pyrmathroots/_native_pyo3\.abi3\.(so|pyd)$", n)]
     check(condition=len(modules) == 1)
-    check(condition="pyrmroots/py.typed" in package)
+    check(condition="pyrmathroots/py.typed" in package)
     for name in ("__init__.py", "__init__.pyi", "_native_pyo3.pyi", "_native.py", "_solvers.py"):
-        check(condition=f"pyrmroots/{name}" in package)
+        check(condition=f"pyrmathroots/{name}" in package)
     manifest = (ROOT / "python" / "pyo3" / "Cargo.toml").read_text(encoding="utf-8")
     match = re.search(r'^version = "([^"]+)"', manifest, re.MULTILINE)
     check(condition=match is not None and wheel.name.split("-")[1] == match.group(1))

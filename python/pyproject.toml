@@ -3,9 +3,9 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmroots"
-version = "0.1.0"
-description = "Bracketing and derivative root finders for f64 and f32: a pyo3 module, with a ctypes layer over the C library as fallback."
+name = "pyrmathroots"
+version = "0.1.1"
+description = "Find roots of real functions with bracketing, Newton and Halley methods, in f64 and f32."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
@@ -24,15 +24,22 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-roots-rust"
+Homepage = "https://github.com/ricemath/ricemath-roots"
+Documentation = "https://github.com/ricemath/ricemath-roots/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-roots"
+Issues = "https://github.com/ricemath/ricemath-roots/issues"
+Install = "https://github.com/ricemath/ricemath-roots/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-roots/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-roots/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-roots/blob/main/CHANGELOG.md"
 
 [tool.maturin]
-# The wheel holds the pyo3 module pyrmroots._native_pyo3 and the ctypes layer as fallback.
+# The wheel holds the pyo3 module pyrmathroots._native_pyo3 and the ctypes layer as fallback.
 bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
-module-name = "pyrmroots._native_pyo3"
+module-name = "pyrmathroots._native_pyo3"
 python-source = "."
-python-packages = ["pyrmroots"]
+python-packages = ["pyrmathroots"]
 features = ["pyo3/abi3-py311"]
 locked = true
-exclude = ["pyrmroots/_lib/**"]
+exclude = ["pyrmathroots/_lib/**"]

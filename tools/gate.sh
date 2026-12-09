@@ -290,6 +290,177 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
 step "crates.io package: file list and size"
 check_package
 
+step "wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)"
+python3 -I - <<'PY'
+# Plain text parse of .github/workflows/wheels.yml (standard library). Checks: tag trigger py-v*
+# only, workflow_dispatch, job publish (needs wheels, py-v tags only, environment pypi with its
+# URL, version and file-name checks, pypa/gh-action-pypi-publish), id-token: write only in
+# publish, and every uses: line pinned to a 40-hex commit with a version comment.
+import re
+import sys
+from pathlib import Path
+
+URL = "https://pypi.org/p/pyrmathroots"
+PUBLISH_CHECKS = [
+    (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
+    (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
+    (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
+    (r"^      id-token: write\s*$", "publish must have id-token: write"),
+    (r"^\s*packages-dir:\s*dist\s*$", "pypi publish must set packages-dir: dist"),
+    (r"uses:\s*pypa/gh-action-pypi-publish@[0-9a-f]{40}\b", "publish must use pypa/gh-action-pypi-publish"),
+]
+PUBLISH_LITERALS = [
+    ("startsWith(github.ref, 'refs/tags/py-v')", "publish must run only on refs/tags/py-v"),
+    (f"url: {URL}", f"publish environment url must be {URL}"),
+    ("pyproject.toml", "publish must check python/pyproject.toml against the tag"),
+    ("GITHUB_REF_NAME#py-v", "publish must compare the version with the tag"),
+    ("pyrmathroots-*", "publish must check that dist files start with pyrmathroots-"),
+    ("pattern: wheels-*", "publish must download the wheels-* artifacts"),
+    ("merge-multiple: true", "publish must merge the wheels-* artifacts"),
+]
+
+
+def check(text):
+    """Return every fault of the workflow text; an empty list means it passes."""
+    errors = []
+    tags = []
+    for group in re.findall(r"tags:\s*\[([^\]]*)\]", text):
+        tags += [v.strip().strip("\"'") for v in group.split(",") if v.strip()]
+    if tags != ["py-v*"]:
+        errors.append(f"tag trigger must be exactly py-v*, found {tags}")
+    if not re.search(r"^  workflow_dispatch:", text, re.MULTILINE):
+        errors.append("workflow_dispatch trigger is missing")
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line == "  publish:"), None)
+    publish = None
+    if start is None:
+        errors.append("job publish is missing")
+    else:
+        end = next((j for j in range(start + 1, len(lines)) if re.match(r"^  \S", lines[j])), len(lines))
+        publish = "\n".join(lines[start:end])
+        errors += [m for p, m in PUBLISH_CHECKS if not re.search(p, publish, re.MULTILINE)]
+        errors += [m for lit, m in PUBLISH_LITERALS if lit not in publish]
+    if len(re.findall(r"id-token:\s*write", text)) != 1 or publish is None or "id-token: write" not in publish:
+        errors.append("id-token: write must appear only in the publish job")
+    for lineno, line in enumerate(lines, 1):
+        match = re.search(r"uses:\s*(\S+)", line)
+        if not match:
+            continue
+        pin = re.search(r"@([^\s#]+)", match.group(1))
+        if not pin or not re.fullmatch(r"[0-9a-f]{40}", pin.group(1)):
+            errors.append(f"line {lineno}: uses: {match.group(1)} is not pinned to a 40-hex commit")
+        if not re.search(r"#\s*\S", line):
+            errors.append(f"line {lineno}: uses: line has no version comment")
+    return errors
+
+
+def main(argv):
+    """Check the workflow, or self-test broken copies of it."""
+    good = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+    if argv[1:] == ["--self-test"]:
+        if check(good):
+            sys.exit(f"ERROR: self-test: the real workflow fails: {check(good)}")
+        cases = {
+            "without the publish job": good.split("\n  publish:")[0] + "\n",
+            "unpinned action": good.replace(
+                "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7", 1),
+            "v* tag trigger": good.replace('tags: ["py-v*"]', 'tags: ["v*"]', 1),
+            "id-token in a build job": good.replace(
+                "      contents: read\n    steps:\n      - uses: actions/checkout",
+                "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout", 1),
+            "wrong environment url": good.replace(URL, "https://example.invalid/p/x", 1),
+        }
+        for label, text in cases.items():
+            if not check(text):
+                sys.exit(f"ERROR: self-test: {label} passed the check")
+        print(f"wheels workflow check self-test: {len(cases)} broken copies rejected")
+        return
+    errors = check(good)
+    for error in errors:
+        print(f"ERROR: wheels workflow: {error}", file=sys.stderr)
+    if errors:
+        sys.exit(1)
+    print("wheels workflow: py-v* trigger, publish job, pins and id-token scope OK")
+
+
+main(sys.argv)
+PY
+
+step "npm workflow: tag-only publish, dry run on manual runs, environment npm, pins (standard-library check)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
+step "Python package version equals the crate version (standard-library check)"
+python3 -I - <<'PY'
+# `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
+# Self-test first: the check must reject two texts with different versions.
+import sys
+import tomllib
+from pathlib import Path
+
+
+def fault(cargo, pyproject):
+    """Return the fault of the two file texts, or None when the versions are equal."""
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if crate != python:
+        return f"python/pyproject.toml has version {python}, Cargo.toml has {crate}"
+    return None
+
+
+def main():
+    """Self-test the comparison, then check the two files of the repository."""
+    crate = '[package]\nversion = "1.2.3"\n'
+    differs = fault(crate, '[project]\nversion = "1.2.4"\n')
+    if not differs or fault(crate, '[project]\nversion = "1.2.3"\n'):
+        sys.exit("ERROR: self-test: version check does not work")
+    error = fault(
+        Path("Cargo.toml").read_text(encoding="utf-8"),
+        Path("python/pyproject.toml").read_text(encoding="utf-8"),
+    )
+    if error:
+        sys.exit(f"ERROR: {error}")
+    print("Python package version equals the crate version")
+
+
+main()
+PY
+
+step "workflow runners: no retired macOS runner in .github/workflows (standard-library check)"
+python3 -I - <<'PY'
+# Retired GitHub runner labels fail: a job on them never gets a runner or stops at once.
+# Self-test first: the check must reject a workflow line naming a retired runner.
+import re
+import sys
+from pathlib import Path
+
+RETIRED = re.compile(r"macos-1[34]\b")
+
+
+def faults(text):
+    return [n for n, line in enumerate(text.splitlines(), 1) if RETIRED.search(line)]
+
+
+def main(argv):
+    broken = "jobs:\n  b:\n    runs-on: macos-1" + "3\n"
+    if not faults(broken) or faults("runs-on: macos-15\n"):
+        sys.exit("ERROR: self-test: runner check does not work")
+    bad = []
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        for n in faults(path.read_text(encoding="utf-8")):
+            bad.append(f"{path}:{n}")
+    for entry in bad:
+        print(f"ERROR: retired macOS runner in {entry}", file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    print("workflow runners: no retired macOS runner")
+
+
+main(sys.argv)
+PY
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -323,6 +494,10 @@ for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "every public function documents Usage, Examples, See also (and Errors) (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
+step "Python: package name prefix is pyrmath"
+# The two parts of each prefix are written apart so this file does not name the old prefix.
+a='py''rm'; b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
@@ -456,6 +631,7 @@ else
   cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
+  node --test wasm/tests/readme.mjs
 fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
@@ -605,24 +781,24 @@ else
   ROOT="$PWD"
   rm -rf target/wheels target/wheel-venv target/wheel-run
   mkdir -p target/wheels target/wheel-run
-  # python/pyproject.toml builds pyrmroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
+  # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmroots-0.1.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmroots-0.1.0-cp311-abi3-*.whl')
-  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmroots/_native_pyo3"
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.1-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl')
+  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
   # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
-  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
-    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmroots, pyrmroots._native_pyo3 as m; assert pyrmroots.BACKEND == "pyo3" and pyrmroots.bisect is m.bisect, pyrmroots.BACKEND')
-  (cd target/wheel-run && env -u PYTHONPATH -u PYRMROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+  (cd target/wheel-run && env -u RICEMATH_ROOTS_LIB -u PYTHONPATH -u PYRMATHROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    "$ROOT/target/wheel-venv/bin/python" -c 'import pyrmathroots, pyrmathroots._native_pyo3 as m; assert pyrmathroots.BACKEND == "pyo3" and pyrmathroots.bisect is m.bisect, pyrmathroots.BACKEND')
+  (cd target/wheel-run && env -u PYTHONPATH -u PYRMATHROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     "$ROOT/python/pyo3/tests/test_replay.py" "$ROOT/python/pyo3/tests/test_backends.py")
   # The ctypes layer of the same wheel still replays with RICEMATH_ROOTS_LIB set.
-  (cd target/wheel-run && env -u PYTHONPATH PYRMROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
+  (cd target/wheel-run && env -u PYTHONPATH PYRMATHROOTS_BACKEND=ctypes PYTHONDONTWRITEBYTECODE=1 \
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")

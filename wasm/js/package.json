@@ -1,12 +1,17 @@
 {
   "name": "@ricemath/roots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript wrapper of the ricemath-roots WebAssembly module: bracketed scalar root finders.",
+  "keywords": ["root-finding", "brent", "bisection", "numerics", "no-std", "webassembly", "wasm"],
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-roots-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-roots.git",
     "directory": "wasm/js"
+  },
+  "homepage": "https://github.com/ricemath/ricemath-roots/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-roots/issues"
   },
   "type": "module",
   "main": "./roots.js",

@@ -1,44 +1,51 @@
 # Python
 
-## Status
+## Install
 
-Parts 1 to 4 are done: ctypes package, all solvers, catalog replay with equal
-bits, and thread tests with this guide and a checked example. The pyo3 package
-in `python/pyo3/` is done too. The packages are not published. Packaging
-metadata such as license and classifiers waits for an owner decision.
+```sh
+pip install pyrmathroots
+```
+
+The PyPI package `pyrmathroots` needs Python 3.11 or newer. Its abi3 wheels are
+built for these platforms:
+
+- Linux x86_64 and aarch64 (manylinux)
+- macOS x86_64 and arm64
+- Windows x86_64
+
+Each wheel holds the compiled pyo3 module `pyrmathroots._native_pyo3`. There is
+no runtime dependency.
+
+```python
+import pyrmathroots
+```
+
+To build from source, get a checkout, a Rust toolchain and maturin. Run these
+commands from the repository root:
+
+```sh
+(cd python && maturin build --release --locked --out ../wheelhouse)
+python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathroots
+```
+
+The build makes a wheel `pyrmathroots-0.1.1-cp311-abi3-<platform>.whl`. Its Rust
+crate is `python/pyo3/`. The workflow `.github/workflows/wheels.yml` builds the
+wheels with maturin-action and keeps them as a workflow artifact.
+
+The wheel uses the compiled module: `import pyrmathroots` takes its names from
+`pyrmathroots._native_pyo3` when that module is present, and `pyrmathroots.BACKEND` is
+`"pyo3"`. The ctypes layer remains in the package for a self-built C library: it
+is in use when the compiled module is absent (a source checkout) or when
+`PYRMATHROOTS_BACKEND=ctypes` is set. Both layers have the same names, parameters
+and error classes. The ctypes layer searches the C library in this order:
+`RICEMATH_ROOTS_LIB`, then `_lib/` next to `pyrmathroots/_native.py`, then
+`target/release/` of the repository.
 
 ## Why ctypes
 
 The package binds the existing [C library](c-api.md) with Python's standard
 library `ctypes`: no new crate, an offline locked build, and no Python runtime
 dependency. The plan's PyO3 route remains possible later.
-
-## Install
-
-The package goes to PyPI as abi3 wheels named `pyrmroots` (Python 3.11 and
-newer). Each wheel holds the compiled pyo3 module `pyrmroots._native_pyo3`;
-there is no runtime dependency.
-
-```sh
-pip install pyrmroots
-```
-
-```python
-import pyrmroots
-```
-
-The wheel uses the compiled module: `import pyrmroots` takes its names from
-`pyrmroots._native_pyo3` when that module is present, and `pyrmroots.BACKEND` is
-`"pyo3"`. The ctypes layer remains in the package for a self-built C library: it
-is in use when the compiled module is absent (a source checkout) or when
-`PYRMROOTS_BACKEND=ctypes` is set. Both layers have the same names, parameters
-and error classes. The ctypes layer searches the C library in this order:
-`RICEMATH_ROOTS_LIB`, then `_lib/` next to `pyrmroots/_native.py`, then
-`target/release/` of the repository. `cd python && maturin build --release
---locked` builds a wheel `pyrmroots-0.1.0-cp311-abi3-<platform>.whl` from a
-checkout with `python/pyo3/` as its Rust crate. The workflow
-`.github/workflows/wheels.yml` builds the wheels with maturin-action and uploads
-them as an artifact; it does not publish.
 
 ## Setup
 
@@ -63,7 +70,7 @@ source checks use ruff; neither is needed to call a solver.
 
 ## API
 
-Import as `import pyrmroots as r`. Unsuffixed functions use f64. Their
+Import as `import pyrmathroots as r`. Unsuffixed functions use f64. Their
 `_f32` twins round inputs, options and callback outputs to f32; returned values
 are still Python floats. Every public function and its C entry point follows.
 
@@ -154,7 +161,7 @@ entirely in f32 by a C callback.
 
 ## pyo3 package
 
-The pyo3 crate lives in `python/pyo3/`. Its module is `pyrmroots._native_pyo3`.
+The pyo3 crate lives in `python/pyo3/`. Its module is `pyrmathroots._native_pyo3`.
 It has its own `Cargo.lock` and is not in the workspace. Build it with:
 
 ```sh
