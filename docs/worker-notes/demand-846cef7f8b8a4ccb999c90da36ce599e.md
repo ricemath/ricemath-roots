@@ -12,3 +12,4 @@ Audit: earlier run covers all 6 steps; no CITATION.cff or excel/ in this tree. c
 Full gate: exit 0, GATE GREEN. With pyproject set to 0.1.0 the gate failed at the new check; file restored.
 Last: no source change needed. target-gate.log (untracked, repo root) is my gate output, not part of the work. Done.
 A launcher snapshot (cc4be1ee) caught the temporary 0.1.0 of the mismatch test; this commit restores 0.1.1.
+- 2026-12-09T03:22:34Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/worker-notes/demand-846cef7f8b8a4ccb999c90da36ce599e.md.
