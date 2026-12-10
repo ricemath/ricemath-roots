@@ -44,7 +44,7 @@ def check_text(name: str, text: str) -> list[str]:
 
 
 def self_test() -> None:
-    """A commit-pinned step without a toolchain must fail; a set toolchain must pass."""
+    """Run the self-test: a step without a toolchain must fail; a step with one must pass."""
     sha = "e97e2d8cc328f1b50210efc529dca0028893a2d9"
     missing = (
         "jobs:\n  build:\n    steps:\n"
