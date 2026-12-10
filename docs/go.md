@@ -21,12 +21,13 @@ The `go/` directory holds `roots`, a pure Go port of every solver of the Rust cr
 
 - Module path: `ricemath.com/roots`. Package name: `roots`.
 - Go 1.24 or newer. The standard library only: no `require` line, no `go.sum`.
-- The module is not published. Use it from a clone with a `replace` line in your `go.mod`:
+- Install from the module proxy:
 
-```text
-require ricemath.com/roots v0.0.0
-replace ricemath.com/roots => ../ricemath-roots-rust/go
+```sh
+go get ricemath.com/roots@latest
 ```
+
+- More text is in [go/README.md](../go/README.md).
 
 ## API
 
