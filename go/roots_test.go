@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-roots-rust/go/internal/fixture"
+	"ricemath.com/roots/internal/fixture"
 )
 
 func TestVersionMatchesCargo(t *testing.T) {
@@ -80,7 +80,7 @@ func TestErrors(t *testing.T) {
 
 func TestFixtureReader(t *testing.T) {
 	for name, rows := range map[string]int{"problems.tsv": 204, "problems_f32.tsv": 193} {
-		table, err := fixture.Read("../tests/fixtures/" + name)
+		table, err := fixture.Read("testdata/fixtures/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}

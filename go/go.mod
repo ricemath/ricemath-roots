@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-roots-rust/go
+module ricemath.com/roots
 
 go 1.24

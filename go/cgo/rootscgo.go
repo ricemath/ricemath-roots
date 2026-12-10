@@ -40,7 +40,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	roots "github.com/ricemath/ricemath-roots-rust/go"
+	roots "ricemath.com/roots"
 )
 
 func run[T roots.Float](method int, f func(T) (T, T, T), a, b, x T, o roots.Options[T]) (roots.Root[T], error) {

@@ -8,9 +8,9 @@ import (
 	"reflect"
 	"testing"
 
-	roots "github.com/ricemath/ricemath-roots-rust/go"
-	"github.com/ricemath/ricemath-roots-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-roots-rust/go/internal/fixture"
+	roots "ricemath.com/roots"
+	"ricemath.com/roots/internal/catalog"
+	"ricemath.com/roots/internal/fixture"
 )
 
 type solver[T roots.Float] func(func(T) (T, T, T), T, T, T, roots.Options[T]) (roots.Root[T], error)
@@ -37,7 +37,7 @@ func solvers[T roots.Float](simple []func(func(T) T, T, T, roots.Options[T]) (ro
 func agreement[T roots.Float](t *testing.T, name string, c []solver[T]) {
 	t.Helper()
 	g := solvers([]func(func(T) T, T, T, roots.Options[T]) (roots.Root[T], error){roots.Bisect[T], roots.Brent[T], roots.TOMS748[T], roots.Chandrupatla[T], roots.ITP[T], roots.Ridders[T]}, roots.Newton[T], roots.Halley[T], roots.ExpandBracket[T])
-	table, e := fixture.Read("../../tests/fixtures/" + name)
+	table, e := fixture.Read("../testdata/fixtures/" + name)
 	require(t, e == nil, e)
 	equal, total := 0, 0
 	for method := range g {
