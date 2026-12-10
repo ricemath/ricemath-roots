@@ -1,5 +1,3 @@
-// Package roots does one-dimensional root finding for float32 and float64. It is a port in
-// pure Go, with the standard library only, of the Rust crate ricemath-roots of this repository.
 package roots
 
 import (

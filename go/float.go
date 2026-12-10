@@ -1,7 +1,8 @@
-// Package roots uses exact or correctly rounded IEEE 754 Abs, Copysign, Ceil, Floor and Sqrt.
-// Rounding a correctly rounded float64 square root to float32 also gives the
-// correctly rounded float32 square root. These helpers give the bits of the
+// The helpers in this file use exact or correctly rounded IEEE 754 Abs, Copysign, Ceil,
+// Floor and Sqrt. Rounding a correctly rounded float64 square root to float32 also gives
+// the correctly rounded float32 square root. These helpers give the bits of the
 // libm functions used by the Rust crate.
+
 package roots
 
 import "math"
