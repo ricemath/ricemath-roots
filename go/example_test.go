@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	roots "github.com/ricemath/ricemath-roots-rust/go"
+	roots "ricemath.com/roots"
 )
 
 func ExampleBisect() {

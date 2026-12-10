@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-roots-rust/go/internal/fixture"
+	"ricemath.com/roots/internal/fixture"
 )
 
 func TestVersionMatchesCargo(t *testing.T) {
-	text, err := os.ReadFile("../Cargo.toml")
+	text, err := repoFile(t, "Cargo.toml"), error(nil)
 	if err != nil || !strings.Contains(string(text), "\nversion = \""+Version+"\"\n") {
 		t.Fatalf("Cargo.toml does not have version %q (%v)", Version, err)
 	}
@@ -80,7 +80,7 @@ func TestErrors(t *testing.T) {
 
 func TestFixtureReader(t *testing.T) {
 	for name, rows := range map[string]int{"problems.tsv": 204, "problems_f32.tsv": 193} {
-		table, err := fixture.Read("../tests/fixtures/" + name)
+		table, err := fixture.Read("testdata/fixtures/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}

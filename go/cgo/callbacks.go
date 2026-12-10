@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package rootscgo
 
@@ -10,7 +10,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	roots "github.com/ricemath/ricemath-roots-rust/go"
+	roots "ricemath.com/roots"
 )
 
 type callbackState[T roots.Float] struct {

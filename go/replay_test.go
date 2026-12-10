@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-roots-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-roots-rust/go/internal/fixture"
+	"ricemath.com/roots/internal/catalog"
+	"ricemath.com/roots/internal/fixture"
 )
 
 type row struct {
@@ -58,7 +58,7 @@ func readRows(t *testing.T, single bool) []row {
 	if single {
 		name = "problems_f32.tsv"
 	}
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

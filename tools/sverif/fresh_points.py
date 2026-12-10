@@ -8,7 +8,11 @@ under tools/oracle/ or tests/fixtures/. Never edit the output by hand.
 
 For D2.9 the script also logs the iterates of scipy ``newton`` (``fprime``, and ``fprime2`` for
 Halley) on each fresh f64 row that has an x0 and scipy derivatives: rows of kind ``newton`` and
-``halley`` with the row id and the points where scipy evaluates ``f``, in order.
+``halley`` with the row id, the points where scipy evaluates ``f``, in order, and the values
+of ``f``, ``fprime`` and ``fprime2`` that scipy sees at those points. The values let the test of
+D2.9 tell a crate step error from a difference of the function values: the catalog functions of
+the crate use the ``libm`` crate, numpy uses the platform ``pow``, and on aps.12.11.dense1 the
+two ``f`` values at x0 differ by 8 ulp (finding F11 of docs/sverif/report.md).
 
 Usage: python3 tools/sverif/fresh_points.py --date YYYY-MM-DD [--density 3] [--upstream-src PATH]
 """
@@ -40,18 +44,32 @@ def fixture_keys(name: str) -> set[tuple[str, str, str, str]]:
 def iterates(
     newton: Callable[..., object], case: dict[str, Any], args: tuple, x0: float, *, halley: bool
 ) -> list[str]:
-    """Return the points where scipy ``newton`` evaluates ``f``, in order (at most 12 steps)."""
-    seen = []
+    """Return the scipy ``newton`` evaluation points and the values scipy sees there.
 
-    def f(x: float, *a: float) -> float:
-        seen.append(repr(x))
-        return case["f"](x, *a)
+    The first list holds the points where scipy evaluates ``f`` (at most 12 steps); the next
+    lists hold the values of ``f``, ``fprime`` and ``fprime2`` there. Each list is comma-joined.
+    """
+    seen: list[str] = []
+    vals: dict[str, list[str]] = {"f": [], "fprime": [], "fprime2": []}
+
+    def logged(name: str) -> Callable[..., float] | None:
+        if case.get(name) is None:
+            return None  # scipy then takes secant steps, as before
+
+        def g(x: float, *a: float) -> float:
+            if name == "f":
+                seen.append(repr(float(x)))
+            v = case[name](x, *a)
+            vals[name].append(repr(float(v)))
+            return v
+
+        return g
 
     with warnings.catch_warnings(), contextlib.suppress(ArithmeticError, ValueError):
         warnings.simplefilter("ignore")
-        fp2 = case["fprime2"] if halley else None
-        newton(f, x0, case["fprime"], args, 5e-324, 12, fp2, disp=False)
-    return seen
+        fp2 = logged("fprime2") if halley else None
+        newton(logged("f"), x0, logged("fprime"), args, 5e-324, 12, fp2, disp=False)
+    return [",".join(v) for v in (seen, vals["f"], vals["fprime"], vals["fprime2"])]
 
 
 def main() -> None:
@@ -94,14 +112,15 @@ def main() -> None:
                     if name == "halley" and "fprime2" not in case:
                         continue
                     xs = iterates(newton, case, p, float(row[5]), halley=name == "halley")
-                    logs.append("\t".join([name, row[0], ",".join(xs)]))
+                    logs.append("\t".join([name, row[0], *xs]))
         print(f"{kind}: {kept} fresh rows")
     header = (
         f"# generator: tools/sverif/fresh_points.py {args.date} mpmath {mpmath.__version__} "
         f"upstream scipy {scipy.__version__}\n"
         f"# density {args.density}; columns as tests/fixtures/problems.tsv after the kind column; "
         "root_dec has 17 significant digits; '-' = no scipy result; rows of kind newton and "
-        "halley: id, then the scipy newton iterates\n"
+        "halley: id, then the scipy newton iterates and the f, fprime and fprime2 values scipy "
+        "sees there (fprime2 empty for newton)\n"
     )
     cols = "kind\t" + "\t".join(gen_fixtures.COLUMNS)
     OUT.parent.mkdir(parents=True, exist_ok=True)

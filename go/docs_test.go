@@ -48,7 +48,7 @@ func outputOf(src, name string) []string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs", "go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	src := readText(t, ".", "example_test.go")
 	parts := marked(src)
 	if len(parts) != 2 {
@@ -77,7 +77,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs", "go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	names := []string{
 		"Bisect", "Brent", "TOMS748", "Chandrupatla", "ITP", "Ridders",
 		"Newton", "Halley", "ExpandBracket", "DefaultOptions",

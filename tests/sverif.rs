@@ -1054,28 +1054,48 @@ fn start_of<T: Float>(row: &Row, a: T, b: T) -> T {
         .unwrap_or(a * T::HALF + b * T::HALF)
 }
 
-/// The scipy `newton` iterates of `method` (`newton` or `halley`) of the fresh point file.
-fn scipy_iterates(method: &str) -> Vec<(String, Vec<f64>)> {
+/// The scipy `newton` log of `method` (`newton` or `halley`) of the fresh point file: the row
+/// id, then the iterates and the values of f, f' and f'' that scipy sees at them, in order.
+fn scipy_iterates(method: &str) -> Vec<(String, [Vec<f64>; 4])> {
     let text = std::fs::read_to_string(FRESH).unwrap_or_default();
     text.lines()
         .filter(|l| l.starts_with(&format!("{method}\t")))
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            let xs = f.get(2).copied().unwrap_or("").split(',');
-            let xs = xs.filter_map(|s| s.parse::<f64>().ok()).collect();
-            (f[1].to_string(), xs)
+            let col = |i: usize| -> Vec<f64> {
+                let v = f.get(i).copied().unwrap_or("").split(',');
+                v.filter_map(|s| s.parse::<f64>().ok()).collect()
+            };
+            (f[1].to_string(), [col(2), col(3), col(4), col(5)])
         })
         .collect()
 }
 
+/// The scipy `newton` step from `x` with the values `f`, `d1` and `d2` (`d2` only for halley),
+/// in the order of operations of scipy.
+fn scipy_step(halley: bool, x: f64, f: f64, d1: f64, d2: f64) -> f64 {
+    let mut step = f / d1;
+    if halley {
+        let adj = step * d2 / d1 / 2.0;
+        if adj.abs() < 1.0 {
+            step /= 1.0 - adj;
+        }
+    }
+    x - step
+}
+
 /// Compares the crate iterates with the scipy iterates; returns (matched steps, safeguard steps).
-fn follow_scipy(method: &str) -> (usize, usize) {
+/// Follows the scipy iterates of `method`; returns the counts of steps equal to scipy, of runs
+/// that end in a safeguard step and of runs that end where the catalog function values (libm
+/// `pow` and friends) differ in bits from the numpy values scipy saw (finding F11).
+fn follow_scipy(method: &str) -> (usize, usize, usize) {
     let rows = fresh_rows("f64");
     let logs = scipy_iterates(method);
     assert!(logs.len() >= 50, "{method}: {} logged rows", logs.len());
     let o = Options::<f64>::default();
-    let (mut matched, mut guarded, mut fails) = (0, 0, Vec::new());
-    for (id, want) in &logs {
+    let hal = method == "halley";
+    let (mut matched, mut guarded, mut own, mut fails) = (0, 0, 0, Vec::new());
+    for (id, [want, sf, sd1, sd2]) in &logs {
         let row = rows.iter().find(|r| &r.id == id);
         let (Some(row), Some(x0)) = (row, row.and_then(|r| r.x0)) else {
             fails.push(format!("{id}: no fresh row with x0"));
@@ -1085,7 +1105,7 @@ fn follow_scipy(method: &str) -> (usize, usize) {
         let seen = core::cell::RefCell::new(Vec::new());
         let g = |x: f64| {
             let v = in_type::<f64>(&p)(x);
-            seen.borrow_mut().push((x, v.0));
+            seen.borrow_mut().push((x, v.0, v.1, v.2));
             v
         };
         let g2 = |x| {
@@ -1101,14 +1121,38 @@ fn follow_scipy(method: &str) -> (usize, usize) {
         if seen.len() < 3 {
             continue;
         }
-        let ((xa, fa), (xb, fb)) = (seen[0], seen[1]);
+        let ((xa, fa, ..), (xb, fb, ..)) = (seen[0], seen[1]);
         let (mut lo, mut hi, mut flo) = if xa <= xb { (xa, xb, fa) } else { (xb, xa, fb) };
-        for (k, &(x, fx)) in seen[2..].iter().enumerate() {
+        for (k, &(x, fx, ..)) in seen[2..].iter().enumerate() {
             let Some(&s) = want.get(k) else { break };
+            // The values scipy saw at its previous iterate, and the crate values there.
+            let prev = k.checked_sub(1).map(|j| {
+                let theirs = [sf.get(j), sd1.get(j), sd2.get(j).or(Some(&0.0))];
+                (seen[2 + j], theirs.map(|v| v.copied().unwrap_or(f64::NAN)))
+            });
             if (x - s).abs() <= 4.0 * ulp::<f64>(s) {
                 matched += 1;
             } else if (x - (lo * 0.5 + hi * 0.5)).abs() <= 2.0 * ulp::<f64>(x) {
                 guarded += 1;
+                break;
+            } else if let Some(((px, pf, pd1, pd2), [qf, qd1, qd2])) =
+                prev.filter(|((_, pf, pd1, pd2), [qf, qd1, qd2])| {
+                    let d2_differs = hal && pd2.to_bits() != qd2.to_bits();
+                    pf.to_bits() != qf.to_bits() || pd1.to_bits() != qd1.to_bits() || d2_differs
+                })
+            {
+                // F11: the catalog function values differ from the numpy values, so the scipy
+                // iterate is not the reference. The crate step must be the scipy step from the
+                // values the crate sees; the run ends there, as the paths now differ.
+                let e = scipy_step(hal, px, pf, pd1, pd2);
+                if (x - e).abs() <= 4.0 * ulp::<f64>(e) {
+                    own += 1;
+                    break;
+                }
+                fails.push(format!(
+                    "{method} {id} step {k}: crate {x:e}, scipy step {e:e} from the crate values \
+                     f {pf:e} d1 {pd1:e} (numpy f {qf:e} d1 {qd1:e} d2 {qd2:e})"
+                ));
                 break;
             } else {
                 fails.push(format!("{method} {id} step {k}: crate {x:e}, scipy {s:e}"));
@@ -1124,18 +1168,37 @@ fn follow_scipy(method: &str) -> (usize, usize) {
     }
     no_fails(&fails);
     assert!(matched > logs.len(), "{method}: {matched} steps");
-    (matched, guarded)
+    // A run that leaves scipy because of the function values is rare; most runs must follow it.
+    assert!(
+        own * 10 < logs.len(),
+        "{method}: {own} runs end on function values"
+    );
+    (matched, guarded, own)
 }
 
 #[test]
-#[ignore = "finding F11 of docs/sverif/report.md: newton step 1 of aps.12.11.dense1 is 11 ulp from scipy"]
+fn newton_follows_the_scipy_iterates() {
+    // D2.9 for newton (F11 closed): given the scipy newton iterates of the fresh f64 rows, when
+    // newton runs from the same x0, then each step is the scipy step within 4 ulp, or the
+    // safeguard midpoint, or the scipy step from the catalog values where they differ in bits.
+    let (m, g, own) = follow_scipy("newton");
+    eprintln!("newton: {m} steps equal scipy, {g} safeguard ends, {own} function-value ends");
+}
+
+#[test]
+#[ignore = "finding F13 of docs/sverif/report.md: the halley step does not follow the scipy rule (correction applied when |adj| >= 1)"]
 fn newton_and_halley_follow_the_scipy_iterates() {
     // D2.9: given the scipy newton iterates of the fresh f64 rows (tools/sverif/fresh_points.py),
     // when newton and halley run from the same x0, then each step is the scipy step within 4 ulp
-    // until the safeguard takes the bisection midpoint.
+    // until the safeguard takes the bisection midpoint. Where the catalog f, f' or f'' (libm)
+    // differ in bits from the numpy values scipy saw, the step is the scipy step from the crate
+    // values within 4 ulp, and the run ends (F11: aps.12.11.dense1, f at x0 is 8 ulp apart).
     for method in ["newton", "halley"] {
-        let (m, g) = follow_scipy(method);
-        eprintln!("{method}: {m} steps equal scipy, {g} runs end in a safeguard step");
+        let (m, g, own) = follow_scipy(method);
+        eprintln!(
+            "{method}: {m} steps equal scipy, {g} runs end in a safeguard step, {own} runs end \
+             on differing function values"
+        );
     }
 }
 

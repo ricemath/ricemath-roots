@@ -386,6 +386,13 @@ def main(argv):
 main(sys.argv)
 PY
 
+step "npm workflow: tag-only publish, dry run on manual runs, environment npm, pins (standard-library check)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
 # `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
@@ -624,6 +631,7 @@ else
   cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
+  node --test wasm/tests/readme.mjs
 fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
@@ -656,7 +664,8 @@ else
   diff -u target/wasm/example.expected target/wasm/example.actual
 fi
 
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
 have_tool() { have "$1"; }
 have_go() { have_tool go "$1"; }
 
@@ -664,7 +673,10 @@ step "Go: build, vet, standard library only (go/)"
 if have_go "Go build and vet"; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod || exit 1
-  (cd go && go build ./... && go vet ./...)
+  for f in go/testdata/fixtures/*; do
+    cmp -s "$f" "tests/fixtures/$(basename "$f")" || { echo "fixture differs: $f and tests/fixtures/$(basename "$f")"; exit 1; }
+  done
+  (cd go && go build ./... && go vet -tags ricemath_capi ./...)
 fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "Go format checks"; then
@@ -676,15 +688,15 @@ if have_go "Go format checks"; then
 fi
 step "Go: staticcheck and golangci-lint"
 if have_go "Go lint checks"; then
-  if have_tool staticcheck; then (cd go && staticcheck ./...); fi
-  if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
+  if have_tool staticcheck; then (cd go && staticcheck -tags ricemath_capi ./...); fi
+  if have_tool golangci-lint; then (cd go && golangci-lint run --build-tags ricemath_capi ./...); fi
 fi
 step "Go: tests with the race detector, benchmarks once"
 if have_go "Go tests and benchmarks"; then
   cgo=1 race=-race
   have_tool cc "Go race detector and cgo package"
-  (cd go && CGO_ENABLED=$cgo go test ${race:+"$race"} -count=1 ./...)
-  (cd go && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
+  (cd go && CGO_ENABLED=$cgo go test ${cgo:+-tags ricemath_capi} ${race:+"$race"} -count=1 ./...)
+  (cd go && CGO_ENABLED=$cgo go test ${cgo:+-tags ricemath_capi} -run '^$' -bench . -benchtime 1x ./...)
 fi
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 if have_go "Go cross builds"; then
@@ -692,6 +704,22 @@ if have_go "Go cross builds"; then
     (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+step "Go: the module alone (a copy of go/ outside the repository)"
+if have_go "Go module alone"; then
+  tmp=$(mktemp -d)
+  git archive --format=tar HEAD go | tar -xf - -C "$tmp"
+  (
+    cd "$tmp/go"
+    unset RICEMATH_REPO_TESTS
+    export CGO_ENABLED=0
+    test "$(go list -m)" = ricemath.com/roots
+    go build ./...
+    go vet ./...
+    go test -count=1 ./...
+    go mod tidy -diff
+  )
+  rm -rf "$tmp"
 fi
 
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
