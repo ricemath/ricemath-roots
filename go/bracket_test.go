@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"math"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -138,7 +137,7 @@ func helperExports(t *testing.T) map[string]bool {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	data, e := os.ReadFile("../src/lib.rs")
+	data, e := repoFile(t, "src/lib.rs"), error(nil)
 	if e != nil {
 		t.Fatal(e)
 	}
