@@ -392,6 +392,9 @@ python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
+step "Rust toolchain input: dtolnay/rust-toolchain commit pins name their toolchain (standard-library check)"
+python3 -I tools/check_toolchain_input.py --self-test
+python3 -I tools/check_toolchain_input.py
 
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
