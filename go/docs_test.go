@@ -48,6 +48,25 @@ func outputOf(src, name string) []string {
 	return lines
 }
 
+// checkText compares the first text block of doc after marker with want.
+func checkText(t *testing.T, name, doc, marker string, want []string) {
+	t.Helper()
+	_, after, ok := strings.Cut(doc, marker)
+	if !ok {
+		t.Fatalf("%s has no %q", name, marker)
+	}
+	block, _, _ := strings.Cut(after, "```")
+	got := strings.Split(strings.TrimSuffix(block, "\n"), "\n")
+	if len(got) != len(want) {
+		t.Fatalf("%s has %d output lines, want %d", name, len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("output line %d of %s is %q, want %q", i+1, name, got[i], want[i])
+		}
+	}
+}
+
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	doc := string(repoFile(t, "docs/go.md"))
 	src := readText(t, "example_test.go")
@@ -60,21 +79,8 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			t.Errorf("docs/go.md has no go block with this code:\n%s", part)
 		}
 	}
-	_, after, ok := strings.Cut(doc, "<!-- expected output of go/example_test.go -->\n```text\n")
-	if !ok {
-		t.Fatal("docs/go.md has no marker line and text block")
-	}
-	block, _, _ := strings.Cut(after, "```")
-	got := strings.Split(strings.TrimSuffix(block, "\n"), "\n")
 	want := append(outputOf(src, "ExampleBrent"), outputOf(src, "Example_errors")...)
-	if len(got) != len(want) {
-		t.Fatalf("docs/go.md has %d output lines, want %d", len(got), len(want))
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("output line %d of docs/go.md is %q, want %q", i+1, got[i], want[i])
-		}
-	}
+	checkText(t, "docs/go.md", doc, "<!-- expected output of go/example_test.go -->\n```text\n", want)
 }
 
 func TestReadmeSections(t *testing.T) {
@@ -120,21 +126,7 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 		t.Errorf("README.md example differs from example_test.go:\n%s\nwant:\n%s",
 			strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	_, after, ok := strings.Cut(doc, "```text\n")
-	if !ok {
-		t.Fatal("README.md has no text block")
-	}
-	block, _, _ := strings.Cut(after, "```")
-	out := strings.Split(strings.TrimSuffix(block, "\n"), "\n")
-	wantOut := outputOf(src, "ExampleBrent")
-	if len(out) != len(wantOut) {
-		t.Fatalf("README.md has %d output lines, want %d", len(out), len(wantOut))
-	}
-	for i := range wantOut {
-		if out[i] != wantOut[i] {
-			t.Errorf("output line %d of README.md is %q, want %q", i+1, out[i], wantOut[i])
-		}
-	}
+	checkText(t, "README.md", doc, "```text\n", outputOf(src, "ExampleBrent"))
 }
 
 func TestGoDocsLinks(t *testing.T) {
