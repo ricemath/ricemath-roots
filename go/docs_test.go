@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-func readText(t *testing.T, dir, name string) string {
+func readText(t *testing.T, name string) string {
 	t.Helper()
-	b, err := fs.ReadFile(os.DirFS(dir), name)
+	b, err := fs.ReadFile(os.DirFS("."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func outputOf(src, name string) []string {
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	doc := string(repoFile(t, "docs/go.md"))
-	src := readText(t, ".", "example_test.go")
+	src := readText(t, "example_test.go")
 	parts := marked(src)
 	if len(parts) != 2 {
 		t.Fatalf("want 2 marked parts, got %d", len(parts))
@@ -78,7 +78,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestReadmeSections(t *testing.T) {
-	doc := readText(t, ".", "README.md")
+	doc := readText(t, "README.md")
 	pos := 0
 	for _, h := range []string{
 		"# roots\n", "## Install\n", "## Example\n", "## Functions\n", "## Errors\n",
@@ -97,8 +97,8 @@ func TestReadmeSections(t *testing.T) {
 }
 
 func TestReadmeExampleAndOutput(t *testing.T) {
-	doc := readText(t, ".", "README.md")
-	src := readText(t, ".", "example_test.go")
+	doc := readText(t, "README.md")
+	src := readText(t, "example_test.go")
 	_, after, _ := strings.Cut(doc, "```go\n")
 	code, _, _ := strings.Cut(after, "\n```")
 	skip := map[string]bool{
@@ -140,7 +140,7 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 func TestGoDocsLinks(t *testing.T) {
 	linkRE := regexp.MustCompile(`\]\(([^)]+)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range linkRE.FindAllStringSubmatch(readText(t, ".", name), -1) {
+		for _, m := range linkRE.FindAllStringSubmatch(readText(t, name), -1) {
 			l := m[1]
 			if strings.HasPrefix(l, "https://") {
 				continue
@@ -158,7 +158,7 @@ func TestGoDocsLinks(t *testing.T) {
 }
 
 func TestChangelogTopVersion(t *testing.T) {
-	doc := readText(t, ".", "CHANGELOG.md")
+	doc := readText(t, "CHANGELOG.md")
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(doc)
 	if m == nil || m[1] != Version {
 		t.Fatalf("top version of CHANGELOG.md is %v, want %s", m, Version)
