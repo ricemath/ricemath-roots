@@ -179,7 +179,7 @@ The [measured batch benchmarks](docs/benchmarks.md) give the timings and tell ho
 ## Other languages
 
 - [C library](docs/c-api.md): `capi/` provides static and shared libraries with a C99 header, for both precisions.
-- [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library.
+- [Go port](docs/go.md): `go/` provides the solvers for `float32` and `float64`, using the Go standard library. Install: `go get ricemath.com/roots@latest`. See https://pkg.go.dev/ricemath.com/roots.
 - [Ada port](docs/ada.md): `ada/` (Alire crate `ricemath_roots`) provides every solver in Ada 2022, generic over the float type.
 - [JavaScript and WebAssembly](docs/wasm.md): `wasm/` and its `wasm/js/` wrapper provide the solvers for both precisions.
 - [Python bindings](python/pyrmathroots/): `python/` provides bisection for both precisions through `ctypes` and the C library.
