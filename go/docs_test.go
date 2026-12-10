@@ -107,24 +107,11 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 	src := readText(t, "example_test.go")
 	_, after, _ := strings.Cut(doc, "```go\n")
 	code, _, _ := strings.Cut(after, "\n```")
-	skip := map[string]bool{
-		"package main": true, "func main() {": true, "}": true, "": true, "import (": true, ")": true,
-		"\t\"fmt\"": true, "\t\"ricemath.com/roots\"": true,
-	}
-	var got, want []string
-	for _, l := range strings.Split(code, "\n") {
-		if !skip[l] {
-			got = append(got, strings.TrimPrefix(l, "\t"))
-		}
-	}
-	for _, l := range strings.Split(marked(src)[0], "\n") {
-		if l != "" {
-			want = append(want, l)
-		}
-	}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("README.md example differs from example_test.go:\n%s\nwant:\n%s",
-			strings.Join(got, "\n"), strings.Join(want, "\n"))
+	_, body, _ := strings.Cut(code, "func main() {\n")
+	body = strings.TrimSuffix(body, "}")
+	want := strings.TrimSpace(marked(src)[0])
+	if got := strings.TrimSpace(strings.ReplaceAll(body, "\n\t", "\n")); got != want {
+		t.Errorf("README.md example differs from example_test.go:\n%s\nwant:\n%s", got, want)
 	}
 	checkText(t, "README.md", doc, "```text\n", outputOf(src, "ExampleBrent"))
 }
