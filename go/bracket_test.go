@@ -137,10 +137,7 @@ func helperExports(t *testing.T) map[string]bool {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	data, e := repoFile(t, "src/lib.rs"), error(nil)
-	if e != nil {
-		t.Fatal(e)
-	}
+	data := repoFile(t, "src/lib.rs")
 	ports := map[string]any{"bisect": Bisect[float64], "brent": Brent[float64], "chandrupatla": Chandrupatla[float64], "ridders": Ridders[float64], "itp": ITP[float64], "toms748": TOMS748[float64], "newton": Newton[float64], "halley": Halley[float64], "expand_bracket": ExpandBracket[float64]}
 	helpers := helperExports(t)
 	names := map[string]bool{}

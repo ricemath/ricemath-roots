@@ -12,9 +12,9 @@ import (
 )
 
 func TestVersionMatchesCargo(t *testing.T) {
-	text, err := repoFile(t, "Cargo.toml"), error(nil)
-	if err != nil || !strings.Contains(string(text), "\nversion = \""+Version+"\"\n") {
-		t.Fatalf("Cargo.toml does not have version %q (%v)", Version, err)
+	text := repoFile(t, "Cargo.toml")
+	if !strings.Contains(string(text), "\nversion = \""+Version+"\"\n") {
+		t.Fatalf("Cargo.toml does not have version %q", Version)
 	}
 }
 
