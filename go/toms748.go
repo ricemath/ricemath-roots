@@ -134,7 +134,7 @@ func tomsCandidate[T Float](a, b point[T], d, e *point[T], best point[T], phase 
 	return fmin(fmax(x, fmax(a.x+margin, nextUp(a.x))), fmin(b.x-margin, nextDown(b.x)))
 }
 
-func tomsUpdate[T Float](lo, hi point[T], x, fx T) (point[T], point[T], *point[T]) {
+func tomsUpdate[T Float](lo, hi point[T], x, fx T) (newLo, newHi point[T], dropped *point[T]) {
 	discarded := lo
 	if oppositeSigns(lo.y, fx) {
 		discarded, hi = hi, point[T]{x, fx}

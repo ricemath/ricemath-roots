@@ -7,7 +7,7 @@
 // The bracketed solvers are [Bisect], [Brent], [TOMS748], [Chandrupatla], [ITP] and [Ridders].
 // They take a function and a bracket with a sign change.
 // [Newton] and [Halley] use derivatives and keep a bracket.
-// [ExpandBracket] grows a bracket about its centre.
+// [ExpandBracket] grows a bracket about its center.
 // Give a solver the options from [DefaultOptions] or your own [Options].
 // A solver returns a [Root] and its [Stop] reason.
 //

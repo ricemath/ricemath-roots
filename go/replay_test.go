@@ -30,7 +30,7 @@ type (
 
 func (p *probe[T]) value(x T) T { return T(p.problem.F(float64(x))) }
 func (p *probe[T]) f(x T) T     { p.calls++; return p.value(x) }
-func (p *probe[T]) d1(x T) (T, T) {
+func (p *probe[T]) d1(x T) (value, slope T) {
 	d, ok := p.problem.D1(float64(x))
 	if !ok {
 		panic("family has no derivatives")
@@ -38,7 +38,7 @@ func (p *probe[T]) d1(x T) (T, T) {
 	return p.f(x), T(d)
 }
 
-func (p *probe[T]) d2(x T) (T, T, T) {
+func (p *probe[T]) d2(x T) (value, slope, curvature T) {
 	d, ok := p.problem.D2(float64(x))
 	if !ok {
 		panic("family has no derivatives")
