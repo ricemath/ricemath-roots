@@ -2,3 +2,4 @@ Plan: the 120 mutants are the same as docs/mutants/capi-9-replay.md. `replay` re
 Next: try cargo mutants (may be refused), then write docs/mutants/capi-10-replay.md (0 killed, 120 equivalent), run tools/gate.sh.
 - 2026-12-13T19:58:26Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: docs/mutants/capi-10-replay.md, docs/worker-notes/demand-c2135ac2e9a84afba83cbec54987dc18.md.
 - 2026-12-13T19:59:27Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/mutants/capi-10-replay.md, docs/worker-notes/demand-c2135ac2e9a84afba83cbec54987dc18.md.
+- 2026-12-13T20:00:28Z launcher: no commit for 60 s; 244 s elapsed. Files changed so far: docs/mutants/capi-10-replay.md, docs/worker-notes/demand-c2135ac2e9a84afba83cbec54987dc18.md.
