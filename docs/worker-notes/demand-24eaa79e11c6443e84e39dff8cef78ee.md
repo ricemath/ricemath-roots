@@ -7,3 +7,4 @@ Done: mutants analysed by hand (cargo mutants run needed approval); all 15 equiv
 - 2026-12-13T20:40:42Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/mutants/14-src-mod-kernel.md, docs/worker-notes/demand-24eaa79e11c6443e84e39dff8cef78ee.md, tests/mutants_14_src_mod_kernel.rs.
 - 2026-12-13T20:41:43Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/mutants/14-src-mod-kernel.md, docs/worker-notes/demand-24eaa79e11c6443e84e39dff8cef78ee.md, tests/mutants_14_src_mod_kernel.rs.
 - 2026-12-13T20:42:43Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: docs/mutants/14-src-mod-kernel.md, docs/worker-notes/demand-24eaa79e11c6443e84e39dff8cef78ee.md, tests/mutants_14_src_mod_kernel.rs.
+- 2026-12-13T20:43:44Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/mutants/14-src-mod-kernel.md, docs/worker-notes/demand-24eaa79e11c6443e84e39dff8cef78ee.md, tests/mutants_14_src_mod_kernel.rs.
