@@ -216,7 +216,7 @@ func TestReadmeExamplesRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	for i, b := range blocks {
 		src := b[0]
 		if !strings.HasPrefix(src, "package main") {
@@ -226,7 +226,7 @@ func TestReadmeExamplesRun(t *testing.T) {
 		if err := os.WriteFile(dir+"/main.go", []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		out, err := exec.Command("go", "run", "./"+dir).CombinedOutput()
+		out, err := exec.Command("go", "run", "./"+dir).CombinedOutput() //nolint:gosec // fixed go tool, directory made by this test
 		if err != nil {
 			t.Errorf("example %d does not run: %v\n%s", i+1, err, out)
 			continue
