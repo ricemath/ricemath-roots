@@ -11,11 +11,11 @@ async function wrapper(): ReturnType<typeof load> {
   return load(await readFile(path));
 }
 
-test("engine() before setEngine throws", (): void => {
+await test("engine() before setEngine throws", (): void => {
   assert.throws(() => engine(), /setEngine/);
 });
 
-test("functions of this row: the wrapper f64 side has none to bind", async (): Promise<void> => {
+await test("functions of this row: the wrapper f64 side has none to bind", async (): Promise<void> => {
   const roots = await wrapper();
   // attach_derivative takes a Dual and has no wasm export (wasm/js/README.md).
   assert.deepEqual([...MISSING_FROM_WRAPPER], ["attach_derivative"]);
@@ -24,7 +24,7 @@ test("functions of this row: the wrapper f64 side has none to bind", async (): P
   }
 });
 
-test("invalid input maps to #NUM! naming the input", async (): Promise<void> => {
+await test("invalid input maps to #NUM! naming the input", async (): Promise<void> => {
   setEngine(await wrapper());
   const f64 = engine().f64;
   assert.throws(
@@ -33,7 +33,7 @@ test("invalid input maps to #NUM! naming the input", async (): Promise<void> => 
   );
 });
 
-test("other exceptions pass", (): void => {
+await test("other exceptions pass", (): void => {
   assert.throws(
     () =>
       call((): never => {
