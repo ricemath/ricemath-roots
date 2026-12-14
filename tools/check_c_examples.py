@@ -38,12 +38,12 @@ def main() -> int:
             src.write_text(code, encoding="utf-8")
             cc = ["cc", "-std=c99", "-Wall", "-Wextra", "-I", "capi/include", str(src), lib,
                   "-ldl", "-lpthread", "-lm", "-o", str(exe)]
-            built = subprocess.run(cc, capture_output=True, text=True, check=False)  # noqa: S603
+            built = subprocess.run(cc, capture_output=True, text=True, check=False)
             if built.returncode != 0:
                 print(f"example {n}: build failed\n{built.stderr}")
                 bad += 1
                 continue
-            run = subprocess.run([str(exe)], capture_output=True, text=True, check=False)  # noqa: S603
+            run = subprocess.run([str(exe)], capture_output=True, text=True, check=False)
             out = run.stdout
             if out != expected:
                 print(f"example {n}: output differs\n--- page\n{expected}--- actual\n{out}")
