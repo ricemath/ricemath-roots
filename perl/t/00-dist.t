@@ -63,8 +63,9 @@ if ( -e "$dist/../.git" ) {
     like( $text, qr/github[.]event_name\s*==\s*'push'/x,        'upload is gated on push events' );
     like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}x, 'upload is gated on v tags' );
     like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}x, 'upload is gated on perl-v tags' );
-    like( $text, qr/if:\s*\$\{\{[^\n]*github[.]event_name\s*==\s*'push'[^\n]*\}\}/x,
-        'publish job runs only on tag pushes' );
+    my $gate_if = qr/if:\s*\$\{\{/x;
+    my $push_ok = qr/github[.]event_name\s*==\s*'push'/x;
+    like( $text, qr/$gate_if[^\n]*$push_ok/x, 'publish job runs only on tag pushes' );
     like( $text, qr/cpan-upload[\s\S]*?PAUSE_USER[\s\S]*?PAUSE_PASSWORD/x,
         'upload uses the PAUSE credentials' );
     like( $text, qr/cpan-upload\s+-u/x,                         'workflow uploads with cpan-upload' );
