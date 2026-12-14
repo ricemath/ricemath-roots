@@ -6,3 +6,6 @@
 - 2026-12-14T23:02:41Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-fa73bf261d77494fbdced8df6f623683.md, perl/t/00-dist.t.
 - 2026-12-14T23:04:44Z launcher: no commit for 60 s; 365 s elapsed. Files changed so far: docs/worker-notes/demand-fa73bf261d77494fbdced8df6f623683.md, perl/t/00-dist.t.
 - 2026-12-14T23:05:45Z launcher: no commit for 60 s; 426 s elapsed. Files changed so far: docs/worker-notes/demand-fa73bf261d77494fbdced8df6f623683.md, perl/t/00-dist.t.
+- Gate rerun: exit 2. Cause: perlcritic CodeLayout::RequireTidyCode on perl/t/00-dist.t (line 1).
+- Perl::Tidy and Perl::Critic are not installed for this run, so tidy could not be checked or fixed here.
+- Stopping: root-file finding fixed and committed; gate still red; needs a machine with Perl::Tidy.
