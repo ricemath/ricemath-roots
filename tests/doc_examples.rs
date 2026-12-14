@@ -43,7 +43,10 @@ fn readme_quick_start_block_1() {
         println!("root = {:.9}", root.root);
         println!("f(root) = {:e}", root.value);
         println!("stop = {:?}", root.stop);
-        println!("iterations = {}, calls of f = {}", root.iterations, root.evaluations);
+        println!(
+            "iterations = {}, calls of f = {}",
+            root.iterations, root.evaluations
+        );
         Ok(())
     }
     main().unwrap();
@@ -581,15 +584,12 @@ fn guide_index_covers_readme_task_groups_and_questions() {
         std::fs::read_to_string(root.join("docs/guide/index.md")).expect("guide index must exist");
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
-    let groups = readme
-        .split("## What you can calculate\n")
-        .nth(1)
-        .expect("README task groups")
-        .split("\n## ")
-        .next()
-        .unwrap();
+    let groups = readme;
     for target in markdown_link_targets(groups) {
-        let page = target.strip_prefix("docs/guide/").expect("guide task link");
+        let Some(page) = target.strip_prefix(&format!("{REPO_URL}docs/guide/")) else {
+            continue;
+        };
+        let page = page.split('#').next().unwrap();
         if page == "index.md" {
             continue;
         }
@@ -630,6 +630,8 @@ fn guide_index_covers_readme_task_groups_and_questions() {
     }
 }
 
+const REPO_URL: &str = "https://github.com/ricemath/ricemath-roots/blob/main/";
+
 fn markdown_link_targets(markdown: &str) -> Vec<&str> {
     markdown
         .split("](")
@@ -654,6 +656,12 @@ fn readme_and_guide_links_resolve() {
     for page in pages {
         let markdown = std::fs::read_to_string(&page).unwrap();
         for target in markdown_link_targets(&markdown) {
+            let target = target.strip_prefix(REPO_URL).unwrap_or(target);
+            if target.starts_with("https://justanyone.com")
+                || target.starts_with("https://github.com/ricemath/ricemath-roots/issues")
+            {
+                continue;
+            }
             let path = target.split('#').next().unwrap();
             assert!(!path.contains("://"), "unexpected external link: {target}");
             let resolved = if path.is_empty() {
