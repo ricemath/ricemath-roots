@@ -20,3 +20,4 @@ Rerunning the project gate with writable cache directories; source changes remai
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
+Writable caches resolved staticcheck; Go tests and cross builds passed. Gate now stops at its standalone Go-module tar archive step with “This does not look like a tar archive”; inspecting the declared gate command before choosing an environment-only correction.
