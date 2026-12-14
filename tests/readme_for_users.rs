@@ -38,19 +38,47 @@ fn introduction_follows_title() {
     );
 }
 
-// Given the README, when the main headings are found, then Install, Example and Citations come in order.
+// Given the README, when the main headings are found, then they come in the new section order.
 #[test]
 fn main_headings_in_order() {
+    let names = [
+        "## Install",
+        "## Quick start",
+        "## Functions",
+        "## Errors",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
+    ];
+    let mut last = 0;
+    for name in names {
+        let at = heading(name).unwrap_or_else(|| panic!("missing {name}"));
+        assert!(at > last, "{name} is out of order");
+        last = at;
+    }
     let install = heading("## Install").expect("## Install");
-    let example = heading("## Example").expect("## Example");
-    let citations = heading("## Citations and licence").expect("## Citations and licence");
-    assert!(install < example && example < citations);
-    let install_text = &README[install..example];
+    let quick = heading("## Quick start").expect("## Quick start");
+    let install_text = &README[install..quick];
     assert!(install_text.contains("cargo add ricemath-roots"));
     assert!(install_text.contains("ricemath-roots = \"0.1\""));
-    if let Some(other) = heading("## Other languages") {
-        assert!(example < other, "## Other languages comes after ## Example");
-    }
+    assert!(heading("## Other languages").is_none());
+}
+
+// Given the README, when its start is read, then the Languages line comes before Install.
+#[test]
+fn languages_line_before_install() {
+    let languages = README.find("**Languages:**").expect("Languages line");
+    assert!(languages < heading("## Install").expect("## Install"));
+}
+
+// Given the README, when its end is read, then it holds the footer and the page-check line.
+#[test]
+fn footer_and_release_notes() {
+    assert!(README.contains("(2026-12-08)"));
+    assert!(README.contains("https://justanyone.com"));
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
 }
 
 // Given the README, when it is searched, then no repository-work or publish-state text occurs.
@@ -70,45 +98,6 @@ fn no_repository_work_text() {
         assert!(
             !README.contains(banned),
             "README.md must not contain {banned:?}"
-        );
-    }
-}
-
-// Given the README, when Other languages is read, then each language has a header, a status and a link.
-#[test]
-fn each_language_has_status_and_link() {
-    let other = heading("## Other languages").expect("## Other languages");
-    let section = &README[other..];
-    let section = section[3..]
-        .find("\n## ")
-        .map_or(section, |end| &section[..end + 3]);
-    let mut last = 0;
-    for (name, doc) in [
-        ("### Python", "docs/python.md"),
-        ("### C", "docs/c-api.md"),
-        ("### WebAssembly and JavaScript", "docs/wasm.md"),
-        ("### Go", "docs/go.md"),
-        ("### Perl", "docs/perl.md"),
-        ("### MATLAB and Octave", "docs/matlab.md"),
-        ("### Ada", "docs/ada.md"),
-    ] {
-        let at = section
-            .find(&format!("\n{name}\n"))
-            .unwrap_or_else(|| panic!("missing {name}"));
-        assert!(at > last, "{name} is out of order");
-        last = at;
-        let body = section[at + name.len() + 2..]
-            .split("\n#")
-            .next()
-            .unwrap_or_default();
-        assert!(
-            body.contains("Status: complete, not yet published.")
-                || body.contains("Status: partial."),
-            "{name} needs a status"
-        );
-        assert!(
-            body.contains(&format!("]({doc})")),
-            "{name} needs a link to {doc}"
         );
     }
 }
