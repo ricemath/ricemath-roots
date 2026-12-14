@@ -12,10 +12,10 @@ export default tseslint.config(
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   {
-    files: ["src/**/*.ts", "tests/**/*.ts"],
+    files: ["**/src/**/*.ts", "**/tests/**/*.ts"],
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ["tests/*.ts"], defaultProject: "tsconfig.json" },
+        projectService: { allowDefaultProject: ['excel/tests/*.ts'] },
         tsconfigRootDir: root,
       },
     },

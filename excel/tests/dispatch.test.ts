@@ -29,7 +29,7 @@ test("invalid input maps to #NUM! naming the input", async (): Promise<void> => 
   const f64 = engine().f64;
   assert.throws(
     () => call(() => f64.bisect((x: number): number => x, 0, 1, { xtol: -1 })),
-    /#NUM! invalid input \(INVALID_INPUT\)/,
+    /#NUM! invalid input \(invalid_input\)/,
   );
 });
 

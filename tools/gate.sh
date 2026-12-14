@@ -945,7 +945,7 @@ step "Excel: tsc --strict --noEmit"
 have tsc
 tsc -p excel/tsconfig.json --noEmit
 if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
-  tsc -p excel/tsconfig.json --noEmit --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
+  tsc --noEmit --strict --erasableSyntaxOnly --noUncheckedIndexedAccess --verbatimModuleSyntax --allowImportingTsExtensions --allowJs --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
 fi
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
