@@ -14,3 +14,4 @@ Full gate is still running after successful focused Excel checks; no further cod
 Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
 Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
 Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
+Full gate passed Rust, C, MATLAB/Octave, and wasm checks, then staticcheck failed writing its cache on a read-only path. Rerunning the unchanged gate with XDG_CACHE_HOME and Go caches inside target/ to respect the sandbox.
