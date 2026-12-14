@@ -27,3 +27,4 @@ All Python lint and format checks passed. The full Python source suite passed 10
 The Python wheel built successfully; 10 installed-package tests and 5 replay tests passed. The gate is checking the native Python backend next.
 Native Python backend lint and release build passed. Its wheel build is running before the final backend tests.
 All 85 native-backend Python tests passed. Perl lint and formatting passed, and its tests are running near the end of the gate.
+Finished: the gate exited 0 with final line GATE GREEN using system Git and temporary writable caches. The page tests, all Python lint/format checks, 105 source tests, wheel tests and 85 backend tests passed. Existing Ada test style diagnostics were reported but did not stop the gate; no out-of-scope file was changed.
