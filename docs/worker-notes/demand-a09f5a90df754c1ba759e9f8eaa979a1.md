@@ -13,3 +13,6 @@ The gate stopped at Go staticcheck because its default cache is read-only in thi
 The gate rerun has passed the page, Rust, cross-target and C checks again. It is now running MATLAB with temporary writable caches configured for the later Go checks.
 The rerun is still in the Octave tests and has reported no new failure. I am keeping the change limited to the reviewed page test fix.
 Temporary caches resolved the Go lint failure: staticcheck and golangci-lint report zero issues. The gate is running Go race tests next.
+Go race tests passed. Cross-platform Go builds are running before the remaining Ada, Python and Perl checks.
+Go lint, race tests and cross builds passed. The gate stopped because the launcher git shim emitted an invalid archive for the standalone Go check; I am checking the system Git read-only archive command.
+System Git produces a valid archive. I restarted the unchanged gate with /usr/bin earlier on PATH and writable temporary caches; both prior stops were environment issues.
