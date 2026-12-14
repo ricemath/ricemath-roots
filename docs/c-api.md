@@ -36,6 +36,42 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_roots_capi -lm -
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
+## Prebuilt archives
+
+Open the [GitHub Releases page](https://github.com/ricemath/ricemath-roots/releases).
+Select the required version.
+Download its archive and `SHA256SUMS.txt`.
+The archive name is `ricemath-roots-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-roots-capi-<version>-<target>.zip`.
+
+| Target | System | Format |
+|---|---|---|
+| `x86_64-unknown-linux-gnu` | Linux, x86-64 | `.tar.gz` |
+| `aarch64-unknown-linux-gnu` | Linux, Arm64 | `.tar.gz` |
+| `x86_64-apple-darwin` | macOS, x86-64 | `.tar.gz` |
+| `aarch64-apple-darwin` | macOS, Arm64 | `.tar.gz` |
+| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC | `.zip` |
+
+Put the downloaded files in one directory.
+Run this command before you extract an archive:
+
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+The `--ignore-missing` option permits a download for only one target.
+If you download all five archives, use `sha256sum -c SHA256SUMS.txt`.
+Each downloaded archive must report `OK`.
+Use a SHA-256 tool on Windows if `sha256sum` is not installed.
+
+Extract the verified archive.
+Its directory contains `include/ricemath_roots.h`, `lib/`, and the license notices.
+The `lib/` directory contains the shared and static libraries.
+Windows includes the DLL import library, with the `.dll.lib` suffix.
+Tags `v<version>` and `c-v<version>` start release builds.
+A manual workflow run supplies test archives as workflow artifacts.
+A manual run does not upload files to a GitHub Release.
+
 ## Quick start
 
 A program that gets a result. It finds the root of `x*x*x - 2*x - 5` in `[2, 3]`.
