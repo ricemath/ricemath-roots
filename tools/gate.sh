@@ -597,7 +597,9 @@ else
   fail "cc is not installed; C library example"
 fi
 
-step "MATLAB: generated MEX gateway matches the C header"; python3 -I tools/matlab/gen_mex.py --check
+step "C library: every example block of docs/c-api.md runs and prints the text on the page"; python3 -I tools/check_c_examples.py
+
+step "MATLAB: generated MEX gateway matches the C header";python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 for tool in mh_style mh_lint mh_metric; do
   have "$tool"; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
