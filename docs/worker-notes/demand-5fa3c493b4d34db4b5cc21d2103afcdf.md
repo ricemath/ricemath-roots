@@ -17,3 +17,4 @@ Full gate is still running after successful focused Excel checks; no further cod
 Full gate passed Rust, C, MATLAB/Octave, and wasm checks, then staticcheck failed writing its cache on a read-only path. Rerunning the unchanged gate with XDG_CACHE_HOME and Go caches inside target/ to respect the sandbox.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
+Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
