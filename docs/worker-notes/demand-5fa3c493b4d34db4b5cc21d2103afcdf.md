@@ -7,3 +7,4 @@ Excel lint and formatting pass. Added a runtime regression for the startup error
 Reproduced ReferenceError: ErrorCode is not defined with real wasm. Corrected startup to use CustomFunctions.ErrorCode; regression covers invalid input and nonfinite-value errors and registration. Resolving test lint findings before full validation.
 All nine Excel Node tests pass with real wasm, including both startup error-code branches. Strict TypeScript checks, ESLint, Prettier, metadata, manifest, and emitted add-in build pass; waiting for full-gate completion.
 Full gate has passed workspace Rust tests, doctests, fixture/spec checks, lint checks, and validation report comparison; no failures so far, now building no_std tests.
+- 2026-12-14T23:34:03Z launcher: no commit for 60 s; 283 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
