@@ -102,6 +102,7 @@ console.log(d.xtol, d.rtol, d.maxIter);
 ### `bisect`
 
 - **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
 - **Call:** `roots.f64.bisect(f, a, b, options?)`. The same function is `roots.f32.bisect` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -134,6 +135,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `brent`
 
 - **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
 - **Call:** `roots.f64.brent(f, a, b, options?)`. The same function is `roots.f32.brent` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -166,6 +168,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `toms748`
 
 - **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
 - **Call:** `roots.f64.toms748(f, a, b, options?)`. The same function is `roots.f32.toms748` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -198,6 +201,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `chandrupatla`
 
 - **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
 - **Call:** `roots.f64.chandrupatla(f, a, b, options?)`. The same function is `roots.f32.chandrupatla` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -230,6 +234,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `itp`
 
 - **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
 - **Call:** `roots.f64.itp(f, a, b, options?)`. The same function is `roots.f32.itp` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -262,6 +267,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `ridders`
 
 - **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
 - **Call:** `roots.f64.ridders(f, a, b, options?)`. The same function is `roots.f32.ridders` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -294,6 +300,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `newton`
 
 - **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
 - **Call:** `roots.f64.newton(f, a, b, x0, options?)`. The same function is `roots.f32.newton` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -327,6 +334,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `halley`
 
 - **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
 - **Call:** `roots.f64.halley(f, a, b, x0, options?)`. The same function is `roots.f32.halley` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
@@ -360,6 +368,7 @@ console.log(s.root.toPrecision(6), s.evaluations, s.stop);
 ### `expandBracket`
 
 - **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
 - **Call:** `roots.f64.expandBracket(f, a, b, factor, maxSteps)`. The same function is `roots.f32.expandBracket` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
 - **Inputs:**
 
