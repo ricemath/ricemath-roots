@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
-use Cwd qw(abs_path);
+use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 my $dist = dirname( dirname( abs_path(__FILE__) ) );
 my $repo = dirname($dist);

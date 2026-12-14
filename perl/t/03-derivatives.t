@@ -3,11 +3,17 @@ use strict;
 use warnings;
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
-use Cwd qw(abs_path);
+use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
-my $dist = dirname( dirname( abs_path(__FILE__) ) );
-my $repo = dirname($dist);
-require Math::RiceMath::Roots;
+my $dist   = dirname( dirname( abs_path(__FILE__) ) );
+my $repo   = dirname($dist);
+my $loaded = eval { require Math::RiceMath::Roots; 1; };
+
+if ( !$loaded ) {
+    my $error = $@;
+    die $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
+    plan( skip_all => 'native library is not installed' );
+}
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping) -- Exception tests inspect the saved error directly.
 
 # Bits written from one run of the scalar Rust solver through the C library.

@@ -4,14 +4,14 @@ use warnings;
 use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
-use Cwd qw(abs_path);
+use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 my $dist = dirname( dirname( abs_path(__FILE__) ) );
 my $repo = dirname($dist);
 plan( skip_all => 'repository checkout required' ) if !-e "$repo/.git";
 chdir $repo or die $!;
 use Config;
-use Cwd qw(getcwd);
+use Cwd        qw(getcwd);
 use File::Copy qw(copy);
 use File::Find qw(find);
 use File::Path qw(make_path);

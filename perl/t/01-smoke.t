@@ -7,28 +7,36 @@ use File::Temp qw(tempdir tempfile);
 use version;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Loader tests inspect typed exceptions.
 my $loaded = eval { require Math::RiceMath::Roots; 1; };
-my $error = $@;
+my $error  = $@;
 ok( version::is_strict($Math::RiceMath::Roots::VERSION), 'strict CPAN version' );
 is( $Math::RiceMath::Roots::VERSION, 'v0.1.1', 'release version' );
 my $names = Math::RiceMath::Roots::FFI->can('_library_names');
 ok( $names, 'platform filename helper exists' );
+
 if ($names) {
-    is( [ $names->('MSWin32') ], [qw(ricemath_roots_capi.dll libricemath_roots_capi.dll)], 'Windows names' );
+    is( [ $names->('MSWin32') ],
+        [qw(ricemath_roots_capi.dll libricemath_roots_capi.dll)],
+        'Windows names'
+    );
     is( [ $names->('darwin') ], ['libricemath_roots_capi.dylib'], 'macOS name' );
-    is( [ $names->('linux') ], ['libricemath_roots_capi.so'], 'Linux name' );
+    is( [ $names->('linux') ],  ['libricemath_roots_capi.so'],    'Linux name' );
     my $dir = tempdir( CLEANUP => 1 );
     local $ENV{RICEMATH_ROOTS_LIB} = "$dir/missing";
     eval { Math::RiceMath::Roots::FFI::_find_library(); };
     isa_ok( $@, ['Math::RiceMath::Roots::Error::LibraryNotFound'] );
-    like( "$@", qr/RICEMATH_ROOTS_LIB.*libricemath_roots_capi.*https:\/\/github[.]com\/ricemath\/ricemath-roots\/releases/sx, 'actionable missing override' );
+    like(
+        "$@",
+        qr/RICEMATH_ROOTS_LIB.*libricemath_roots_capi.*https:\/\/github[.]com\/ricemath\/ricemath-roots\/releases/sx,
+        'actionable missing override'
+    );
     my ( $handle, $path ) = tempfile( DIR => $dir );
     close $handle or die $!;
     $ENV{RICEMATH_ROOTS_LIB} = $path;
     is( Math::RiceMath::Roots::FFI::_find_library(), $path, 'explicit file wins' );
 }
 SKIP: {
-    if (!$loaded) {
-        die $error if ref($error) ne 'Math::RiceMath::Roots::Error::LibraryNotFound';
+    if ( !$loaded ) {
+        die $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
         diag("Native library unavailable: $error");
         skip 'native library is not installed', 3;
     }

@@ -43,10 +43,11 @@ use warnings;
 ## no critic (Modules::ProhibitMultiplePackages, Subroutines::RequireArgUnpacking) -- C ABI records are private colocated packages.
 use File::Basename qw(dirname);
 use File::Spec;
+
 sub _library_names {
     my ($platform) = @_;
     return qw(ricemath_roots_capi.dll libricemath_roots_capi.dll) if $platform eq 'MSWin32';
-    return 'libricemath_roots_capi.dylib' if $platform eq 'darwin';
+    return 'libricemath_roots_capi.dylib'                         if $platform eq 'darwin';
     return 'libricemath_roots_capi.so';
 }
 
@@ -69,20 +70,22 @@ sub _in_dirs {
 sub _not_found {
     my ( $names, $detail ) = @_;
     Math::RiceMath::Roots::Error::LibraryNotFound->throw(
-        message => 'Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB '
-            . $detail . '; need ' . join( ', ', @{$names} )
-            . '; get https://github.com/ricemath/ricemath-roots/releases'
-    );
+              message => 'Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB '
+            . $detail
+            . '; need '
+            . join( ', ', @{$names} )
+            . '; get https://github.com/ricemath/ricemath-roots/releases' );
     return;
 }
 
 sub _find_library {
-    my @names = _library_names($^O);
+    my @names    = _library_names($^O);
     my $override = $ENV{RICEMATH_ROOTS_LIB};
     if ( defined $override && length $override ) {
         return $override if -f $override;
         return _not_found( \@names, "does not exist: $override" );
     }
+
     # Optional providers do not add required CPAN dependencies.
     my $alien = eval {
         require Alien::RiceMath;
@@ -98,11 +101,14 @@ sub _find_library {
         _first_file( FFI::CheckLib::find_lib( lib => 'ricemath_roots_capi' ) );
     };
     return $checked if defined $checked;
-    my $variable = $^O eq 'MSWin32' ? 'PATH' : $^O eq 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
+    my $variable
+        = $^O eq 'MSWin32' ? 'PATH' : $^O eq 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
     my $separator = $^O eq 'MSWin32' ? qr/;/x : qr/:/x;
-    my $system = _in_dirs( \@names,
+    my $system    = _in_dirs(
+        \@names,
         split( $separator, $ENV{$variable} // q{} ),
-        qw(/usr/local/lib /usr/lib /opt/homebrew/lib) );
+        qw(/usr/local/lib /usr/lib /opt/homebrew/lib)
+    );
     return $system if defined $system;
     my $root = dirname( File::Spec->rel2abs(__FILE__) );
     for ( 1 .. 4 ) { $root = dirname($root); }
