@@ -161,6 +161,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `chandrupatla`
 
 - **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
 - **Call:** `r = ricemath.roots.chandrupatla(f, a, b, opts)` or `[r, err] = ricemath.roots.chandrupatla(f, a, b, opts)`.
 - **Inputs:** The same as `bisect`.
 - **Result:** The same as `brent`.
@@ -171,6 +172,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `itp`
 
 - **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
 - **Call:** `r = ricemath.roots.itp(f, a, b, opts)` or `[r, err] = ricemath.roots.itp(f, a, b, opts)`.
 - **Inputs:** The same as `bisect`.
 - **Result:** The same as `brent`.
@@ -181,6 +183,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `ridders`
 
 - **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
 - **Call:** `r = ricemath.roots.ridders(f, a, b, opts)` or `[r, err] = ricemath.roots.ridders(f, a, b, opts)`.
 - **Inputs:** The same as `bisect`.
 - **Result:** The same as `brent`.
@@ -191,6 +194,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `newton`
 
 - **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
 - **Call:** `r = ricemath.roots.newton(f, a, b, x_start, opts)` or `[r, err] = ricemath.roots.newton(f, a, b, x_start, opts)`.
 - **Inputs:**
 
@@ -209,6 +213,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `halley`
 
 - **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
 - **Call:** `r = ricemath.roots.halley(f, a, b, x_start, opts)` or `[r, err] = ricemath.roots.halley(f, a, b, x_start, opts)`.
 - **Inputs:** The same as `newton`, but `f` returns `[value, d1, d2]`. The second derivative `d2` has unit V per U squared.
 - **Result:** The struct with the fields above.
@@ -219,6 +224,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `expand_bracket`
 
 - **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
 - **Call:** `b = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)` or `[b, err] = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)`.
 - **Inputs:**
 

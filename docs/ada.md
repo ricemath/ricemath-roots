@@ -98,6 +98,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Bisect`
 
 - **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
 - **Call:** `function Bisect is new R.Bisect (F);` and then `Result : constant R.Root_Outcome := Bisect (A, B, O);`. `O` is optional and defaults to `Default_Options`. `F` is a function `F (X : Real) return Real`.
 - **Inputs:**
 
@@ -115,6 +116,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Brent`
 
 - **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
 - **Call:** `function Brent is new R.Brent (F);` and then `Brent (A, B, O)`.
 - **Inputs:** The same as `Bisect`.
 - **Result:** A `Root_Outcome`.
@@ -125,6 +127,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `TOMS748`
 
 - **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
 - **Call:** `function TOMS748 is new R.TOMS748 (F);` and then `TOMS748 (A, B, O)`.
 - **Inputs:** The same as `Bisect`.
 - **Result:** A `Root_Outcome`.
@@ -135,6 +138,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Chandrupatla`
 
 - **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
 - **Call:** `function Chandrupatla is new R.Chandrupatla (F);` and then `Chandrupatla (A, B, O)`.
 - **Inputs:** The same as `Bisect`.
 - **Result:** A `Root_Outcome`.
@@ -145,6 +149,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `ITP`
 
 - **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
 - **Call:** `function ITP is new R.ITP (F);` and then `ITP (A, B, O)`.
 - **Inputs:** The same as `Bisect`.
 - **Result:** A `Root_Outcome`.
@@ -155,6 +160,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Ridders`
 
 - **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
 - **Call:** `function Ridders is new R.Ridders (F);` and then `Ridders (A, B, O)`.
 - **Inputs:** The same as `Bisect`.
 - **Result:** A `Root_Outcome`.
@@ -165,6 +171,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Newton`
 
 - **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
 - **Call:** `function Newton is new R.Newton (F);` and then `Newton (A, B, X0, O)`. `F` is a procedure `F (X : Real; Value, D1 : out Real)`.
 - **Inputs:**
 
@@ -183,6 +190,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Halley`
 
 - **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
 - **Call:** `function Halley is new R.Halley (F);` and then `Halley (A, B, X0, O)`. `F` is a procedure `F (X : Real; Value, D1, D2 : out Real)`.
 - **Inputs:** The same as `Newton`, with the second derivative `D2` (unit V per U squared).
 - **Result:** A `Root_Outcome`.
@@ -193,6 +201,7 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 ### `Expand_Bracket`
 
 - **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
 - **Call:** `Expand_Bracket (A, B, Factor, Max_Steps)`. The result is a `Bracket_Outcome`.
 - **Inputs:**
 
