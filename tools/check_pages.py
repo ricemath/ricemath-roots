@@ -20,12 +20,15 @@ LANGUAGES = "**Languages:** " + " | ".join(
     f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
     for n, p in (e.split("|") for e in _LINKS.split(";"))
 )
-FOOTER = f"""---
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({R}LICENSE-MIT) or the [Apache Licence 2.0]({R}LICENSE-APACHE), at your option.
-
-<!-- user-page -->"""  # noqa: E501
+FOOTER = (
+    "---\n"
+    "**[justanyone.com](https://justanyone.com)** is the home page of "
+    "Kevin J. Rice, who makes this library.\n\n"
+    "Copyright (c) 2026 Kevin J. Rice. Licensed under the "
+    f"[MIT licence]({R}LICENSE-MIT) or the "
+    f"[Apache Licence 2.0]({R}LICENSE-APACHE), at your option.\n\n"
+    "<!-- user-page -->"
+)
 MARK = "<!-- user-page -->"
 _BANNED = "factory-progress,dev-0,PLAN.md,mutants,lint standard,fixture,route O,route X,"
 BANNED = re.split(",", _BANNED + "not yet published,names no overlap")
