@@ -88,7 +88,7 @@ func TestReadmeSections(t *testing.T) {
 	pos := 0
 	for _, h := range []string{
 		"# roots\n", "## Install\n", "## Example\n", "## Functions\n", "## Errors\n",
-		"## Accuracy\n", "## Versions\n", "## Documentation\n", "## Licence\n",
+		"## Accuracy\n", "## Versions\n", "## Documentation\n", "## License\n",
 	} {
 		i := strings.Index(doc[pos:], h)
 		if i < 0 {
