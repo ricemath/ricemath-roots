@@ -82,7 +82,9 @@ const BLOCK = /(\/\*\*(?:(?!\*\/)[\s\S])*?\*\/)\s*export\s+(?:async\s+)?function
 
 function functionsJson(srcDir) {
   const functions = [];
-  for (const file of readdirSync(srcDir).filter((f) => f.endsWith(".ts")).sort()) {
+  const files = readdirSync(srcDir).sort();
+  for (const file of files) {
+    if (!file.endsWith(".ts")) continue;
     const text = readFileSync(join(srcDir, file), "utf8");
     for (const m of text.matchAll(BLOCK)) {
       if (m[1].includes("@customfunction")) functions.push(parseBlock(m[1], m[2]));
@@ -156,7 +158,7 @@ function build(out) {
   runFunctionsJson(["--out", join(out, "excel/generated/functions.json")]);
   const wasm = join(repo, "target/wasm/ricemath_roots_wasm.wasm");
   if (existsSync(wasm)) put(wasm, "excel/src/ricemath_roots_wasm.wasm");
-  else console.log("addin: SKIPPED the wasm module (target/wasm/ricemath_roots_wasm.wasm is not built)");
+  else console.log("addin: SKIPPED the wasm module (it is not built)");
   for (const file of BUILT) {
     if (file.endsWith(".wasm") && !existsSync(wasm)) continue;
     if (!existsSync(join(out, file))) fail(`build did not write ${file}`);
