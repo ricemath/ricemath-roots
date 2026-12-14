@@ -16,7 +16,9 @@ PROJECT = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8")
 PAIR = re.compile(r"```python\n([^`]*)```\n\nThe output is:\n\n```text\n([^`]*)```\n")
 
 
-def test_examples_print_the_output_blocks(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+def test_examples_print_the_output_blocks(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     """Every python example (not the import line) runs and prints the text block after it."""
     pairs = PAIR.findall(README)
     assert len(pairs) == 13
