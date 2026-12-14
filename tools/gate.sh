@@ -814,7 +814,8 @@ else
   WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl' | wc -l)
   test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.1-cp311-abi3-*.whl, found $WHEEL_COUNT"
   WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl')
-  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
+  WHEEL_LIST=$(python3 -m zipfile -l "$WHEEL")
+  printf '%s\n' "$WHEEL_LIST" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
   # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
