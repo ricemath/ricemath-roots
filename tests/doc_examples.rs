@@ -1,17 +1,397 @@
 //! Runnable public-API examples from the README and how-to guides.
 
+use std::cell::RefCell;
+
+thread_local! {
+    static PRINTED: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+// Each README example prints with this macro, so the test can compare the text.
+macro_rules! println {
+    ($($arg:tt)*) => {
+        PRINTED.with(|printed| {
+            let mut printed = printed.borrow_mut();
+            printed.push_str(&format!($($arg)*));
+            printed.push('\n');
+        })
+    };
+}
+
+// Compare the text that example `n` printed with the `text` block after it in the README.
+fn check_printed(n: usize) {
+    let readme = include_str!("../README.md");
+    let block = readme.split("```rust\n").nth(n).expect("README example");
+    let (_, after) = block
+        .split_once("```\n\nPrinted result:\n\n```text\n")
+        .expect("a printed result follows the example");
+    let expected = after.split("\n```").next().unwrap_or_default();
+    let printed = PRINTED.with(|printed| printed.borrow().clone());
+    if printed.trim_end() != expected {
+        eprintln!("PRINTED-{n}-BEGIN\n{}\nPRINTED-{n}-END", printed.trim_end());
+    }
+    assert_eq!(printed.trim_end(), expected, "example {n}");
+}
+
+
+// Given README example 1, when it runs, then it prints the result in the README.
 #[test]
-fn readme_quick_start_block_1() -> Result<(), ricemath_roots::Error<f64>> {
-    use ricemath_roots::{Options, brent};
+fn readme_quick_start_block_1() {
+    use ricemath_roots::{Error, Options, brent};
 
-    let f = |x: f64| x * x - 2.0;
-    let options = Options::<f64>::default();
-    let root = brent(f, 0.0, 2.0, &options)?;
+    fn main() -> Result<(), Error<f64>> {
+        let options = Options::<f64>::default();
+        let root = brent(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("f(root) = {:e}", root.value);
+        println!("stop = {:?}", root.stop);
+        println!("iterations = {}, calls of f = {}", root.iterations, root.evaluations);
+        Ok(())
+    }
+    main().unwrap();
+    check_printed(1);
+}
 
-    assert!(root.bracket.0 <= root.root && root.root <= root.bracket.1);
-    assert!(root.value.abs() < 1e-10);
+// Given README example 2, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_2() {
+    use ricemath_roots::{Error, Options, brent};
 
-    Ok::<(), ricemath_roots::Error<f64>>(())
+    fn main() {
+        let options = Options::<f64>::default();
+        // f(x) = x * x + 1 is positive everywhere: the interval has no sign change.
+        match brent(|x: f64| x * x + 1.0, 0.0, 2.0, &options) {
+            Ok(root) => println!("root = {}", root.root),
+            Err(Error::NoSignChange { f_lo, f_hi, .. }) => {
+                println!("no sign change: f(a) = {f_lo}, f(b) = {f_hi}");
+            }
+            Err(other) => println!("other error: {other:?}"),
+        }
+    }
+    main();
+    check_printed(2);
+}
+
+// Given README example 3, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_3() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, bisect};
+
+        let options = Options::<f64>::default();
+        let root = bisect(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(3);
+}
+
+// Given README example 4, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_4() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, brent};
+
+        let options = Options::<f64>::default();
+        let root = brent(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(4);
+}
+
+// Given README example 5, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_5() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, toms748};
+
+        let options = Options::<f64>::default();
+        let root = toms748(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(5);
+}
+
+// Given README example 6, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_6() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, chandrupatla};
+
+        let options = Options::<f64>::default();
+        let root = chandrupatla(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(6);
+}
+
+// Given README example 7, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_7() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, itp};
+
+        let options = Options::<f64>::default();
+        let root = itp(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(7);
+}
+
+// Given README example 8, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_8() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, ridders};
+
+        let options = Options::<f64>::default();
+        let root = ridders(|x: f64| x * x - 2.0, 0.0, 2.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(8);
+}
+
+// Given README example 9, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_9() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, newton};
+
+        let options = Options::<f64>::default();
+        let f = |x: f64| (x * x - 2.0, 2.0 * x);
+        let root = newton(f, 0.0, 2.0, 1.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(9);
+}
+
+// Given README example 10, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_10() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::{Options, halley};
+
+        let options = Options::<f64>::default();
+        let f = |x: f64| (x * x - 2.0, 2.0 * x, 2.0);
+        let root = halley(f, 0.0, 2.0, 1.0, &options)?;
+        println!("root = {:.9}", root.root);
+        println!("stop = {:?}", root.stop);
+        println!("calls of f = {}", root.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(10);
+}
+
+// Given README example 11, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_11() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::expand_bracket;
+
+        let found = expand_bracket(|x: f64| x * x * x - 10.0, 0.0, 1.0, 2.0, 20)?;
+        println!("lo = {}, hi = {}", found.lo, found.hi);
+        println!("f(lo) = {}, f(hi) = {}", found.f_lo, found.f_hi);
+        println!("calls of f = {}", found.evaluations);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(11);
+}
+
+// Given README example 12, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_12() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::Options;
+
+        let options = Options::<f64>::default();
+        println!("xtol = {:e}", options.xtol);
+        println!("rtol = {:e}", options.rtol);
+        println!("max_iter = {}", options.max_iter);
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(12);
+}
+
+// Given README example 13, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_13() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::Options;
+
+        let options = Options::<f64>::default();
+        println!("width at x = 1000: {:e}", options.tolerance(1000.0));
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(13);
+}
+
+// Given README example 14, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_14() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::Options;
+
+        let options = Options::<f64>::default();
+        println!("{}", options.converged(1.0, 1.0 + 1e-13, 1.0));
+        println!("{}", options.converged(1.0, 1.001, 1.0));
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(14);
+}
+
+// Given README example 15, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_15() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::Options;
+
+        let mut options = Options::<f64>::default();
+        options.xtol = -1.0;
+        println!("{:?}", options.validate());
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(15);
+}
+
+// Given README example 16, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_16() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::batch::bisect_batch;
+        use ricemath_roots::{Error, Options, Root};
+
+        let a = [0.0, 0.0, 2.0];
+        let b = [2.0, 3.0, 3.0];
+        let options = Options::<f64>::default();
+        let mut out: [Result<Root<f64>, Error<f64>>; 3] =
+            std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+        let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
+            for (value, x) in values.iter_mut().zip(xs) {
+                *value = x * x - 2.0;
+            }
+        };
+        bisect_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+        for result in &out {
+            match result {
+                Ok(root) => println!("root = {:.9}", root.root),
+                Err(error) => println!("error: {error:?}"),
+            }
+        }
+
+        Ok::<(), Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(16);
+}
+
+// Given README example 17, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_17() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::batch::chandrupatla_batch;
+        use ricemath_roots::{Error, Options, Root};
+
+        let a = [0.0, 0.0, 2.0];
+        let b = [2.0, 3.0, 3.0];
+        let options = Options::<f64>::default();
+        let mut out: [Result<Root<f64>, Error<f64>>; 3] =
+            std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+        let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
+            for (value, x) in values.iter_mut().zip(xs) {
+                *value = x * x - 2.0;
+            }
+        };
+        chandrupatla_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+        for result in &out {
+            match result {
+                Ok(root) => println!("root = {:.9}", root.root),
+                Err(error) => println!("error: {error:?}"),
+            }
+        }
+
+        Ok::<(), Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(17);
+}
+
+// Given README example 18, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_18() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use ricemath_roots::batch::batch_kernel;
+
+        let known = ["scalar", "x86-64-v3 avx2", "aarch64 neon"];
+        println!("known kernel: {}", known.contains(&batch_kernel()));
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(18);
+}
+
+// Given README example 19, when it runs, then it prints the result in the README.
+#[test]
+fn readme_quick_start_block_19() {
+    let result: Result<(), ricemath_roots::Error<f64>> = (|| {
+        use num_core::Dual;
+        use ricemath_roots::implicit::attach_derivative;
+
+        // The root of x * x - p = 0 for p = 4 is x = 2. The slope is 2 * x = 4.
+        let p = Dual::<f64, 1>::variable(4.0, 0).unwrap();
+        let residual = Dual::constant(2.0) * Dual::constant(2.0) - p;
+        let d = attach_derivative(2.0, residual, 4.0).unwrap();
+        println!("d root / d p = {:?}", d.parts());
+
+        Ok::<(), ricemath_roots::Error<f64>>(())
+    })();
+    result.unwrap();
+    check_printed(19);
 }
 
 #[test]
