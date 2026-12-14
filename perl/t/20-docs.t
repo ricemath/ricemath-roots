@@ -40,8 +40,9 @@ for my $name (@Math::RiceMath::Roots::EXPORT_OK) {
     like( $doc, qr/`\Q$name\E`/x, "document names $name" );
 }
 for my $section (
-    'Install',       'Quick start', 'Functions', 'Errors', 'Number types',
-    'Accuracy',      'Release notes', 'Help',    'Technical notes'
+    'Install',      'Quick start', 'Functions',     'Errors',
+    'Number types', 'Accuracy',    'Release notes', 'Help',
+    'Technical notes'
     )
 {
     my $heading = "## $section";
@@ -59,7 +60,7 @@ while ( $doc =~ /```perl\n((?:(?!```).)*)```\s*```text\n((?:(?!```).)*)```/gsx )
     $count++;
     my ( $handle, $path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$handle} $code or croak $!;
-    close $handle or croak $!;
+    close $handle         or croak $!;
     my $out   = gensym;
     my $child = open3( undef, $out, $out, $^X, '-Iperl/lib', $path );
     my $got   = do { local $/ = undef; <$out> };
