@@ -1,11 +1,12 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
 use File::Temp qw(tempdir tempfile);
 use version;
-## no critic (ErrorHandling::RequireCheckingReturnValueOfEval) -- Loader tests inspect typed exceptions.
+## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, Subroutines::ProtectPrivateSubs) -- Discovery tests exercise private helpers without loading native code.
 my $loaded = eval { require Math::RiceMath::Roots; 1; };
 my $error  = $@;
 ok( version::is_strict($Math::RiceMath::Roots::VERSION), 'strict CPAN version' );
@@ -24,19 +25,19 @@ if ($names) {
     local $ENV{RICEMATH_ROOTS_LIB} = "$dir/missing";
     eval { Math::RiceMath::Roots::FFI::_find_library(); };
     isa_ok( $@, ['Math::RiceMath::Roots::Error::LibraryNotFound'] );
-    like(
-        "$@",
-        qr/RICEMATH_ROOTS_LIB.*libricemath_roots_capi.*https:\/\/github[.]com\/ricemath\/ricemath-roots\/releases/sx,
-        'actionable missing override'
-    );
+    my $failure = "$@";
+    like( $failure, qr/RICEMATH_ROOTS_LIB/x,     'override named' );
+    like( $failure, qr/libricemath_roots_capi/x, 'platform name' );
+    my $releases = 'https://github.com/ricemath/ricemath-roots/releases';
+    like( $failure, qr/\Q$releases\E/x, 'prebuilt archive URL' );
     my ( $handle, $path ) = tempfile( DIR => $dir );
-    close $handle or die $!;
-    $ENV{RICEMATH_ROOTS_LIB} = $path;
+    close $handle or croak $!;
+    local $ENV{RICEMATH_ROOTS_LIB} = $path;
     is( Math::RiceMath::Roots::FFI::_find_library(), $path, 'explicit file wins' );
 }
 SKIP: {
     if ( !$loaded ) {
-        die $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
+        croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
         diag("Native library unavailable: $error");
         skip 'native library is not installed', 3;
     }

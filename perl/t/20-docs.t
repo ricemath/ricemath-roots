@@ -9,7 +9,7 @@ use File::Basename qw(dirname);
 my $dist = dirname( dirname( abs_path(__FILE__) ) );
 my $repo = dirname($dist);
 plan( skip_all => 'repository checkout required' ) if !-e "$repo/.git";
-chdir $repo or die $!;
+chdir $repo or croak $!;
 use File::Temp qw(tempfile);
 use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);

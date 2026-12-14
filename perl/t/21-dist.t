@@ -9,7 +9,7 @@ use File::Basename qw(dirname);
 my $dist = dirname( dirname( abs_path(__FILE__) ) );
 my $repo = dirname($dist);
 plan( skip_all => 'repository checkout required' ) if !-e "$repo/.git";
-chdir $repo or die $!;
+chdir $repo or croak $!;
 use Config;
 use Cwd        qw(getcwd);
 use File::Copy qw(copy);

@@ -1,4 +1,6 @@
 package Math::RiceMath::Roots;
+use strict;
+use warnings;
 our $VERSION = 'v0.1.1';
 ## no critic (Modules::ProhibitMultiplePackages) -- Private records and error classes share the public module to keep the dist within six files.
 package Math::RiceMath::Roots::Error;

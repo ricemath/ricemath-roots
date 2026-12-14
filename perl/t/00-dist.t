@@ -9,7 +9,6 @@ use File::Basename qw(dirname);
 use File::Find     qw(find);
 use ExtUtils::MakeMaker;
 use CPAN::Meta;
-use JSON::PP qw(decode_json);
 use version;
 my $dist = dirname( dirname( abs_path(__FILE__) ) );
 open my $manifest, '<', "$dist/MANIFEST" or croak $!;
@@ -23,7 +22,7 @@ find(
             return if !-f $File::Find::name;
             my $path = substr $File::Find::name, length($dist) + 1;
             push @actual, $path
-                if $path !~ /\A(?:blib\/|Makefile\z|pm_to_blib\z|(?:MY)?META[.](?:yml|json)\z)/x;
+                if $path !~ /\A(?:blib\/|Makefile\z|pm_to_blib\z|(?:MY)?META[.])/x;
         }
     },
     $dist
