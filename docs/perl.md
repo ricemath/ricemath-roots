@@ -8,7 +8,21 @@ Many problems ask this question: for which input does a calculation give zero? T
 
 ## Install
 
-The module is not on CPAN. Build it from a checkout of the repository.
+Install the module from CPAN. The module is at [https://metacpan.org/pod/Math::RiceMath::Roots](https://metacpan.org/pod/Math::RiceMath::Roots).
+
+The module needs the C library `libricemath_roots_capi`. Use one of these ways to provide it:
+
+- Download a prebuilt C library from [https://github.com/ricemath/ricemath-roots/releases](https://github.com/ricemath/ricemath-roots/releases). Then set `RICEMATH_ROOTS_LIB` to the path of the shared library file.
+- Install the C library into a system library path.
+
+```sh
+cpanm Math::RiceMath::Roots
+```
+
+- This command installs the module and FFI::Platypus 2.x.
+- For a local library, run `cpanm --local-lib ~/perl5 Math::RiceMath::Roots`. Then run `eval "$(perl -I ~/perl5/lib/perl5 -Mlocal::lib)"` first.
+
+To build from source instead, use a checkout of the repository.
 
 ```sh
 cargo build --release -p ricemath-roots-capi
