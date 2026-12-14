@@ -21,3 +21,4 @@ The third run passed Rust documentation, the microcontroller build and host SIMD
 Cross-target and C checks passed again. The gate is running Octave with no new environment failure.
 Octave continues without a reported failure. The focused Python page suite remains fully verified; the full gate is the only outstanding check.
 Octave passed all 12 tests again. The gate is proceeding through WebAssembly and Go toward the archive check now using system Git.
+Go lint and race tests passed in the third run. The standalone-module archive check has started with system Git.
