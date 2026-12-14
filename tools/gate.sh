@@ -395,6 +395,9 @@ python3 -I tools/check_action_pins.py
 step "Rust toolchain input: dtolnay/rust-toolchain commit pins name their toolchain (standard-library check)"
 python3 -I tools/check_toolchain_input.py --self-test
 python3 -I tools/check_toolchain_input.py
+step "User pages: function sections, plain words, Languages line, footer (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
