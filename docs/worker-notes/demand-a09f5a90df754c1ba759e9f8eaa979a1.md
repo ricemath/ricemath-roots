@@ -8,3 +8,5 @@ All three page tests pass, including execution and output comparison of every Py
 The full gate passed host Rust tests, documentation tests and the microcontroller build. It is now running the SIMD checks; the focused Python tests remain green.
 SIMD host tests passed. The gate is running aarch64 cross-target tests; no additional changes are needed.
 The aarch64 tests and C checks passed, including all C page examples. The full gate has reached MATLAB and the remaining language bindings; I am waiting for its final result.
+MATLAB/Octave passed 12 tests with no failures. JavaScript page examples and WebAssembly replay passed; the gate has reached Go.
+The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. I will rerun the gate with XDG and Go lint caches under /tmp, without changing project configuration.
