@@ -1,6 +1,6 @@
 //! Runnable public-API examples from the README and how-to guides.
 
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 thread_local! {
     static PRINTED: RefCell<String> = const { RefCell::new(String::new()) };
@@ -311,7 +311,7 @@ fn readme_quick_start_block_16() {
         let b = [2.0, 3.0, 3.0];
         let options = Options::<f64>::default();
         let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-            std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+            core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
         let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
             for (value, x) in values.iter_mut().zip(xs) {
                 *value = x * x - 2.0;
@@ -342,7 +342,7 @@ fn readme_quick_start_block_17() {
         let b = [2.0, 3.0, 3.0];
         let options = Options::<f64>::default();
         let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-            std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+            core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
         let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
             for (value, x) in values.iter_mut().zip(xs) {
                 *value = x * x - 2.0;

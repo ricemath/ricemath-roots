@@ -932,7 +932,7 @@ let a = [0.0, 0.0, 2.0];
 let b = [2.0, 3.0, 3.0];
 let options = Options::<f64>::default();
 let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-    std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+    core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
 let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
     for (value, x) in values.iter_mut().zip(xs) {
         *value = x * x - 2.0;
@@ -1004,7 +1004,7 @@ let a = [0.0, 0.0, 2.0];
 let b = [2.0, 3.0, 3.0];
 let options = Options::<f64>::default();
 let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-    std::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+    core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
 let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
     for (value, x) in values.iter_mut().zip(xs) {
         *value = x * x - 2.0;
