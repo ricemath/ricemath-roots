@@ -121,13 +121,17 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 func TestGoDocsLinks(t *testing.T) {
 	linkRE := regexp.MustCompile(`\]\(([^)]+)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range linkRE.FindAllStringSubmatch(readText(t, name), -1) {
+		text := regexp.MustCompile("(?s)```.*?```|`[^`\n]*`").ReplaceAllString(readText(t, name), "")
+		for _, m := range linkRE.FindAllStringSubmatch(text, -1) {
 			l := m[1]
 			if strings.HasPrefix(l, "https://") {
 				continue
 			}
 			if strings.Contains(l, "://") || strings.HasPrefix(l, "/") || strings.HasPrefix(l, "..") {
 				t.Errorf("%s: link %q is not relative to go/ or https", name, l)
+				continue
+			}
+			if strings.HasPrefix(l, "#") {
 				continue
 			}
 			target, _, _ := strings.Cut(l, "#")
@@ -193,9 +197,10 @@ func readmeBlocks(doc string) [][2]string {
 		if !ok {
 			return out
 		}
-		code, after, _ := strings.Cut(after, "\n```\n")
+		var code, want string
+		code, after, _ = strings.Cut(after, "\n```\n")
 		_, after, _ = strings.Cut(after, "```text\n")
-		want, rest, _ := strings.Cut(after, "\n```\n")
+		want, rest, _ = strings.Cut(after, "\n```\n")
 		out = append(out, [2]string{code, want})
 	}
 }
