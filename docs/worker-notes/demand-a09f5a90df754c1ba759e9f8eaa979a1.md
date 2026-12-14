@@ -22,3 +22,4 @@ Cross-target and C checks passed again. The gate is running Octave with no new e
 Octave continues without a reported failure. The focused Python page suite remains fully verified; the full gate is the only outstanding check.
 Octave passed all 12 tests again. The gate is proceeding through WebAssembly and Go toward the archive check now using system Git.
 Go lint and race tests passed in the third run. The standalone-module archive check has started with system Git.
+The standalone Go check passed with system Git. Ada proof passed, but its existing test_newton_bracket.adb reports style errors outside task scope; the gate continued to later checks. I will preserve scope and record the final exit status.
