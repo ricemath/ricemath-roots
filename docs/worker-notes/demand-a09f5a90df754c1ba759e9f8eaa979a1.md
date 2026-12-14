@@ -25,3 +25,4 @@ Go lint and race tests passed in the third run. The standalone-module archive ch
 The standalone Go check passed with system Git. Ada proof passed, but its existing test_newton_bracket.adb reports style errors outside task scope; the gate continued to later checks. I will preserve scope and record the final exit status.
 All Python lint and format checks passed. The full Python source suite passed 105 tests, including the README examples; the gate is now building the wheel.
 The Python wheel built successfully; 10 installed-package tests and 5 replay tests passed. The gate is checking the native Python backend next.
+Native Python backend lint and release build passed. Its wheel build is running before the final backend tests.
