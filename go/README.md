@@ -112,9 +112,11 @@ The types `Root`, `Bracket`, `Stop`, `Options` and `Float` are explained in the 
 ### `Bisect`
 
 - **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
 - **Call:** `func Bisect[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Bisect[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -153,9 +155,11 @@ root 1.414213562, 40 iterations, 42 calls
 ### `Brent`
 
 - **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
 - **Call:** `func Brent[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Brent[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -194,9 +198,11 @@ root 1.414213562, 16 iterations, 18 calls
 ### `TOMS748`
 
 - **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
 - **Call:** `func TOMS748[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.TOMS748[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -235,9 +241,11 @@ root 1.414213562, 4 iterations, 11 calls
 ### `Chandrupatla`
 
 - **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
 - **Call:** `func Chandrupatla[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Chandrupatla[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -276,9 +284,11 @@ root 1.414213562, 7 iterations, 9 calls
 ### `ITP`
 
 - **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
 - **Call:** `func ITP[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.ITP[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -317,9 +327,11 @@ root 1.414213562, 9 iterations, 11 calls
 ### `Ridders`
 
 - **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
 - **Call:** `func Ridders[T Float](f func(T) T, a, b T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Ridders[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -360,9 +372,11 @@ root 1.414213562, 6 iterations, 14 calls
 ### `Newton`
 
 - **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
 - **Call:** `func Newton[T Float](f func(T) (T, T), a, b, x0 T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Newton[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) (T, T)` | U in; V and V per U out | Your function. It returns `f(x)` and the slope `f'(x)`. | The value must be finite. |
@@ -402,9 +416,11 @@ root 1.414213562, 36 iterations, 38 calls
 ### `Halley`
 
 - **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
 - **Call:** `func Halley[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T]) (Root[T], error)`
   Single precision: use `float32` values, or write `roots.Halley[float32]`. Then the result is a `Root[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) (T, T, T)` | U in; V, V per U and V per U squared out | Your function. It returns `f(x)`, `f'(x)` and `f''(x)`. | The value must be finite. |
@@ -446,9 +462,11 @@ root 1.414213562, 8 iterations, 10 calls
 ### `ExpandBracket`
 
 - **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
 - **Call:** `func ExpandBracket[T Float](f func(T) T, a, b, factor T, maxSteps uint32) (Bracket[T], error)`
   Single precision: use `float32` values, or write `roots.ExpandBracket[float32]`.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `f` | `func(T) T` | U in, V out | Your function. | It must return a finite number. |
@@ -485,6 +503,7 @@ fmt.Printf("[%g, %g] after %d calls\n", b.Lo, b.Hi, b.Evaluations)
 ### `DefaultOptions`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one field after that.
+
 - **Call:** `func DefaultOptions[T Float]() Options[T]`
   Single precision: `roots.DefaultOptions[float32]()`.
 - **Inputs:** none
@@ -508,9 +527,11 @@ fmt.Println(s.Xtol, s.Rtol, s.MaxIter)
 ### `Options.Tolerance`
 
 - **In plain words:** Tells you how narrow the final interval must be at a given point. Use it when you want to compare an answer with the tolerance.
+
 - **Call:** `func (o Options[T]) Tolerance(x T) T`
   Single precision: the method works on `Options[float32]` in the same way.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `x` | `T` | U | The estimate. | Finite. |
@@ -531,9 +552,11 @@ fmt.Println(o.Tolerance(1))
 ### `Options.Converged`
 
 - **In plain words:** Tells you if an interval is narrow enough. Use it when you want to test a bracket by yourself.
+
 - **Call:** `func (o Options[T]) Converged(a, b, x T) bool`
   Single precision: the method works on `Options[float32]` in the same way.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `a`, `b` | `T` | U | The ends of the interval. | Finite. Any order. |
@@ -555,9 +578,11 @@ false
 ### `Options.Validate`
 
 - **In plain words:** Checks that your settings make sense. Use it after you change a field.
+
 - **Call:** `func (o Options[T]) Validate() error`
   Single precision: the method works on `Options[float32]` in the same way.
 - **Inputs:** 
+
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | the settings | `Options[T]` | none | The value that has the method. | `Xtol` and `Rtol` finite and at least 0; `MaxIter` at least 1. |
@@ -608,7 +633,7 @@ Every error from a solver is a pointer to one of four types. Each type has a sen
 ## Accuracy
 
 The tests compare the Go results with the Rust results of the library in every bit. They check all solvers, in `float64` and in `float32`. The difference is 0 bits.
-The Rust results themselves were compared with a slow reference method and with two other well-known solvers. The report checks 204 test problems in `float64` and 193 in `float32`. The largest error is 0.999 times the allowed tolerance in `float64` and 1.000 times in `float32`. A value below 1 means that every error is inside the tolerance.
+The Rust results themselves were compared with a slow reference method and with two other well-known solvers. The report checks 204 test problems in `float64` and 193 in `float32`. The largest error is 0.9992 times the allowed tolerance in `float64` and 1.0000 times in `float32`. A value of 1 or less means that every error is inside the tolerance.
 The function that you write is your own. For example, the `math.Exp` function of Go can differ in the last bit from the Rust one.
 This is test coverage. It is not a promise for all inputs.
 
