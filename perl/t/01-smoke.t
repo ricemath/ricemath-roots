@@ -62,10 +62,10 @@ if ($names) {
     my $checked      = $paths[2];
     my $alien_method = Alien::RiceMath->can('dist_dir') ? 'override' : 'add';
     my $check_method = FFI::CheckLib->can('find_lib')   ? 'override' : 'add';
-    my $alien        = mock 'Alien::RiceMath' =>
-        ( $alien_method => [ dist_dir => sub { return $alien_path; } ] );
+    my $alien        = mock(
+        'Alien::RiceMath' => ( $alien_method => [ dist_dir => sub { return $alien_path; } ] ) );
     my $check
-        = mock 'FFI::CheckLib' => ( $check_method => [ find_lib => sub { return $checked; } ] );
+        = mock( 'FFI::CheckLib' => ( $check_method => [ find_lib => sub { return $checked; } ] ) );
     local @INC = ( $dirs[1] );
     is( Math::RiceMath::Roots::FFI::_find_library(), $paths[0], 'Alien precedes share and system' );
     $alien_path = "$dir/absent";
@@ -80,7 +80,7 @@ SKIP: {
     if ( !$loaded ) {
         croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
         diag("Native library unavailable: $error");
-        skip 'native library is not installed', 3;
+        skip( 'native library is not installed', 3 );
     }
     ok( Math::RiceMath::Roots::default_options()->{max_iter} > 0, 'default options' );
     for my $method (qw(bisect brent)) {
