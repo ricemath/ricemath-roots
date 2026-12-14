@@ -23,7 +23,6 @@ A wheel has no runtime dependency. Import the package with this line:
 import pyrmathroots as r
 ```
 
-Read the [install guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-notes.md).
 The [Python guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/python.md) explains how the package loads its code.
 
 ## Quick start
@@ -78,8 +77,6 @@ Each function has an f32 form with the suffix `_f32`. It takes the same argument
 | [`halley`](#halley) | Find a root with two derivatives and a first guess. |
 | [`expand_bracket`](#expand_bracket) | Find an interval with a sign change. |
 | [`default_options`](#default_options) | Get the default tolerances and iteration limit. |
-
-The f32 forms are `bisect_f32`, `brent_f32`, `toms748_f32`, `chandrupatla_f32`, `itp_f32`, `ridders_f32`, `newton_f32`, `halley_f32`, `expand_bracket_f32` and `default_options_f32`.
 
 ### `bisect`
 
@@ -403,8 +400,6 @@ Options(xtol=1.9999999920083944e-12, rtol=4.76837158203125e-07, max_iter=100)
 ```
 
 - **Method:** It returns fixed values.
-
-Not in this language: attach_derivative
 
 ## Errors
 

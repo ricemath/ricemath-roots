@@ -1,3 +1,2 @@
-# Worker notes: demand-f101cf0c84c74be1a105f8eccde4d87c
-
-- 2026-12-14T09:33:44Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+Fix bloat finding: README sections for brent..ridders, newton, halley now refer to bisect for Inputs and Errors (about 90 lines cut).
+Next: run python/tests/test_readme.py and test_pypi_docs.py, then gate.
