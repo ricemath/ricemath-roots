@@ -11,8 +11,6 @@ WriteMakefile(
     TEST_REQUIRES    => { 'Test2::V0'     => 0 },
     LICENSE          => 'mit',
 
-    # Clear the generated single-license list before merging both license choices.
-    META_ADD   => { license => [] },
     META_MERGE => {
         'meta-spec' => { version => 2 },
 
