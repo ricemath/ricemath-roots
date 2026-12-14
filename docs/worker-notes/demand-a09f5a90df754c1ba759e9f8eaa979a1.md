@@ -12,3 +12,4 @@ MATLAB/Octave passed 12 tests with no failures. JavaScript page examples and Web
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. I will rerun the gate with XDG and Go lint caches under /tmp, without changing project configuration.
 The gate rerun has passed the page, Rust, cross-target and C checks again. It is now running MATLAB with temporary writable caches configured for the later Go checks.
 The rerun is still in the Octave tests and has reported no new failure. I am keeping the change limited to the reviewed page test fix.
+Temporary caches resolved the Go lint failure: staticcheck and golangci-lint report zero issues. The gate is running Go race tests next.
