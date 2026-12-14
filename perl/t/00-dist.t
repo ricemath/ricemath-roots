@@ -56,17 +56,30 @@ if ( -e "$dist/../.git" ) {
     open my $yml, '<', $workflow or croak $!;
     my $text = do { local $/ = undef; <$yml> };
     close $yml or croak $!;
-    like( $text, qr/tags:\s*\[\s*"v[*]",\s*"perl-v[*]"\s*\]/x, 'workflow triggers on v* and perl-v* tags' );
-    like( $text, qr/^\s*workflow_dispatch:/mx,                  'workflow has manual trigger' );
-    like( $text, qr/environment:\s*cpan/x,                      'upload uses environment cpan' );
-    like( $text, qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Roots}x, 'workflow checks MetaCPAN for duplicates' );
-    like( $text, qr/github[.]event_name\s*==\s*'push'/x,        'upload is gated on push events' );
+    like(
+        $text,
+        qr/tags:\s*\[\s*"v[*]",\s*"perl-v[*]"\s*\]/x,
+        'workflow triggers on v* and perl-v* tags'
+    );
+    like( $text, qr/^\s*workflow_dispatch:/mx, 'workflow has manual trigger' );
+    like( $text, qr/environment:\s*cpan/x,     'upload uses environment cpan' );
+    like(
+        $text,
+        qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Roots}x,
+        'workflow checks MetaCPAN for duplicates'
+    );
+    like( $text, qr/github[.]event_name\s*==\s*'push'/x, 'upload is gated on push events' );
     like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}x, 'upload is gated on v tags' );
-    like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}x, 'upload is gated on perl-v tags' );
-    like( $text, qr/if:\s*\$\{\{[^\n]*github[.]event_name/x, 'publish job runs only on tag pushes' );
-    like( $text, qr/PAUSE_USER/x,                               'upload reads PAUSE_USER secret' );
-    like( $text, qr/PAUSE_PASSWORD/x,                           'upload reads PAUSE_PASSWORD secret' );
-    like( $text, qr/cpan-upload\s+-u/x,                         'workflow uploads with cpan-upload' );
+    like(
+        $text,
+        qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}x,
+        'upload is gated on perl-v tags'
+    );
+    like( $text, qr/if:\s*\$\{\{[^\n]*github[.]event_name/x,
+        'publish job runs only on tag pushes' );
+    like( $text, qr/PAUSE_USER/x,       'upload reads PAUSE_USER secret' );
+    like( $text, qr/PAUSE_PASSWORD/x,   'upload reads PAUSE_PASSWORD secret' );
+    like( $text, qr/cpan-upload\s+-u/x, 'workflow uploads with cpan-upload' );
 }
 done_testing();
 1;
