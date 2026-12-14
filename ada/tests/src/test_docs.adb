@@ -119,14 +119,15 @@ package body Test_Docs with SPARK_Mode => Off is
       Names ("Newton"); Names ("Halley"); Names ("Expand_Bracket");
       Names ("Long_Float_Roots"); Names ("Float_Roots");
       Names ("Ricemath_Roots"); Names ("-gnatVF");
-      for Section of Sections'[To_Unbounded_String ("Status"),
-                      To_Unbounded_String ("Use"),
-                      To_Unbounded_String ("API"),
+      for Section of Sections'[To_Unbounded_String ("Install"),
+                      To_Unbounded_String ("Quick start"),
+                      To_Unbounded_String ("Functions"),
                       To_Unbounded_String ("Errors"),
-                      To_Unbounded_String ("Contracts and SPARK"),
-                      To_Unbounded_String ("Results and bits"),
-                      To_Unbounded_String ("Lint and tests"),
-                      To_Unbounded_String ("Example")]
+                      To_Unbounded_String ("Number types"),
+                      To_Unbounded_String ("Accuracy"),
+                      To_Unbounded_String ("Release notes"),
+                      To_Unbounded_String ("Help"),
+                      To_Unbounded_String ("Technical notes")]
       loop
          Assert (Index (Doc, "## " & To_String (Section) & LF) > 0,
                  "missing section " & To_String (Section));

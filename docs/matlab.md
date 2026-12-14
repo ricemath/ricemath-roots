@@ -121,6 +121,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `bisect`
 
 - **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
 - **Call:** `r = ricemath.roots.bisect(f, a, b, opts)`. It has one output only.
 - **Inputs:**
 
@@ -138,6 +139,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `brent`
 
 - **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
 - **Call:** `r = ricemath.roots.brent(f, a, b, opts)` or `[r, err] = ricemath.roots.brent(f, a, b, opts)`.
 - **Inputs:** The same as `bisect`.
 - **Result:** The struct with the fields above. With two outputs on success, `err` is `[]`. On a failure of the core, `r` is `[]` and `err` is a struct.
@@ -148,6 +150,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `toms748`
 
 - **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
 - **Call:** `r = ricemath.roots.toms748(f, a, b, opts)` or `[r, err] = ricemath.roots.toms748(f, a, b, opts)`.
 - **Inputs:** The same as `bisect`.
 - **Result:** The same as `brent`.
