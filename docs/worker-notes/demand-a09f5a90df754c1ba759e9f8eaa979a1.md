@@ -10,3 +10,4 @@ SIMD host tests passed. The gate is running aarch64 cross-target tests; no addit
 The aarch64 tests and C checks passed, including all C page examples. The full gate has reached MATLAB and the remaining language bindings; I am waiting for its final result.
 MATLAB/Octave passed 12 tests with no failures. JavaScript page examples and WebAssembly replay passed; the gate has reached Go.
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. I will rerun the gate with XDG and Go lint caches under /tmp, without changing project configuration.
+The gate rerun has passed the page, Rust, cross-target and C checks again. It is now running MATLAB with temporary writable caches configured for the later Go checks.
