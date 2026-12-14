@@ -51,7 +51,10 @@ fn main() -> Result<(), Error<f64>> {
     println!("root = {:.9}", root.root);
     println!("f(root) = {:e}", root.value);
     println!("stop = {:?}", root.stop);
-    println!("iterations = {}, calls of f = {}", root.iterations, root.evaluations);
+    println!(
+        "iterations = {}, calls of f = {}",
+        root.iterations, root.evaluations
+    );
     Ok(())
 }
 ```
