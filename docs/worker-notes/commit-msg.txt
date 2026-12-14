@@ -1,0 +1,7 @@
+ROOTS-PAGES-6: user pages for MATLAB and Octave and for Ada
+
+Rewrite docs/matlab.md and docs/ada.md with a section for each function.
+Move maintainer text to Technical notes. Update the section lists in
+matlab/tests/test_docs.m and ada/tests/src/test_docs.adb.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
