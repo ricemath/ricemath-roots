@@ -50,5 +50,19 @@ if ( -f "$dist/META.json" ) {
     like( $resources->{homepage},        qr{/docs/perl[.]md\z}x, 'homepage' );
     like( $resources->{bugtracker}{web}, qr{/issues\z}x,         'bugtracker' );
 }
+if ( -e "$dist/../.git" ) {
+    my $workflow = "$dist/../.github/workflows/cpan.yml";
+    ok( -f $workflow, 'CPAN workflow exists' );
+    open my $yml, '<', $workflow or croak $!;
+    my $text = do { local $/ = undef; <$yml> };
+    close $yml or croak $!;
+    like( $text, qr/tags:\s*\[\s*"v[*]",\s*"perl-v[*]"\s*\]/x, 'workflow triggers on v* and perl-v* tags' );
+    like( $text, qr/^\s*workflow_dispatch:/mx,                  'workflow has manual trigger' );
+    like( $text, qr/environment:\s*cpan/x,                      'upload uses environment cpan' );
+    like( $text, qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Roots}x, 'workflow checks MetaCPAN for duplicates' );
+    like( $text, qr/github[.]event_name\s*==\s*'push'/x,        'upload is gated on push events' );
+    like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}x, 'upload is gated on v tags' );
+    like( $text, qr/cpan-upload\s+-u/x,                         'workflow uploads with cpan-upload' );
+}
 done_testing();
 1;
