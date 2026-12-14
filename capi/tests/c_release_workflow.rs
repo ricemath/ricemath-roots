@@ -25,11 +25,20 @@ fn valid(workflow: &str) -> bool {
         return false;
     };
     let triggers = triggers.split("\npermissions:").next().unwrap_or_default();
-    let pins: Vec<_> = workflow.lines().filter_map(|line| line.split_once("uses:")).collect();
-    let pinned = !pins.is_empty() && pins.iter().all(|(_, action)| {
-        action.split_whitespace().next().and_then(|word| word.split_once('@'))
-            .is_some_and(|(_, sha)| sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()))
-    });
+    let pins: Vec<_> = workflow
+        .lines()
+        .filter_map(|line| line.split_once("uses:"))
+        .collect();
+    let pinned = !pins.is_empty()
+        && pins.iter().all(|(_, action)| {
+            action
+                .split_whitespace()
+                .next()
+                .and_then(|word| word.split_once('@'))
+                .is_some_and(|(_, sha)| {
+                    sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })
+        });
     triggers.contains("push:")
         && triggers.contains("tags: ['v*', 'c-v*']")
         && triggers.contains("workflow_dispatch:")
