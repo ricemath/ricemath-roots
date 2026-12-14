@@ -23,6 +23,7 @@ A wheel has no runtime dependency. Import the package with this line:
 import pyrmathroots as r
 ```
 
+Read the [install guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-roots/blob/main/docs/python-notes.md).
 The [Python guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/python.md) explains how the package loads its code.
 
 ## Quick start
@@ -136,6 +137,7 @@ The output is:
 ### `brent`
 
 - **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
 - **Call:** `def brent(f: Fn, a: float, b: float, options: Options | None = None) -> Root`. The f32 form is `brent_f32`, with the same arguments.
 - **Inputs:** the same as for `bisect`: `f`, `a`, `b` and `options`.
 - **Result:** a `Root`. The fields are the same as for `bisect`.
@@ -160,6 +162,7 @@ The output is:
 ### `toms748`
 
 - **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
 - **Call:** `def toms748(f: Fn, a: float, b: float, options: Options | None = None) -> Root`. The f32 form is `toms748_f32`, with the same arguments.
 - **Inputs:** the same as for `bisect`: `f`, `a`, `b` and `options`.
 - **Result:** a `Root`. The fields are the same as for `bisect`.
@@ -184,6 +187,7 @@ The output is:
 ### `chandrupatla`
 
 - **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
 - **Call:** `def chandrupatla(f: Fn, a: float, b: float, options: Options | None = None) -> Root`. The f32 form is `chandrupatla_f32`, with the same arguments.
 - **Inputs:** the same as for `bisect`: `f`, `a`, `b` and `options`.
 - **Result:** a `Root`. The fields are the same as for `bisect`.
@@ -208,6 +212,7 @@ The output is:
 ### `itp`
 
 - **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
 - **Call:** `def itp(f: Fn, a: float, b: float, options: Options | None = None) -> Root`. The f32 form is `itp_f32`, with the same arguments.
 - **Inputs:** the same as for `bisect`: `f`, `a`, `b` and `options`.
 - **Result:** a `Root`. The fields are the same as for `bisect`.
@@ -232,6 +237,7 @@ The output is:
 ### `ridders`
 
 - **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
 - **Call:** `def ridders(f: Fn, a: float, b: float, options: Options | None = None) -> Root`. The f32 form is `ridders_f32`, with the same arguments.
 - **Inputs:** the same as for `bisect`: `f`, `a`, `b` and `options`.
 - **Result:** a `Root`. The fields are the same as for `bisect`.
@@ -400,6 +406,8 @@ Options(xtol=1.9999999920083944e-12, rtol=4.76837158203125e-07, max_iter=100)
 ```
 
 - **Method:** It returns fixed values.
+
+Not in this language: attach_derivative
 
 ## Errors
 
