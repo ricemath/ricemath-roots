@@ -20,11 +20,9 @@ function block(after: string, lang: string): string {
 await test("the output of example.ts equals the text block of the document", (): void => {
   const module = process.env["RICEMATH_ROOTS_WASM"];
   assert.ok(module, "RICEMATH_ROOTS_WASM is not set");
-  const r = spawnSync(
-    "node",
-    ["--experimental-strip-types", exampleUrl.pathname, module],
-    { encoding: "utf8" },
-  );
+  const r = spawnSync("node", ["--experimental-strip-types", exampleUrl.pathname, module], {
+    encoding: "utf8",
+  });
   assert.equal(r.status, 0, r.stderr);
   const got = r.stdout.split("\n");
   const want = block("<!-- expected output of excel/examples/example.ts -->", "text").split("\n");
@@ -44,7 +42,15 @@ await test("the document names every id of functions.json and has no TODO", (): 
     assert.ok(doc.includes(f.id), `docs/excel.md does not name ${f.id}`);
   }
   assert.ok(!doc.includes("TODO"));
-  for (const heading of ["Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example"]) {
+  for (const heading of [
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ]) {
     assert.ok(doc.includes(`\n## ${heading}\n`), `missing section ${heading}`);
   }
 });

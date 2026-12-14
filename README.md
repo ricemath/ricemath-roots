@@ -8,6 +8,7 @@ This crate is the Rust version.
 It contains bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders methods.
 It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
+- [Excel add-in](docs/excel.md)
 - `no_std`: turn off the default `std` feature to use the crate without the standard library.
 - No allocation: the library allocates nothing.
 - No unsafe code in the default build.
