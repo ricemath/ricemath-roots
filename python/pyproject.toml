@@ -5,20 +5,26 @@ build-backend = "maturin"
 [project]
 name = "pyrmathroots"
 version = "0.1.1"
-description = "Find roots of real functions with bracketing, Newton and Halley methods, in f64 and f32."
+description = "Find the input that makes a function give zero, with bracketing, Newton and Halley methods."
+keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "numerical analysis", "solver"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",
 ]
