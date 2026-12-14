@@ -18,3 +18,4 @@ Full gate passed Rust, C, MATLAB/Octave, and wasm checks, then staticcheck faile
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
 Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
+Rerunning the project gate with writable cache directories; source changes remain limited to Excel runtime error mapping and its regression test.
