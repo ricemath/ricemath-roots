@@ -226,7 +226,9 @@ func TestReadmeExamplesRun(t *testing.T) {
 		if err := os.WriteFile(dir+"/main.go", []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		out, err := exec.Command("go", "run", "./"+dir).CombinedOutput() //nolint:gosec // fixed go tool, directory made by this test
+		cmd := exec.Command("go", "run", "main.go")
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Errorf("example %d does not run: %v\n%s", i+1, err, out)
 			continue
