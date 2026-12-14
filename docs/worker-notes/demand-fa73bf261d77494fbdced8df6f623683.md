@@ -1,0 +1,3 @@
+- Fix: post-check finding new-root-file (gate-out.txt in repo root).
+- Moved gate-out.txt to target/gate-out.txt (git-ignored build output folder); no reference to it in tracked files.
+- Existing cpan.yml, perl tests and docs/README install lines already present at head; checking gate next.
