@@ -1,6 +1,10 @@
-# @ricemath/roots
+# @ricemath/roots, for JavaScript and TypeScript
 
-This package finds a root of a real function in a bracket [a, b]. It has bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton and Halley solvers, in f64 and f32. Every number comes from the packaged `.wasm` file. The JavaScript wrapper only passes your function to the module.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+
+Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
+
+This package is the JavaScript and TypeScript version. It has bisect, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton and Halley solvers, in double precision (`f64`) and single precision (`f32`). Every number comes from the packaged `.wasm` file (a small binary program that runs in Node and in the browser). The JavaScript code only passes your function to that file. The package has type declarations for TypeScript.
 
 ## Install
 
@@ -8,21 +12,45 @@ This package finds a root of a real function in a bracket [a, b]. It has bisect,
 npm install @ricemath/roots
 ```
 
-Use Node 22 or later. The package is an ES module only.
+- Version: 0.1.1 (npm, 2026-12-11).
+- Node 22 or later. A browser that supports ES modules and WebAssembly.
+- The package is an ES module only. Use `import`, not `require`.
 
-## Example (Node)
+Import line:
+
+```js
+import { load, RootsError } from '@ricemath/roots';
+```
+
+In Node, `load()` reads `roots.wasm` from the package folder. In a browser, `load()` fetches `roots.wasm` from the same folder as `roots.js`. A bundler can move the file. Then fetch the bytes yourself and pass them to `load`. You can also pass a compiled `WebAssembly.Module`.
+
+```js
+import { load } from '@ricemath/roots';
+
+const bytes = await (await fetch('/assets/roots.wasm')).arrayBuffer();
+const roots = await load(bytes);
+```
+
+## Quick start
+
+A program that gets a result. Save it as `result.mjs` and run `node result.mjs`.
+
+```js
+import { load } from '@ricemath/roots';
+
+const roots = await load();
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.brent(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154275 19 tolerance
+```
+
+A program that shows an error. A failure throws `RootsError`.
 
 ```js
 import { load, RootsError } from '@ricemath/roots';
 
 const roots = await load();
-const cubic = x => x * x * x - 2 * x - 5;
-const brent = roots.f64.brent(cubic, 2, 3);
-console.log(brent.root.toPrecision(15), brent.evaluations, brent.stop);
-// => 2.09455148154275 19 tolerance
-const newton = roots.f64.newton(x => [x * x - 2, 2 * x], 0, 2, 1);
-console.log(newton.root.toPrecision(15), newton.evaluations, newton.stop);
-// => 1.41421356237309 38 tolerance
 try {
   roots.f64.bisect(x => x * x + 1, -1, 1);
 } catch (error) {
@@ -32,65 +60,379 @@ try {
 }
 ```
 
-## Example (browser)
-
-Call `load()` with no argument. In a browser, it fetches `roots.wasm` from the same folder as `roots.js`. In Node, it reads that file.
-
-A bundler can move the file. Then fetch the bytes yourself and pass them to `load`. You can also pass a compiled `WebAssembly.Module`.
-
-```js
-import { load } from '@ricemath/roots';
-
-const bytes = await (await fetch('/assets/roots.wasm')).arrayBuffer();
-const roots = await load(bytes);
-```
-
 ## Functions
 
-`load()` returns `{ version, exports, f64, f32 }`. The objects `f64` and `f32` have the same functions.
+`load()` returns `{ version, exports, f64, f32 }`. The objects `f64` and `f32` have the same functions. In the tables below, U is the unit of the input `x` and V is the unit of the output of your function. The library does not check units.
 
-| Function | Use |
-|---|---|
-| `defaults()` | Returns the default `xtol`, `rtol` and `maxIter`. |
-| `bisect(f, a, b, options?)` | Bisection on the bracket. |
-| `brent(f, a, b, options?)` | Brent method. |
-| `toms748(f, a, b, options?)` | TOMS 748 method. |
-| `chandrupatla(f, a, b, options?)` | Chandrupatla method. |
-| `itp(f, a, b, options?)` | ITP method. |
-| `ridders(f, a, b, options?)` | Ridders method. |
-| `newton(f, a, b, x0, options?)` | Safeguarded Newton. `f(x)` returns `[value, d1]`. |
-| `halley(f, a, b, x0, options?)` | Safeguarded Halley. `f(x)` returns `[value, d1, d2]`. |
-| `expandBracket(f, a, b, factor, maxSteps)` | Widens a bracket until the sign changes. |
+- A **bracket** is an interval `[a, b]` where your function has a different sign at each end. A continuous function must be zero somewhere inside it.
+- A **root** is an input for which your function gives zero.
+- **Tolerance** says how small the final bracket must be. A smaller tolerance gives a more exact root and needs more calls of your function.
 
-A solver returns `{ root, value, lo, hi, iterations, evaluations, stop }`. The field `stop` is `none`, `exact_zero`, `tolerance` or `no_progress`. `expandBracket` returns `{ lo, hi, fLo, fHi, evaluations }`.
+Each example below assumes `import { load, RootsError } from '@ricemath/roots'; const roots = await load();` at the top. A test runs each example and compares the lines that start with `// =>`.
+
+| Function | Call | Use |
+|---|---|---|
+| [`defaults`](#defaults) | `defaults()` | Returns the default settings. |
+| [`bisect`](#bisect) | `bisect(f, a, b, options?)` | Finds a root by cutting the interval in half again and again. |
+| [`brent`](#brent) | `brent(f, a, b, options?)` | Finds a root in an interval quickly and safely. |
+| [`toms748`](#toms748) | `toms748(f, a, b, options?)` | Finds a root in an interval with few calls of your function. |
+| [`chandrupatla`](#chandrupatla) | `chandrupatla(f, a, b, options?)` | Finds a root in an interval with a good mix of speed and safety. |
+| [`itp`](#itp) | `itp(f, a, b, options?)` | Finds a root in an interval and bounds the work that it needs. |
+| [`ridders`](#ridders) | `ridders(f, a, b, options?)` | Finds a root in an interval with a smooth, steady search. |
+| [`newton`](#newton) | `newton(f, a, b, x0, options?)` | Finds a root when you can also give the slope of the function. |
+| [`halley`](#halley) | `halley(f, a, b, x0, options?)` | Finds a root when you can give the slope and the slope of the slope. |
+| [`expandBracket`](#expandbracket) | `expandBracket(f, a, b, factor, maxSteps)` | Looks for an interval with a sign change when you only know a place to start. |
+
+Not in this language: attach_derivative
+
+### `defaults`
+
+- **Call:** `roots.f64.defaults()`, or `roots.f32.defaults()` for single precision.
+- **Inputs:** none.
+- **Result:** An object with `xtol` (unit U), `rtol` (no unit) and `maxIter` (count). A solver uses these settings when you give no options.
+- **Errors:** none.
+- **Example:**
+
+```js
+const d = roots.f64.defaults();
+console.log(d.xtol, d.rtol, d.maxIter);
+// => 2e-12 8.881784197001252e-16 100
+```
+
+### `bisect`
+
+- **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+- **Call:** `roots.f64.bisect(f, a, b, options?)`. The same function is `roots.f32.bisect` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.bisect(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154302 41 tolerance
+const s = roots.f32.bisect(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 22 tolerance
+```
+
+- **Method:** Bisection: it halves the interval and keeps the half with the sign change.
+
+### `brent`
+
+- **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+- **Call:** `roots.f64.brent(f, a, b, options?)`. The same function is `roots.f32.brent` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.brent(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154275 19 tolerance
+const s = roots.f32.brent(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 14 tolerance
+```
+
+- **Method:** Brent's method: it uses interpolation and falls back to halving when the interpolation is poor.
+
+### `toms748`
+
+- **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+- **Call:** `roots.f64.toms748(f, a, b, options?)`. The same function is `roots.f32.toms748` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.toms748(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154233 10 tolerance
+const s = roots.f32.toms748(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 8 tolerance
+```
+
+- **Method:** TOMS 748: it uses higher-order interpolation inside the bracket and keeps the bracket valid.
+
+### `chandrupatla`
+
+- **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+- **Call:** `roots.f64.chandrupatla(f, a, b, options?)`. The same function is `roots.f32.chandrupatla` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.chandrupatla(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154263 8 tolerance
+const s = roots.f32.chandrupatla(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 7 tolerance
+```
+
+- **Method:** Chandrupatla's method: it uses quadratic interpolation and falls back to halving.
+
+### `itp`
+
+- **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+- **Call:** `roots.f64.itp(f, a, b, options?)`. The same function is `roots.f32.itp` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.itp(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154233 11 tolerance
+const s = roots.f32.itp(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 8 tolerance
+```
+
+- **Method:** ITP (interpolate, truncate, project): it interpolates, then moves the guess toward the middle of the interval.
+
+### `ridders`
+
+- **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+- **Call:** `roots.f64.ridders(f, a, b, options?)`. The same function is `roots.f32.ridders` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+const r = roots.f64.ridders(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154233 47 tolerance
+const s = roots.f32.ridders(cubic, 2, 3);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 2.09455 12 tolerance
+```
+
+- **Method:** Ridders' method: it uses exponential interpolation and keeps a bracket as a safeguard.
+
+### `newton`
+
+- **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+- **Call:** `roots.f64.newton(f, a, b, x0, options?)`. The same function is `roots.f32.newton` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => [number, number]` | U in; V and V per U out | Your function. It returns `[f(x), f'(x)]`. | The value must be finite. A zero or infinite slope is not an error. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `x0` | `number` | U | The first guess. | Finite and inside the closed bracket. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const cosine = x => [Math.cos(x) - x, -Math.sin(x) - 1];
+const r = roots.f64.newton(cosine, 0, 1, 0.5);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 0.739085133215161 21 exact_zero
+const s = roots.f32.newton(cosine, 0, 1, 0.5);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 0.739085 26 tolerance
+```
+
+- **Method:** Newton's method: it follows the tangent line, and it uses bisection when a step is refused.
+
+### `halley`
+
+- **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+- **Call:** `roots.f64.halley(f, a, b, x0, options?)`. The same function is `roots.f32.halley` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => [number, number, number]` | U in; V, V per U and V per U squared out | Your function. It returns `[f(x), f'(x), f''(x)]`. | The value must be finite. A zero or infinite derivative is not an error. |
+| `a`, `b` | `number` | U | The two ends of the bracket. | Finite. `f` must change sign between them. Any order for the bracketing solvers. |
+| `x0` | `number` | U | The first guess. | Finite and inside the closed bracket. |
+| `options` | `{ xtol?, rtol?, maxIter? }` | `xtol`: U; `rtol`: none; `maxIter`: count | The settings. A missing field uses `defaults()`. | `xtol` and `rtol` are finite and at least 0. `maxIter` is an integer from 1 to 4294967295. |
+
+- **Result:** A `Root` object with these fields: `root` (number, unit U: the root); `value` (number, unit V: the value of `f` at `root`); `lo` and `hi` (numbers, unit U: the final bracket); `iterations` and `evaluations` (integers: the rounds, and the calls of your function); `stop` (string: `none`, `exact_zero`, `tolerance` or `no_progress`).
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `no_sign_change`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `expandBracket` first.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `invalid_input`: an end or an option is not valid. Give finite ends and valid options.
+  - `iteration_limit`: the search used `maxIter` iterations. Raise `maxIter` or the tolerance. The best estimate is in `error.partial`.
+- **Example:**
+
+```js
+const square = x => [x * x - 2, 2 * x, 2];
+const r = roots.f64.halley(square, 0, 2, 1);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 1.41421356237309 10 tolerance
+const s = roots.f32.halley(square, 0, 2, 1);
+console.log(s.root.toPrecision(6), s.evaluations, s.stop);
+// => 1.41421 20 tolerance
+```
+
+- **Method:** Halley's method: it uses the first and second derivatives for each step, and it uses bisection when a step is refused.
+
+### `expandBracket`
+
+- **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+- **Call:** `roots.f64.expandBracket(f, a, b, factor, maxSteps)`. The same function is `roots.f32.expandBracket` for single precision: it rounds the ends and the values that your function returns to `f32`. The result fields are still JavaScript numbers.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | U in, V out | Your function. | Must return a finite number. |
+| `a`, `b` | `number` | U | The start interval. | Finite. Any order. |
+| `factor` | `number` | none | How much the width grows at each step. 2 doubles it. | Finite and greater than 1. |
+| `maxSteps` | `number` | count | The largest number of widening steps. | Integer from 0 to 4294967295. With 0, only the start interval is checked. |
+
+- **Result:** A `Bracket` object with these fields: `lo` and `hi` (numbers, unit U: the new ends); `fLo` and `fHi` (numbers, unit V: the values there); `evaluations` (integer: the calls of your function). Give `lo` and `hi` to a solver.
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `invalid_input`: `factor` is not finite or not greater than 1, or an end is not finite (also after a widening that overflows). Correct the input.
+  - `non_finite_value`: your function returned NaN or infinity. Correct the function.
+  - `no_sign_change`: no zero and no sign change appeared within `maxSteps`. Raise `maxSteps` or `factor`, or move the start interval.
+- **Example:**
+
+```js
+const b = roots.f64.expandBracket(x => x - 10, 0, 1, 2, 10);
+console.log(b.lo, b.hi, b.fLo, b.fHi, b.evaluations);
+// => -15.5 16.5 -25.5 6.5 12
+const c = roots.f32.expandBracket(x => x - 10, 0, 1, 2, 10);
+console.log(c.lo, c.hi, c.fLo, c.fHi, c.evaluations);
+// => -15.5 16.5 -25.5 6.5 12
+```
+
+- **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
 
 ## Errors
 
-A failure throws `RootsError`. It has a numeric `status`, a `code` (the name of the status in the module) and the message `<code> (status <status>)`.
+A failure throws `RootsError`. It has these fields: `status` (a number), `code` (a text, the name of the status in the module), `partial` (a `Root` or null) and the message `<code> (status <status>)`.
 
-| Status | Name in `STATUS` |
-|---|---|
-| 1 | `NO_SIGN_CHANGE` |
-| 2 | `NON_FINITE_VALUE` |
-| 3 | `INVALID_INPUT` |
-| 4 | `ITERATION_LIMIT` |
-| 5 | `NULL_POINTER` |
-| 6 | `PANIC` |
-| 7 | `UNKNOWN_ERROR` |
-| 100 | `UNKNOWN_METHOD` |
+| Status | Name in `STATUS` | `code` | Cause | What to correct |
+|---|---|---|---|---|
+| 1 | `NO_SIGN_CHANGE` | `no_sign_change` | The bracket has no sign change. | Give a bracket where `f(a)` and `f(b)` differ in sign. |
+| 2 | `NON_FINITE_VALUE` | `non_finite_value` | Your function returned NaN or infinity. | Correct your function. |
+| 3 | `INVALID_INPUT` | `invalid_input` | An end or an option is not valid. | Give finite ends and valid options. |
+| 4 | `ITERATION_LIMIT` | `iteration_limit` | The search used `maxIter` iterations. | Raise `maxIter` or the tolerance. |
+| 5 | `NULL_POINTER` | `null_pointer` | An internal pointer was null. | Report it as a fault. |
+| 6 | `PANIC` | `panic` | The module caught an internal panic. | Report it as a fault. |
+| 7 | `UNKNOWN_ERROR` | `unknown_error` | An error that the module does not know. | Report it as a fault. |
+| 100 | `UNKNOWN_METHOD` | `unknown_method` | The wrapper asked for a method that the module does not have. | Report it as a fault. |
 
-Only status 4 sets `partial` to the root found so far. For other statuses, `partial` is null. A Rust panic is a `WebAssembly.RuntimeError`, not a `RootsError`. An exception that your function throws is thrown again after the call.
+Only status 4 sets `partial` to the root found so far. For other statuses, `partial` is null. A panic that the module cannot catch is a `WebAssembly.RuntimeError`, not a `RootsError`. An exception that your function throws is thrown again after the call.
 
-## Numbers and accuracy
+## Number types
 
-All values are JavaScript numbers. The f32 functions round their arguments and the outputs of your function to f32. `maxIter` and `maxSteps` must be integers from 0 to 4294967295. Missing options use `defaults()`.
+All values are JavaScript numbers (64-bit floats). The `f32` functions round their arguments, and the outputs of your function, to single precision. `maxIter` and `maxSteps` must be integers from 0 to 4294967295. Missing options use `defaults()`. TypeScript types are in `roots.d.ts`: `Options`, `Root`, `Bracket`, `Solvers`, `Roots` and `RootsError`.
 
-The results of the module have the same bits as the Rust crate. The repository replays 204 test problems in f64 and f32 and compares every bit. One instance serves one thread.
+## Accuracy
 
-## Documentation
+The results of the module have the same bits as the Rust crate. We compared 204 test problems, in `f64` and in `f32`, bit by bit: each root, value, status and count. The largest difference is 0 bits. One loaded instance serves one thread.
 
-Read the full document at https://github.com/ricemath/ricemath-roots/blob/HEAD/docs/wasm.md
+## Release notes
 
-## Licence
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-roots/blob/main/CHANGELOG.md).
 
-MIT OR Apache-2.0, at your option. See `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` in the package.
+### 0.1.1 (2026-12-11)
+
+- First release of `@ricemath/roots` on npm.
+- It runs the Rust core as WebAssembly in Node and in the browser, with the same results as the Rust crate.
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-roots/issues).
+
+## Technical notes
+
+The full maintainer document is [docs/wasm.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md). It describes the module ABI, the build and the checks. The package files are `roots.js`, `roots.d.ts`, `roots.wasm`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`. The repository checks the module with a replay of the 204 catalog problems and with the tests of this page.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
