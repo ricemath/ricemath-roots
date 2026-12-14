@@ -8,13 +8,13 @@ use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 use File::Find     qw(find);
 use ExtUtils::MakeMaker;
+use ExtUtils::Manifest qw(maniread);
+use CPAN::Meta::Validator;
 use CPAN::Meta;
 use version;
-my $dist = dirname( dirname( abs_path(__FILE__) ) );
-open my $manifest, '<', "$dist/MANIFEST" or croak $!;
-my @listed = <$manifest>;
-chomp @listed;
-close $manifest or croak $!;
+my $dist     = dirname( dirname( abs_path(__FILE__) ) );
+my $manifest = maniread("$dist/MANIFEST");
+my @listed   = grep { !/\A(?:MY)?META[.](?:json|yml)\z/x } keys %{$manifest};
 my @actual;
 find(
     {   no_chdir => 1,
@@ -41,8 +41,10 @@ if ( -f "$dist/../Cargo.toml" ) {
 if ( -f "$dist/META.json" ) {
     my $meta = CPAN::Meta->load_file("$dist/META.json");
     is( $meta->meta_spec_version, 2,                                     'metadata uses spec 2' );
-    is( $meta->authors,           ['Kevin J. Rice <info@ricemath.com>'], 'metadata author' );
-    is( $meta->license,           [qw(mit apache_2_0)],                  'dual license' );
+    is( [ $meta->authors ],       ['Kevin J. Rice <info@ricemath.com>'], 'metadata author' );
+    is( [ $meta->license ],       [qw(mit apache_2_0)],                  'dual license' );
+    my $validator = CPAN::Meta::Validator->new( $meta->as_struct );
+    ok( $validator->is_valid, 'valid CPAN metadata' );
     my $resources = $meta->resources;
     is( $resources->{repository}{web}, 'https://github.com/ricemath/ricemath-roots', 'repository' );
     like( $resources->{homepage},        qr{/docs/perl[.]md\z}x, 'homepage' );
