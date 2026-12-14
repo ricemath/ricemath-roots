@@ -11,7 +11,9 @@ import pytest
 PACKAGE = Path(__file__).resolve().parents[1]
 README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 PAIR = re.compile(r"```python\n([^`]*)```\n\nThe output is:\n\n```text\n([^`]*)```\n")
-FUNCTIONS = "bisect brent toms748 chandrupatla itp ridders newton halley expand_bracket default_options"
+FUNCTIONS = (
+    "bisect brent toms748 chandrupatla itp ridders newton halley expand_bracket default_options"
+)
 
 
 def test_examples_print_the_output_blocks(
@@ -30,8 +32,16 @@ def test_examples_print_the_output_blocks(
 def test_sections_and_functions() -> None:
     """The sections are in order, and each function has a section with the parts of the form."""
     titles = re.findall(r"^## (.+)$", README, re.MULTILINE)
-    assert titles[0] == "Install" and titles[-1] == "Help"
-    assert titles[1:4] == ["Quick start", "Functions", "Errors"]
+    assert titles == [
+        "Install",
+        "Quick start",
+        "Functions",
+        "Errors",
+        "Number types",
+        "Accuracy",
+        "Release notes",
+        "Help",
+    ]
     assert re.findall(r"^### `(\w+)`$", README, re.MULTILINE) == FUNCTIONS.split()
     parts = re.split(r"^### `\w+`$", README, flags=re.MULTILINE)[1:]
     for name, part in zip(FUNCTIONS.split(), parts, strict=True):
