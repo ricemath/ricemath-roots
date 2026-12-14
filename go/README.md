@@ -88,6 +88,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 - https://pkg.go.dev/ricemath.com/roots
 - https://github.com/ricemath/ricemath-roots/blob/HEAD/docs/go.md
 
-## Licence
+## License
 
 MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
