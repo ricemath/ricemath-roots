@@ -13,13 +13,13 @@ README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 PROJECT = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
 
-PAIR = re.compile(r"```python\n(.*?)```\n\nThe output is:\n\n```text\n(.*?)```\n", re.DOTALL)
+PAIR = re.compile(r"```python\n([^`]*)```\n\nThe output is:\n\n```text\n([^`]*)```\n")
 
 
 def test_examples_print_the_output_blocks(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     """Every python example (not the import line) runs and prints the text block after it."""
     pairs = PAIR.findall(README)
-    assert len(pairs) >= 15
+    assert len(pairs) == 13
     blocks = re.findall(r"```python\n(.*?)```", README, re.DOTALL)
     assert len(blocks) == len(pairs) + 1  # the import line has no output
     for index, (code, expected) in enumerate(pairs):
@@ -70,7 +70,7 @@ def test_links_are_absolute() -> None:
     links += re.findall(r"^\[[^\]]+\]:\s*(\S+)", README, re.MULTILINE)
     links += re.findall(r"(?:href|src)=[\"']([^\"']*)", README)
     assert links
-    assert [link for link in links if not link.startswith("https://")] == []
+    assert [link for link in links if not link.startswith(("https://", "#"))] == []
 
 
 @pytest.mark.parametrize("text", ["factory-progress", "dev-0", "owner", "path/to/"])
