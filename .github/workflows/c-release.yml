@@ -30,11 +30,11 @@ jobs:
             shared: libricemath_roots_capi.so
             static: libricemath_roots_capi.a
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-15
             shared: libricemath_roots_capi.dylib
             static: libricemath_roots_capi.a
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
             shared: libricemath_roots_capi.dylib
             static: libricemath_roots_capi.a
           - target: x86_64-pc-windows-msvc

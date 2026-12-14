@@ -1,5 +1,6 @@
 //! Offline contract checks for the C archive release workflow.
-use std::{error::Error, fs, path::Path};
+use core::error::Error;
+use std::{fs, path::Path};
 
 const GUARD: &str = "if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))";
 const TARGETS: [&str; 5] = [
