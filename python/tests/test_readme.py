@@ -13,16 +13,20 @@ README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 PROJECT = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
 
-def test_example_prints_the_output_block(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """The first python block runs and prints the text block that follows it."""
-    code, rest = README.split("```python\n", 1)[1].split("```\n", 1)
-    expected = rest.split("```text\n", 1)[1].split("```\n", 1)[0]
-    program = tmp_path / "readme_example.py"
-    program.write_text(code, encoding="utf-8")
-    runpy.run_path(str(program))
-    assert capsys.readouterr().out == expected
+PAIR = re.compile(r"```python\n(.*?)```\n\nThe output is:\n\n```text\n(.*?)```\n", re.DOTALL)
+
+
+def test_examples_print_the_output_blocks(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    """Every python example (not the import line) runs and prints the text block after it."""
+    pairs = PAIR.findall(README)
+    assert len(pairs) >= 15
+    blocks = re.findall(r"```python\n(.*?)```", README, re.DOTALL)
+    assert len(blocks) == len(pairs) + 1  # the import line has no output
+    for index, (code, expected) in enumerate(pairs):
+        program = tmp_path / f"readme_example_{index}.py"
+        program.write_text(code, encoding="utf-8")
+        runpy.run_path(str(program))
+        assert capsys.readouterr().out == expected, code
 
 
 def test_sections() -> None:
@@ -30,14 +34,28 @@ def test_sections() -> None:
     assert README.splitlines()[0] == "# pyrmathroots"
     assert re.findall(r"^## (.+)$", README, re.MULTILINE) == [
         "Install",
-        "Example",
-        "What you can calculate",
-        "Errors and number types",
+        "Quick start",
+        "Functions",
+        "Errors",
+        "Number types",
         "Accuracy",
-        "Rust core",
-        "Licence",
+        "Release notes",
+        "Help",
     ]
     assert "pip install pyrmathroots" in README
+
+
+def test_each_function_has_a_section() -> None:
+    """Each public function has a section with the parts of the form."""
+    names = ["bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley"]
+    names += ["expand_bracket", "default_options"]
+    headers = re.findall(r"^### `(\w+)`$", README, re.MULTILINE)
+    assert headers == names
+    parts = re.split(r"^### `\w+`$", README, flags=re.MULTILINE)[1:]
+    for name, part in zip(names, parts, strict=True):
+        for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+            assert f"**{label}:**" in part, (name, label)
+        assert f"[`{name}`](#{name})" in README
 
 
 def test_metadata() -> None:
