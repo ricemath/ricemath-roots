@@ -1,7 +1,0 @@
-ROOTS-EXCEL-3: Excel document, checked example and README bullet
-
-Adds docs/excel.md, excel/examples/example.ts and excel/tests/docs.test.ts,
-and one README bullet. functions.json lists no function at this head, so the
-example formulas use the wrapper method names.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
