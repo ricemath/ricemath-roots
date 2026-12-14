@@ -934,4 +934,45 @@ with tempfile.TemporaryDirectory(prefix="roots-cpan-build-") as build, \
     for command in (["perl", "Makefile.PL"], ["make", "test"]):
         subprocess.run(command, cwd=unpacked, env=env, check=True, timeout=60)
 PYTHON
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then
+  have node
+  node excel/tools/addin.mjs functions-json --check
+fi
+
+step "Excel: tsc --strict --noEmit"
+have tsc
+tsc -p excel/tsconfig.json --noEmit
+if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+  tsc --noEmit --strict --erasableSyntaxOnly --noUncheckedIndexedAccess --verbatimModuleSyntax --allowImportingTsExtensions --allowJs --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+have eslint
+have prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed in $JS_TOOLS"
+if grep -rnE 'eslint-disable' excel/src excel/tests excel/*.mjs | grep -vE 'eslint-disable-next-line [@a-z0-9/-]+ -- .+'; then
+  fail "eslint-disable without a rule and ' -- <reason>'"
+fi
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then
+  have node
+  node excel/tools/addin.mjs check-manifest
+fi
+
+step "Excel: custom functions under Node over the wasm module"
+have node
+[ -f target/wasm/ricemath_roots_wasm.wasm ] || fail "target/wasm/ricemath_roots_wasm.wasm is missing"
+RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" RICEMATH_ROOTS_RESULTS="$PWD/target/wasm/catalog_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then
+  have tsc
+  node excel/tools/addin.mjs build target/excel/dist
+fi
+
 printf '\nGATE GREEN\n'
