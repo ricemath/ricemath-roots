@@ -6,8 +6,8 @@ declare const Office: { onReady(callback: () => void): void };
 declare const CustomFunctions: {
   associate(id: string, fn: (...args: never[]) => unknown): void;
   Error: new (code: string, message?: string) => Error;
+  ErrorCode: Record<"invalidNumber" | "notAvailable" | "invalidValue", string>;
 };
-declare const ErrorCode: Record<"invalidNumber" | "notAvailable" | "invalidValue", string>;
 
 type CustomFunction = (...args: never[]) => unknown;
 
@@ -24,7 +24,9 @@ const CODES: Readonly<Record<ExcelErrorCode, "invalidNumber" | "notAvailable" | 
 export async function start(): Promise<void> {
   const response = await fetch(new URL("./ricemath_roots_wasm.wasm", import.meta.url));
   setEngine(await load(await response.arrayBuffer()));
-  setErrorFactory((code, message) => new CustomFunctions.Error(ErrorCode[CODES[code]], message));
+  setErrorFactory(
+    (code, message) => new CustomFunctions.Error(CustomFunctions.ErrorCode[CODES[code]], message),
+  );
   for (const [id, fn] of Object.entries(FUNCTION_MAP)) {
     CustomFunctions.associate(id, fn);
   }
