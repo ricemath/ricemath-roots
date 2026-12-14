@@ -1,7 +1,7 @@
-import type { Roots } from '../../wasm/js/roots.d.ts';
+import type { Roots } from "../../wasm/js/roots.d.ts";
 
 /** Excel error codes of the custom functions. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 type ErrorFactory = (code: ExcelErrorCode, message: string) => Error;
 
@@ -20,7 +20,7 @@ export function setEngine(roots: Roots): void {
 /** Returns the wrapper; throws before `setEngine`. */
 export function engine(): Roots {
   if (current === undefined) {
-    throw new Error('engine is not set: call setEngine first');
+    throw new Error("engine is not set: call setEngine first");
   }
   return current;
 }
@@ -30,8 +30,8 @@ export function setErrorFactory(factory: ErrorFactory): void {
   makeError = factory;
 }
 
-function isRootsError(e: unknown): e is { name: 'RootsError'; code: string; status: number } {
-  return e instanceof Error && e.name === 'RootsError';
+function isRootsError(e: unknown): e is { name: "RootsError"; code: string; status: number } {
+  return e instanceof Error && e.name === "RootsError";
 }
 
 /** Runs `fn`; maps a `RootsError` to an Excel error. Other exceptions pass. */
@@ -43,8 +43,8 @@ export function call<T>(fn: () => T): T {
       throw e;
     }
     if (e.status === INVALID_INPUT || e.status === NO_SIGN_CHANGE) {
-      throw makeError('#NUM!', `invalid input (${e.code})`);
+      throw makeError("#NUM!", `invalid input (${e.code})`);
     }
-    throw makeError('#VALUE!', `roots error (${e.code})`);
+    throw makeError("#VALUE!", `roots error (${e.code})`);
   }
 }
