@@ -1,4 +1,7 @@
 package Math::RiceMath::Roots;
+use strict;
+use warnings;
+our $VERSION = 'v0.1.1';
 ## no critic (Modules::ProhibitMultiplePackages) -- Private records and error classes share the public module to keep the dist within six files.
 package Math::RiceMath::Roots::Error;
 use strict;
@@ -42,18 +45,85 @@ use warnings;
 ## no critic (Modules::ProhibitMultiplePackages, Subroutines::RequireArgUnpacking) -- C ABI records are private colocated packages.
 use File::Basename qw(dirname);
 use File::Spec;
-my $extension = $^O eq 'darwin' ? 'dylib' : 'so';
-my $root      = dirname( File::Spec->rel2abs(__FILE__) );
-for ( 1 .. 4 ) { $root = dirname($root); }
-my $fallback
-    = File::Spec->catfile( $root, 'target', 'release', "libricemath_roots_capi.$extension" );
-my $library = $ENV{RICEMATH_ROOTS_LIB} // $fallback;
 
-if ( !-f $library ) {
-    Math::RiceMath::Roots::Error::LibraryNotFound->throw( message =>
-            "Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB=$library; default=$fallback"
-    );
+sub _library_names {
+    my ($platform) = @_;
+    return qw(ricemath_roots_capi.dll libricemath_roots_capi.dll) if $platform eq 'MSWin32';
+    return 'libricemath_roots_capi.dylib'                         if $platform eq 'darwin';
+    return 'libricemath_roots_capi.so';
 }
+
+sub _first_file {
+    my (@paths) = @_;
+    for my $path (@paths) { return $path if defined $path && -f $path; }
+    return;
+}
+
+sub _in_dirs {
+    my ( $names, @dirs ) = @_;
+    for my $dir (@dirs) {
+        next if !defined $dir || ref $dir || !length $dir;
+        my $found = _first_file( map { File::Spec->catfile( $dir, $_ ) } @{$names} );
+        return $found if defined $found;
+    }
+    return;
+}
+
+sub _not_found {
+    my ( $names, $detail ) = @_;
+    Math::RiceMath::Roots::Error::LibraryNotFound->throw(
+              message => 'Math::RiceMath::Roots::Error::LibraryNotFound: RICEMATH_ROOTS_LIB '
+            . $detail
+            . '; need '
+            . join( ', ', @{$names} )
+            . '; get https://github.com/ricemath/ricemath-roots/releases' );
+    return;
+}
+
+sub _find_library {
+    my @names    = _library_names($^O);
+    my $override = $ENV{RICEMATH_ROOTS_LIB};
+    if ( defined $override && length $override ) {
+        return $override if -f $override;
+        return _not_found( \@names, "does not exist: $override" );
+    }
+
+    # Optional providers do not add required CPAN dependencies.
+    my $alien = eval {
+        require Alien::RiceMath;
+        my $files
+            = Alien::RiceMath->can('dynamic_libs')
+            ? _first_file( Alien::RiceMath->dynamic_libs )
+            : undef;
+        $files // _in_dirs( \@names, Alien::RiceMath->dist_dir,
+            File::Spec->catdir( Alien::RiceMath->dist_dir, 'lib' ) );
+    };
+    return $alien if defined $alien;
+    my $share = _in_dirs( \@names,
+        map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Roots) ) }
+        grep { !ref $_ } @INC );
+    return $share if defined $share;
+    my $checked = eval {
+        require FFI::CheckLib;
+        _first_file( FFI::CheckLib::find_lib( lib => 'ricemath_roots_capi' ) );
+    };
+    return $checked if defined $checked;
+    my $variable
+        = $^O eq 'MSWin32' ? 'PATH' : $^O eq 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
+    my $separator = $^O eq 'MSWin32' ? qr/;/x : qr/:/x;
+    my $system    = _in_dirs(
+        \@names,
+        split( $separator, $ENV{$variable} // q{} ),
+        qw(/usr/local/lib /usr/lib /opt/homebrew/lib)
+    );
+    return $system if defined $system;
+    my $root = dirname( File::Spec->rel2abs(__FILE__) );
+    for ( 1 .. 4 ) { $root = dirname($root); }
+    my $fallback = _in_dirs( \@names, File::Spec->catdir( $root, 'target', 'release' ) );
+    return $fallback if defined $fallback;
+    return _not_found( \@names, 'is unset or empty' );
+}
+my $library = _find_library();
 require FFI::Platypus;
 FFI::Platypus->VERSION('2.00');
 require FFI::Platypus::Record;
@@ -150,10 +220,8 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
-our $VERSION = '0.1.1';
 my $native = Math::RiceMath::Roots::FFI::version();
-croak "C library version $native differs from distribution $VERSION\n" if $native ne $VERSION;
-$VERSION = $native;
+croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
 sub _options {
     my ($suffix) = @_;

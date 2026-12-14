@@ -1,9 +1,20 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
-require Math::RiceMath::Roots;
+use Cwd            qw(abs_path);
+use File::Basename qw(dirname);
+my $dist   = dirname( dirname( abs_path(__FILE__) ) );
+my $repo   = dirname($dist);
+my $loaded = eval { require Math::RiceMath::Roots; 1; };
+
+if ( !$loaded ) {
+    my $error = $@;
+    croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
+    plan( skip_all => 'native library is not installed' );
+}
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping) -- Exception tests inspect the saved error directly.
 
 # Bits written from one run of the scalar Rust solver through the C library.
@@ -37,7 +48,7 @@ for my $name ( sort keys %want ) {
     };
     is( $@, $exception, "$name die preserved" );
 }
-my $pod = do { local ( @ARGV, $/ ) = ('perl/lib/Math/RiceMath/Roots.pm'); <> };
+my $pod = do { local ( @ARGV, $/ ) = ("$dist/lib/Math/RiceMath/Roots.pm"); <> };
 for my $name (@Math::RiceMath::Roots::EXPORT_OK) {
     ( my $base = $name ) =~ s/_f32\z//x;
     like( $pod, qr/^=head2 [^\n]*\b\Q$base\E\b/mx, "POD for $name" );

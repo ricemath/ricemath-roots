@@ -899,4 +899,39 @@ else
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" prove -I perl/lib -r perl/t
 fi
+step "Perl: standalone CPAN tarball smoke test"
+python3 -I - "$PWD" <<'PYTHON'
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+repo = Path(sys.argv[1])
+env = dict(os.environ)
+for key in list(env):
+    if key.startswith("RICEMATH_"):
+        del env[key]
+# The C gate builds the release library with offline Cargo.
+names = (["ricemath_roots_capi.dll", "libricemath_roots_capi.dll"] if sys.platform == "win32"
+         else ["libricemath_roots_capi.dylib"] if sys.platform == "darwin"
+         else ["libricemath_roots_capi.so"])
+library = next(repo / "target/release" / name for name in names
+               if (repo / "target/release" / name).is_file())
+env["RICEMATH_ROOTS_LIB"] = str(library)
+with tempfile.TemporaryDirectory(prefix="roots-cpan-build-") as build, \
+     tempfile.TemporaryDirectory(prefix="roots-cpan-test-") as test:
+    source = Path(build) / "perl"
+    shutil.copytree(repo / "perl", source)
+    for command in (["perl", "Makefile.PL"], ["make", "distcheck"], ["make", "dist"]):
+        subprocess.run(command, cwd=source, env=env, check=True, timeout=60)
+    archive = source / "Math-RiceMath-Roots-v0.1.1.tar.gz"
+    with tarfile.open(archive) as tar:
+        tar.extractall(test, filter="data")
+    unpacked = Path(test) / "Math-RiceMath-Roots-v0.1.1"
+    for command in (["perl", "Makefile.PL"], ["make", "test"]):
+        subprocess.run(command, cwd=unpacked, env=env, check=True, timeout=60)
+PYTHON
 printf '\nGATE GREEN\n'
