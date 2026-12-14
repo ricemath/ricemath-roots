@@ -10,3 +10,4 @@ Full gate has passed workspace Rust tests, doctests, fixture/spec checks, lint c
 - 2026-12-14T23:34:03Z launcher: no commit for 60 s; 283 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
 Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
 Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
+Full gate is still running after successful focused Excel checks; no further code changes needed while validation completes.
