@@ -24,6 +24,7 @@ def example_pairs(page: str) -> list[tuple[str, str]]:
 
 
 def main() -> int:
+    """Build and run each C page example; return 1 on any mismatch."""
     page = Path("docs/c-api.md").read_text(encoding="utf-8")
     lib = "target/release/libricemath_roots_capi.a"
     pairs = example_pairs(page)
@@ -37,12 +38,13 @@ def main() -> int:
             src.write_text(code, encoding="utf-8")
             cc = ["cc", "-std=c99", "-Wall", "-Wextra", "-I", "capi/include", str(src), lib,
                   "-ldl", "-lpthread", "-lm", "-o", str(exe)]
-            built = subprocess.run(cc, capture_output=True, text=True, check=False)
+            built = subprocess.run(cc, capture_output=True, text=True, check=False)  # noqa: S603
             if built.returncode != 0:
                 print(f"example {n}: build failed\n{built.stderr}")
                 bad += 1
                 continue
-            out = subprocess.run([str(exe)], capture_output=True, text=True, check=False).stdout
+            run = subprocess.run([str(exe)], capture_output=True, text=True, check=False)  # noqa: S603
+            out = run.stdout
             if out != expected:
                 print(f"example {n}: output differs\n--- page\n{expected}--- actual\n{out}")
                 bad += 1
