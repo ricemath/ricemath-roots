@@ -11,11 +11,10 @@ await test("Office startup maps solver errors through CustomFunctions.ErrorCode"
   assert.ok(path, "RICEMATH_ROOTS_WASM is not set");
   const bytes = await readFile(path);
   class OfficeError extends Error {
-    constructor(
-      readonly code: string,
-      message?: string,
-    ) {
+    readonly code: string;
+    constructor(code: string, message?: string) {
       super(message);
+      this.code = code;
     }
   }
   const previous = Object.getOwnPropertyDescriptor(globalThis, "CustomFunctions");

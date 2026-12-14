@@ -20,7 +20,8 @@ const CODES: Readonly<Record<ExcelErrorCode, "invalidNumber" | "notAvailable" | 
   "#VALUE!": "invalidValue",
 };
 
-async function start(): Promise<void> {
+/** Loads the wasm engine and registers the custom functions with Office. */
+export async function start(): Promise<void> {
   const response = await fetch(new URL("./ricemath_roots_wasm.wasm", import.meta.url));
   setEngine(await load(await response.arrayBuffer()));
   setErrorFactory((code, message) => new CustomFunctions.Error(ErrorCode[CODES[code]], message));
