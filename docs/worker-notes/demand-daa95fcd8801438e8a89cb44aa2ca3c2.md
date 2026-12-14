@@ -8,3 +8,4 @@
 - 2026-12-14T22:00:52Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: docs/worker-notes/demand-daa95fcd8801438e8a89cb44aa2ca3c2.md, perl/t/00-dist.t.
 - 2026-12-14T22:01:53Z launcher: no commit for 60 s; 545 s elapsed. Files changed so far: docs/worker-notes/demand-daa95fcd8801438e8a89cb44aa2ca3c2.md, perl/t/00-dist.t.
 - 2026-12-14T22:02:54Z launcher: no commit for 60 s; 606 s elapsed. Files changed so far: docs/worker-notes/demand-daa95fcd8801438e8a89cb44aa2ca3c2.md, perl/t/00-dist.t.
+- Split long regex in perl/t/00-dist.t line 66 (ProhibitComplexRegexes). Gate fails: 02-solvers.t not perltidy-clean; Perl::Tidy and Perl::Critic modules missing in this env, so tidy/critic cannot run here. Stopping with PARTIAL.
