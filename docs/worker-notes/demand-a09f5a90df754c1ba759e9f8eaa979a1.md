@@ -17,3 +17,4 @@ Go race tests passed. Cross-platform Go builds are running before the remaining 
 Go lint, race tests and cross builds passed. The gate stopped because the launcher git shim emitted an invalid archive for the standalone Go check; I am checking the system Git read-only archive command.
 System Git produces a valid archive. I restarted the unchanged gate with /usr/bin earlier on PATH and writable temporary caches; both prior stops were environment issues.
 The third gate run passed page checks and host Rust tests with system Git on PATH. No further code change has been made.
+The third run passed Rust documentation, the microcontroller build and host SIMD tests. It continues through cross-target checks without a failure.
