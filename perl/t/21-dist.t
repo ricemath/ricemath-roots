@@ -4,8 +4,14 @@ use warnings;
 use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
+my $dist = dirname( dirname( abs_path(__FILE__) ) );
+my $repo = dirname($dist);
+plan( skip_all => 'repository checkout required' ) if !-e "$repo/.git";
+chdir $repo or die $!;
 use Config;
-use Cwd        qw(abs_path getcwd);
+use Cwd qw(getcwd);
 use File::Copy qw(copy);
 use File::Find qw(find);
 use File::Path qw(make_path);
@@ -51,7 +57,7 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $executable, 'distcheck' ], [ $execu
         ) or diag $text;
     }
 }
-ok( -f 'Math-RiceMath-Roots-0.1.1.tar.gz', 'dist creates the versioned tarball' );
+ok( -f 'Math-RiceMath-Roots-v0.1.1.tar.gz', 'dist creates the versioned tarball' );
 chdir $original or croak $!;
 done_testing();
 1;

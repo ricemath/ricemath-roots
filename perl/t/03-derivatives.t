@@ -3,6 +3,10 @@ use strict;
 use warnings;
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
+my $dist = dirname( dirname( abs_path(__FILE__) ) );
+my $repo = dirname($dist);
 require Math::RiceMath::Roots;
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping) -- Exception tests inspect the saved error directly.
 
@@ -37,7 +41,7 @@ for my $name ( sort keys %want ) {
     };
     is( $@, $exception, "$name die preserved" );
 }
-my $pod = do { local ( @ARGV, $/ ) = ('perl/lib/Math/RiceMath/Roots.pm'); <> };
+my $pod = do { local ( @ARGV, $/ ) = ("$dist/lib/Math/RiceMath/Roots.pm"); <> };
 for my $name (@Math::RiceMath::Roots::EXPORT_OK) {
     ( my $base = $name ) =~ s/_f32\z//x;
     like( $pod, qr/^=head2 [^\n]*\b\Q$base\E\b/mx, "POD for $name" );
