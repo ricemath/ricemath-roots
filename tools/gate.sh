@@ -730,6 +730,19 @@ if have_go "Go module alone"; then
   rm -rf "$tmp"
 fi
 
+step "Ada: the module alone (a copy of ada/ outside the repository)"
+if command -v gprbuild >/dev/null 2>&1; then
+  tmp=$(mktemp -d)
+  git archive --format=tar HEAD ada | tar -xf - -C "$tmp"
+  (
+    cd "$tmp/ada"
+    gprbuild -P ricemath_roots.gpr -XRICEMATH_ROOTS_BUILD_ROOT="$tmp/build" -p -j2 -q
+  )
+  rm -rf "$tmp"
+else
+  echo "SKIPPED: Ada module alone: gprbuild is not installed"
+fi
+
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$HOME/.local/ada/share/gpr"
 ADA_X="-XRICEMATH_ROOTS_BUILD_ROOT=$PWD/target/ada"
 have_ada() { have_tool gprbuild "$1" && have_tool gnat "$1"; }

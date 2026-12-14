@@ -1,5 +1,15 @@
 name = "ricemath_roots"
 version = "0.1.1"
 description = "Generic Ada 2022 one-dimensional root finding"
+long-description = """
+ricemath_roots finds the input at which a function of one variable gives zero. \
+Many problems ask this question, for example the rate at which a loan balance reaches zero. \
+The library has the solvers bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded \
+Newton and Halley, and bracket expansion, which widens an interval until it holds a root. \
+It is written in Ada 2022, has no dependency on another Ada library, and gives the same results \
+as the Rust crate of the same name. Documentation: https://ricemath.com/roots"""
 licenses = "MIT OR Apache-2.0"
+website = "https://ricemath.com/roots"
+tags = ["root-finding", "numerics", "bisection", "brent", "newton", "math"]
+maintainers-logins = ["justanyone"]
 project-files = ["ricemath_roots.gpr"]
