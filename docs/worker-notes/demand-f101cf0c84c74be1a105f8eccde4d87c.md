@@ -1,3 +1,4 @@
 Plan: regenerate python/README.md from functions.md via a temp script, update test_readme.py and pyproject. Run page check and gate.
 - 2026-12-14T09:13:05Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
 - 2026-12-14T09:15:07Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-f101cf0c84c74be1a105f8eccde4d87c.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+- 2026-12-14T09:16:07Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-f101cf0c84c74be1a105f8eccde4d87c.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
