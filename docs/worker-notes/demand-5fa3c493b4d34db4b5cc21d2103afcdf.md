@@ -24,3 +24,4 @@ Writable caches resolved staticcheck; Go tests and cross builds passed. Gate now
 Confirmed launcher git shim yields an invalid archive, while /usr/bin/git archive of the same HEAD passes tar validation. Rerunning the unchanged gate with a shell function using system Git only for the read-only archive command; all other Git commands keep the launcher shim.
 Full gate rerun continues with writable caches and read-only system Git archive; Excel regression coverage and focused checks pass, with no further implementation changes.
 Full gate rerun continues with writable caches and read-only system Git archive; Excel regression coverage and focused checks pass, with no further implementation changes.
+Full gate rerun continues with writable caches and read-only system Git archive; Excel regression coverage and focused checks pass, with no further implementation changes.
