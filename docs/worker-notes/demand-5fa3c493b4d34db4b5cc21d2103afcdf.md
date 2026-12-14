@@ -6,3 +6,4 @@ Metadata and manifest checks pass; standalone dispatch tests lack the gate-provi
 Excel lint and formatting pass. Added a runtime regression for the startup error factory: it currently uses a nonexistent global ErrorCode instead of CustomFunctions.ErrorCode; reproducing against real wasm before fixing it.
 Reproduced ReferenceError: ErrorCode is not defined with real wasm. Corrected startup to use CustomFunctions.ErrorCode; regression covers invalid input and nonfinite-value errors and registration. Resolving test lint findings before full validation.
 All nine Excel Node tests pass with real wasm, including both startup error-code branches. Strict TypeScript checks, ESLint, Prettier, metadata, manifest, and emitted add-in build pass; waiting for full-gate completion.
+Full gate has passed workspace Rust tests, doctests, fixture/spec checks, lint checks, and validation report comparison; no failures so far, now building no_std tests.
