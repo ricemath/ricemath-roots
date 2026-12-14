@@ -32,7 +32,6 @@ fn check_printed(n: usize) {
     assert_eq!(printed.trim_end(), expected, "example {n}");
 }
 
-
 // Given README example 1, when it runs, then it prints the result in the README.
 #[test]
 fn readme_quick_start_block_1() {
@@ -44,7 +43,10 @@ fn readme_quick_start_block_1() {
         println!("root = {:.9}", root.root);
         println!("f(root) = {:e}", root.value);
         println!("stop = {:?}", root.stop);
-        println!("iterations = {}, calls of f = {}", root.iterations, root.evaluations);
+        println!(
+            "iterations = {}, calls of f = {}",
+            root.iterations, root.evaluations
+        );
         Ok(())
     }
     main().unwrap();
