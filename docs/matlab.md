@@ -216,7 +216,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 ### `expand_bracket`
 
 - **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
-- **Call:** `b = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)`.
+- **Call:** `b = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)` or `[b, err] = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)`.
 - **Inputs:**
 
   | Name | Type | Unit | Meaning | Limits |
@@ -227,7 +227,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
   | `max_steps` | integer scalar | count | The largest number of widening steps | At least 0; fits in `uint32` |
 
 - **Result:** A struct with `lo`, `hi` (unit U), `f_lo`, `f_hi` (unit V) and `evaluations` (`uint32`). Give `lo` and `hi` to a solver.
-- **Errors:** The call throws `ricemath:roots:invalid_input` when `factor` is not finite or is not greater than 1, or when an end is not finite or overflows. It throws `ricemath:roots:non_finite_value` when `f` returns NaN or infinity. It throws `ricemath:roots:iteration_limit` when no sign change appears within `max_steps`. Use a larger `factor` or `max_steps`, or another start interval.
+- **Errors:** The call throws `ricemath:roots:invalid_input` when `factor` is not finite or is not greater than 1, or when an end is not finite or overflows. It throws `ricemath:roots:non_finite_value` when `f` returns NaN or infinity. It throws `ricemath:roots:no_sign_change` when no zero and no sign change appear within `max_steps`. With two outputs, you get `err` instead of a throw. Use a larger `factor` or `max_steps`, or another start interval.
 - **Example:** `b = ricemath.roots.expand_bracket(@(x) x.^2 - 2, 0, 1, 2, 8)` gives `b.lo` = -0.5, `b.hi` = 1.5 and `b.evaluations` = 4, as the Quick start shows.
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`.
 
@@ -237,7 +237,7 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 - **Call:** `o = ricemath.roots.default_options()` or `o = ricemath.roots.default_options('single')`.
 - **Inputs:** An optional char: `'double'` (the default) or `'single'`.
 - **Result:** A struct with `xtol` = 2e-12 (unit U), `rtol` = 4 times `eps` of the class (no unit) and `max_iter` = 100.
-- **Errors:** The call throws `ricemath:roots:invalid_input` when the argument is not `'double'` or `'single'`.
+- **Errors:** The call throws an error when the argument is not `'double'` or `'single'`. Give one of these two words.
 - **Example:** `o = ricemath.roots.default_options(); o.max_iter = 200;` and then `ricemath.roots.brent(f, 0, 2, o)`.
 - **Method:** It returns fixed values.
 

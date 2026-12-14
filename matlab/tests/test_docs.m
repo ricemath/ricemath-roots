@@ -6,7 +6,7 @@ function test_docs(document)
         document = fileread('docs/matlab.md');
     end
     script = fileread('matlab/examples/example.m');
-    example = regexp(document, '## Example\n.*?```matlab\n(.*?)```', 'tokens', 'once');
+    example = regexp(document, '## Quick start\n.*?```matlab\n(.*?)```', 'tokens', 'once');
     assert(~isempty(example), 'Missing MATLAB example block');
     compare_lines(example{1}, script, 'script');
     marker = '<!-- expected output of matlab/examples/example.m -->';
@@ -19,8 +19,8 @@ function test_docs(document)
         [~, name] = fileparts(functions(k).name);
         assert(~isempty(strfind(document, ['`' name '`'])), ['Undocumented function: ' name]);
     end
-    sections = {'Status', 'Build with Octave', 'Build with MATLAB', 'API', ...
-                'Callbacks', 'Bits', 'Lint and tests', 'Example'};
+    sections = {'Install', 'Quick start', 'Functions', 'Errors', 'Number types', ...
+                'Accuracy', 'Release notes', 'Help', 'Technical notes'};
     for k = 1:numel(sections)
         assert(~isempty(strfind(document, ['## ' sections{k}])));
     end
