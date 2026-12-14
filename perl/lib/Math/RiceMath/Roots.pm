@@ -91,7 +91,12 @@ sub _find_library {
     # Optional providers do not add required CPAN dependencies.
     my $alien = eval {
         require Alien::RiceMath;
-        _in_dirs( \@names, Alien::RiceMath->dist_dir );
+        my $files
+            = Alien::RiceMath->can('dynamic_libs')
+            ? _first_file( Alien::RiceMath->dynamic_libs )
+            : undef;
+        $files // _in_dirs( \@names, Alien::RiceMath->dist_dir,
+            File::Spec->catdir( Alien::RiceMath->dist_dir, 'lib' ) );
     };
     return $alien if defined $alien;
     my $share = _in_dirs( \@names,

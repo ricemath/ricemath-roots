@@ -10,7 +10,10 @@ WriteMakefile(
     PREREQ_PM        => { 'FFI::Platypus' => '2.00' },
     TEST_REQUIRES    => { 'Test2::V0'     => 0 },
     LICENSE          => 'mit',
-    META_MERGE       => {
+
+    # Clear the generated single-license list before merging both license choices.
+    META_ADD   => { license => [] },
+    META_MERGE => {
         'meta-spec' => { version => 2 },
         license     => [qw(mit apache_2_0)],
         resources   => {
