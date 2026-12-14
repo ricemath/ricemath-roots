@@ -18,3 +18,4 @@ Go lint, race tests and cross builds passed. The gate stopped because the launch
 System Git produces a valid archive. I restarted the unchanged gate with /usr/bin earlier on PATH and writable temporary caches; both prior stops were environment issues.
 The third gate run passed page checks and host Rust tests with system Git on PATH. No further code change has been made.
 The third run passed Rust documentation, the microcontroller build and host SIMD tests. It continues through cross-target checks without a failure.
+Cross-target and C checks passed again. The gate is running Octave with no new environment failure.
