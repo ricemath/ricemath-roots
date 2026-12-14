@@ -1,3 +1,4 @@
 - Fix: post-check finding new-root-file (gate-out.txt in repo root).
 - Moved gate-out.txt to target/gate-out.txt (git-ignored build output folder); no reference to it in tracked files.
 - Existing cpan.yml, perl tests and docs/README install lines already present at head; checking gate next.
+- 2026-12-14T23:00:40Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-fa73bf261d77494fbdced8df6f623683.md, perl/t/00-dist.t.
