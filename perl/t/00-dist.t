@@ -62,6 +62,11 @@ if ( -e "$dist/../.git" ) {
     like( $text, qr{fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Roots}x, 'workflow checks MetaCPAN for duplicates' );
     like( $text, qr/github[.]event_name\s*==\s*'push'/x,        'upload is gated on push events' );
     like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/v'\)}x, 'upload is gated on v tags' );
+    like( $text, qr{startsWith\(github[.]ref,\s*'refs/tags/perl-v'\)}x, 'upload is gated on perl-v tags' );
+    like( $text, qr/if:\s*\$\{\{[^\n]*github[.]event_name\s*==\s*'push'[^\n]*\}\}/x,
+        'publish job runs only on tag pushes' );
+    like( $text, qr/cpan-upload[\s\S]*?PAUSE_USER[\s\S]*?PAUSE_PASSWORD/x,
+        'upload uses the PAUSE credentials' );
     like( $text, qr/cpan-upload\s+-u/x,                         'workflow uploads with cpan-upload' );
 }
 done_testing();
