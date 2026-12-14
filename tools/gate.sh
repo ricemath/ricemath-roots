@@ -914,8 +914,13 @@ env = dict(os.environ)
 for key in list(env):
     if key.startswith("RICEMATH_"):
         del env[key]
-# The existing Perl replay step builds this library with offline Cargo.
-env["RICEMATH_ROOTS_LIB"] = str(repo / "target/python/release/libricemath_roots_capi.so")
+# The C gate builds the release library with offline Cargo.
+names = (["ricemath_roots_capi.dll", "libricemath_roots_capi.dll"] if sys.platform == "win32"
+         else ["libricemath_roots_capi.dylib"] if sys.platform == "darwin"
+         else ["libricemath_roots_capi.so"])
+library = next(repo / "target/release" / name for name in names
+               if (repo / "target/release" / name).is_file())
+env["RICEMATH_ROOTS_LIB"] = str(library)
 with tempfile.TemporaryDirectory(prefix="roots-cpan-build-") as build, \
      tempfile.TemporaryDirectory(prefix="roots-cpan-test-") as test:
     source = Path(build) / "perl"
