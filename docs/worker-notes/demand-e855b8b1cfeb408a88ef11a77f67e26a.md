@@ -4,3 +4,4 @@ I will run focused Perl checks, then tools/gate.sh, and record results here.
 What failed: the retained Perl test needed configured perltidy formatting.
 What changed: formatted perl/t/00-dist.t; workflow assertions remain unchanged.
 Next: run focused Perl test and the repository gate.
+- 2026-12-14T23:58:10Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
