@@ -10,3 +10,4 @@ Full gate passed MATLAB and wasm replay, then stopped because staticcheck tried 
 The unchanged full gate is rerunning with writable cache environment variables; repeated Rust and lint checks pass. No new tests or source edits are justified by the observed timeout/cache failures.
 Rerun cross-target tests passed again; gate is reaching C/MATLAB checks before the previously blocked Go cache step. Continuing verification with no changes to gate or source.
 - 2026-12-15T00:28:58Z launcher: no commit for 60 s; 525 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
+C checks and MATLAB lint passed on rerun; waiting for Octave replay to finish before Go. No additional failure has appeared.
