@@ -27,3 +27,5 @@ The redirected gate passed staticcheck but failed in the unrelated Go standalone
 - 2026-12-15T00:16:22Z launcher: no commit for 60 s; 1242 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
 - 2026-12-15T00:17:22Z launcher: no commit for 60 s; 1303 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
 - 2026-12-15T00:18:24Z launcher: no commit for 60 s; 1364 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
+Gate with system git passed Go checks and reached Excel Node tests, then failed because installed Node 22 lacks TypeScript support required by the existing command; no task-scoped change can fix this.
+Final task change: perltidy-formatted perl/t/00-dist.t; focused Perl test (16 assertions) and perlcritic pass. Full gate did not reach GATE GREEN.
