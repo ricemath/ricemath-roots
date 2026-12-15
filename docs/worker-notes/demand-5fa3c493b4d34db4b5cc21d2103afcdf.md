@@ -21,3 +21,4 @@ Final full-gate attempt is running with both environment workarounds; host Rust,
 Final run passed cross-target and C checks, and is running Octave. Waiting for standalone Go and the remaining binding/Excel stages; no code failure reproduced.
 Final run passed Octave and wasm replay; Go lint again reports zero issues. Go race tests and standalone-module verification are next.
 Standalone Go check passed using system Git archive. Gate reached Python after Ada; existing Ada test_newton_bracket style diagnostics appeared but the unchanged gate continued. Leaving unrelated Ada files untouched.
+Python ctypes tests (105), installed-wheel tests (10), and fallback replay tests (5) passed. PyO3 package checks are running at the stage of the original timeout; no assertion failure observed.
