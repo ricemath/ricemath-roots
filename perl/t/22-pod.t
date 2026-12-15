@@ -77,8 +77,12 @@ $program =~ s/^[ ]//gmx;
 like( $program, qr/\buse[ ]Math::RiceMath::Roots\b/x, 'synopsis loads the module' );
 unlike( $program, qr/\A\s*print[^\n]*\$VERSION/x, 'synopsis does not only print the version' );
 my $loaded = eval { require Math::RiceMath::Roots; 1; };
+my $error  = $@;
 SKIP: {
-    skip 'native library not present', 3 if !$loaded;
+    if ( !$loaded ) {
+        croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
+        skip( 'native library not present', 3 );
+    }
     my ( $handle, $file ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$handle} $program or croak $!;
     close $handle            or croak $!;
