@@ -8,3 +8,4 @@ Excel runtime tests (9/9), metadata, manifest, compiled add-in, strict ESLint, a
 Cross-target SIMD tests, C smoke and documentation examples, and MATLAB checks have passed. No source or test defect reproduced; full gate continues into language bindings.
 Full gate passed MATLAB and wasm replay, then stopped because staticcheck tried to write its read-only default cache. Rerunning the unchanged gate with XDG_CACHE_HOME/GOCACHE/GOLANGCI_LINT_CACHE under target/ to address the sandbox restriction.
 The unchanged full gate is rerunning with writable cache environment variables; repeated Rust and lint checks pass. No new tests or source edits are justified by the observed timeout/cache failures.
+Rerun cross-target tests passed again; gate is reaching C/MATLAB checks before the previously blocked Go cache step. Continuing verification with no changes to gate or source.
