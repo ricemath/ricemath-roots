@@ -19,3 +19,4 @@ Go lint, race tests and cross builds passed. The gate then failed while extracti
 The standalone Go copy uses git archive. The launcher git shim returns truncated/invalid binary archive data; /usr/bin/git produces a valid tar listing. Rerun with /usr/bin ahead of the shim, retaining writable lint caches; no repository change is needed.
 The system-Git rerun passed prerequisites and cached default/no_std checks and is running SIMD tests. The task change remains limited to the POD test plus required work notes.
 The third gate run passed QEMU, C smoke and C page examples and has reached Octave. Both environment fixes are active; no project files outside the task were changed.
+The current gate passed Octave, WebAssembly and Go lint/race/cross checks and reached the standalone Go archive step with system Git selected.
