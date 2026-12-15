@@ -777,6 +777,14 @@ if have_ada "Ada tests"; then
     gprbuild -P ada/tests/ricemath_roots_tests.gpr "$ADA_X" -p -j2 -q && (cd ada && ../target/ada/tests/test_main)
   fi
 fi
+step "Ada: the module alone (a copy of ada/ outside the repository)"
+if have_ada "Ada module alone"; then
+  tmp=$(mktemp -d)
+  git archive --format=tar HEAD ada | tar -xf - -C "$tmp"
+  (cd "$tmp/ada" && gprbuild -P ricemath_roots.gpr -p -j2 -q)
+  rm -rf "$tmp"
+fi
+
 step "Ada: thin C binding agreement test (ada/binding/)"
 if have_ada "Ada thin C binding test"; then
   if [ ! -f ada/binding/tests/binding_tests.gpr ]; then
