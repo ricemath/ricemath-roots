@@ -38,7 +38,7 @@ Under construction. The package will let you use the roots from C# and other .NE
 
 ## Excel
 
-Under construction. The package will let you use the roots in a spreadsheet. Use the Python page or the MATLAB and Octave page now.
+Under construction. The Office.js add-in has a [user page](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md), but nothing is on AppSource yet. Use the Python page or the MATLAB and Octave page now.
 
 <a id="php"></a>
 

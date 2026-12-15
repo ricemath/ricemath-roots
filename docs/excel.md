@@ -1,77 +1,41 @@
-# Excel
-The `excel/` member is an Office.js add-in. It exposes the roots solvers as custom functions in the namespace `ROOTS`, over the [wasm module](wasm.md).
+# Use ricemath-roots in Excel
 
-## Status
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
 
-Nothing is published: no AppSource page and no npm package. The XLL chain follows in later rows.
-At this head `excel/generated/functions.json` lists no function yet, so the table below gives the planned Excel names.
-The names follow the methods of the [JavaScript wrapper](../wasm/js/README.md). The ids of `functions.json` replace them when that file has entries.
+Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. In Excel, you type a worksheet formula in a cell, and the cell shows the root. The formulas are custom functions in the `ROOTS` namespace. They call the same Rust solvers as the other pages of this library.
 
-## Functions
+## Install
 
-All functions use the namespace `ROOTS` and double precision only (`f64`). Excel has no `f32` form.
-Units: U is the unit of `x`, V is the unit of `f(x)`. The crate assigns no physical units.
+Excel has two ways to add custom functions. This page uses the first way.
 
-| Excel name | Arguments | Rust function |
-|---|---|---|
-| `ROOTS.BISECT` | `a`, `b` (unit U, finite) | `bisect` |
-| `ROOTS.BRENT` | `a`, `b` (unit U, finite) | `brent` |
-| `ROOTS.TOMS748` | `a`, `b` (unit U, finite) | `toms748` |
-| `ROOTS.CHANDRUPATLA` | `a`, `b` (unit U, finite) | `chandrupatla` |
-| `ROOTS.ITP` | `a`, `b` (unit U, finite) | `itp` |
-| `ROOTS.RIDDERS` | `a`, `b` (unit U, finite) | `ridders` |
-| `ROOTS.NEWTON` | `a`, `b`, `x0` (unit U, `x0` inside the closed interval) | `newton` |
-| `ROOTS.HALLEY` | `a`, `b`, `x0` (unit U, `x0` inside the closed interval) | `halley` |
+- **Office.js add-in:** a small web app that Excel loads. It works in Excel on Windows, Mac and the web. Excel needs a version that supports custom functions. The add-in runs the Rust code as a WebAssembly module.
+- **XLL add-in:** a native file for Excel on Windows. It is not available yet.
 
-A cell cannot hold a callback. The solvers of the wrapper take a JavaScript function, so a function with no built-in problem has no Excel form.
-`attach_derivative` takes a dual number and the wrapper does not export it: it has no Excel form either.
-The batch functions and `Options` methods have no Excel form.
-
-## Errors
-
-| Cause | Excel error | Message (hover text) |
-|---|---|---|
-| `no_sign_change` or `invalid_input` | `#NUM!` | `invalid input (<code>)` |
-| Any other status of the wrapper | `#VALUE!` | `roots error (<code>)` |
-
-Excel shows the message when you hover over the cell. `#N/A` is not used by the current functions.
-
-## How it works
-
-One shared runtime page (`excel/src/functions.html`) loads `excel/src/register.ts`. That file fetches the wasm module, calls `setEngine`, and associates every id of `functions.json` with its implementation.
-`excel/generated/functions.json` is generated from the JSDoc of the functions by `excel/tools/addin.mjs`. The gate checks that it matches.
-The solving work is Rust: the module is the `ricemath-roots-wasm` crate, which forwards through the C API.
-
-## Build and sideload
-
-These are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel choose Insert > Add-ins > Upload My Add-in and pick the manifest.
-4. The online `office-addin-manifest validate` is an owner check.
-
-## Lint and tests
-
-The gate runs these steps: the `functions.json` check, `tsc --strict --noEmit`, `eslint` (typescript-eslint strict) with `prettier --check`, the manifest check, the Node tests over the wasm module, and the add-in build.
-The host tools live in a prefix. Install them with:
+Nothing is on AppSource and nothing is on npm yet. Build the add-in from the repository. You need Node 22 or later.
 
 ```sh
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+node excel/tools/addin.mjs build target/excel/dist
 ```
 
-A lint exception has this form, with a reason after `--`:
+Serve `target/excel/dist` over HTTPS on `localhost:3000`. In Excel, choose Insert > Add-ins > Upload My Add-in, and pick the manifest. The URLs in the manifest are placeholders. Then type a formula such as `=ROOTS.BRENT(0, 2)` in a cell.
 
-```ts
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the reason
+## Quick start
+
+Type this formula in a worksheet cell. It finds the root of `x * x - 2` between 0 and 2. The exact root is the square root of 2.
+
+```text
+=ROOTS.BRENT(0, 2)
 ```
 
-Run the tests with `RICEMATH_ROOTS_WASM=<module> node --experimental-strip-types --test excel/tests/*.test.ts`.
+The cell shows `1.41421356237` (12 significant digits). To see how an error looks, give an interval with no sign change:
 
-## Example
+```text
+=ROOTS.BRENT(2, 3)
+```
 
-The script `excel/examples/example.ts` takes the path of the wasm module. It prints the cells that an Excel user sees: five values with 12 significant digits and two error cells.
-`excel/tests/docs.test.ts` runs it and compares the output with this block.
+The cell shows `#NUM!`. Hover over the cell to read `invalid input (no_sign_change)`. To catch the error in a sheet, write `=IFERROR(ROOTS.BRENT(2, 3), "no root here")`.
+
+This script prints the cells that an Excel user sees: five values with 12 significant digits and two error cells.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
@@ -84,6 +48,322 @@ formula | cell
 =ROOTS.BRENT(2, 3) | #NUM! invalid input (no_sign_change)
 =ROOTS.BISECT(0, 2, 1) | #VALUE! roots error (iteration_limit)
 ```
+
+## Functions
+
+Every function uses double precision only (`f64`). Excel has no `f32` form. Units: U is the unit of `x`, and V is the unit of `f(x)`. The library assigns no physical units.
+
+| Function | Excel formula | What it does |
+|---|---|---|
+| [`bisect`](#bisect) | `=ROOTS.BISECT(...)` | Finds a root by cutting the interval in half again and again. |
+| [`brent`](#brent) | `=ROOTS.BRENT(...)` | Finds a root in an interval quickly and safely. |
+| [`toms748`](#toms748) | `=ROOTS.TOMS748(...)` | Finds a root in an interval with few calls of your function. |
+| [`chandrupatla`](#chandrupatla) | `=ROOTS.CHANDRUPATLA(...)` | Finds a root in an interval with a good mix of speed and safety. |
+| [`itp`](#itp) | `=ROOTS.ITP(...)` | Finds a root in an interval and bounds the work that it needs. |
+| [`ridders`](#ridders) | `=ROOTS.RIDDERS(...)` | Finds a root in an interval with a smooth, steady search. |
+| [`newton`](#newton) | `=ROOTS.NEWTON(...)` | Finds a root when you can also give the slope of the function. |
+| [`halley`](#halley) | `=ROOTS.HALLEY(...)` | Finds a root when you can give the slope and the slope of the slope. |
+
+A cell cannot hold a callback. A function that needs your own code has no Excel form. The batch functions and the `Options` methods have no Excel form.
+
+Not in this language: expand_bracket, attach_derivative
+
+### `bisect`
+
+**In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
+**Call:** `=ROOTS.BISECT(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.BISECT(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Bisection: it halves the interval and keeps the half with the sign change.
+
+### `brent`
+
+**In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
+**Call:** `=ROOTS.BRENT(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.BRENT(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Brent's method: it mixes interpolation with bisection, so it is quick and safe.
+
+### `toms748`
+
+**In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
+**Call:** `=ROOTS.TOMS748(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.TOMS748(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** The TOMS 748 method: it uses interpolation steps and keeps a bracket around the root.
+
+### `chandrupatla`
+
+**In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
+**Call:** `=ROOTS.CHANDRUPATLA(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.CHANDRUPATLA(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Chandrupatla's method: it picks an interpolation step or a bisection step in each round.
+
+### `itp`
+
+**In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
+**Call:** `=ROOTS.ITP(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.ITP(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** The ITP method: it interpolates, truncates and projects, and so it bounds the number of steps.
+
+### `ridders`
+
+**In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
+**Call:** `=ROOTS.RIDDERS(a, b)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite | Give finite numbers |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.RIDDERS(0, 2)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Ridders' method: it fits an exponential curve through three points to find the next point.
+
+### `newton`
+
+**In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
+**Call:** `=ROOTS.NEWTON(a, b, x0)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+| `x0` | number (cell or value) | U | The first guess | Finite; inside the closed interval |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite, or `x0` is outside the interval | Give finite numbers and put `x0` between `a` and `b` |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.NEWTON(0, 2, 1)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Newton's method: it follows the tangent line, and it uses bisection when a step is refused.
+
+### `halley`
+
+**In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
+**Call:** `=ROOTS.HALLEY(a, b, x0)`. Type it in a cell. The cell shows the root. The function solves the built-in problem `x * x - 2`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number (cell or value) | U | One end of the interval | Finite |
+| `b` | number (cell or value) | U | The other end of the interval | Finite; `f` must change sign between `a` and `b` |
+| `x0` | number (cell or value) | U | The first guess | Finite; inside the closed interval |
+
+**Result:** One number (unit U): the root. The cell shows 12 significant digits.
+
+**Errors:**
+
+| Cell error | Cause | How to fix it |
+|---|---|---|
+| `#NUM!` (`invalid input (no_sign_change)`) | The function has the same sign at both ends | Choose an interval where the sign changes |
+| `#NUM!` (`invalid input (invalid_input)`) | An input is not finite, or `x0` is outside the interval | Give finite numbers and put `x0` between `a` and `b` |
+| `#VALUE!` (`roots error (<code>)`) | The search stopped for another reason, for example `iteration_limit` | Choose a better interval |
+
+**Example:**
+
+```text
+=ROOTS.HALLEY(0, 2, 1)
+```
+
+The cell shows `1.41421356237`.
+
+**Method:** Halley's method: it uses the slope and the slope of the slope, and it uses bisection when a step is refused.
+
+## Errors
+
+| Cause | Excel error | Message (hover text) |
+|---|---|---|
+| `no_sign_change` or `invalid_input` | `#NUM!` | `invalid input (<code>)` |
+| Any other status of the wrapper | `#VALUE!` | `roots error (<code>)` |
+
+Excel shows the message when you hover over the cell. `#N/A` is not used by the current functions.
+
+## Number types
+
+All numbers are `f64`: decimal numbers with about 15 to 16 correct digits. A cell holds one number. Excel has no `f32` form.
+
+## Accuracy
+
+The solvers stop when the interval is smaller than the tolerance. The cells above show 12 significant digits. The library does not check units.
+
+## Release notes
+
+Nothing is on AppSource and nothing is on npm yet. The XLL add-in follows later.
+
+## Help
+
+Read the [WebAssembly page](wasm.md) for the module, and the [function list](pages/functions.md) for the methods. Report a fault on the issue page of the [repository](https://github.com/ricemath/ricemath-roots).
+
+## Technical notes
+
+The `excel/` member is an Office.js add-in over the [wasm module](wasm.md). One shared runtime page (`excel/src/functions.html`) loads `excel/src/register.ts`. That file fetches the wasm module, calls `setEngine`, and associates every id of `excel/generated/functions.json` with its implementation. The file is generated from the JSDoc by `excel/tools/addin.mjs`, and the gate checks it. At this head it lists no function yet, so the names above are the planned Excel names. The solving work is Rust: the `ricemath-roots-wasm` crate forwards through the C API.
+
+The gate checks this page with `excel/tests/docs.test.ts` and `tools/check_pages.py`. The test runs `excel/examples/example.ts`, compares the output with the block above, and checks the example of each function.
 
 The source:
 
@@ -121,3 +401,10 @@ for (const [formula, run] of rows) {
   console.log(`${formula} | ${cell}`);
 }
 ```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
