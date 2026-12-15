@@ -71,9 +71,8 @@ fn rejects_token_at_job_level_or_second_step() {
         &format!("    environment: crates-io\n    env:\n      {TOKEN}\n"),
     );
     assert!(!valid(&job_level));
-    let second_step = format!(
-        "{WORKFLOW}      - run: echo again\n        env:\n          {TOKEN}\n"
-    );
+    let second_step =
+        format!("{WORKFLOW}      - run: echo again\n        env:\n          {TOKEN}\n");
     assert!(!valid(&second_step));
     let oidc = WORKFLOW.replace(
         "      contents: read\n    steps:",
