@@ -20,3 +20,4 @@ Confirmed worker Git shim emits an invalid 12,288-byte tar; /usr/bin/git emits a
 Final full-gate attempt is running with both environment workarounds; host Rust, lint and no_std checks passed again. Source remains unchanged because no source failure has been observed.
 Final run passed cross-target and C checks, and is running Octave. Waiting for standalone Go and the remaining binding/Excel stages; no code failure reproduced.
 Final run passed Octave and wasm replay; Go lint again reports zero issues. Go race tests and standalone-module verification are next.
+Standalone Go check passed using system Git archive. Gate reached Python after Ada; existing Ada test_newton_bracket style diagnostics appeared but the unchanged gate continued. Leaving unrelated Ada files untouched.
