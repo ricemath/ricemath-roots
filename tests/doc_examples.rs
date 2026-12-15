@@ -55,12 +55,14 @@ fn readme_quick_start_block_1() {
 
 // Given README example 2, when it runs, then it prints the result in the README.
 #[test]
+#[rustfmt::skip] // keeps the line breaks of the README block
 fn readme_quick_start_block_2() {
     use ricemath_roots::{Error, Options, brent};
 
     fn main() {
         let options = Options::<f64>::default();
-        // f(x) = x * x + 1 is positive everywhere: the interval has no sign change.
+        // f(x) = x * x + 1 is positive everywhere:
+        // the interval has no sign change.
         match brent(|x: f64| x * x + 1.0, 0.0, 2.0, &options) {
             Ok(root) => println!("root = {}", root.root),
             Err(Error::NoSignChange { f_lo, f_hi, .. }) => {
@@ -221,11 +223,18 @@ fn readme_quick_start_block_10() {
 
 // Given README example 11, when it runs, then it prints the result in the README.
 #[test]
+#[rustfmt::skip] // keeps the line breaks of the README block
 fn readme_quick_start_block_11() {
     let run = || {
         use ricemath_roots::expand_bracket;
 
-        let found = expand_bracket(|x: f64| x * x * x - 10.0, 0.0, 1.0, 2.0, 20)?;
+        let found = expand_bracket(
+            |x: f64| x * x * x - 10.0,
+            0.0,
+            1.0,
+            2.0,
+            20,
+        )?;
         println!("lo = {}, hi = {}", found.lo, found.hi);
         println!("f(lo) = {}, f(hi) = {}", found.f_lo, found.f_hi);
         println!("calls of f = {}", found.evaluations);
@@ -302,6 +311,7 @@ fn readme_quick_start_block_15() {
 
 // Given README example 16, when it runs, then it prints the result in the README.
 #[test]
+#[rustfmt::skip] // keeps the line breaks of the README block
 fn readme_quick_start_block_16() {
     let run = || {
         use ricemath_roots::batch::bisect_batch;
@@ -311,13 +321,16 @@ fn readme_quick_start_block_16() {
         let b = [2.0, 3.0, 3.0];
         let options = Options::<f64>::default();
         let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-            core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+            core::array::from_fn(|_| {
+                Err(Error::InvalidInput { reason: "not set" })
+            });
         let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
             for (value, x) in values.iter_mut().zip(xs) {
                 *value = x * x - 2.0;
             }
         };
-        bisect_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+        bisect_batch(f, &a, &b, &options, &mut out)
+            .expect("the lists have the same length");
         for result in &out {
             match result {
                 Ok(root) => println!("root = {:.9}", root.root),
@@ -333,6 +346,7 @@ fn readme_quick_start_block_16() {
 
 // Given README example 17, when it runs, then it prints the result in the README.
 #[test]
+#[rustfmt::skip] // keeps the line breaks of the README block
 fn readme_quick_start_block_17() {
     let run = || {
         use ricemath_roots::batch::chandrupatla_batch;
@@ -342,13 +356,16 @@ fn readme_quick_start_block_17() {
         let b = [2.0, 3.0, 3.0];
         let options = Options::<f64>::default();
         let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-            core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+            core::array::from_fn(|_| {
+                Err(Error::InvalidInput { reason: "not set" })
+            });
         let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
             for (value, x) in values.iter_mut().zip(xs) {
                 *value = x * x - 2.0;
             }
         };
-        chandrupatla_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+        chandrupatla_batch(f, &a, &b, &options, &mut out)
+            .expect("the lists have the same length");
         for result in &out {
             match result {
                 Ok(root) => println!("root = {:.9}", root.root),
