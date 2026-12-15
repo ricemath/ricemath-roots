@@ -25,6 +25,14 @@ sub read_text {
     return $text;
 }
 
+sub native_available {
+    my $loaded = eval { require Math::RiceMath::Roots; 1; };
+    my $error  = $@;
+    croak $error
+        if !$loaded && ( $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x );
+    return $loaded;
+}
+
 # Every module file has clean POD.
 my @modules;
 find( sub { push @modules, $File::Find::name if -f && /[.]pm\z/x; }, $lib );
@@ -76,13 +84,8 @@ my $program = join "\n\n", @code;
 $program =~ s/^[ ]//gmx;
 like( $program, qr/\buse[ ]Math::RiceMath::Roots\b/x, 'synopsis loads the module' );
 unlike( $program, qr/\A\s*print[^\n]*\$VERSION/x, 'synopsis does not only print the version' );
-my $loaded = eval { require Math::RiceMath::Roots; 1; };
-my $error  = $@;
 SKIP: {
-    if ( !$loaded ) {
-        croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
-        skip( 'native library not present', 3 );
-    }
+    skip( 'native library not present', 3 ) if !native_available();
     my ( $handle, $file ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$handle} $program or croak $!;
     close $handle            or croak $!;
