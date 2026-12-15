@@ -13,3 +13,6 @@ Next: run focused Perl test and the repository gate.
 - 2026-12-15T00:04:15Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
 - 2026-12-15T00:05:15Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
 - 2026-12-15T00:06:16Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
+Focused Perl test passes: perl/t/00-dist.t, 16 assertions; Perl critic passes.
+Gate reached Go staticcheck, then could not write its cache under the read-only home cache.
+Next: rerun the gate with XDG_CACHE_HOME under /tmp so the required check can finish.
