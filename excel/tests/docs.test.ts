@@ -7,7 +7,7 @@ import { load } from "../../wasm/js/roots.js";
 import type { Fn, Root } from "../../wasm/js/roots.d.ts";
 import { call, engine, setEngine } from "../src/engine.ts";
 
-const doc =readFileSync(new URL("../../docs/excel.md", import.meta.url), "utf8");
+const doc = readFileSync(new URL("../../docs/excel.md", import.meta.url), "utf8");
 const exampleUrl = new URL("../examples/example.ts", import.meta.url);
 const generated = new URL("../generated/functions.json", import.meta.url);
 
