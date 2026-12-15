@@ -7,3 +7,4 @@ Excel runtime tests (9/9), metadata, manifest, compiled add-in, strict ESLint, a
 - 2026-12-15T00:24:19Z launcher: no commit for 60 s; 246 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
 Cross-target SIMD tests, C smoke and documentation examples, and MATLAB checks have passed. No source or test defect reproduced; full gate continues into language bindings.
 Full gate passed MATLAB and wasm replay, then stopped because staticcheck tried to write its read-only default cache. Rerunning the unchanged gate with XDG_CACHE_HOME/GOCACHE/GOLANGCI_LINT_CACHE under target/ to address the sandbox restriction.
+The unchanged full gate is rerunning with writable cache environment variables; repeated Rust and lint checks pass. No new tests or source edits are justified by the observed timeout/cache failures.
