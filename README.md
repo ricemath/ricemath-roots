@@ -16,6 +16,8 @@ It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
 ## Install
 
+For Perl, run `cpanm Math::RiceMath::Roots`. See [docs/perl.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) for the Perl install steps.
+
 Run this command in your project:
 
 ```sh

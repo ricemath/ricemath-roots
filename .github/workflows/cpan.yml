@@ -1,0 +1,102 @@
+# Builds the Math::RiceMath::Roots CPAN tarball and tests it against ricemath-roots-capi.
+# A v* or perl-v* tag push uploads the tarball to CPAN, after a MetaCPAN duplicate check.
+# A manual run (workflow_dispatch) tests only. It never uploads.
+name: cpan
+
+on:
+  push:
+    tags: ["v*", "perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test tarball
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: stable
+      - name: Build C library
+        run: cargo build --locked --release -p ricemath-roots-capi
+      - name: Install Perl test tools
+        run: |
+          sudo apt-get install -y cpanminus
+          cpanm --notest FFI::Platypus Test2::V0
+      - name: Build tarball
+        working-directory: perl
+        run: |
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - name: Test unpacked tarball
+        env:
+          RICEMATH_ROOTS_LIB: ${{ github.workspace }}/target/release/libricemath_roots_capi.so
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "${RUNNER_TEMP}/cpan-XXXXXX")"
+          tar -xzf perl/Math-RiceMath-Roots-*.tar.gz -C "$work"
+          cd "$work"/Math-RiceMath-Roots-*
+          perl Makefile.PL
+          make test
+      - name: Upload tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Roots-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: upload to CPAN
+    needs: test
+    if: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v')) }}
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
+        with:
+          name: cpan-tarball
+          path: dist
+      - name: Verify tag matches tarball version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ver="${TAG#perl-}"
+          ver="${ver#v}"
+          tarballs=(dist/Math-RiceMath-Roots-*.tar.gz)
+          file="$(basename "${tarballs[0]}")"
+          tar_ver="${file#Math-RiceMath-Roots-}"
+          tar_ver="${tar_ver%.tar.gz}"
+          if [ "$ver" != "$tar_ver" ]; then
+            echo "tag version $ver does not match tarball version $tar_ver" >&2
+            exit 1
+          fi
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+      - name: Skip if release exists on MetaCPAN
+        run: |
+          url="https://fastapi.metacpan.org/v1/release/Math-RiceMath-Roots-${VERSION}"
+          code="$(curl -s -o /dev/null -w '%{http_code}' "$url")"
+          if [ "$code" = "200" ]; then
+            echo "Math-RiceMath-Roots-${VERSION} is already on MetaCPAN. Skip upload."
+            exit 0
+          fi
+          echo "MetaCPAN answered HTTP $code. Upload is needed."
+      - name: Install CPAN::Uploader
+        run: |
+          sudo apt-get install -y cpanminus
+          cpanm --notest CPAN::Uploader
+      - name: Upload with cpan-upload
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Roots-${VERSION}")"
+          if [ "$code" = "200" ]; then
+            exit 0
+          fi
+          cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Roots-*.tar.gz
