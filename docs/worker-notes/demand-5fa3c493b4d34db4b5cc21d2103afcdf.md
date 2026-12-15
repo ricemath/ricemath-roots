@@ -12,3 +12,4 @@ The gate rerun uses a workspace cache; prerequisite, packaging, provenance, and 
 The cache-adjusted rerun continues to pass the Rust and cross-target stages; no files except these required notes have changed.
 The rerun is advancing beyond cross-target tests into C/MATLAB checks; the only observed failure remains the original read-only staticcheck cache.
 C checks passed again; MATLAB packaging and later stages are still running with the workspace cache setting.
+MATLAB and WebAssembly replay passed; the rerun reached Go staticcheck using the writable workspace cache.
