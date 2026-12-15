@@ -83,7 +83,7 @@ func brentNext[T Float](b, c, step, minStep, half, lo, hi, mid T) T {
 	return x
 }
 
-func brentStep[T Float](a, b, c, fa, fb, fc, step, previousStep, interpolationWidth, half, minStep T, opts Options[T], iterations uint32) (T, T, T) {
+func brentStep[T Float](a, b, c, fa, fb, fc, step, previousStep, interpolationWidth, half, minStep T, opts Options[T], iterations uint32) (nextStep, nextPrevious, nextWidth T) {
 	width := fabs(c - b)
 	halvings := ceil(log2T(width / opts.Xtol))
 	reserve := opts.Xtol > 0 && T(opts.MaxIter-iterations) <= halvings+2

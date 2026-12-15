@@ -79,7 +79,7 @@ func riddersReady[T Float](lo, hi, flo, fhi T, iterations, evaluations uint32, o
 }
 
 // riddersFit is the scaled exponential correction. A zero denominator bisects.
-func riddersFit[T Float](lo, flo, fhi, mid, fm T) (T, T) {
+func riddersFit[T Float](lo, flo, fhi, mid, fm T) (candidate, pivot T) {
 	scale := fmax(fmax(fabs(fm), fabs(flo)), fabs(fhi))
 	u, v, w := fm/scale, flo/scale, fhi/scale
 	denominator := sqrt(T(u*u) - T(v*w))

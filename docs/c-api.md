@@ -1,175 +1,150 @@
-# C library
+# ricemath-roots, for C
 
-The C library in `capi/` is a thin layer over the Rust `ricemath-roots` crate.
-It has no algorithm of its own. It exposes all solvers and bracket expansion for
-`double` (f64) and `float` (f32) through [the C99 header](../capi/include/ricemath_roots.h).
-It is not published.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link on Linux
+Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
-Run from the repository root:
+This page is for the C library. It has the solvers `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`, `newton` and `halley`, and bracket expansion. Each one works with `double` (64-bit) and with `float` (32-bit). The header `ricemath_roots.h` is C99. The same header also works in C++.
+
+## Install
+
+The library is in this repository. It is in no package registry. Build it from a checkout, on Linux, with a Rust toolchain (`cargo`) and a C compiler:
 
 ```sh
 cargo build --release -p ricemath-roots-capi
 ```
 
-This builds `target/release/libricemath_roots_capi.a` and
-`target/release/libricemath_roots_capi.so`. Include `ricemath_roots.h` in your
-program. To compile and link `prog.c` with the static library:
+This makes `target/release/libricemath_roots_capi.a` (static) and `target/release/libricemath_roots_capi.so` (shared). The library needs the Rust standard library. Version: 0.1.2 (not released as a package).
+
+Include line:
+
+```c
+#include "ricemath_roots.h"
+```
+
+Compile and link `prog.c` with the static library:
 
 ```sh
 cc -std=c99 -I capi/include prog.c target/release/libricemath_roots_capi.a -ldl -lpthread -lm -o prog
 ./prog
 ```
 
-To use the shared library:
+Use the shared library:
 
 ```sh
 cc -std=c99 -I capi/include prog.c -L target/release -lricemath_roots_capi -lm -o prog
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
-The C library currently requires Rust's standard library. A `no_std` build of the
-C library for microcontrollers is not made yet; the Rust core supports `no_std`.
+## Prebuilt archives
 
-## Functions and callbacks
+Open the [GitHub Releases page](https://github.com/ricemath/ricemath-roots/releases).
+Select the required version.
+Download its archive and `SHA256SUMS.txt`.
+The archive name is `ricemath-roots-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-roots-capi-<version>-<target>.zip`.
 
-The name `rm_roots_<solver>` selects f64; the ending `_f32` selects f32.
-The solvers are `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`,
-`newton` and `halley`. `rm_roots_expand_bracket` expands an interval about its
-centre by a `factor` greater than one, up to `max_steps` times. It returns a
-bracket to pass to a solver, rather than a root.
+| Target | System | Format |
+|---|---|---|
+| `x86_64-unknown-linux-gnu` | Linux, x86-64 | `.tar.gz` |
+| `aarch64-unknown-linux-gnu` | Linux, Arm64 | `.tar.gz` |
+| `x86_64-apple-darwin` | macOS, x86-64 | `.tar.gz` |
+| `aarch64-apple-darwin` | macOS, Arm64 | `.tar.gz` |
+| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC | `.zip` |
 
-The callback forms for f64 are:
+Put the downloaded files in one directory.
+Run this command before you extract an archive:
 
-```c
-double f(double x, void *ctx);
-void f_d1(double x, void *ctx, double *value, double *d1);
-void f_d2(double x, void *ctx, double *value, double *d1, double *d2);
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-The f32 forms replace every `double` with `float`. The library passes `ctx`
-unchanged to every callback. It may point to caller-owned parameters or counters,
-or be null if the callback accepts that. Keep the pointed-to data valid throughout
-the call. Newton uses the value/first-derivative form; Halley also needs the second
-derivative. Each derivative callback writes all its outputs, and must not retain
-the output pointers. A callback invocation counts as one evaluation, including
-when it supplies derivatives. A missing or nonfinite value returns status 2;
-nonfinite derivatives cause a safeguarded bisection step.
+The `--ignore-missing` option permits a download for only one target.
+If you download all five archives, use `sha256sum -c SHA256SUMS.txt`.
+Each downloaded archive must report `OK`.
+Use a SHA-256 tool on Windows if `sha256sum` is not installed.
 
-Bracketing solvers take `f, ctx, a, b, options, out`. Newton and Halley also take
-`x0` between `b` and `options`; choose it inside the bracket. Endpoints may be in
-either order. A solver needs a sign change or an endpoint zero; continuity and
-the absence of poles inside the bracket are the caller's responsibility.
+Extract the verified archive.
+Its directory contains `include/ricemath_roots.h`, `lib/`, and the license notices.
+The `lib/` directory contains the shared and static libraries.
+Windows includes the DLL import library, with the `.dll.lib` suffix.
+Tags `v<version>` and `c-v<version>` start release builds.
+A manual workflow run supplies test archives as workflow artifacts.
+A manual run does not upload files to a GitHub Release.
 
-## Options and outputs
+## Quick start
 
-Call `rm_roots_options_default(&options)` before changing fields of an
-`rm_roots_options`. For f32, use `rm_roots_options_default_f32` and
-`rm_roots_options_f32`. Both functions return a status. The fields are:
-
-| Field | Meaning | Default |
-|---|---|---|
-| `xtol` | Finite, nonnegative absolute tolerance | `2e-12`, rounded to the type |
-| `rtol` | Finite, nonnegative relative tolerance | `4 * EPSILON` of the type |
-| `max_iter` | Positive iteration limit (`uint32_t`) | `100` |
-
-The tolerance stop tests bracket width against `xtol + rtol * abs(root)`.
-
-`rm_roots_result` contains `root`, its function `value`, bracket ends `lo` and
-`hi`, `iterations`, `evaluations`, and `stop`. Counts have type `uint32_t` and
-`stop` has type `int32_t`. `rm_roots_result_f32` uses floats for the four numeric
-values. `rm_roots_bracket` contains `lo`, `hi`, `f_lo`, `f_hi` and `evaluations`;
-`rm_roots_bracket_f32` is its float counterpart.
-
-Every solver returns an `int32_t` status. Status 0 writes the output. Solver
-status 4 writes the best estimate in `root`, the current bracket and counts,
-with `value` set to NaN and `stop` set to 0. Every other status leaves the output
-unchanged. Bracket expansion writes its output only on status 0. Inspect the
-status before reading an output; do not treat a partial result as a successful stop.
-
-| Status | Constant | Meaning |
-|---|---|---|
-| 0 | `RM_ROOTS_OK` | Successful result |
-| 1 | `RM_ROOTS_NO_SIGN_CHANGE` | Bracket has no sign change |
-| 2 | `RM_ROOTS_NON_FINITE_VALUE` | Callback value is NaN or infinity |
-| 3 | `RM_ROOTS_INVALID_INPUT` | Invalid input or options |
-| 4 | `RM_ROOTS_ITERATION_LIMIT` | Iteration limit; best estimate written |
-| 5 | `RM_ROOTS_NULL_POINTER` | Required pointer or callback is null |
-| 6 | `RM_ROOTS_PANIC` | Caught Rust panic |
-| 7 | `RM_ROOTS_UNKNOWN_ERROR` | Unrecognized core error |
-
-| Stop | Constant | Meaning |
-|---|---|---|
-| 0 | `RM_ROOTS_STOP_NONE` | No successful stop reason (partial result) |
-| 1 | `RM_ROOTS_STOP_EXACT_ZERO` | Computed function value is exactly zero |
-| 2 | `RM_ROOTS_STOP_TOLERANCE` | Bracket meets tolerance |
-| 3 | `RM_ROOTS_STOP_NO_PROGRESS` | Bracket endpoints are neighbouring floats |
-
-`rm_roots_status_name(status)` returns a static, nul-terminated name, or
-`"unknown"` for an unrecognized code. `rm_roots_version()` returns a static,
-nul-terminated core version string. Do not free either string.
-
-## Error details
-
-Each of `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`,
-`newton`, `halley` and `expand_bracket` has `rm_roots_<solver>_detail` and
-`rm_roots_<solver>_detail_f32` variants (18 functions). They take the same
-arguments plus a final `rm_roots_error *detail` or `rm_roots_error_f32 *detail`.
-The existing functions keep their status and output behavior.
+A program that gets a result. It finds the root of `x*x*x - 2*x - 5` in `[2, 3]`.
 
 ```c
-typedef struct rm_roots_error {
-    int32_t status; double x; double value; double lo; double hi;
-    double f_lo; double f_hi; char reason[64];
-} rm_roots_error;
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_brent(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_brent_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
 ```
 
-`rm_roots_error_f32` replaces all six `double` fields with `float`.
-A null `detail` is accepted. A non-null `detail` must be aligned and writable
-without races throughout the call. The library writes it once before returning,
-for every status including 5. All six floats start as NaN and all 64 bytes of
-`reason` start as zero; the following fields are then written:
+Printed result:
 
-| Status | Fields written |
-|---|---|
-| 0 | `status` only |
-| 1 | `status`, `lo`, `hi`, `f_lo`, `f_hi` from the core error |
-| 2 | `status`, `x`, `value` from the core error |
-| 3 | `status`, `reason` |
-| 4 | `status`, `x = best`, `lo`, `hi` from the core error bracket |
-| 5, 6, 7 | `status` only |
+```text
+f64: root=2.09455148154275 evaluations=19 stop=2
+f32: root=2.09455 evaluations=14 stop=2
+```
 
-`reason` is the text of the Rust core, cut at 63 bytes and ended by a 0 byte.
+A program that shows an error. A bracket with no sign change gives status 1. The `_detail` function also gives the numbers of the error.
 
-## Pointer, panic and thread rules
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
 
-A null callback, options pointer or output pointer returns status 5 where that
-argument exists. `ctx` may be null. Non-null pointers must be aligned and valid
-for their types; options must be initialized and readable, and output storage
-must be writable. Callbacks must not invalidate caller arguments.
+static double positive(double x, void *ctx) {
+    (void)ctx;
+    return x * x + 1;
+}
 
-The wrapper catches unwinding Rust solver panics and returns status 6 without
-writing the output. An aborting panic cannot be caught. A callback must not
-unwind or `longjmp` out of the library; the panic handler does not make such
-control transfers safe.
+int main(void) {
+    rm_roots_options o;
+    rm_roots_result r;
+    rm_roots_error detail;
+    int32_t status;
+    rm_roots_options_default(&o);
+    status = rm_roots_bisect_detail(positive, NULL, -1, 1, &o, &r, &detail);
+    printf("status=%d (%s) f(lo)=%g f(hi)=%g\n", (int)status, rm_roots_status_name(status), detail.f_lo, detail.f_hi);
+    return 0;
+}
+```
 
-There is no global state. Calls on separate data may run concurrently. A
-callback and its context must be safe for the threads that call it. The caller
-must prevent data races on options, output storage and callback data.
+Printed result:
 
-## Example
+```text
+status=1 (no_sign_change) f(lo)=2 f(hi)=2
+```
 
-The complete C99 program is [capi/examples/example.c](../capi/examples/example.c).
-It solves `x*x*x - 2*x - 5` on `[2, 3]` with Brent (f64) and ITP (f32), then
-`cos(x) - x` on `[0, 1]` with Newton, derivative `-sin(x) - 1` and `x0 = 0.5`.
-The last two calls show the error details: no sign change for `x*x + 1` on
-`[-1, 1]`, and invalid options with `max_iter = 0`.
-Compile it by replacing `prog.c` in either command above with
-`capi/examples/example.c`.
-
-The gate compiles and runs this program against both libraries and compares its
-output with this block:
+The longer program [capi/examples/example.c](https://github.com/ricemath/ricemath-roots/blob/main/capi/examples/example.c) shows more calls. It prints this:
 
 <!-- expected output of capi/examples/example.c -->
 ```text
@@ -179,3 +154,803 @@ newton: root=0.739085133215161 evaluations=21 stop=1
 bisect: status=1 (no_sign_change) f(lo)=2 f(hi)=2
 bisect: status=3 (invalid_input) reason=max_iter must be at least 1
 ```
+
+## Functions
+
+The name `rm_roots_<name>` uses `double`. The name `rm_roots_<name>_f32` uses `float`. In the tables below, U is the unit of the input `x` and V is the unit of the output of your callback. The library does not check units.
+
+- A **bracket** is an interval `[a, b]` where your function has a different sign at each end. A continuous function must be zero somewhere inside it.
+- A **root** is an input for which your function gives zero.
+- A **callback** is a C function that you write. The library calls it with `x` and your `ctx` pointer. One call counts as one evaluation. For a derivative callback, one call gives the value and the derivatives.
+- **Tolerance** says how small the final bracket must be. The search stops when the bracket is not wider than `xtol + rtol * abs(root)`.
+
+The callback types for `double` are:
+
+```c
+double f(double x, void *ctx);
+void f_d1(double x, void *ctx, double *value, double *d1);
+void f_d2(double x, void *ctx, double *value, double *d1, double *d2);
+```
+
+The `float` types use `float` in place of every `double`. The library passes `ctx` unchanged to every call. It can point to your parameters or counters, or it can be null. Keep the data valid until the solver returns. A callback must not unwind or `longjmp` out of the library. Choose `x0` inside the bracket.
+
+| Function | Use |
+|---|---|
+| [`rm_roots_bisect`](#bisect-rm_roots_bisect) | Finds a root by cutting the interval in half again and again. |
+| [`rm_roots_brent`](#brent-rm_roots_brent) | Finds a root in an interval quickly and safely. |
+| [`rm_roots_toms748`](#toms748-rm_roots_toms748) | Finds a root in an interval with few calls of your function. |
+| [`rm_roots_chandrupatla`](#chandrupatla-rm_roots_chandrupatla) | Finds a root in an interval with a good mix of speed and safety. |
+| [`rm_roots_itp`](#itp-rm_roots_itp) | Finds a root in an interval and bounds the work that it needs. |
+| [`rm_roots_ridders`](#ridders-rm_roots_ridders) | Finds a root in an interval with a smooth, steady search. |
+| [`rm_roots_newton`](#newton-rm_roots_newton) | Finds a root when you can also give the slope of the function. |
+| [`rm_roots_halley`](#halley-rm_roots_halley) | Finds a root when you can give the slope and the slope of the slope. |
+| [`rm_roots_expand_bracket`](#expand_bracket-rm_roots_expand_bracket) | Looks for an interval with a sign change when you only know a place to start. |
+
+Not in this language: attach_derivative
+
+### bisect (`rm_roots_bisect`)
+
+- **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
+- **Call:**
+
+```c
+int32_t rm_roots_bisect(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_bisect_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_bisect(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_bisect_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154302 evaluations=41 stop=2
+f32: root=2.09455 evaluations=22 stop=2
+```
+
+- **Method:** Bisection: it halves the interval and keeps the half with the sign change.
+
+### brent (`rm_roots_brent`)
+
+- **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
+- **Call:**
+
+```c
+int32_t rm_roots_brent(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_brent_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_brent(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_brent_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154275 evaluations=19 stop=2
+f32: root=2.09455 evaluations=14 stop=2
+```
+
+- **Method:** Brent's method: it uses interpolation and falls back to halving when the interpolation is poor.
+
+### toms748 (`rm_roots_toms748`)
+
+- **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
+- **Call:**
+
+```c
+int32_t rm_roots_toms748(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_toms748_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_toms748(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_toms748_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154233 evaluations=10 stop=2
+f32: root=2.09455 evaluations=8 stop=2
+```
+
+- **Method:** TOMS 748: it uses higher-order interpolation inside the bracket and keeps the bracket valid.
+
+### chandrupatla (`rm_roots_chandrupatla`)
+
+- **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
+- **Call:**
+
+```c
+int32_t rm_roots_chandrupatla(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_chandrupatla_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_chandrupatla(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_chandrupatla_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154263 evaluations=8 stop=2
+f32: root=2.09455 evaluations=7 stop=2
+```
+
+- **Method:** Chandrupatla's method: it uses quadratic interpolation and falls back to halving.
+
+### itp (`rm_roots_itp`)
+
+- **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
+- **Call:**
+
+```c
+int32_t rm_roots_itp(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_itp_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_itp(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_itp_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154233 evaluations=11 stop=2
+f32: root=2.09455 evaluations=9 stop=2
+```
+
+- **Method:** ITP (interpolate, truncate, project): it interpolates, then moves the guess toward the middle of the interval.
+
+### ridders (`rm_roots_ridders`)
+
+- **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
+- **Call:**
+
+```c
+int32_t rm_roots_ridders(rm_roots_fn f, void *ctx, double a, double b,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_ridders_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double cubic(double x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2 * x - 5;
+}
+static float cubic_f32(float x, void *ctx) {
+    (void)ctx;
+    return x * x * x - 2.0f * x - 5.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_ridders(cubic, NULL, 2, 3, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_ridders_f32(cubic_f32, NULL, 2, 3, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=2.09455148154233 evaluations=47 stop=2
+f32: root=2.09455 evaluations=12 stop=2
+```
+
+- **Method:** Ridders' method: it uses exponential interpolation and keeps a bracket as a safeguard.
+
+### newton (`rm_roots_newton`)
+
+- **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
+- **Call:**
+
+```c
+int32_t rm_roots_newton(rm_roots_fn_d1 f, void *ctx, double a, double b, double x0,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_newton_f32(rm_roots_fn_d1_f32 f, void *ctx, float a, float b, float x0,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn_d1` | U in; V and V per U out | Your callback: `void f(double x, void *ctx, double *value, double *d1)`. It writes the value and the slope. | Not null (status 5). The value must be finite. A zero or infinite slope is not an error. Write both outputs. Do not keep the pointers. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `x0` | `double` (`float` for `_f32`) | U | The first guess. | Finite and inside the closed bracket. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static void cosine(double x, void *ctx, double *value, double *d1) {
+    (void)ctx;
+    *value = cos(x) - x;
+    *d1 = -sin(x) - 1;
+}
+static void cosine_f32(float x, void *ctx, float *value, float *d1) {
+    (void)ctx;
+    *value = cosf(x) - x;
+    *d1 = -sinf(x) - 1.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_newton(cosine, NULL, 0, 1, 0.5, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_newton_f32(cosine_f32, NULL, 0, 1, 0.5f, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=0.739085133215161 evaluations=21 stop=1
+f32: root=0.739085 evaluations=6 stop=1
+```
+
+- **Method:** Newton's method: it follows the tangent line, and it uses bisection when a step is refused.
+
+### halley (`rm_roots_halley`)
+
+- **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
+- **Call:**
+
+```c
+int32_t rm_roots_halley(rm_roots_fn_d2 f, void *ctx, double a, double b, double x0,
+    const rm_roots_options *options, rm_roots_result *out);
+int32_t rm_roots_halley_f32(rm_roots_fn_d2_f32 f, void *ctx, float a, float b, float x0,
+    const rm_roots_options_f32 *options, rm_roots_result_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn_d2` | U in; V, V per U and V per U squared out | Your callback: `void f(double x, void *ctx, double *value, double *d1, double *d2)`. | Not null (status 5). The value must be finite. Write all three outputs. Do not keep the pointers. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The two ends of the bracket. | Finite. Any order. `f` must change sign between them, or be zero at an end. |
+| `x0` | `double` (`float` for `_f32`) | U | The first guess. | Finite and inside the closed bracket. |
+| `options` | `const rm_roots_options *` | `xtol`: U; `rtol`: none; `max_iter`: count | The settings. Fill it with `rm_roots_options_default` first. | Not null (status 5). `xtol` and `rtol` are finite and at least 0. `max_iter` is at least 1. The library only reads it. |
+| `out` | `rm_roots_result *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status (`int32_t`, see Errors). On status 0 the library fills `rm_roots_result`: `root` (`double`, unit U: the root); `value` (`double`, unit V: `f(root)`); `lo` and `hi` (`double`, unit U: the final bracket); `iterations` and `evaluations` (`uint32_t`: the rounds, and the calls of your callback); `stop` (`int32_t`: 1 `RM_ROOTS_STOP_EXACT_ZERO`, 2 `RM_ROOTS_STOP_TOLERANCE`, 3 `RM_ROOTS_STOP_NO_PROGRESS`). On status 4 the library writes the best estimate in `root`, the bracket and the counts, with `value` NaN and `stop` 0. On any other status `out` stays as it was. For `_f32`, use `rm_roots_result_f32`: the four numbers are `float`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: `f(a)` and `f(b)` have the same sign. Give a bracket with a sign change, or call `rm_roots_expand_bracket` first.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: an end or an option is not valid. Give finite ends and valid options.
+  - Status 4 `RM_ROOTS_ITERATION_LIMIT`: the search used `max_iter` iterations. Raise `max_iter` or the tolerance. The best estimate is in `out`.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f`, `options` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+  - To get the numbers of the error, call `rm_roots_<name>_detail` (see Errors).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static void square(double x, void *ctx, double *value, double *d1, double *d2) {
+    (void)ctx;
+    *value = x * x - 2;
+    *d1 = 2 * x;
+    *d2 = 2;
+}
+static void square_f32(float x, void *ctx, float *value, float *d1, float *d2) {
+    (void)ctx;
+    *value = x * x - 2.0f;
+    *d1 = 2.0f * x;
+    *d2 = 2.0f;
+}
+
+int main(void) {
+    rm_roots_options o;
+    rm_roots_options_f32 o32;
+    rm_roots_result r;
+    rm_roots_result_f32 r32;
+    rm_roots_options_default(&o);
+    rm_roots_options_default_f32(&o32);
+    if (rm_roots_halley(square, NULL, 0, 2, 1, &o, &r) == RM_ROOTS_OK) {
+        printf("f64: root=%.15g evaluations=%u stop=%d\n", r.root, (unsigned)r.evaluations, (int)r.stop);
+    }
+    if (rm_roots_halley_f32(square_f32, NULL, 0, 2, 1, &o32, &r32) == RM_ROOTS_OK) {
+        printf("f32: root=%.6g evaluations=%u stop=%d\n", r32.root, (unsigned)r32.evaluations, (int)r32.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: root=1.41421356237309 evaluations=10 stop=2
+f32: root=1.41421 evaluations=20 stop=2
+```
+
+- **Method:** Halley's method: it uses the first and second derivatives for each step, and it uses bisection when a step is refused.
+
+### expand_bracket (`rm_roots_expand_bracket`)
+
+- **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
+- **Call:**
+
+```c
+int32_t rm_roots_expand_bracket(rm_roots_fn f, void *ctx, double a, double b,
+    double factor, uint32_t max_steps, rm_roots_bracket *out);
+int32_t rm_roots_expand_bracket_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
+    float factor, uint32_t max_steps, rm_roots_bracket_f32 *out);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_roots_fn` | U in, V out | Your callback: `double f(double x, void *ctx)`. | Not null (status 5). Must return a finite number. |
+| `ctx` | `void *` | none | A pointer that the library passes to `f` unchanged. | May be null. You own the data. Keep it valid until the call returns. |
+| `a`, `b` | `double` (`float` for `_f32`) | U | The start interval. | Finite. Any order. |
+| `factor` | `double` (`float` for `_f32`) | none | How much the width grows at each step. 2 doubles it. | Finite and greater than 1. |
+| `max_steps` | `uint32_t` | count | The largest number of widening steps. | 0 to 4294967295. With 0, only the start interval is checked. |
+| `out` | `rm_roots_bracket *` | see Result | Where the library writes the result. | Not null (status 5). Aligned and writable. You own it. |
+
+- **Result:** The return value is a status. On status 0 the library fills `rm_roots_bracket`: `lo` and `hi` (`double`, unit U: the new ends); `f_lo` and `f_hi` (`double`, unit V: the values there); `evaluations` (`uint32_t`: the calls of your callback). Give `lo` and `hi` to a solver. On any other status `out` stays as it was. For `_f32`, use `rm_roots_bracket_f32`.
+- **Errors:** the function gives a status. It never aborts.
+  - Status 3 `RM_ROOTS_INVALID_INPUT`: `factor` is not finite or not greater than 1, or an end is not finite (also after a widening that overflows). Correct the input.
+  - Status 2 `RM_ROOTS_NON_FINITE_VALUE`: your callback gave NaN or infinity. Correct the callback.
+  - Status 1 `RM_ROOTS_NO_SIGN_CHANGE`: no zero and no sign change appeared within `max_steps`. Raise `max_steps` or `factor`, or move the start interval.
+  - Status 5 `RM_ROOTS_NULL_POINTER`: `f` or `out` is null. Give a valid pointer.
+  - Status 6 `RM_ROOTS_PANIC`: the library caught an internal panic. Report it as a fault.
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <math.h>
+#include <stdio.h>
+
+static double line(double x, void *ctx) {
+    (void)ctx;
+    return x - 10;
+}
+static float line_f32(float x, void *ctx) {
+    (void)ctx;
+    return x - 10.0f;
+}
+
+int main(void) {
+    rm_roots_bracket b;
+    rm_roots_bracket_f32 c;
+    if (rm_roots_expand_bracket(line, NULL, 0, 1, 2, 10, &b) == RM_ROOTS_OK) {
+        printf("f64: lo=%g hi=%g f_lo=%g f_hi=%g evaluations=%u\n", b.lo, b.hi, b.f_lo, b.f_hi, (unsigned)b.evaluations);
+    }
+    if (rm_roots_expand_bracket_f32(line_f32, NULL, 0, 1, 2, 10, &c) == RM_ROOTS_OK) {
+        printf("f32: lo=%g hi=%g f_lo=%g f_hi=%g evaluations=%u\n", c.lo, c.hi, c.f_lo, c.f_hi, (unsigned)c.evaluations);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+f64: lo=-15.5 hi=16.5 f_lo=-25.5 f_hi=6.5 evaluations=12
+f32: lo=-15.5 hi=16.5 f_lo=-25.5 f_hi=6.5 evaluations=12
+```
+
+- **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
+
+### Helper functions
+
+- `int32_t rm_roots_options_default(rm_roots_options *out);` writes the default settings. `rm_roots_options_default_f32` does the same for `rm_roots_options_f32`. `out` must not be null (status 5).
+- `const char *rm_roots_status_name(int32_t status);` returns the name of a status, such as `"no_sign_change"`, or `"unknown"`. The text is static. Do not free it.
+- `const char *rm_roots_version(void);` returns the version of the core as a static text. Do not free it.
+- Each of the nine functions above has `rm_roots_<name>_detail` and `rm_roots_<name>_detail_f32` (see Errors).
+
+## Errors
+
+Every solver returns an `int32_t` status. Read the status before you read the output. Status 0 writes the output. Status 4 writes the best estimate, and `value` is NaN and `stop` is 0: it is not a successful stop. Any other status leaves the output as it was.
+
+| Status | Constant | Cause | What to correct |
+|---|---|---|---|
+| 0 | `RM_ROOTS_OK` | Success. | Nothing. |
+| 1 | `RM_ROOTS_NO_SIGN_CHANGE` | The bracket has no sign change. | Give a bracket with a sign change. |
+| 2 | `RM_ROOTS_NON_FINITE_VALUE` | Your callback gave NaN or infinity. | Correct the callback. |
+| 3 | `RM_ROOTS_INVALID_INPUT` | An input or an option is not valid. | Give finite ends and valid options. |
+| 4 | `RM_ROOTS_ITERATION_LIMIT` | The search used `max_iter` iterations. | Raise `max_iter` or the tolerance. |
+| 5 | `RM_ROOTS_NULL_POINTER` | A required pointer or callback is null. | Give a valid pointer. |
+| 6 | `RM_ROOTS_PANIC` | The library caught an internal panic. | Report it as a fault. |
+| 7 | `RM_ROOTS_UNKNOWN_ERROR` | The core gave an error that is not known. | Report it as a fault. |
+
+The `stop` field of a result has these values:
+
+| Stop | Constant | Meaning |
+|---|---|---|
+| 0 | `RM_ROOTS_STOP_NONE` | No successful stop reason (a partial result). |
+| 1 | `RM_ROOTS_STOP_EXACT_ZERO` | The computed function value is exactly zero. |
+| 2 | `RM_ROOTS_STOP_TOLERANCE` | The bracket meets the tolerance. |
+| 3 | `RM_ROOTS_STOP_NO_PROGRESS` | The bracket ends are neighbouring floats. |
+
+### Error details
+
+Each of `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`, `newton`, `halley` and `expand_bracket` has `rm_roots_<name>_detail` and `rm_roots_<name>_detail_f32` (18 functions). They take the same arguments and one more at the end: `rm_roots_error *detail` or `rm_roots_error_f32 *detail`. The status and the output are the same as for the plain function.
+
+```c
+typedef struct rm_roots_error {
+    int32_t status; double x; double value; double lo; double hi;
+    double f_lo; double f_hi; char reason[64];
+} rm_roots_error;
+```
+
+`rm_roots_error_f32` has `float` in place of the six `double` fields. A null `detail` is allowed. A non-null `detail` must be aligned and writable during the call. The library writes it once before it returns, for every status, including 5. The six numbers start as NaN and the 64 bytes of `reason` start as 0. Then the library writes these fields:
+
+| Status | Fields written |
+|---|---|
+| 0 | `status` only |
+| 1 | `status`, `lo`, `hi`, `f_lo`, `f_hi` |
+| 2 | `status`, `x`, `value` |
+| 3 | `status`, `reason` |
+| 4 | `status`, `x` (the best estimate), `lo`, `hi` |
+| 5, 6, 7 | `status` only |
+
+`reason` is a text of at most 63 bytes, ended by a 0 byte.
+
+### Pointer, panic and thread rules
+
+- A null callback, `options` or `out` gives status 5. `ctx` can be null.
+- Pointers that are not null must be aligned and valid for their type. `options` must be filled and readable. `out` must be writable.
+- The library catches a Rust panic in a solver and returns status 6 without a write to `out`. A panic that aborts cannot be caught.
+- The library has no global state. Calls on separate data can run at the same time. Your callback and `ctx` must be safe for the threads that use them. You must prevent data races on `options`, `out` and your callback data.
+
+## Number types
+
+- `double` is a 64-bit decimal number. `float` is a 32-bit decimal number. The `_f32` functions use `float` everywhere, including the settings and the result.
+- Counts (`iterations`, `evaluations`, `max_iter`, `max_steps`) are `uint32_t`. A status and a `stop` are `int32_t`.
+- The settings `rm_roots_options` have `xtol`, `rtol` and `max_iter`. The defaults are `xtol` = 2e-12 (rounded to the type), `rtol` = 4 times the machine epsilon of the type, and `max_iter` = 100.
+- The library owns no memory that you must free. You own every struct and every `ctx` that you pass. The texts from `rm_roots_status_name` and `rm_roots_version` are static: do not free them.
+
+## Accuracy
+
+The C library gives the same bits as the Rust crate. We compared 204 test problems, in `double` and in `float`, bit by bit: each root, value, bracket, status and count. The largest difference is 0 bits.
+
+## Release notes
+
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-roots/blob/main/CHANGELOG.md). The C library has no release in a package registry. These changes are in the repository:
+
+### Unreleased
+
+- The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<name>_detail` functions.
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-roots/issues).
+
+## Technical notes
+
+- The C library in `capi/` is a thin layer over the Rust `ricemath-roots` crate. It has no algorithm of its own. The header is [capi/include/ricemath_roots.h](https://github.com/ricemath/ricemath-roots/blob/main/capi/include/ricemath_roots.h).
+- A `no_std` build of the C library for microcontrollers is not made yet. The Rust core supports `no_std`.
+- The repository compiles the examples of this page, runs them against the static and the shared library, and compares the output with the blocks above.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

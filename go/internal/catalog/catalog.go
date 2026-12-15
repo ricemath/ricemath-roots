@@ -67,7 +67,7 @@ var functions = map[string]func(float64, []float64) float64{
 	"fun9": func(x v, _ []v) v { return exp(x) - 2 - 0.01/(x*x) + 0.000002/(x*x*x) },
 }
 
-func (p Problem) derivatives(x float64) (v, v, bool) {
+func (p Problem) derivatives(x float64) (first, second v, ok bool) {
 	n := parameter(p.Params)
 	switch p.Family {
 	case "f1":
@@ -102,7 +102,7 @@ func (p Problem) derivatives(x float64) (v, v, bool) {
 	}
 }
 
-func (p Problem) tailDerivatives(x, n v) (v, v, bool) {
+func (p Problem) tailDerivatives(x, n v) (first, second v, ok bool) {
 	switch p.Family {
 	case "aps11":
 		return 1 / ((n - 1) * x * x), -2 / ((n - 1) * x * x * x), true

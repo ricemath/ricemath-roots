@@ -395,6 +395,9 @@ python3 -I tools/check_action_pins.py
 step "Rust toolchain input: dtolnay/rust-toolchain commit pins name their toolchain (standard-library check)"
 python3 -I tools/check_toolchain_input.py --self-test
 python3 -I tools/check_toolchain_input.py
+step "User pages: function sections, plain words, Languages line, footer (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
@@ -594,7 +597,9 @@ else
   fail "cc is not installed; C library example"
 fi
 
-step "MATLAB: generated MEX gateway matches the C header"; python3 -I tools/matlab/gen_mex.py --check
+step "C library: every example block of docs/c-api.md runs and prints the text on the page"; python3 -I tools/check_c_examples.py
+
+step "MATLAB: generated MEX gateway matches the C header";python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 for tool in mh_style mh_lint mh_metric; do
   have "$tool"; if [ "$tool" = mh_metric ]; then "$tool" --ci matlab; else "$tool" matlab; fi
@@ -806,10 +811,11 @@ else
   mkdir -p target/wheels target/wheel-run
   # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.1-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.1-cp311-abi3-*.whl')
-  python3 -m zipfile -l "$WHEEL" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.2-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.2-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.2-cp311-abi3-*.whl')
+  WHEEL_LIST=$(python3 -m zipfile -l "$WHEEL")
+  printf '%s\n' "$WHEEL_LIST" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
   # The installed wheel imports the pyo3 module; the replay runs through it with equal bits.
@@ -894,4 +900,80 @@ else
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" prove -I perl/lib -r perl/t
 fi
+step "Perl: standalone CPAN tarball smoke test"
+python3 -I - "$PWD" <<'PYTHON'
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+repo = Path(sys.argv[1])
+env = dict(os.environ)
+for key in list(env):
+    if key.startswith("RICEMATH_"):
+        del env[key]
+# The C gate builds the release library with offline Cargo.
+names = (["ricemath_roots_capi.dll", "libricemath_roots_capi.dll"] if sys.platform == "win32"
+         else ["libricemath_roots_capi.dylib"] if sys.platform == "darwin"
+         else ["libricemath_roots_capi.so"])
+library = next(repo / "target/release" / name for name in names
+               if (repo / "target/release" / name).is_file())
+env["RICEMATH_ROOTS_LIB"] = str(library)
+with tempfile.TemporaryDirectory(prefix="roots-cpan-build-") as build, \
+     tempfile.TemporaryDirectory(prefix="roots-cpan-test-") as test:
+    source = Path(build) / "perl"
+    shutil.copytree(repo / "perl", source)
+    for command in (["perl", "Makefile.PL"], ["make", "distcheck"], ["make", "dist"]):
+        subprocess.run(command, cwd=source, env=env, check=True, timeout=60)
+    archive = source / "Math-RiceMath-Roots-v0.1.2.tar.gz"
+    with tarfile.open(archive) as tar:
+        tar.extractall(test, filter="data")
+    unpacked = Path(test) / "Math-RiceMath-Roots-v0.1.2"
+    for command in (["perl", "Makefile.PL"], ["make", "test"]):
+        subprocess.run(command, cwd=unpacked, env=env, check=True, timeout=60)
+PYTHON
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then
+  have node
+  node excel/tools/addin.mjs functions-json --check
+fi
+
+step "Excel: tsc --strict --noEmit"
+have tsc
+tsc -p excel/tsconfig.json --noEmit
+if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+  tsc --noEmit --strict --erasableSyntaxOnly --noUncheckedIndexedAccess --verbatimModuleSyntax --allowImportingTsExtensions --allowJs --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+have eslint
+have prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed in $JS_TOOLS"
+if grep -rnE 'eslint-disable' excel/src excel/tests excel/*.mjs | grep -vE 'eslint-disable-next-line [@a-z0-9/-]+ -- .+'; then
+  fail "eslint-disable without a rule and ' -- <reason>'"
+fi
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then
+  have node
+  node excel/tools/addin.mjs check-manifest
+fi
+
+step "Excel: custom functions under Node over the wasm module"
+have node
+[ -f target/wasm/ricemath_roots_wasm.wasm ] || fail "target/wasm/ricemath_roots_wasm.wasm is missing"
+RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" RICEMATH_ROOTS_RESULTS="$PWD/target/wasm/catalog_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then
+  have tsc
+  node excel/tools/addin.mjs build target/excel/dist
+fi
+
 printf '\nGATE GREEN\n'

@@ -4,7 +4,16 @@ use warnings;
 use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
-use lib 'perl/t/lib';
+use Cwd            qw(abs_path);
+use File::Basename qw(dirname);
+my $dist = dirname( dirname( abs_path(__FILE__) ) );
+my $repo = dirname($dist);
+plan( skip_all => 'repository checkout required for generated replay results' )
+    if !-e "$repo/.git"
+    && !$ENV{RICEMATH_ROOTS_CATALOG}
+    && !grep { /\ARICEMATH_.*_RESULTS\z/x && $ENV{$_} } keys %ENV;
+require lib;
+lib->import("$dist/t/lib");
 require Replay;
 Replay->import(qw(catalog fixtures run_record signature routes callback));
 my ( $problems, $records ) = catalog();

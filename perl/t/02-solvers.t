@@ -1,10 +1,16 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use if !$^C, 'Test2::V0';
 ## no critic (Modules::ProhibitConditionalUseStatements) -- Syntax checks run without optional test dependencies.
 use POSIX qw(nan);
-require Math::RiceMath::Roots;
+my $loaded = eval { require Math::RiceMath::Roots; 1; };
+if ( !$loaded ) {
+    my $error = $@;
+    croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
+    plan( skip_all => 'native library is not installed' );
+}
 ## no critic (ErrorHandling::RequireCheckingReturnValueOfEval, ErrorHandling::RequireCarping, References::ProhibitDoubleSigils) -- Exception tests inspect the saved error directly.
 
 # Bits and counts below were written from one run of the scalar Rust solver
