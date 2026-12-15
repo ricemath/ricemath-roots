@@ -14,3 +14,4 @@ MATLAB/Octave passed all 12 tests. WebAssembly smoke, documentation examples and
 The gate stopped at Go staticcheck because its default cache is on a read-only filesystem. Rerun the unchanged gate with XDG_CACHE_HOME and Go lint caches under /tmp; this is an environment-only correction.
 The gate rerun has passed the cached default/no_std tests and reached SIMD again. Cache redirection is supplied only through process environment variables.
 The cache-adjusted gate passed QEMU and C checks again and is in the Octave suite. No code failure has appeared on the rerun.
+Go staticcheck and golangci-lint now pass with 0 issues after cache redirection. The gate has moved to Go race-detector tests and benchmarks.
