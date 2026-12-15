@@ -14,3 +14,5 @@ C checks and MATLAB lint passed on rerun; waiting for Octave replay to finish be
 Octave (12 tests) and wasm smoke/replay passed on rerun. Go staticcheck/golangci-lint are running using writable caches, with no reported cache error so far.
 Go staticcheck/golangci-lint passed with zero issues using writable cache paths; race tests passed. The reproduced gate failure was a cache permission issue, resolved for this verification run without repository changes.
 - 2026-12-15T00:32:36Z launcher: no commit for 60 s; 743 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
+Go lint, race tests, and all cross-builds passed. Gate then stopped at the standalone-module check: git archive piped to tar was not a valid archive. Investigating archive output before attributing this to source.
+Confirmed worker Git shim emits an invalid 12,288-byte tar; /usr/bin/git emits a valid 276,480-byte archive with 54 members. Rerunning unchanged gate with system Git only for the read-only archive command, and retaining writable caches.
