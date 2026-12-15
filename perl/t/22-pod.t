@@ -39,15 +39,18 @@ for my $module ( sort @modules ) {
 
 # The 13 required sections are present, in order.
 my $text     = read_text($main);
-my @expected = ( 'NAME', 'VERSION', 'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION', 'EXPORTS',
-    'FUNCTIONS', 'ERRORS', 'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT', 'AUTHOR',
-    'COPYRIGHT AND LICENSE' );
+my @expected = (
+    'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+    'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+    'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
+    'COPYRIGHT AND LICENSE'
+);
 my @found = $text =~ /^=head1[ ]+(.+?)[ ]*$/gmx;
 is( \@found, \@expected, 'required =head1 sections in order' );
 like( $text, qr{https://justanyone[.]com}x, 'license section links the author site' );
 
 # Every exported function has a documented =head2 entry.
-my ($list) = $text =~ /our[ ]+\@EXPORT_OK[ ]*=[ ]*qw\((.*?)\)/sx;
+my ($list)  = $text =~ /our[ ]+\@EXPORT_OK[ ]*=[ ]*qw\((.*?)\)/sx;
 my @exports = split /\s+/x, $list // q{};
 ok( scalar @exports, 'found @EXPORT_OK' );
 my ($functions) = $text =~ /^=head1[ ]FUNCTIONS\n(.*?)^=head1[ ]/smx;
@@ -78,14 +81,14 @@ SKIP: {
     skip 'native library not present', 3 if !$loaded;
     my ( $handle, $file ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$handle} $program or croak $!;
-    close $handle or croak $!;
+    close $handle            or croak $!;
     my $out = gensym;
     my $pid = open3( undef, $out, $out, $^X, "-I$lib", $file );
     my $got = do { local $/ = undef; <$out> };
     close $out or croak $!;
     waitpid $pid, 0;
     is( $?, 0, 'synopsis exits 0' );
-    like( $got, qr/\S/x, 'synopsis prints output' );
+    like( $got, qr/\S/x,                   'synopsis prints output' );
     like( $got, qr/root[ ]1[.]414213562/x, 'synopsis prints the expected root' );
 }
 
@@ -93,4 +96,5 @@ SKIP: {
 my ($version) = $text =~ /our[ ]\$VERSION[ ]*=[ ]*'v?([^']+)'/x;
 ok( -f "$dist/Changes", 'Changes exists' );
 like( read_text("$dist/Changes"), qr/\bv?\Q$version\E\b/x, 'Changes mentions the version' );
-done_testing;
+done_testing();
+1;
