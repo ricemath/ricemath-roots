@@ -11,3 +11,4 @@ The unchanged full gate is rerunning with writable cache environment variables; 
 Rerun cross-target tests passed again; gate is reaching C/MATLAB checks before the previously blocked Go cache step. Continuing verification with no changes to gate or source.
 - 2026-12-15T00:28:58Z launcher: no commit for 60 s; 525 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
 C checks and MATLAB lint passed on rerun; waiting for Octave replay to finish before Go. No additional failure has appeared.
+Octave (12 tests) and wasm smoke/replay passed on rerun. Go staticcheck/golangci-lint are running using writable caches, with no reported cache error so far.
