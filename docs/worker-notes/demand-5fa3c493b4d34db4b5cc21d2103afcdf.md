@@ -15,3 +15,4 @@ C checks passed again; MATLAB packaging and later stages are still running with 
 MATLAB and WebAssembly replay passed; the rerun reached Go staticcheck using the writable workspace cache.
 Go staticcheck and golangci-lint pass with XDG_CACHE_HOME under target, confirming the earlier failure was cache permissions; remaining binding tests continue.
 Go lint, race tests, and cross-builds pass. The rerun stopped when the standalone module check received invalid archive bytes from git archive; investigating the checkout tool boundary before any source change.
+The launcher git wrapper corrupts binary archive output (bad checksum); /usr/bin/git produces a valid archive for the same read-only command. Rerunning the unchanged gate with only git archive routed to /usr/bin/git and all other git calls kept on the launcher wrapper.
