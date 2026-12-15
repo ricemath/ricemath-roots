@@ -26,3 +26,4 @@ Python wheel and pyo3 checks passed, including 85 pyo3 tests. The gate reached P
 All Perl gate checks passed: syntax/POD, perlcritic, perltidy and 308 repository assertions. The unpacked CPAN tarball passed 216 assertions including t/22-pod.t, with only repository-specific tests skipped. Excel checks remain.
 All Perl and tarball checks passed, but the full gate failed at Excel: prepending /usr/bin selected a Node build without TypeScript support. Keep the original tool PATH and select /usr/bin/git through an exported shell function for the archive command only.
 The original /usr/local/bin/node supports TypeScript; all 9 Excel tests pass with it. Started the full gate with original PATH, writable lint caches, and an exported git function that calls system Git for valid archives.
+The final gate rerun is passing the cached Rust checks. Earlier focused Perl (32 assertions), repository Perl (308) and unpacked tarball (216) checks are all green.
