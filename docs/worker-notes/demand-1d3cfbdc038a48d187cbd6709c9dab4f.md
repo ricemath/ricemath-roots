@@ -16,3 +16,4 @@ The gate rerun has passed the cached default/no_std tests and reached SIMD again
 The cache-adjusted gate passed QEMU and C checks again and is in the Octave suite. No code failure has appeared on the rerun.
 Go staticcheck and golangci-lint now pass with 0 issues after cache redirection. The gate has moved to Go race-detector tests and benchmarks.
 Go lint, race tests and cross builds passed. The gate then failed while extracting its standalone Go copy: tar reported invalid archive data. Inspect the gate command and environment before rerunning.
+The standalone Go copy uses git archive. The launcher git shim returns truncated/invalid binary archive data; /usr/bin/git produces a valid tar listing. Rerun with /usr/bin ahead of the shim, retaining writable lint caches; no repository change is needed.
