@@ -18,3 +18,4 @@ Go lint, race tests, and all cross-builds passed. Gate then stopped at the stand
 Confirmed worker Git shim emits an invalid 12,288-byte tar; /usr/bin/git emits a valid 276,480-byte archive with 54 members. Rerunning unchanged gate with system Git only for the read-only archive command, and retaining writable caches.
 - 2026-12-15T00:34:12Z launcher: no commit for 61 s; 839 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
 Final full-gate attempt is running with both environment workarounds; host Rust, lint and no_std checks passed again. Source remains unchanged because no source failure has been observed.
+Final run passed cross-target and C checks, and is running Octave. Waiting for standalone Go and the remaining binding/Excel stages; no code failure reproduced.
