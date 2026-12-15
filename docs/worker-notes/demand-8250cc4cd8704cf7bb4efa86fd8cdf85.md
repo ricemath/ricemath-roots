@@ -6,3 +6,4 @@ Plan: rewrite POD of Roots.pm (13 head1 sections, head2 per export), add perl/t/
 - 2026-12-15T00:50:10Z launcher: no commit for 60 s; 424 s elapsed. Files changed so far: docs/worker-notes/demand-8250cc4cd8704cf7bb4efa86fd8cdf85.md, perl/MANIFEST, perl/lib/Math/RiceMath/Roots.pm, perl/t/22-pod.t.
 - 2026-12-15T00:51:12Z launcher: no commit for 61 s; 486 s elapsed. Files changed so far: docs/worker-notes/demand-8250cc4cd8704cf7bb4efa86fd8cdf85.md, perl/MANIFEST, perl/lib/Math/RiceMath/Roots.pm, perl/t/22-pod.t.
 - 2026-12-15T00:52:13Z launcher: no commit for 60 s; 547 s elapsed. Files changed so far: docs/worker-notes/demand-8250cc4cd8704cf7bb4efa86fd8cdf85.md, perl/MANIFEST, perl/lib/Math/RiceMath/Roots.pm, perl/t/22-pod.t.
+- 2026-12-15T00:53:14Z launcher: no commit for 60 s; 608 s elapsed. Files changed so far: docs/worker-notes/demand-8250cc4cd8704cf7bb4efa86fd8cdf85.md, perl/MANIFEST, perl/lib/Math/RiceMath/Roots.pm, perl/t/22-pod.t.
