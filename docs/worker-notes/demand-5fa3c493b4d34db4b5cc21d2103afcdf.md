@@ -13,3 +13,5 @@ The cache-adjusted rerun continues to pass the Rust and cross-target stages; no 
 The rerun is advancing beyond cross-target tests into C/MATLAB checks; the only observed failure remains the original read-only staticcheck cache.
 C checks passed again; MATLAB packaging and later stages are still running with the workspace cache setting.
 MATLAB and WebAssembly replay passed; the rerun reached Go staticcheck using the writable workspace cache.
+Go staticcheck and golangci-lint pass with XDG_CACHE_HOME under target, confirming the earlier failure was cache permissions; remaining binding tests continue.
+Go lint, race tests, and cross-builds pass. The rerun stopped when the standalone module check received invalid archive bytes from git archive; investigating the checkout tool boundary before any source change.
