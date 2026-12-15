@@ -9,3 +9,4 @@ The gate passed Rust host/no_std/SIMD and aarch64 replay plus the C checks; it i
 The MATLAB and WebAssembly stages passed, including catalog replay; the gate is checking Go. Excel checks remain green, so no implementation change is justified yet.
 The full gate stopped at staticcheck because its default cache directory is read-only. I will rerun with XDG_CACHE_HOME under target, without changing code or weakening checks.
 The gate rerun uses a workspace cache; prerequisite, packaging, provenance, and lint checks are being repeated unchanged.
+The cache-adjusted rerun continues to pass the Rust and cross-target stages; no files except these required notes have changed.
