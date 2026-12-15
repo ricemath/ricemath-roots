@@ -35,7 +35,10 @@ fn cargo_version() -> String {
     // The version of the [package] table is the first `version =` line.
     CARGO
         .lines()
-        .find_map(|line| line.strip_prefix("version = \"").and_then(|r| r.strip_suffix('"')))
+        .find_map(|line| {
+            line.strip_prefix("version = \"")
+                .and_then(|r| r.strip_suffix('"'))
+        })
         .expect("Cargo.toml has a version")
         .to_string()
 }
