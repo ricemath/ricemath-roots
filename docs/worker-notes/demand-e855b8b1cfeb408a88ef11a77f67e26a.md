@@ -22,3 +22,4 @@ Next: rerun the gate with XDG_CACHE_HOME under /tmp so the required check can fi
 The redirected gate passed staticcheck but failed in the unrelated Go standalone module packaging step: tar reported invalid input; it did not reach GATE GREEN. Perl focused checks pass. I am inspecting the failure context and will record the final gate outcome.
 - 2026-12-15T00:12:18Z launcher: no commit for 60 s; 999 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
 - 2026-12-15T00:13:19Z launcher: no commit for 60 s; 1059 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
+- 2026-12-15T00:14:20Z launcher: no commit for 60 s; 1120 s elapsed. Files changed so far: docs/worker-notes/demand-e855b8b1cfeb408a88ef11a77f67e26a.md, perl/t/00-dist.t.
