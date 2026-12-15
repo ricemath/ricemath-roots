@@ -1,3 +1,3 @@
-# Worker notes: demand-5fa3c493b4d34db4b5cc21d2103afcdf
-
-- 2026-12-15T00:21:45Z launcher: no commit for 62 s; 92 s elapsed. Files changed so far: excel/src/register.ts, excel/tests/runtime.test.ts.
+I will inspect the Excel runtime/build changes and the declared gate to find the cause of the reported failure.
+I will preserve the authorized branch and repository guardrails, and add focused regression coverage for any fix.
+I will run the focused Excel checks and the project gate, recording observed failures and results here.
