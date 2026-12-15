@@ -30,3 +30,4 @@ The final gate rerun is passing the cached Rust checks. Earlier focused Perl (32
 Final rerun passed QEMU and C checks and is in Octave. No further source edits were necessary after fixing the native-library skip logic.
 Final rerun passed Octave, WebAssembly and all Go checks, including the standalone archive test with the exported system-Git function. Ada checks are now running.
 - 2026-12-15T01:33:16Z launcher: no commit for 60 s; 1330 s elapsed. Files changed so far: docs/worker-notes/demand-1d3cfbdc038a48d187cbd6709c9dab4f.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tests/runtime.test.ts, excel/tools/addin.mjs, perl/t/22-pod.t.
+The final gate again reported the pre-existing Ada AUnit style compilation issue and continued. Python tests passed; all Perl syntax/POD and perlcritic checks passed, and perltidy is running.
