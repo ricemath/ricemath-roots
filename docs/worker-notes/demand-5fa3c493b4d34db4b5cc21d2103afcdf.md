@@ -6,3 +6,5 @@ Direct add-in generation, manifest validation, and TypeScript emission succeeded
 All nine Excel Node tests, ESLint, Prettier, and the emitted add-in build pass without source changes. The full gate has passed host Rust tests and is checking cross-platform/binding stages.
 - 2026-12-14T23:59:46Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-5fa3c493b4d34db4b5cc21d2103afcdf.md, excel/src/register.ts, excel/tests/runtime.test.ts.
 The gate passed Rust host/no_std/SIMD and aarch64 replay plus the C checks; it is now running MATLAB and later language bindings. No reproducible source failure has appeared.
+The MATLAB and WebAssembly stages passed, including catalog replay; the gate is checking Go. Excel checks remain green, so no implementation change is justified yet.
+The full gate stopped at staticcheck because its default cache directory is read-only. I will rerun with XDG_CACHE_HOME under target, without changing code or weakening checks.
