@@ -121,7 +121,9 @@ await test("the example of each function shows the cell that the solver gives", 
     const run = slopes[name];
     assert.ok(run, `no solver for ${name}`);
     const cell = call(run).root.toPrecision(12);
-    const shown = `\`\`\`text\n=ROOTS.${name.toUpperCase()}(${args})\n\`\`\`\n\nThe cell shows \`${cell}\`.`;
+    const fence = "```";
+    const formula = `=ROOTS.${name.toUpperCase()}(${args})`;
+    const shown = `${fence}text\n${formula}\n${fence}\n\nThe cell shows \`${cell}\`.`;
     assert.ok(doc.includes(shown), `${name}: the example in the document differs`);
   }
 });
