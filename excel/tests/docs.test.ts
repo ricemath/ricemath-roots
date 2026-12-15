@@ -18,7 +18,7 @@ function block(after: string, lang: string): string {
 }
 
 await test("the output of example.ts equals the text block of the document", (): void => {
-  const module = process.env["RICEMATH_ROOTS_WASM"];
+  const module = process.env.RICEMATH_ROOTS_WASM;
   assert.ok(module, "RICEMATH_ROOTS_WASM is not set");
   const r = spawnSync("node", ["--experimental-strip-types", exampleUrl.pathname, module], {
     encoding: "utf8",
@@ -27,7 +27,7 @@ await test("the output of example.ts equals the text block of the document", ():
   const got = r.stdout.split("\n");
   const want = block("<!-- expected output of excel/examples/example.ts -->", "text").split("\n");
   for (let i = 0; i < Math.max(got.length, want.length); i += 1) {
-    assert.equal(got[i], want[i], `docs/excel.md output line ${i + 1} differs`);
+    assert.equal(got[i], want[i], `docs/excel.md output line ${String(i + 1)} differs`);
   }
 });
 
