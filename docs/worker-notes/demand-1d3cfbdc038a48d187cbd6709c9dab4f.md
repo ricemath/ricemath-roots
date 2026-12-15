@@ -8,3 +8,4 @@ With the built native library, t/22-pod.t passes all 32 checks and executes the 
 The full default Rust suite and doctests passed. The gate has moved to no_std host checks; no additional source changes are needed so far.
 The gate passed no_std host tests and cross-target build checks and is running the SIMD suite. No new failures have appeared.
 - 2026-12-15T01:16:38Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-1d3cfbdc038a48d187cbd6709c9dab4f.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tests/runtime.test.ts, excel/tools/addin.mjs, perl/t/22-pod.t.
+Aarch64 QEMU tests, C smoke tests and C documentation examples passed. The gate has reached MATLAB/Octave checks with no failures.
