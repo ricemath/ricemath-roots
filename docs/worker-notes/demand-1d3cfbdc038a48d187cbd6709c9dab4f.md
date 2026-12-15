@@ -21,3 +21,4 @@ The system-Git rerun passed prerequisites and cached default/no_std checks and i
 The third gate run passed QEMU, C smoke and C page examples and has reached Octave. Both environment fixes are active; no project files outside the task were changed.
 The current gate passed Octave, WebAssembly and Go lint/race/cross checks and reached the standalone Go archive step with system Git selected.
 - 2026-12-15T01:26:43Z launcher: no commit for 60 s; 937 s elapsed. Files changed so far: docs/worker-notes/demand-1d3cfbdc038a48d187cbd6709c9dab4f.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tests/runtime.test.ts, excel/tools/addin.mjs, perl/t/22-pod.t.
+Standalone Go now passes. Ada binding agreement passed, but Ada AUnit compilation emitted existing style failures for test_newton_bracket.adb; the gate continued. Python ctypes tests passed (105); wheel checks are running.
