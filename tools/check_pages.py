@@ -20,6 +20,9 @@ LANGUAGES = "**Languages:** " + " | ".join(
     f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
     for n, p in (e.split("|") for e in _LINKS.split(";"))
 )
+LANGUAGES_EXCEL = LANGUAGES.replace(
+    f"[Excel (under construction)]({U}excel)", f"[Excel]({R}docs/excel.md)"
+)
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of "
@@ -90,16 +93,17 @@ def check_user_page(
     paras: dict[str, str | None],
     *,
     notes: bool = True,
+    languages: str = LANGUAGES,
 ) -> list[str]:
     """Check one page that has the user-page line."""
     faults = []
-    if LANGUAGES not in text:
+    if languages not in text:
         faults.append("the Languages line is missing or changed")
     if FOOTER not in text:
         faults.append("the footer text is missing or changed")
     if notes and "## Release notes" not in text:
         faults.append("## Release notes is missing")
-    body = text.split("\n## Technical notes", 1)[0].replace(LANGUAGES, "").replace(FOOTER, "")
+    body = text.split("\n## Technical notes", 1)[0].replace(languages, "").replace(FOOTER, "")
     faults += [f"banned text: {b}" for b in BANNED if b in body]
     left_out: set[str] = set()
     for m in NOT_IN.finditer(text):
@@ -139,7 +143,12 @@ def run() -> list[str]:
         fs = (
             check_user_page(text, [], {}, notes=False)
             if own
-            else check_user_page(text, funcs, paras)
+            else check_user_page(
+                text,
+                funcs,
+                paras,
+                languages=LANGUAGES_EXCEL if path.name == "excel.md" else LANGUAGES,
+            )
         )
         out += [f"{p}: {f}" for f in fs]
     return out
