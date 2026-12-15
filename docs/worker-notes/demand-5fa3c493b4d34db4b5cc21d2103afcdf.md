@@ -18,3 +18,4 @@ Go lint, race tests, and cross-builds pass. The rerun stopped when the standalon
 The launcher git wrapper corrupts binary archive output (bad checksum); /usr/bin/git produces a valid archive for the same read-only command. Rerunning the unchanged gate with only git archive routed to /usr/bin/git and all other git calls kept on the launcher wrapper.
 The unchanged full gate is running with the writable cache and binary-safe read-only archive command; source and tests remain untouched.
 The unchanged full gate is running with the writable cache and binary-safe read-only archive command; source and tests remain untouched.
+The unchanged full gate is running with the writable cache and binary-safe read-only archive command; source and tests remain untouched.
