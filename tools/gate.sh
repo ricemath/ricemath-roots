@@ -802,6 +802,12 @@ if have_tool gfortran "Fortran build" && have_tool fpm "Fortran build"; then
   bash fortran/run_tests.sh
 fi
 
+step "COBOL: build with GnuCOBOL (cobc 3 or later), run the tests over the C library (cobol/)"
+if have_tool cobc "COBOL build"; then
+  [ -f target/release/libricemath_roots_capi.a ] || cargo build --offline --locked $J --release -p ricemath-roots-capi
+  bash cobol/run_tests.sh
+fi
+
 step "Python: ruff check and ruff format --check (python/)"
 if have ruff; then
   ruff check --config tools/lint/ruff.toml python
