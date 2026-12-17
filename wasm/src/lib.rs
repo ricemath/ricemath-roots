@@ -20,11 +20,33 @@ use ricemath_roots_capi::{
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    dead_code,
-    reason = "shared test catalog and replay helpers are only partly used here"
-)]
 mod common;
+// The shared test module also holds the replay helpers of the solver tests. These references
+// keep the items that this module does not call live, so no lint exception is needed. They
+// are compile-time only.
+#[cfg(feature = "catalog")]
+const _: () = {
+    use common::replay::{Case, Probe, Report, bisection_bound, replay};
+    use ricemath_roots::{Error, Options, Root};
+
+    type Solver = for<'a, 'b, 'c, 'd> fn(
+        &'a Case<'b, f64>,
+        &'c Probe<'d, f64>,
+        &Options<f64>,
+    ) -> Option<Result<Root<f64>, Error<f64>>>;
+    type Bound = for<'a, 'b> fn(&'a Case<'b, f64>) -> u32;
+
+    let _: fn(Solver, Bound) -> Report = replay::<f64, Solver, Bound>;
+    let _: Bound = bisection_bound::<f64>;
+    let _: fn(common::Family) -> bool = common::Family::has_derivatives;
+    let _: for<'a, 'b> fn(&'a Case<'b, f64>) -> Option<f64> = |c| c.x0;
+    let _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> f64 = |p, x| p.f(x);
+    let _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64) = |p, x| p.d1(x);
+    let _: for<'a, 'b> fn(&'a Probe<'b, f64>, f64) -> (f64, f64, f64) = |p, x| p.d2(x);
+    let _: for<'a, 'b> fn(&'a Probe<'b, f64>) -> u32 = |p| p.calls();
+    let _: fn(&Report) -> (usize, usize, u64, u32) =
+        |r| (r.rows, r.skipped, r.evaluations, r.max_evaluations.0);
+};
 #[cfg(feature = "catalog")]
 static CATALOG: std::sync::OnceLock<Vec<common::Problem>> = std::sync::OnceLock::new();
 #[cfg(feature = "catalog")]
