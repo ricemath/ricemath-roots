@@ -10,8 +10,8 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - With derivatives: `roots_newton` (f returns `c(value, d1)`) and `roots_halley`
   (f returns `c(value, d1, d2)`). Give a start value `x0`.
 - `roots_expand_bracket` grows a bracket until it has a sign change.
-- `roots_options_default`, `roots_status_name`, `roots_version`.
-- Every function has `single = TRUE` for 32 bit arithmetic.
+- Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
+  `single = TRUE` for 32 bit arithmetic.
 
 ## Errors
 
@@ -28,6 +28,4 @@ The package needs the static library of the C API. From the repository root:
     R CMD INSTALL r
     Rscript -e 'testthat::test_dir("r/tests/testthat")'
 
-The tests read `tests/fixtures/problems.tsv`. Set `RICEMATH_ROOTS_INCLUDE` and
-`RICEMATH_ROOTS_LIBDIR` if the header or the library is not in the default place.
-`tools/gate.sh` runs these steps.
+The tests read `tests/fixtures/problems.tsv`. `tools/gate.sh` runs these steps.

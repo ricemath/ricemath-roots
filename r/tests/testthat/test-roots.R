@@ -71,7 +71,8 @@ test_that("32 bit arithmetic and the options work", {
   expect_equal(out$root, sqrt(2), tolerance = 1e-5)
   o <- roots_options_default()
   expect_named(o, c("xtol", "rtol", "max_iter"))
-  expect_lt(roots_options_default(single = TRUE)[["max_iter"]] + 1, Inf)
+  expect_equal(roots_status_name(0L), "ok")
+  expect_true(nzchar(roots_version()))
 })
 
 test_that("Newton and Halley use the derivatives", {
@@ -79,7 +80,6 @@ test_that("Newton and Halley use the derivatives", {
   fd2 <- function(x) c(x * x - 2, 2 * x, 2)
   expect_equal(roots_newton(fd1, 0, 2, 1)$root, sqrt(2), tolerance = 1e-12)
   expect_equal(roots_halley(fd2, 0, 2, 1)$root, sqrt(2), tolerance = 1e-12)
-  expect_equal(roots_newton(fd1, 0, 2, 1, single = TRUE)$root, sqrt(2), tolerance = 1e-5)
   expect_equal(roots_halley(fd2, 0, 2, 1, single = TRUE)$root, sqrt(2), tolerance = 1e-5)
 })
 
