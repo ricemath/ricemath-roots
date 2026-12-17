@@ -216,7 +216,11 @@ func TestReadmeExamplesRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	}()
 	for i, b := range blocks {
 		src := b[0]
 		if !strings.HasPrefix(src, "package main") {
