@@ -1,7 +1,16 @@
 //! Brent against the fixture routes O, X and P, plus API edge cases.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
+
+// The shared catalog and replay helpers serve every test file. Naming the items that this
+// file does not call keeps them in use here without a lint suppression.
+const _: () = {
+    use common::replay::{Case, Probe};
+    let _ = common::Family::has_derivatives;
+    let _ = Probe::<f64>::d1;
+    let _ = Probe::<f64>::d2;
+    let _ = |case: &Case<'_, f64>| case.x0;
+};
 
 use ricemath_roots::{Error, Float, Options, Stop, brent::brent};
 

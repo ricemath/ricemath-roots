@@ -12,7 +12,7 @@ for d in "$HOME/.local/go/bin" "$HOME/go/bin" "$HOME/perl5/bin" \
          "$HOME/.local/share/ricemath-js-tools/node_modules/.bin" \
          "$HOME"/.local/share/alire/toolchains/*/bin \
          "$HOME/.alire/bin" "$HOME/.local/ada/bin" \
-         "$HOME/.local/opt/gnatcheck/gate-bin"; do
+         "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.local/rlang/bin"; do
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
 cd "$(dirname "$0")/.."
@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove
+            perltidy prove gfortran fpm R Rscript
 
 step "crates.io package: file list and size"
 check_package
@@ -640,6 +640,7 @@ else
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
   node --test wasm/tests/readme.mjs
+  RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/typescript/consumer.mjs
 fi
 
 step "WebAssembly: catalog replay under Node, same bits as the Rust core (f64 and f32)"
@@ -777,6 +778,14 @@ if have_ada "Ada tests"; then
     gprbuild -P ada/tests/ricemath_roots_tests.gpr "$ADA_X" -p -j2 -q && (cd ada && ../target/ada/tests/test_main)
   fi
 fi
+step "Ada: the module alone (a copy of ada/ outside the repository)"
+if have_ada "Ada module alone"; then
+  tmp=$(mktemp -d)
+  git archive --format=tar HEAD ada | tar -xf - -C "$tmp"
+  (cd "$tmp/ada" && gprbuild -P ricemath_roots.gpr -p -j2 -q)
+  rm -rf "$tmp"
+fi
+
 step "Ada: thin C binding agreement test (ada/binding/)"
 if have_ada "Ada thin C binding test"; then
   if [ ! -f ada/binding/tests/binding_tests.gpr ]; then
@@ -785,6 +794,12 @@ if have_ada "Ada thin C binding test"; then
     gprbuild -P ada/binding/tests/binding_tests.gpr "$ADA_X" -p -j2 -q
     (cd ada && ../target/ada/binding/binding_tests)
   fi
+fi
+
+step "Fortran: build with all warnings as errors, replay tests/fixtures over the C library (fortran/)"
+if have_tool gfortran "Fortran build" && have_tool fpm "Fortran build"; then
+  [ -f target/release/libricemath_roots_capi.a ] || cargo build --offline --locked $J --release -p ricemath-roots-capi
+  bash fortran/run_tests.sh
 fi
 
 step "Python: ruff check and ruff format --check (python/)"
@@ -975,5 +990,17 @@ if [ -f excel/tools/addin.mjs ]; then
   have tsc
   node excel/tools/addin.mjs build target/excel/dist
 fi
+
+step "R: build the package over the C library and run testthat (r/)"
+have R
+have Rscript
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' \
+  || fail "R package testthat is not installed; R tests"
+cargo build --offline --locked $J --release -p ricemath-roots-capi
+mkdir -p target/rlib
+RICEMATH_ROOTS_INCLUDE="$PWD/capi/include" RICEMATH_ROOTS_LIBDIR="$PWD/target/release" \
+  R CMD INSTALL --no-docs --library=target/rlib r
+RICEMATH_ROOTS_FIXTURES="$PWD/tests/fixtures/problems.tsv" R_LIBS="$PWD/target/rlib" \
+  Rscript -e 'library(testthat); library(ricemathroots); test_dir("r/tests/testthat", stop_on_failure = TRUE)'
 
 printf '\nGATE GREEN\n'

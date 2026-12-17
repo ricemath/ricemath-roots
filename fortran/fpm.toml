@@ -1,0 +1,15 @@
+name = "ricemath-roots"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+description = "Fortran iso_c_binding module over the C library of capi/"
+
+[build]
+auto-executables = false
+auto-tests = false
+auto-examples = false
+link = ["ricemath_roots_capi", "dl", "pthread", "m"]
+
+[[test]]
+name = "check"
+source-dir = "test"
+main = "check.f90"

@@ -80,7 +80,8 @@ use ricemath_roots::{Error, Options, brent};
 
 fn main() {
     let options = Options::<f64>::default();
-    // f(x) = x * x + 1 is positive everywhere: the interval has no sign change.
+    // f(x) = x * x + 1 is positive everywhere:
+    // the interval has no sign change.
     match brent(|x: f64| x * x + 1.0, 0.0, 2.0, &options) {
         Ok(root) => println!("root = {}", root.root),
         Err(Error::NoSignChange { f_lo, f_hi, .. }) => {
@@ -159,25 +160,21 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
 The type is `Result<Root<T>, Error<T>>`. The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
 
-| Field | Type | Unit | Meaning |
-|---|---|---|---|
-| `root` | `T` | U | The estimate of the root. |
-| `value` | `T` | V | `f(root)`. |
-| `bracket` | `(T, T)` | U | The final interval. It holds the root. |
-| `iterations` | `u32` | count | The number of rounds. |
-| `evaluations` | `u32` | count | The number of calls of `f`. A call that gives derivatives is one call. |
-| `stop` | `Stop` | none | `ExactZero`: a function value is exactly zero. `Tolerance`: the interval meets the tolerance rule. `NoProgress`: the ends are neighbouring floats. |
+- `root`: `T`; unit U. The estimate of the root.
+- `value`: `T`; unit V. `f(root)`.
+- `bracket`: `(T, T)`; unit U. The final interval. It holds the root.
+- `iterations`: `u32`; unit count. The number of rounds.
+- `evaluations`: `u32`; unit count. The number of calls of `f`. A call that gives derivatives is one call.
+- `stop`: `Stop`; unit none. `ExactZero`: a function value is exactly zero. `Tolerance`: the interval meets the tolerance rule. `NoProgress`: the ends are neighbouring floats.
 
 - **Errors:**
 
@@ -229,12 +226,10 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -290,12 +285,10 @@ pub fn toms748<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -351,12 +344,10 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -412,12 +403,10 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -473,12 +462,10 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -535,13 +522,11 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns the pair `(f(x), f'(x))`; the slope `f'(x)` has unit V per U. It must return a finite function value. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. `f` must change sign between them. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. `f` must change sign between them. |
-| `x0` | `T` | U | the first guess (unit U). | It is finite and inside the closed interval. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns the pair `(f(x), f'(x))`; the slope `f'(x)` has unit V per U. It must return a finite function value.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+  - `x0`: `T`; unit U. The first guess (unit U). It is finite and inside the closed interval.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -599,13 +584,11 @@ pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns the triple `(f(x), f'(x), f''(x))`; the second derivative has unit V per U squared. It must return a finite function value. |
-| `a` | `T` | U | the two ends of the interval (unit U). | Both are finite. `f` must change sign between them. |
-| `b` | `T` | U | the two ends of the interval (unit U). | Both are finite. `f` must change sign between them. |
-| `x0` | `T` | U | the first guess (unit U). | It is finite and inside the closed interval. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns the triple `(f(x), f'(x), f''(x))`; the second derivative has unit V per U squared. It must return a finite function value.
+  - `a`: `T`; unit U. The two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+  - `b`: `T`; unit U. The two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+  - `x0`: `T`; unit U. The first guess (unit U). It is finite and inside the closed interval.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
 
 - **Result:**
 
@@ -663,23 +646,19 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function. | It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number. |
-| `a` | `T` | U | the start interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the start interval (unit U). | Both are finite. You can give them in any order. |
-| `factor` | `T` | dimensionless | how much the width grows at each step. | It is dimensionless, finite and greater than 1. A value of 2 doubles the width. |
-| `max_steps` | `u32` | count | the largest number of widening steps. | It is a count. It can be 0, and then the function only checks the start interval. |
+  - `f`: closure; unit U. Your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+  - `a`: `T`; unit U. The start interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The start interval (unit U). Both are finite. You can give them in any order.
+  - `factor`: `T`; unit dimensionless. How much the width grows at each step. It is dimensionless, finite and greater than 1. A value of 2 doubles the width.
+  - `max_steps`: `u32`; unit count. The largest number of widening steps. It is a count. It can be 0, and then the function only checks the start interval.
 
 - **Result:**
 
 The type is `Result<Bracket<T>, Error<T>>`. The ends `lo` and `hi` (unit U), the values `f_lo` and `f_hi` (unit V), and the number of calls of `f`. Give `lo` and `hi` to a solver.
 
-| Field | Type | Unit | Meaning |
-|---|---|---|---|
-| `lo`, `hi` | `T` | U | The ends of the new interval. |
-| `f_lo`, `f_hi` | `T` | V | `f(lo)` and `f(hi)`. |
-| `evaluations` | `u32` | count | The number of calls of `f`. |
+- `lo`, `hi`: `T`; unit U. The ends of the new interval.
+- `f_lo`, `f_hi`: `T`; unit V. `f(lo)` and `f(hi)`.
+- `evaluations`: `u32`; unit count. The number of calls of `f`.
 
 - **Errors:**
 
@@ -694,7 +673,13 @@ The type is `Result<Bracket<T>, Error<T>>`. The ends `lo` and `hi` (unit U), the
 ```rust
 use ricemath_roots::expand_bracket;
 
-let found = expand_bracket(|x: f64| x * x * x - 10.0, 0.0, 1.0, 2.0, 20)?;
+let found = expand_bracket(
+    |x: f64| x * x * x - 10.0,
+    0.0,
+    1.0,
+    2.0,
+    20,
+)?;
 println!("lo = {}, hi = {}", found.lo, found.hi);
 println!("f(lo) = {}, f(hi) = {}", found.f_lo, found.f_hi);
 println!("calls of f = {}", found.evaluations);
@@ -771,9 +756,7 @@ pub fn tolerance(&self, x: T) -> T
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `T` | U | the estimate (unit U). | It is finite. |
+  - `x`: `T`; unit U. The estimate (unit U). It is finite.
 
 - **Result:**
 
@@ -814,11 +797,9 @@ pub fn converged(&self, a: T, b: T, x: T) -> bool
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `T` | U | the ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `b` | `T` | U | the ends of the interval (unit U). | Both are finite. You can give them in any order. |
-| `x` | `T` | U | the estimate (unit U). | It is finite. |
+  - `a`: `T`; unit U. The ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `b`: `T`; unit U. The ends of the interval (unit U). Both are finite. You can give them in any order.
+  - `x`: `T`; unit U. The estimate (unit U). It is finite.
 
 - **Result:**
 
@@ -911,13 +892,11 @@ pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function for a group of points. | It takes `first` (the index of the first point), the list of points `xs` (unit U) and a list `values` (unit V) that it must fill. `xs` holds at most 64 points. A point of a finished interval can be 0; ignore its value. |
-| `a` | `T` | U | lists of the interval ends (unit U). | Both have the same length as `out`. |
-| `b` | `T` | U | lists of the interval ends (unit U). | Both have the same length as `out`. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
-| `out` | `&mut [Result<Root<T>, Error<T>>]` | none | a list of results, one for each interval. | The function writes into it. |
+  - `f`: closure; unit U. Your function for a group of points. It takes `first` (the index of the first point), the list of points `xs` (unit U) and a list `values` (unit V) that it must fill. `xs` holds at most 64 points. A point of a finished interval can be 0; ignore its value.
+  - `a`: `T`; unit U. Lists of the interval ends (unit U). Both have the same length as `out`.
+  - `b`: `T`; unit U. Lists of the interval ends (unit U). Both have the same length as `out`.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
+  - `out`: `&mut [Result<Root<T>, Error<T>>]`; unit none. A list of results, one for each interval. The function writes into it.
 
 - **Result:**
 
@@ -938,13 +917,16 @@ let a = [0.0, 0.0, 2.0];
 let b = [2.0, 3.0, 3.0];
 let options = Options::<f64>::default();
 let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-    core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+    core::array::from_fn(|_| {
+        Err(Error::InvalidInput { reason: "not set" })
+    });
 let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
     for (value, x) in values.iter_mut().zip(xs) {
         *value = x * x - 2.0;
     }
 };
-bisect_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+bisect_batch(f, &a, &b, &options, &mut out)
+    .expect("the lists have the same length");
 for result in &out {
     match result {
         Ok(root) => println!("root = {:.9}", root.root),
@@ -972,7 +954,10 @@ error: NoSignChange { lo: 2.0, hi: 3.0, f_lo: 2.0, f_hi: 7.0 }
 - **Call:** The path is `ricemath_roots::batch::chandrupatla_batch`. The Rust signature is:
 
 ```rust,ignore
-pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
+pub fn chandrupatla_batch<
+    T: BatchFloat,
+    F: FnMut(usize, &[T], &mut [T]),
+>(
     f: F,
     a: &[T],
     b: &[T],
@@ -983,13 +968,11 @@ pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | closure | U | your function for a group of points. | It takes `first` (the index of the first point), the list of points `xs` (unit U) and a list `values` (unit V) that it must fill. `xs` holds at most 64 points. A point of a finished interval can be 0; ignore its value. |
-| `a` | `T` | U | lists of the interval ends (unit U). | Both have the same length as `out`. |
-| `b` | `T` | U | lists of the interval ends (unit U). | Both have the same length as `out`. |
-| `options` | `&Options<T>` | count | the settings (see `Options::default`). | `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1. |
-| `out` | `&mut [Result<Root<T>, Error<T>>]` | none | a list of results, one for each interval. | The function writes into it. |
+  - `f`: closure; unit U. Your function for a group of points. It takes `first` (the index of the first point), the list of points `xs` (unit U) and a list `values` (unit V) that it must fill. `xs` holds at most 64 points. A point of a finished interval can be 0; ignore its value.
+  - `a`: `T`; unit U. Lists of the interval ends (unit U). Both have the same length as `out`.
+  - `b`: `T`; unit U. Lists of the interval ends (unit U). Both have the same length as `out`.
+  - `options`: `&Options<T>`; unit count. The settings (see `Options::default`). `xtol` and `rtol` are finite and at least 0. `max_iter` is a count and is at least 1.
+  - `out`: `&mut [Result<Root<T>, Error<T>>]`; unit none. A list of results, one for each interval. The function writes into it.
 
 - **Result:**
 
@@ -1010,13 +993,16 @@ let a = [0.0, 0.0, 2.0];
 let b = [2.0, 3.0, 3.0];
 let options = Options::<f64>::default();
 let mut out: [Result<Root<f64>, Error<f64>>; 3] =
-    core::array::from_fn(|_| Err(Error::InvalidInput { reason: "not set" }));
+    core::array::from_fn(|_| {
+        Err(Error::InvalidInput { reason: "not set" })
+    });
 let f = |_first: usize, xs: &[f64], values: &mut [f64]| {
     for (value, x) in values.iter_mut().zip(xs) {
         *value = x * x - 2.0;
     }
 };
-chandrupatla_batch(f, &a, &b, &options, &mut out).expect("the lists have the same length");
+chandrupatla_batch(f, &a, &b, &options, &mut out)
+    .expect("the lists have the same length");
 for result in &out {
     match result {
         Ok(root) => println!("root = {:.9}", root.root),
@@ -1094,11 +1080,9 @@ pub fn attach_derivative<T: Float, const N: usize>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `root` | `T` | U | the root that you found (unit U). | It is finite. |
-| `residual` | `Dual<T, N>` | V | the value of `f(root, p)` that you calculate with the root as a constant and the parameters as dual numbers (unit V). | none |
-| `slope` | `T` | V per U | the slope `df/dx` at the root (unit V per U). | It is finite and not 0. |
+  - `root`: `T`; unit U. The root that you found (unit U). It is finite.
+  - `residual`: `Dual<T, N>`; unit V. The value of `f(root, p)` that you calculate with the root as a constant and the parameters as dual numbers (unit V). Limits: none.
+  - `slope`: `T`; unit V per U. The slope `df/dx` at the root (unit V per U). It is finite and not 0.
 
 - **Result:**
 
