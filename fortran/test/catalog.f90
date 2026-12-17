@@ -32,13 +32,13 @@ contains
     case ('f2'); y = x*x - 1.0_dp
     case ('f3'); y = x*(x - 1.0_dp)*(x - 2.0_dp)*(x - 3.0_dp)
     case ('f4')
-      if (x == 1.0_dp) then
+      if (abs(x - 1.0_dp) <= 0.0_dp) then
         y = 0.0_dp
       else
         y = 0.1_dp*x + sign(1.0_dp, x - 1.0_dp)
       end if
     case ('f5')
-      if (x == 1.0_dp) then
+      if (abs(x - 1.0_dp) <= 0.0_dp) then
         y = 0.0_dp
       else
         y = 1.0_dp/(1.0_dp - x)
@@ -57,7 +57,7 @@ contains
     case ('aps11'); y = (pr%p(1)*x - 1.0_dp)/((pr%p(1) - 1.0_dp)*x)
     case ('aps12'); y = x**(1.0_dp/pr%p(1)) - pr%p(1)**(1.0_dp/pr%p(1))
     case ('aps13')
-      if (x == 0.0_dp) then
+      if (abs(x) <= 0.0_dp) then
         y = 0.0_dp
       else
         w = 1.0_dp/(x*x)

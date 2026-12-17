@@ -171,7 +171,7 @@ contains
     call expect(st == RM_ROOTS_NO_SIGN_CHANGE, 'brent no sign change status')
     st = rm_roots_toms748_detail(c_funloc(cb_f), c_loc(pr), 2.0_dp, 3.0_dp, opt, res, det)
     call expect(st == RM_ROOTS_NO_SIGN_CHANGE .and. det%status == st, 'toms748 detail status')
-    call expect(det%lo == 2.0_dp .and. det%hi == 3.0_dp, 'detail carries the bracket')
+    call expect(abs(det%lo - 2.0_dp) <= 0.0_dp .and. abs(det%hi - 3.0_dp) <= 0.0_dp, 'detail carries the bracket')
     call expect(rm_status_name(st) == 'no_sign_change' .or. len(rm_status_name(st)) > 0, 'status name')
     ! A callback that returns NaN gives status 2.
     st = rm_roots_bisect(c_funloc(cb_nan), c_null_ptr, 0.0_dp, 1.0_dp, opt, res)
