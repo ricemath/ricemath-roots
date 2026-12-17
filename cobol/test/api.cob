@@ -16,6 +16,26 @@ copy "ricemath-roots-structs.cpy".
 01  x0f           comp-1 value 1.5.
 01  code-in       pic s9(9) comp-5.
 01  fails         pic 9(4) value 0.
+01  v             pic 9.
+01  k             pic 9.
+01  solver        pic x(40).
+01  base-list.
+    05  filler pic x(14) value "bisect".
+    05  filler pic x(14) value "brent".
+    05  filler pic x(14) value "toms748".
+    05  filler pic x(14) value "chandrupatla".
+    05  filler pic x(14) value "itp".
+    05  filler pic x(14) value "ridders".
+    05  filler pic x(14) value "newton".
+    05  filler pic x(14) value "halley".
+    05  filler pic x(14) value "expand_bracket".
+01  bases redefines base-list pic x(14) occurs 9.
+01  sfx-list.
+    05  filler pic x(12) value " ".
+    05  filler pic x(12) value "_f32".
+    05  filler pic x(12) value "_detail".
+    05  filler pic x(12) value "_detail_f32".
+01  sfx redefines sfx-list pic x(12) occurs 4.
 linkage section.
 01  text-view     pic x(32).
 procedure division.
@@ -53,17 +73,25 @@ procedure division.
         perform varying k from 1 by 1 until k > 9
             if v = 4 and (k = 4 or k = 9) exit perform cycle end-if
             move spaces to solver
-            string "rm_roots_" function trim(bases(k)) function trim(sfx(v)) delimited by size into solver
-            if v < 3
-                call solver using by value 0 by value 0 by value a by value b by value x0 by reference rm-options
-                    by reference rm-result by reference rm-error returning st
+            string "rm_roots_" bases(k) delimited by space sfx(v) delimited by space into solver
+            if v = 2 or v = 4
+                call solver using by value 0 by value 0 by value af by value bf by value x0f
+                    by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st
             else
-                call solver using by value 0 by value 0 by value a by value b by value x0 by reference rm-options
-                    by reference rm-result by reference rm-error returning st
+                call solver using by value 0 by value 0 by value a by value b by value x0
+                    by reference rm-options by reference rm-result by reference rm-error returning st
             end-if
             perform check-null
         end-perform
     end-perform
+    call "rmc_addr_chandr_det_f32" returning fp
+    call fp using by value 0 by value 0 by value af by value bf by reference rm-options-f32
+        by reference rm-result-f32 by reference rm-error-f32 returning st
+    perform check-null
+    call "rmc_addr_expand_det_f32" returning fp
+    call fp using by value 0 by value 0 by value af by value bf by value af by value 10
+        by reference rm-bracket-f32 by reference rm-error-f32 returning st
+    perform check-null
     if rm-err-status not = rm-roots-null-pointer perform fail-it end-if
     if fails > 0
         display "api: " fails " checks failed"
