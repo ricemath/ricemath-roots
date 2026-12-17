@@ -81,8 +81,8 @@ jobs:
           libs=(-lm)
           if [[ "$RUNNER_OS" == Linux ]]; then libs+=(-ldl -lpthread); fi
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
-          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
-          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" -lricemath_roots_capi "${libs[@]}" -o target/capi-smoke-shared
+          cc -std=c99 -Wall -Wextra -Werror -pedantic ${flags[@]+"${flags[@]}"} -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" ${libs[@]+"${libs[@]}"} -o target/capi-smoke-static
+          cc -std=c99 -Wall -Wextra -Werror -pedantic ${flags[@]+"${flags[@]}"} -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" -lricemath_roots_capi ${libs[@]+"${libs[@]}"} -o target/capi-smoke-shared
           if [[ "$TARGET" != x86_64-apple-darwin ]]; then
             target/capi-smoke-static
             LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
