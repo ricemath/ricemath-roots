@@ -10,10 +10,11 @@ This folder holds a Fortran module, `ricemath_roots`, that calls the C library o
   The status code is the function result. The option, result, bracket and error records are
   `bind(C)` types with the same fields as the C structs. `rm_status_name` and `rm_version` give
   Fortran strings.
-- `test/check.f90`: the test. It reads `../tests/fixtures/problems.tsv`, evaluates each problem in
-  Fortran, runs six bracket solvers (bisect, brent, toms748, chandrupatla, itp, ridders) and compares the
-  root with the fixture. It also tests Newton, Halley, the f32 solvers, bracket expansion, and the error
-  paths.
+- `test/check.f90`: the test. It calls every function of the header. It replays
+  `../tests/fixtures/problems.tsv` and `problems_f32.tsv` through all eight solvers, with and without
+  `_detail` (Newton and Halley run on the families that have derivatives in `test/catalog.f90`). It uses
+  the oracle distance rule of `go/replay_test.go`. It also checks bracket expansion, the defaults, the
+  status names, and the error statuses, including a bracket with no sign change for every solver.
 - `run_tests.sh`: builds and runs the test against `target/release/libricemath_roots_capi.a`.
 
 ## How to use it
@@ -41,4 +42,4 @@ A bad bracket does not stop the program. The call returns a status, for example
 ## Limits
 
 The callback context is passed as a raw C pointer; the caller keeps it alive during the call. Calls on
-separate data can run at the same time. The test does not use the f32 fixture file.
+separate data can run at the same time.

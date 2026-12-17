@@ -44,6 +44,17 @@ contains
     same = abs(a - b) <= 0.0_dp
   end function
 
+  ! The oracle rule of the other language replays (go/replay_test.go): the distance to the fixture
+  ! root is at most the final bracket width (0 on an exact zero), the fixture half-width and 2 ulp.
+  logical function near_oracle(x, lo, hi, stop_code, root, hw, eps, smallest)
+    real(dp), intent(in) :: x, lo, hi, root, hw, eps, smallest
+    integer(c_int32_t), intent(in) :: stop_code
+    real(dp) :: w
+    w = hi - lo
+    if (stop_code == RM_ROOTS_STOP_EXACT_ZERO) w = 0.0_dp
+    near_oracle = abs(x - root) <= w + hw + 2.0_dp*max(abs(root)*eps, smallest*eps)
+  end function
+
   subroutine options_defaults()
     type(rm_roots_options) :: o
     type(rm_roots_options_f32) :: o32
@@ -233,9 +244,8 @@ contains
     std = detail_f64(k, c_funloc(cb_f), c_funloc(cb_d1), c_funloc(cb_d2), c_loc(pr), &
                      a, b, x0, o, rd, d)
     call expect(st == RM_ROOTS_OK .or. st == RM_ROOTS_ITERATION_LIMIT, label // ' status')
-    ! The root must lie inside the fixture half-width, plus a few ulp for libm differences.
-    call expect(abs(r%root - root) <= hw*1.0001_dp + 8.0_dp*epsilon(1.0_dp)*abs(root) &
-                .or. abs(r%value) <= 64.0_dp*epsilon(1.0_dp), label // ' root vs fixture')
+    call expect(near_oracle(r%root, r%lo, r%hi, r%stop, root, hw, epsilon(1.0_dp), &
+                            tiny(1.0_dp)), label // ' root vs fixture')
     call expect(std == st .and. d%status == st .and. same(rd%root, r%root) &
                 .and. rd%evaluations == r%evaluations, label // ' detail agrees')
   end subroutine
@@ -261,8 +271,8 @@ contains
     std = detail_f32(k, c_funloc(cb_f32), c_funloc(cb_d1_f32), c_funloc(cb_d2_f32), c_loc(pr), &
                      real(a, sp), real(b, sp), real(x0, sp), o, rd, d)
     call expect(st == RM_ROOTS_OK .or. st == RM_ROOTS_ITERATION_LIMIT, label // ' status')
-    call expect(abs(real(r%root, dp) - root) <= hw*1.0001_dp + 8.0_dp*eps*abs(root) &
-                .or. abs(real(r%value, dp)) <= 64.0_dp*eps, label // ' root vs fixture')
+    call expect(near_oracle(real(r%root, dp), real(r%lo, dp), real(r%hi, dp), r%stop, root, hw, &
+                            eps, real(tiny(1.0_sp), dp)), label // ' root vs fixture')
     call expect(std == st .and. d%status == st .and. same(real(rd%root, dp), real(r%root, dp)) &
                 .and. rd%evaluations == r%evaluations, label // ' detail agrees')
   end subroutine
