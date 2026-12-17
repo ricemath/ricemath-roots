@@ -1,12 +1,5 @@
 //! The result and the error types of every solver, and the shared start of a bracketing run.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::float_cmp,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use core::fmt;
 
 use crate::float::Float;

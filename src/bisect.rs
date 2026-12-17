@@ -11,13 +11,6 @@
 //!
 //! - Classical bisection method (no source text); locator: missing; read: none.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::float_cmp,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
