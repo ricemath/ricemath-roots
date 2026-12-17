@@ -282,7 +282,8 @@ module ricemath_roots
       type(rm_roots_bracket), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_expand_bracket_f32(f, ctx, a, b, factor, max_steps, out) bind(C, name="rm_roots_expand_bracket_f32") result(status)
+    function rm_roots_expand_bracket_f32(f, ctx, a, b, factor, max_steps, out) &
+      bind(C, name="rm_roots_expand_bracket_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -304,7 +305,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_bisect_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_bisect_detail_f32") result(status)
+    function rm_roots_bisect_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_bisect_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -348,7 +350,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_toms748_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_toms748_detail_f32") result(status)
+    function rm_roots_toms748_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_toms748_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -359,7 +362,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_chandrupatla_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_chandrupatla_detail") result(status)
+    function rm_roots_chandrupatla_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_chandrupatla_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -370,7 +374,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_chandrupatla_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_chandrupatla_detail_f32") result(status)
+    function rm_roots_chandrupatla_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_chandrupatla_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -414,7 +419,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_ridders_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_ridders_detail_f32") result(status)
+    function rm_roots_ridders_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_ridders_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -437,7 +443,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_newton_detail_f32(f, ctx, a, b, x0, options, out, detail) bind(C, name="rm_roots_newton_detail_f32") result(status)
+    function rm_roots_newton_detail_f32(f, ctx, a, b, x0, options, out, detail) &
+      bind(C, name="rm_roots_newton_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -461,7 +468,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_halley_detail_f32(f, ctx, a, b, x0, options, out, detail) bind(C, name="rm_roots_halley_detail_f32") result(status)
+    function rm_roots_halley_detail_f32(f, ctx, a, b, x0, options, out, detail) &
+      bind(C, name="rm_roots_halley_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -473,7 +481,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_expand_bracket_detail(f, ctx, a, b, factor, max_steps, out, detail) bind(C, name="rm_roots_expand_bracket_detail") result(status)
+    function rm_roots_expand_bracket_detail(f, ctx, a, b, factor, max_steps, out, detail) &
+      bind(C, name="rm_roots_expand_bracket_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -485,7 +494,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_expand_bracket_detail_f32(f, ctx, a, b, factor, max_steps, out, detail) bind(C, name="rm_roots_expand_bracket_detail_f32") result(status)
+    function rm_roots_expand_bracket_detail_f32(f, ctx, a, b, factor, max_steps, out, detail) &
+      bind(C, name="rm_roots_expand_bracket_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
