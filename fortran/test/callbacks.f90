@@ -40,6 +40,7 @@ contains
     type(c_ptr), value :: ctx
     real(c_float) :: y
     y = x*x - 1.0_c_float
+    if (.not. c_associated(ctx)) y = y + 0.0_c_float
   end function
 
   function cb_nan(x, ctx) bind(C) result(y)
@@ -48,5 +49,6 @@ contains
     real(c_double) :: y
     y = 0.0_c_double
     y = y/y
+    if (.not. c_associated(ctx)) y = y + 0.0_c_double
   end function
 end module callbacks
