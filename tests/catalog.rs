@@ -185,6 +185,14 @@ with tempfile.TemporaryDirectory(dir=root / "target") as directory:
 #[test]
 fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
     // Given a regenerated dense manifest, the gate must explain the catalog mismatch.
+    if std::process::Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_err()
+    {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let output = std::process::Command::new("python3")
         .args(["-I", "-c", DENSE_GATE_SCRIPT])
         .output()
