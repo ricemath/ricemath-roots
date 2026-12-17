@@ -175,7 +175,7 @@ mod tests {
         ));
         assert!(matches!(
             bisect(|x: f64| 1.0 / (x - 0.5), -1.0, 2.0, &o),
-            Err(Error::NonFiniteValue { x, .. }) if x == 0.5
+            Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == 0.5f64.to_bits()
         ));
         assert!(matches!(
             bisect(|x: f64| x, f64::NAN, 1.0, &o),
