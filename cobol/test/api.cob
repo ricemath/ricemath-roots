@@ -20,7 +20,7 @@ copy "ricemath-roots-structs.cpy".
 01  k             pic 9.
 01  solver        pic x(40).
 01  base-list pic x(126) value "bisect        brent         toms748       " &
-    "chandrupatla itp           ridders       " &
+    "chandrupatla  itp           ridders       " &
     "newton        halley        expand_bracket".
 01  bases redefines base-list pic x(14) occurs 9.
 01  sfx-list pic x(48) value "            _f32        _detail     _detail_f32 ".
