@@ -14,7 +14,7 @@ const repo = join(here, '..', '..');
 const readme = readFileSync(join(jsDir, 'README.md'), 'utf8');
 const lines = readme.split('\n');
 
-const SECTIONS = ['# @ricemath/roots, for JavaScript and TypeScript', '## Install', '## Quick start', '## Functions',
+const SECTIONS = ['# @ricemath/roots, for JavaScript and TypeScript', '## Install', '## Quick start', '## TypeScript', '## Functions',
   '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes'];
 
 test('sections are in the order of the row', () => {
