@@ -1,12 +1,5 @@
 //! The result and the error types of every solver, and the shared start of a bracketing run.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::float_cmp,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use core::fmt;
 
 use crate::float::Float;
@@ -225,7 +218,9 @@ mod tests {
         let same = start(&mut |x: f64| x * x + 1.0, -1.0, 1.0, &o, &mut n);
         assert!(matches!(same, Err(Error::NoSignChange { .. })));
         let nan = start(&mut |_x: f64| f64::NAN, -1.0, 1.0, &o, &mut n);
-        assert!(matches!(nan, Err(Error::NonFiniteValue { x, .. }) if x == -1.0));
+        assert!(
+            matches!(nan, Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == (-1.0f64).to_bits())
+        );
         let inf_end = start(&mut |x: f64| x, f64::NEG_INFINITY, 1.0, &o, &mut n);
         assert!(matches!(inf_end, Err(Error::InvalidInput { .. })));
     }

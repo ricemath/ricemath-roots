@@ -1,5 +1,2 @@
 # Only shrinks; a new exception adds its line in the same change.
-go/internal/fixture/fixture.go 1
-src/bisect.rs 1
 src/lib.rs 1
-src/outcome.rs 1

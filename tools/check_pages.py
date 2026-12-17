@@ -12,7 +12,7 @@ U = R + "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
-    "Java|#java;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;"
+    "Java|#java;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;COBOL|cobol/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|#csharp;Excel|#excel;PHP|#php;"
     "Swift|#swift;Visual Basic|#vb"
 )
@@ -35,7 +35,13 @@ FOOTER = (
 MARK = "<!-- user-page -->"
 _BANNED = "factory-progress,dev-0,PLAN.md,mutants,lint standard,fixture,route O,route X,"
 BANNED = re.split(",", _BANNED + "not yet published,names no overlap")
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+PAGES = [
+    "README.md",
+    "python/README.md",
+    "wasm/js/README.md",
+    "go/README.md",
+    "cobol/README.md",
+]
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
 
