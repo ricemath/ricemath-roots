@@ -16,246 +16,110 @@ static void do_call(void *p)
     call_args *a = (call_args *)p;
     SEXP arg = PROTECT(Rf_ScalarReal(a->x));
     SEXP call = PROTECT(Rf_lang2(a->c->fn, arg));
-    SEXP res = PROTECT(Rf_eval(call, R_GlobalEnv));
-    SEXP num = PROTECT(Rf_coerceVector(res, REALSXP));
+    SEXP num = PROTECT(Rf_coerceVector(Rf_eval(call, R_GlobalEnv), REALSXP));
     if (XLENGTH(num) >= a->n) {
         for (int i = 0; i < a->n; i++) a->out[i] = REAL(num)[i];
         a->ok = 1;
     }
-    UNPROTECT(4);
+    UNPROTECT(3);
 }
 
-static void run_cb(cb_ctx *c, double x, int n, double *out)
+static void run_cb(void *ctx, double x, int n, double *out)
 {
-    call_args a;
-    a.c = c; a.x = x; a.n = n; a.ok = 0;
-    for (int i = 0; i < 3; i++) a.out[i] = NAN;
+    cb_ctx *c = (cb_ctx *)ctx;
+    call_args a = {c, x, n, {NAN, NAN, NAN}, 0};
     if (c->failed || !R_ToplevelExec(do_call, &a) || !a.ok) {
         c->failed = 1;
-        for (int i = 0; i < n; i++) out[i] = NAN;
-        return;
+        a.out[0] = a.out[1] = a.out[2] = NAN;
     }
     for (int i = 0; i < n; i++) out[i] = a.out[i];
-}
-
-static double cb_f64(double x, void *ctx)
-{
-    double v[1];
-    run_cb((cb_ctx *)ctx, x, 1, v);
-    return v[0];
-}
-static float cb_f32(float x, void *ctx)
-{
-    double v[1];
-    run_cb((cb_ctx *)ctx, (double)x, 1, v);
-    return (float)v[0];
-}
-static void cb_d1_f64(double x, void *ctx, double *v, double *d1)
-{
-    double o[2];
-    run_cb((cb_ctx *)ctx, x, 2, o);
-    *v = o[0]; *d1 = o[1];
-}
-static void cb_d1_f32(float x, void *ctx, float *v, float *d1)
-{
-    double o[2];
-    run_cb((cb_ctx *)ctx, (double)x, 2, o);
-    *v = (float)o[0]; *d1 = (float)o[1];
-}
-static void cb_d2_f64(double x, void *ctx, double *v, double *d1, double *d2)
-{
-    double o[3];
-    run_cb((cb_ctx *)ctx, x, 3, o);
-    *v = o[0]; *d1 = o[1]; *d2 = o[2];
-}
-static void cb_d2_f32(float x, void *ctx, float *v, float *d1, float *d2)
-{
-    double o[3];
-    run_cb((cb_ctx *)ctx, (double)x, 3, o);
-    *v = (float)o[0]; *d1 = (float)o[1]; *d2 = (float)o[2];
 }
 
 typedef int32_t (*b64)(rm_roots_fn, void *, double, double, const rm_roots_options *,
                        rm_roots_result *, rm_roots_error *);
 typedef int32_t (*b32)(rm_roots_fn_f32, void *, float, float, const rm_roots_options_f32 *,
                        rm_roots_result_f32 *, rm_roots_error_f32 *);
+#define ROW(n) {#n, rm_roots_##n##_detail, rm_roots_##n##_detail_f32}
 static const struct { const char *name; b64 f64; b32 f32; } bracketed[] = {
-    {"bisect", rm_roots_bisect_detail, rm_roots_bisect_detail_f32},
-    {"brent", rm_roots_brent_detail, rm_roots_brent_detail_f32},
-    {"toms748", rm_roots_toms748_detail, rm_roots_toms748_detail_f32},
-    {"chandrupatla", rm_roots_chandrupatla_detail, rm_roots_chandrupatla_detail_f32},
-    {"itp", rm_roots_itp_detail, rm_roots_itp_detail_f32},
-    {"ridders", rm_roots_ridders_detail, rm_roots_ridders_detail_f32},
+    ROW(bisect), ROW(brent), ROW(toms748), ROW(chandrupatla), ROW(itp), ROW(ridders),
 };
 
-/* Result: list(status, result = c(root, value, lo, hi, iterations, evaluations, stop),
- * detail = c(x, value, lo, hi, f_lo, f_hi), reason, callback_failed). */
-static SEXP pack(int status, const double *res, const double *det, const char *reason, int failed)
-{
-    SEXP out = PROTECT(Rf_allocVector(VECSXP, 5));
-    SEXP nm = PROTECT(Rf_allocVector(STRSXP, 5));
-    const char *names[] = {"status", "result", "detail", "reason", "callback_failed"};
-    for (int i = 0; i < 5; i++) SET_STRING_ELT(nm, i, Rf_mkChar(names[i]));
-    Rf_setAttrib(out, R_NamesSymbol, nm);
-    SET_VECTOR_ELT(out, 0, Rf_ScalarInteger(status));
-    SEXP r = PROTECT(Rf_allocVector(REALSXP, 7));
-    for (int i = 0; i < 7; i++) REAL(r)[i] = res[i];
-    SET_VECTOR_ELT(out, 1, r);
-    SEXP d = PROTECT(Rf_allocVector(REALSXP, 6));
-    for (int i = 0; i < 6; i++) REAL(d)[i] = det[i];
-    SET_VECTOR_ELT(out, 2, d);
-    SET_VECTOR_ELT(out, 3, Rf_mkString(reason));
-    SET_VECTOR_ELT(out, 4, Rf_ScalarLogical(failed));
-    UNPROTECT(4);
-    return out;
+/* One solver body per precision. p = a, b, x0 (factor for kind 3); op = xtol, rtol, max_iter
+ * (steps for kind 3). o gets 7 result numbers then 6 detail numbers. kind: 0 bracketed
+ * (method k), 1 Newton, 2 Halley, 3 expand bracket. */
+#define GEN(T, S, M) \
+static T cb0##S(T x, void *c) { double v[1]; run_cb(c, x, 1, v); return (T)v[0]; } \
+static void cb1##S(T x, void *c, T *v, T *d) \
+{ double q[2]; run_cb(c, x, 2, q); *v = (T)q[0]; *d = (T)q[1]; } \
+static void cb2##S(T x, void *c, T *v, T *d, T *w) \
+{ double q[3]; run_cb(c, x, 3, q); *v = (T)q[0]; *d = (T)q[1]; *w = (T)q[2]; } \
+static int solve##S(int kind, int k, cb_ctx *c, const double *p, const double *op, double *o, \
+                    const char **why) \
+{ \
+    rm_roots_options##S opt = {(T)op[0], (T)op[1], (uint32_t)op[2]}; \
+    rm_roots_result##S r; rm_roots_bracket##S br; rm_roots_error##S e; int st; \
+    memset(&r, 0, sizeof r); memset(&br, 0, sizeof br); memset(&e, 0, sizeof e); \
+    T a = (T)p[0], b = (T)p[1], x0 = (T)p[2]; \
+    if (kind == 0) st = bracketed[k].M(cb0##S, c, a, b, &opt, &r, &e); \
+    else if (kind == 1) st = rm_roots_newton_detail##S(cb1##S, c, a, b, x0, &opt, &r, &e); \
+    else if (kind == 2) st = rm_roots_halley_detail##S(cb2##S, c, a, b, x0, &opt, &r, &e); \
+    else st = rm_roots_expand_bracket_detail##S(cb0##S, c, a, b, x0, (uint32_t)op[0], &br, &e); \
+    if (kind < 3 && (st == 0 || st == 4)) { \
+        o[0] = r.root; o[1] = r.value; o[2] = r.lo; o[3] = r.hi; \
+        o[4] = r.iterations; o[5] = r.evaluations; o[6] = r.stop; \
+    } else if (kind == 3 && st == 0) { \
+        o[0] = br.lo; o[1] = br.hi; o[2] = br.f_lo; o[3] = br.f_hi; o[4] = br.evaluations; \
+    } \
+    o[7] = e.x; o[8] = e.value; o[9] = e.lo; o[10] = e.hi; o[11] = e.f_lo; o[12] = e.f_hi; \
+    *why = e.reason; \
+    return st; \
 }
+GEN(double, , f64)
+GEN(float, _f32, f32)
 
-static void result_f64(const rm_roots_result *r, double *o)
+/* Returns list(status, numbers (13), reason, callback_failed). */
+SEXP rm_r_solve(SEXP kind, SEXP k, SEXP f, SEXP p, SEXP opts, SEXP single)
 {
-    o[0] = r->root; o[1] = r->value; o[2] = r->lo; o[3] = r->hi;
-    o[4] = r->iterations; o[5] = r->evaluations; o[6] = r->stop;
-}
-static void result_f32(const rm_roots_result_f32 *r, double *o)
-{
-    o[0] = r->root; o[1] = r->value; o[2] = r->lo; o[3] = r->hi;
-    o[4] = r->iterations; o[5] = r->evaluations; o[6] = r->stop;
-}
-static void detail_f64(const rm_roots_error *e, double *o)
-{
-    o[0] = e->x; o[1] = e->value; o[2] = e->lo; o[3] = e->hi; o[4] = e->f_lo; o[5] = e->f_hi;
-}
-static void detail_f32(const rm_roots_error_f32 *e, double *o)
-{
-    o[0] = e->x; o[1] = e->value; o[2] = e->lo; o[3] = e->hi; o[4] = e->f_lo; o[5] = e->f_hi;
+    cb_ctx c = {f, 0};
+    double o[13];
+    const char *why = "";
+    for (int i = 0; i < 13; i++) o[i] = NAN;
+    int kd = Rf_asInteger(kind), m = Rf_asInteger(k);
+    int st = Rf_asLogical(single) == 1 ? solve_f32(kd, m, &c, REAL(p), REAL(opts), o, &why)
+                                       : solve(kd, m, &c, REAL(p), REAL(opts), o, &why);
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 4));
+    SEXP num = PROTECT(Rf_allocVector(REALSXP, 13));
+    memcpy(REAL(num), o, sizeof o);
+    SET_VECTOR_ELT(out, 0, Rf_ScalarInteger(st));
+    SET_VECTOR_ELT(out, 1, num);
+    SET_VECTOR_ELT(out, 2, Rf_mkString(why));
+    SET_VECTOR_ELT(out, 3, Rf_ScalarLogical(c.failed));
+    UNPROTECT(2);
+    return out;
 }
 
 /* Options vector: c(xtol, rtol, max_iter). */
 SEXP rm_r_options_default(SEXP single)
 {
     SEXP out = PROTECT(Rf_allocVector(REALSXP, 3));
-    if (Rf_asLogical(single) == 1) {
-        rm_roots_options_f32 o;
-        if (rm_roots_options_default_f32(&o) != 0) Rf_error("options_default_f32 failed");
-        REAL(out)[0] = o.xtol; REAL(out)[1] = o.rtol; REAL(out)[2] = o.max_iter;
-    } else {
-        rm_roots_options o;
-        if (rm_roots_options_default(&o) != 0) Rf_error("options_default failed");
-        REAL(out)[0] = o.xtol; REAL(out)[1] = o.rtol; REAL(out)[2] = o.max_iter;
-    }
+    rm_roots_options o;
+    rm_roots_options_f32 s;
+    int one = Rf_asLogical(single) == 1;
+    if ((one ? rm_roots_options_default_f32(&s) : rm_roots_options_default(&o)) != 0)
+        Rf_error("options_default failed");
+    REAL(out)[0] = one ? s.xtol : o.xtol;
+    REAL(out)[1] = one ? s.rtol : o.rtol;
+    REAL(out)[2] = one ? s.max_iter : o.max_iter;
     UNPROTECT(1);
     return out;
 }
 
-static int method_index(SEXP method)
-{
-    const char *m = CHAR(STRING_ELT(method, 0));
-    for (size_t i = 0; i < sizeof bracketed / sizeof bracketed[0]; i++)
-        if (strcmp(m, bracketed[i].name) == 0) return (int)i;
-    Rf_error("unknown method");
-    return -1;
-}
-
-SEXP rm_r_bracketed(SEXP method, SEXP f, SEXP a, SEXP b, SEXP opts, SEXP single)
-{
-    cb_ctx c = {f, 0};
-    int k = method_index(method), st;
-    double res[7], det[6];
-    for (int i = 0; i < 7; i++) res[i] = NAN;
-    for (int i = 0; i < 6; i++) det[i] = NAN;
-    const double *op = REAL(opts);
-    if (Rf_asLogical(single) == 1) {
-        rm_roots_options_f32 o = {(float)op[0], (float)op[1], (uint32_t)op[2]};
-        rm_roots_result_f32 r; rm_roots_error_f32 e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        st = bracketed[k].f32(cb_f32, &c, (float)Rf_asReal(a), (float)Rf_asReal(b), &o, &r, &e);
-        if (st == 0 || st == 4) result_f32(&r, res);
-        detail_f32(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    } else {
-        rm_roots_options o = {op[0], op[1], (uint32_t)op[2]};
-        rm_roots_result r; rm_roots_error e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        st = bracketed[k].f64(cb_f64, &c, Rf_asReal(a), Rf_asReal(b), &o, &r, &e);
-        if (st == 0 || st == 4) result_f64(&r, res);
-        detail_f64(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    }
-}
-
-SEXP rm_r_derivative(SEXP order, SEXP f, SEXP a, SEXP b, SEXP x0, SEXP opts, SEXP single)
-{
-    cb_ctx c = {f, 0};
-    int st, halley = Rf_asInteger(order) == 2;
-    double res[7], det[6];
-    for (int i = 0; i < 7; i++) res[i] = NAN;
-    for (int i = 0; i < 6; i++) det[i] = NAN;
-    const double *op = REAL(opts);
-    if (Rf_asLogical(single) == 1) {
-        rm_roots_options_f32 o = {(float)op[0], (float)op[1], (uint32_t)op[2]};
-        rm_roots_result_f32 r; rm_roots_error_f32 e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        float fa = (float)Rf_asReal(a), fb = (float)Rf_asReal(b), fx = (float)Rf_asReal(x0);
-        st = halley ? rm_roots_halley_detail_f32(cb_d2_f32, &c, fa, fb, fx, &o, &r, &e)
-                    : rm_roots_newton_detail_f32(cb_d1_f32, &c, fa, fb, fx, &o, &r, &e);
-        if (st == 0 || st == 4) result_f32(&r, res);
-        detail_f32(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    } else {
-        rm_roots_options o = {op[0], op[1], (uint32_t)op[2]};
-        rm_roots_result r; rm_roots_error e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        double da = Rf_asReal(a), db = Rf_asReal(b), dx = Rf_asReal(x0);
-        st = halley ? rm_roots_halley_detail(cb_d2_f64, &c, da, db, dx, &o, &r, &e)
-                    : rm_roots_newton_detail(cb_d1_f64, &c, da, db, dx, &o, &r, &e);
-        if (st == 0 || st == 4) result_f64(&r, res);
-        detail_f64(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    }
-}
-
-/* The result vector holds lo, hi, f_lo, f_hi, evaluations in the first five places. */
-SEXP rm_r_expand(SEXP f, SEXP a, SEXP b, SEXP factor, SEXP steps, SEXP single)
-{
-    cb_ctx c = {f, 0};
-    int st;
-    double res[7], det[6];
-    for (int i = 0; i < 7; i++) res[i] = NAN;
-    for (int i = 0; i < 6; i++) det[i] = NAN;
-    uint32_t n = (uint32_t)Rf_asInteger(steps);
-    if (Rf_asLogical(single) == 1) {
-        rm_roots_bracket_f32 r; rm_roots_error_f32 e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        st = rm_roots_expand_bracket_detail_f32(cb_f32, &c, (float)Rf_asReal(a),
-                 (float)Rf_asReal(b), (float)Rf_asReal(factor), n, &r, &e);
-        if (st == 0) {
-            res[0] = r.lo; res[1] = r.hi; res[2] = r.f_lo; res[3] = r.f_hi; res[4] = r.evaluations;
-        }
-        detail_f32(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    } else {
-        rm_roots_bracket r; rm_roots_error e;
-        memset(&r, 0, sizeof r); memset(&e, 0, sizeof e);
-        st = rm_roots_expand_bracket_detail(cb_f64, &c, Rf_asReal(a), Rf_asReal(b),
-                 Rf_asReal(factor), n, &r, &e);
-        if (st == 0) {
-            res[0] = r.lo; res[1] = r.hi; res[2] = r.f_lo; res[3] = r.f_hi; res[4] = r.evaluations;
-        }
-        detail_f64(&e, det);
-        return pack(st, res, det, e.reason, c.failed);
-    }
-}
-
-SEXP rm_r_status_name(SEXP status)
-{
-    return Rf_mkString(rm_roots_status_name(Rf_asInteger(status)));
-}
+SEXP rm_r_status_name(SEXP status) { return Rf_mkString(rm_roots_status_name(Rf_asInteger(status))); }
 SEXP rm_r_version(void) { return Rf_mkString(rm_roots_version()); }
 
 static const R_CallMethodDef call_methods[] = {
     {"rm_r_options_default", (DL_FUNC)&rm_r_options_default, 1},
-    {"rm_r_bracketed", (DL_FUNC)&rm_r_bracketed, 6},
-    {"rm_r_derivative", (DL_FUNC)&rm_r_derivative, 7},
-    {"rm_r_expand", (DL_FUNC)&rm_r_expand, 6},
+    {"rm_r_solve", (DL_FUNC)&rm_r_solve, 6},
     {"rm_r_status_name", (DL_FUNC)&rm_r_status_name, 1},
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
     {NULL, NULL, 0}
