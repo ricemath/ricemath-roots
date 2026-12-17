@@ -17,7 +17,7 @@ Nine solvers, each in `double` form (`COMP-2`) and `float` form (`COMP-1`, names
 
 ```
 cobc -x -free -I cobol/copybooks my-program.cob cobol/src/trampoline.c \
-    -L target/release -lricemath_roots_capi -lm -ldl -lpthread
+    -L target/release -Q -Wl,--no-as-needed -Q -Wl,-rpath,target/release -lricemath_roots_capi -lm -ldl -lpthread
 ```
 
 Use `COPY "ricemath-roots-status.cpy".` and `COPY "ricemath-roots-structs.cpy".`. `COMP-2` is `double`, `COMP-1` is `float`, `PIC 9(9) COMP-5` is a 32-bit unsigned integer and `PIC S9(9) COMP-5` is a 32-bit signed integer. Pass scalars `BY VALUE` and records `BY REFERENCE`.
@@ -29,6 +29,8 @@ The library wants a C function that takes `x` by value. A COBOL program takes ev
 1. Write a COBOL program with the arguments `x`, a user pointer and the result fields (`value`, then `d1` and `d2` for Newton and Halley), all by reference.
 2. Use `SET RM-TRAMP-ENTRY TO ENTRY "MY-FUNCTION"`. `RM-TRAMP-USER` holds your own data pointer.
 3. Get the C function with `CALL "rmc_addr_fn" RETURNING PTR`. Pass `PTR` `BY VALUE` as the function and `RM-TRAMP-CTX` `BY REFERENCE` as the context.
+
+`rm_roots_chandrupatla_detail_f32` and `rm_roots_expand_bracket_detail_f32` have names over 31 characters. Get each address with `CALL "rmc_addr_<name>"` (for example `rmc_addr_chandr_det_f32`) and `CALL` the pointer.
 
 **No solver can be called with a bare `PROCEDURE-POINTER` to a COBOL program.** This holds for all nine solvers in the plain, `_f32` and `_detail` forms. They need the C functions above. These need no callback and are called with `CALL`: `rm_roots_options_default`, `rm_roots_options_default_f32`, `rm_roots_status_name`, `rm_roots_version`. `attach_derivative` is not in this language.
 

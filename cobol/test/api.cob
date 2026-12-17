@@ -77,12 +77,12 @@ procedure division.
     call "rm_roots_bisect_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_brent_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_toms748_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
-    call "rm_roots_chandrupatla_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rmc_addr_chandr_det_f32" returning p call p using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_itp_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_ridders_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_newton_detail_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
     call "rm_roots_halley_detail_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
-    call "rm_roots_expand_bracket_detail_f32" using by value 0 by value 0 by value af by value bf by value af by value 10 by reference rm-bracket-f32 by reference rm-error-f32 returning st perform check-null
+    call "rmc_addr_expand_det_f32" returning p call p using by value 0 by value 0 by value af by value bf by value af by value 10 by reference rm-bracket-f32 by reference rm-error-f32 returning st perform check-null
     if rm-err-status not = rm-roots-null-pointer perform fail-it end-if
     if fails > 0
         display "api: " fails " checks failed"

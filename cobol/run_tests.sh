@@ -5,7 +5,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/.."
 lib="$root/target/release"
-[ -f "$lib/libricemath_roots_capi.a" ] || { echo "ERROR: build the C library first" >&2; exit 1; }
+[ -f "$lib/libricemath_roots_capi.so" ] || { echo "ERROR: build the C library first" >&2; exit 1; }
 command -v cobc >/dev/null || { echo "ERROR: cobc (GnuCOBOL 3 or later) is not installed" >&2; exit 1; }
 major=$(cobc --version | grep -Eo '[0-9]+\.[0-9]+' | head -n 1 | cut -d. -f1)
 [ "${major:-0}" -ge 3 ] || { echo "ERROR: GnuCOBOL 3 or later is needed" >&2; exit 1; }
@@ -17,7 +17,7 @@ if [ ${#names[@]} -eq 0 ]; then
 fi
 for n in "${names[@]}"; do
   cobc -x -free -Wall -I "$here/copybooks" -o "$out/$n" "$here/test/$n.cob" "$here/src/trampoline.c" \
-    -L "$lib" -lricemath_roots_capi -lm -ldl -lpthread
+    -L "$lib" -Q -Wl,--no-as-needed -Q -Wl,-rpath,"$lib" -lricemath_roots_capi -lm -ldl -lpthread
   (cd "$root" && "$out/$n")
 done
 echo "COBOL TESTS PASSED"
