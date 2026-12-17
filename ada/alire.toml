@@ -1,5 +1,5 @@
 name = "ricemath_roots"
-version = "0.1.2"
+version = "0.1.1"
 description = "Generic Ada 2022 one-dimensional root finding"
 long-description = """
 ricemath_roots finds a zero of a one-dimensional function. You give it a function of one real number and an interval where the function changes sign, and it returns the input where the function is zero. It is written in Ada 2022 and has no dependency on another Ada library.
