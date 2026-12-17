@@ -1,60 +1,25 @@
-/* Callback trampolines for COBOL.
- *
- * A GnuCOBOL program is a C function that takes every argument by reference and returns an int.
- * The callbacks of ricemath_roots.h take a double or float by value and return one. A COBOL
- * program therefore cannot be passed to the library directly. These functions have the exact C
- * callback types. Each one calls the COBOL program held in the context (a PROCEDURE-POINTER),
- * passing x, the user pointer and the output fields by reference.
- *
- * The context is the COBOL group RM-TRAMP-CTX of copybooks/ricemath-roots-structs.cpy.
- */
-#include <stdint.h>
-
-typedef struct rmc_ctx {
-    void *entry; /* the COBOL program, set with SET ... TO ENTRY */
-    void *user;  /* the pointer that the COBOL program receives as its second argument */
-} rmc_ctx;
-
-typedef int (*rmc_entry)();
+/* Callback trampolines: a COBOL program takes all arguments by reference, the C callbacks of
+ * ricemath_roots.h take x by value. Each context is RM-TRAMP-CTX (PROCEDURE-POINTER, user pointer). */
+typedef struct { int (*entry)(); void *user; } rmc_ctx;
 
 double rmc_fn(double x, void *c) {
-    const rmc_ctx *k = c;
-    double value = 0.0;
-    ((rmc_entry)k->entry)(&x, k->user, &value);
-    return value;
+    const rmc_ctx *k = c; double v = 0.0; k->entry(&x, k->user, &v); return v;
 }
-
 float rmc_fn_f32(float x, void *c) {
-    const rmc_ctx *k = c;
-    float value = 0.0f;
-    ((rmc_entry)k->entry)(&x, k->user, &value);
-    return value;
+    const rmc_ctx *k = c; float v = 0.0f; k->entry(&x, k->user, &v); return v;
 }
-
-void rmc_fn_d1(double x, void *c, double *value, double *d1) {
-    const rmc_ctx *k = c;
-    ((rmc_entry)k->entry)(&x, k->user, value, d1);
+void rmc_fn_d1(double x, void *c, double *v, double *d1) {
+    const rmc_ctx *k = c; k->entry(&x, k->user, v, d1);
 }
-
-void rmc_fn_d1_f32(float x, void *c, float *value, float *d1) {
-    const rmc_ctx *k = c;
-    ((rmc_entry)k->entry)(&x, k->user, value, d1);
+void rmc_fn_d1_f32(float x, void *c, float *v, float *d1) {
+    const rmc_ctx *k = c; k->entry(&x, k->user, v, d1);
 }
-
-void rmc_fn_d2(double x, void *c, double *value, double *d1, double *d2) {
-    const rmc_ctx *k = c;
-    ((rmc_entry)k->entry)(&x, k->user, value, d1, d2);
+void rmc_fn_d2(double x, void *c, double *v, double *d1, double *d2) {
+    const rmc_ctx *k = c; k->entry(&x, k->user, v, d1, d2);
 }
-
-void rmc_fn_d2_f32(float x, void *c, float *value, float *d1, float *d2) {
-    const rmc_ctx *k = c;
-    ((rmc_entry)k->entry)(&x, k->user, value, d1, d2);
+void rmc_fn_d2_f32(float x, void *c, float *v, float *d1, float *d2) {
+    const rmc_ctx *k = c; k->entry(&x, k->user, v, d1, d2);
 }
-
-/* COBOL gets the address of each trampoline with CALL ... RETURNING a POINTER. */
-void *rmc_addr_fn(void) { return (void *)rmc_fn; }
-void *rmc_addr_fn_f32(void) { return (void *)rmc_fn_f32; }
-void *rmc_addr_fn_d1(void) { return (void *)rmc_fn_d1; }
-void *rmc_addr_fn_d1_f32(void) { return (void *)rmc_fn_d1_f32; }
-void *rmc_addr_fn_d2(void) { return (void *)rmc_fn_d2; }
-void *rmc_addr_fn_d2_f32(void) { return (void *)rmc_fn_d2_f32; }
+/* COBOL gets each trampoline address with CALL ... RETURNING a POINTER. */
+#define ADDR(N) void *rmc_addr_##N(void) { return (void *)N; }
+ADDR(rmc_fn) ADDR(rmc_fn_f32) ADDR(rmc_fn_d1) ADDR(rmc_fn_d1_f32) ADDR(rmc_fn_d2) ADDR(rmc_fn_d2_f32)

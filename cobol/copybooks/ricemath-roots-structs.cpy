@@ -1,6 +1,4 @@
       *> Structs of ricemath_roots.h, with the C layout (explicit padding).
-      *> COMP-2 is double, COMP-1 is float, PIC 9(9) COMP-5 is uint32_t,
-      *> PIC S9(9) COMP-5 is int32_t.
        01  RM-OPTIONS.
            05  RM-OPT-XTOL             COMP-2.
            05  RM-OPT-RTOL             COMP-2.

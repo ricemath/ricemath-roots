@@ -67,7 +67,6 @@ procedure division.
         display "replay: all checks passed"
     end-if
     stop run.
-
 one-line.
     if fixture-line(1:1) = "#" or fixture-line(1:3) = "id" exit paragraph end-if
     unstring fixture-line delimited by x"09"
@@ -103,9 +102,7 @@ one-line.
         end-if
         perform check-result
     end-perform.
-
 check-result.
-
 check-result.
     add 1 to checks
     if st not = rm-roots-ok
@@ -119,7 +116,6 @@ check-result.
         end-if
     end-if.
 end program replay.
-
 *> Callback for the solvers that take f(x): called by rmc_fn with x, the user pointer, value.
 identification division.
 program-id. poly-fn.
@@ -136,7 +132,6 @@ procedure division using lx lfam lval.
     end-evaluate
     goback.
 end program poly-fn.
-
 *> Callback for newton: value and first derivative.
 identification division.
 program-id. poly-fn-d1.
