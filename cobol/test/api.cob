@@ -17,7 +17,7 @@ copy "ricemath-roots-structs.cpy".
 01  code-in       pic s9(9) comp-5.
 01  fails         pic 9(4) value 0.
 01  v             pic 9.
-01  k             pic 9.
+01  k             pic 99.
 01  solver        pic x(40).
 01  base-list pic x(126) value "bisect        brent         toms748       " &
     "chandrupatla  itp           ridders       " &
