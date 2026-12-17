@@ -1,0 +1,4 @@
+RICEMATH_ROOTS_INCLUDE ?= ../../capi/include
+RICEMATH_ROOTS_LIBDIR ?= ../../target/release
+PKG_CPPFLAGS = -I"$(RICEMATH_ROOTS_INCLUDE)"
+PKG_LIBS = "$(RICEMATH_ROOTS_LIBDIR)/libricemath_roots_capi.a" -ldl -lpthread -lm
