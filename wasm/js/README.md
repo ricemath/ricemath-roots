@@ -60,6 +60,39 @@ try {
 }
 ```
 
+## TypeScript
+
+The package has its own type declarations (`roots.d.ts`). You need no `@types` package. In `tsconfig.json` use `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `bundler`). In `package.json` use `"type": "module"`.
+
+Install:
+
+```sh
+npm install @ricemath/roots
+npm install --save-dev typescript
+```
+
+Load the module, call one solver and handle an error. The types `Root` and `Roots` come from the package. A failure throws `RootsError`.
+
+```ts
+import { load, RootsError } from '@ricemath/roots';
+import type { Root, Roots } from '@ricemath/roots';
+
+const roots: Roots = await load();
+const cubic = (x: number): number => x * x * x - 2 * x - 5;
+const r: Root = roots.f64.brent(cubic, 2, 3);
+console.log(r.root.toPrecision(15), r.evaluations, r.stop);
+// => 2.09455148154275 19 tolerance
+try {
+  roots.f64.bisect((x: number) => x * x + 1, -1, 1);
+} catch (error) {
+  if (!(error instanceof RootsError)) throw error;
+  console.log(error.status, error.code);
+  // => 1 no_sign_change
+}
+```
+
+Compile with `npx tsc` and run the result with `node`. The gate compiles this example and runs it on the built module.
+
 ## Functions
 
 `load()` returns `{ version, exports, f64, f32 }`. The objects `f64` and `f32` have the same functions. In the tables below, U is the unit of the input `x` and V is the unit of the output of your function. The library does not check units.
