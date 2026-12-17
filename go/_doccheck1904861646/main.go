@@ -1,19 +1,18 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 
 	"ricemath.com/roots"
 )
 
+var _ = errors.Is
+
 func main() {
-	f := func(x float64) float64 { return x*x - 2 }
-	r, err := roots.Brent(f, 0, 2, roots.DefaultOptions[float64]())
-	if err != nil {
-		fmt.Println("error:", err)
-		return
-	}
-	fmt.Printf("root %.10g\n", r.Root)
-	fmt.Printf("stop %v\n", r.Stop)
-	fmt.Printf("counted %t\n", r.Iterations > 0 && r.Evaluations > 0)
+	o := roots.DefaultOptions[float64]()
+	o.Xtol = -1
+	err := o.Validate()
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, roots.ErrInvalidInput))
 }
