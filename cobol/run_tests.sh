@@ -17,7 +17,7 @@ if [ ${#names[@]} -eq 0 ]; then
 fi
 for n in "${names[@]}"; do
   cobc -x -free -Wall -I "$here/copybooks" -o "$out/$n" "$here/test/$n.cob" "$here/src/trampoline.c" \
-    -L "$lib" -Q -Wl,--no-as-needed -Q -Wl,-rpath,"$lib" -lricemath_roots_capi -lm -ldl -lpthread
+    -L "$lib" -Q -rdynamic -Q -Wl,--no-as-needed -Q -Wl,-rpath,"$lib" -lricemath_roots_capi -lm -ldl -lpthread
   (cd "$root" && "$out/$n")
 done
 echo "COBOL TESTS PASSED"
