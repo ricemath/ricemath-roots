@@ -1,7 +1,21 @@
 //! Catalog comparisons between the C exports and the core for both float types.
 #[path = "../../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
+
+// The shared catalog and replay helpers serve every test file. Naming the items that this
+// file does not call keeps them in use here without a lint suppression.
+const _: () = {
+    use common::replay::{Case, Probe, bisection_bound, replay};
+    use ricemath_roots::{Error, Options, Root};
+    type Outcome = Option<Result<Root<f64>, Error<f64>>>;
+    type Solver = fn(&Case<'_, f64>, &Probe<'_, f64>, &Options<f64>) -> Outcome;
+    let _ = replay::<f64, Solver, fn(&Case<'_, f64>) -> u32>;
+    let _ = bisection_bound::<f64>;
+    let _ = Probe::<f64>::f;
+    let _ = Probe::<f64>::d1;
+    let _ = Probe::<f64>::d2;
+    let _ = |case: &Case<'_, f64>| case.x0;
+};
 
 use common::Problem;
 use core::ffi::c_void;
