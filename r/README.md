@@ -17,12 +17,11 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 
 A bracket with no sign change does not stop R. By default the call raises an R error of
 class `ricemath_roots_error`. With `on_error = "status"` it returns a list whose `status`
-is 1. An error inside your function is caught the same way, and does not unwind through
-the C library.
+is 1. An error in your function is caught the same way.
 
 ## Build and test
 
-The package needs the static library of the C API. From the repository root:
+From the repository root, with the static library of the C API:
 
     cargo build --release -p ricemath-roots-capi
     R CMD INSTALL r

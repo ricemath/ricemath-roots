@@ -13,24 +13,15 @@
 \alias{roots_version}
 \title{Root finders of the C library}
 \usage{
-roots_bisect(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_brent(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_toms748(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_chandrupatla(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_itp(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_ridders(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_newton(f, a, b, x0, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_halley(f, a, b, x0, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE,
-  on_error = c("stop", "status"))
-roots_expand_bracket(f, a, b, factor = 1.6, max_steps = 50L, single = FALSE,
-  on_error = c("stop", "status"))
+roots_bisect(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_brent(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_toms748(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_chandrupatla(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_itp(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_ridders(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_newton(f, a, b, x0, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_halley(f, a, b, x0, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))
+roots_expand_bracket(f, a, b, factor = 1.6, max_steps = 50L, single = FALSE, on_error = c("stop", "status"))
 roots_options_default(single = FALSE)
 roots_status_name(status)
 roots_version()
@@ -46,10 +37,7 @@ roots_version()
 \item{factor, max_steps}{Growth factor and step limit of the expansion.}
 \item{status}{Integer status code of the C library.}
 }
-\value{
-A list with status, status_name, root, value, lo, hi, iterations, evaluations, stop, reason
-and detail. For expand_bracket: lo, hi, f_lo, f_hi, evaluations.
-}
+\value{A list with status, status_name, the result fields, reason and detail.}
 \description{
 Each function calls the function of the same name in the C library.
 }

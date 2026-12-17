@@ -1,6 +1,4 @@
-# Tests of the R package. The fixtures are tests/fixtures/problems.tsv, made by the generator
-# in tools/oracle; this file only reads them and never holds a fixture value.
-
+# Fixtures: tests/fixtures/problems.tsv, made by tools/oracle; no fixture value is typed here.
 fixture_path <- function() {
   p <- Sys.getenv("RICEMATH_ROOTS_FIXTURES", "")
   if (nzchar(p)) return(p)

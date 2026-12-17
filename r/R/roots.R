@@ -1,4 +1,3 @@
-# Status codes of the C library (header capi/include/ricemath_roots.h): 0 ok, 4 limit.
 .res <- c("root", "value", "lo", "hi", "iterations", "evaluations", "stop")
 
 roots_options_default <- function(single = FALSE) {
