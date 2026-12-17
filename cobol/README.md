@@ -72,55 +72,46 @@ Result: the root (unit U), the value there (unit V), the final interval, the num
 It fails when: the values at the ends have the same sign and neither is 0; an input is not finite or not valid; `f` returns NaN or infinity; or the search uses `max_iter` iterations first.
 
 ### bisect
-
 **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
 
 **COBOL:** `CALL \"rm_roots_bisect\"`, also `_f32` and `_detail`.
 
 ### brent
-
 **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
 
 **COBOL:** `CALL \"rm_roots_brent\"`, also `_f32` and `_detail`.
 
 ### toms748
-
 **In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
 
 **COBOL:** `CALL \"rm_roots_toms748\"`, also `_f32` and `_detail`.
 
 ### chandrupatla
-
 **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
 
 **COBOL:** `CALL \"rm_roots_chandrupatla\"`, also `_f32` and `_detail`.
 
 ### itp
-
 **In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
 
 **COBOL:** `CALL \"rm_roots_itp\"`, also `_f32` and `_detail`.
 
 ### ridders
-
 **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
 
 **COBOL:** `CALL \"rm_roots_ridders\"`, also `_f32` and `_detail`.
 
 ### newton
-
 **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
 
 **COBOL:** `CALL \"rm_roots_newton\"`, also `_f32` and `_detail`.
 
 ### halley
-
 **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
 
 **COBOL:** `CALL \"rm_roots_halley\"`, also `_f32` and `_detail`.
 
 ### expand_bracket
-
 **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
 
 **COBOL:** `CALL \"rm_roots_expand_bracket\"`, also `_f32` and `_detail`.

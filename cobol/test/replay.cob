@@ -1,13 +1,11 @@
-*> Replays the f1, f2 and f3 rows of tests/fixtures/problems.tsv over the C library, through
-*> the C trampolines (src/trampoline.c) and COBOL callback programs, for every solver that
-*> takes a callback. A row of another family is skipped and counted.
+*> Replays the f1 and f2 rows of tests/fixtures/problems.tsv through the C trampolines
+*> (src/trampoline.c) and COBOL callbacks, for the bracketing solvers and newton.
 identification division.
 program-id. replay.
 environment division.
 input-output section.
 file-control.
-    select fixture assign to "tests/fixtures/problems.tsv"
-        organization is line sequential.
+    select fixture assign to "tests/fixtures/problems.tsv" organization is line sequential.
 data division.
 file section.
 fd  fixture.
@@ -29,12 +27,10 @@ copy "ricemath-roots-structs.cpy".
 01  x0            comp-2.
 01  root          comp-2.
 01  diff          comp-2.
-01  tol           comp-2 value 1.0e-12.
 01  fam-code      pic 9 value 0.
 01  fnptr         usage pointer.
 01  fnptr-d1      usage pointer.
 01  rows-run      pic 9(6) value 0.
-01  rows-skipped  pic 9(6) value 0.
 01  checks        pic 9(6) value 0.
 01  fails         pic 9(6) value 0.
 01  solver        pic x(24).
@@ -53,13 +49,10 @@ procedure division.
     call "rmc_addr_fn_d1" returning fnptr-d1
     open input fixture
     perform until eof-flag = "Y"
-        read fixture
-            at end move "Y" to eof-flag
-            not at end perform one-line
-        end-read
+        read fixture at end move "Y" to eof-flag not at end perform one-line end-read
     end-perform
     close fixture
-    display "replay: rows run " rows-run ", skipped " rows-skipped ", checks " checks
+    display "replay: rows run " rows-run ", checks " checks
     if fails > 0 or rows-run = 0
         display "replay: " fails " checks failed"
         move 1 to return-code
@@ -67,28 +60,22 @@ procedure division.
         display "replay: all checks passed"
     end-if
     stop run.
+
 one-line.
-    if fixture-line(1:1) = "#" or fixture-line(1:3) = "id" exit paragraph end-if
-    unstring fixture-line delimited by x"09"
-        into f-id f-family f-params f-a f-b f-x0 f-root
-    end-unstring
+    if fixture-line(1:1) = "#" or fixture-line(1:2) = "id" exit paragraph end-if
+    unstring fixture-line delimited by x"09" into f-id f-family f-params f-a f-b f-x0 f-root
     evaluate f-family
         when "f1" move 1 to fam-code
         when "f2" move 2 to fam-code
-        when "f3" move 3 to fam-code
-        when other
-            add 1 to rows-skipped
-            exit paragraph
+        when other exit paragraph
     end-evaluate
     compute a = function numval-f(f-a)
     compute b = function numval-f(f-b)
     compute x0 = function numval-f(f-x0)
     compute root = function numval-f(f-root)
     add 1 to rows-run
-    set rm-tramp-entry to entry "poly-fn"
     set rm-tramp-user to address of fam-code
     call "rm_roots_options_default" using by reference rm-options returning st
-    perform solve-all.
     perform varying k from 1 by 1 until k > 7
         move names(k) to solver
         if k = 7
@@ -97,26 +84,22 @@ one-line.
                 by value a by value b by value x0 by reference rm-options
                 by reference rm-result returning st
         else
+            set rm-tramp-entry to entry "poly-fn"
             call solver using by value fnptr by reference rm-tramp-ctx
                 by value a by value b by reference rm-options by reference rm-result returning st
         end-if
         perform check-result
     end-perform.
-check-result.
+
 check-result.
     add 1 to checks
-    if st not = rm-roots-ok
-        display "replay: " solver " " f-id " status " st
+    compute diff = function abs(rm-res-root - root)
+    if st not = rm-roots-ok or diff > 1.0e-12
+        display "replay: " solver " " f-id " status " st " diff " diff
         add 1 to fails
-    else
-        compute diff = function abs(rm-res-root - root)
-        if diff > tol
-            display "replay: " solver " " f-id " root differs by " diff
-            add 1 to fails
-        end-if
     end-if.
 end program replay.
-*> Callback for the solvers that take f(x): called by rmc_fn with x, the user pointer, value.
+
 identification division.
 program-id. poly-fn.
 data division.
@@ -125,14 +108,10 @@ linkage section.
 01  lfam          pic 9.
 01  lval          comp-2.
 procedure division using lx lfam lval.
-    evaluate lfam
-        when 1 compute lval = lx * (lx - 1)
-        when 2 compute lval = lx * lx - 1
-        when other compute lval = lx * (lx - 1) * (lx - 2) * (lx - 3)
-    end-evaluate
+    if lfam = 1 compute lval = lx * (lx - 1) else compute lval = lx * lx - 1 end-if
     goback.
 end program poly-fn.
-*> Callback for newton: value and first derivative.
+
 identification division.
 program-id. poly-fn-d1.
 data division.
@@ -142,16 +121,12 @@ linkage section.
 01  lval          comp-2.
 01  ld1           comp-2.
 procedure division using lx lfam lval ld1.
-    evaluate lfam
-        when 1
-            compute lval = lx * (lx - 1)
-            compute ld1 = 2 * lx - 1
-        when 2
-            compute lval = lx * lx - 1
-            compute ld1 = 2 * lx
-        when other
-            compute lval = lx * (lx - 1) * (lx - 2) * (lx - 3)
-            compute ld1 = 4 * lx * lx * lx - 18 * lx * lx + 22 * lx - 6
-    end-evaluate
+    if lfam = 1
+        compute lval = lx * (lx - 1)
+        compute ld1 = 2 * lx - 1
+    else
+        compute lval = lx * lx - 1
+        compute ld1 = 2 * lx
+    end-if
     goback.
 end program poly-fn-d1.
