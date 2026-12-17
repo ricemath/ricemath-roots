@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm
+            perltidy prove gfortran fpm R Rscript
 
 step "crates.io package: file list and size"
 check_package
@@ -990,5 +990,17 @@ if [ -f excel/tools/addin.mjs ]; then
   have tsc
   node excel/tools/addin.mjs build target/excel/dist
 fi
+
+step "R: build the package over the C library and run testthat (r/)"
+have R
+have Rscript
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' \
+  || fail "R package testthat is not installed; R tests"
+cargo build --offline --locked $J --release -p ricemath-roots-capi
+mkdir -p target/rlib
+RICEMATH_ROOTS_INCLUDE="$PWD/capi/include" RICEMATH_ROOTS_LIBDIR="$PWD/target/release" \
+  R CMD INSTALL --no-docs --library=target/rlib r
+RICEMATH_ROOTS_FIXTURES="$PWD/tests/fixtures/problems.tsv" R_LIBS="$PWD/target/rlib" \
+  Rscript -e 'library(testthat); library(ricemathroots); test_dir("r/tests/testthat", stop_on_failure = TRUE)'
 
 printf '\nGATE GREEN\n'
