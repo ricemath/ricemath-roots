@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove R Rscript
+            perltidy prove gfortran fpm R Rscript
 
 step "crates.io package: file list and size"
 check_package
@@ -794,6 +794,12 @@ if have_ada "Ada thin C binding test"; then
     gprbuild -P ada/binding/tests/binding_tests.gpr "$ADA_X" -p -j2 -q
     (cd ada && ../target/ada/binding/binding_tests)
   fi
+fi
+
+step "Fortran: build with all warnings as errors, replay tests/fixtures over the C library (fortran/)"
+if have_tool gfortran "Fortran build" && have_tool fpm "Fortran build"; then
+  [ -f target/release/libricemath_roots_capi.a ] || cargo build --offline --locked $J --release -p ricemath-roots-capi
+  bash fortran/run_tests.sh
 fi
 
 step "Python: ruff check and ruff format --check (python/)"
