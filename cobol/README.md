@@ -125,10 +125,6 @@ Not in this language: attach_derivative
 
 - First release: copybooks, callback helpers, and tests over the C library.
 
-## Help
-
-Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-roots/issues).
-
 The source is in the [cobol folder](https://github.com/ricemath/ricemath-roots/tree/main/cobol).
 
 ---

@@ -19,22 +19,11 @@ copy "ricemath-roots-structs.cpy".
 01  v             pic 9.
 01  k             pic 9.
 01  solver        pic x(40).
-01  base-list.
-    05  filler pic x(14) value "bisect".
-    05  filler pic x(14) value "brent".
-    05  filler pic x(14) value "toms748".
-    05  filler pic x(14) value "chandrupatla".
-    05  filler pic x(14) value "itp".
-    05  filler pic x(14) value "ridders".
-    05  filler pic x(14) value "newton".
-    05  filler pic x(14) value "halley".
-    05  filler pic x(14) value "expand_bracket".
+01  base-list pic x(126) value "bisect        brent         toms748       " &
+    "chandrupatla itp           ridders       " &
+    "newton        halley        expand_bracket".
 01  bases redefines base-list pic x(14) occurs 9.
-01  sfx-list.
-    05  filler pic x(12) value " ".
-    05  filler pic x(12) value "_f32".
-    05  filler pic x(12) value "_detail".
-    05  filler pic x(12) value "_detail_f32".
+01  sfx-list pic x(48) value "            _f32        _detail     _detail_f32 ".
 01  sfx redefines sfx-list pic x(12) occurs 4.
 linkage section.
 01  text-view     pic x(32).
