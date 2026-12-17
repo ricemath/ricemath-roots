@@ -27,3 +27,4 @@ Edits done; ruff, check_lints, go checks pass. Running gate.
 - 2026-12-17T04:46:16Z launcher: no commit for 60 s; 1614 s elapsed. Files changed so far: docs/worker-notes/demand-d1d5a68c596e4438bbd4b8d7e2a5fef9.md, go/docs_test.go, tools/check_c_examples.py, tools/lint/ruff-baseline.toml.
 - 2026-12-17T04:47:16Z launcher: no commit for 60 s; 1675 s elapsed. Files changed so far: docs/worker-notes/demand-d1d5a68c596e4438bbd4b8d7e2a5fef9.md, go/docs_test.go, tools/check_c_examples.py, tools/lint/ruff-baseline.toml.
 - 2026-12-17T04:48:20Z launcher: no commit for 61 s; 1739 s elapsed. Files changed so far: docs/worker-notes/demand-d1d5a68c596e4438bbd4b8d7e2a5fef9.md, go/docs_test.go, tools/check_c_examples.py, tools/lint/ruff-baseline.toml.
+Done: tools/gate.sh GATE GREEN (exit 0). No baseline.txt entry existed for these two files.
