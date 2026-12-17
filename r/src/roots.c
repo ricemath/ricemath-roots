@@ -7,10 +7,8 @@
 #include <math.h>
 #include <string.h>
 #include "ricemath_roots.h"
-
 typedef struct { SEXP fn; int failed; } cb_ctx;
 typedef struct { cb_ctx *c; double x; int n; double out[3]; int ok; } call_args;
-
 static void do_call(void *p)
 {
     call_args *a = (call_args *)p;
@@ -23,7 +21,6 @@ static void do_call(void *p)
     }
     UNPROTECT(3);
 }
-
 static void run_cb(void *ctx, double x, int n, double *out)
 {
     cb_ctx *c = (cb_ctx *)ctx;
@@ -34,7 +31,6 @@ static void run_cb(void *ctx, double x, int n, double *out)
     }
     for (int i = 0; i < n; i++) out[i] = a.out[i];
 }
-
 typedef int32_t (*b64)(rm_roots_fn, void *, double, double, const rm_roots_options *,
                        rm_roots_result *, rm_roots_error *);
 typedef int32_t (*b32)(rm_roots_fn_f32, void *, float, float, const rm_roots_options_f32 *,
@@ -43,7 +39,6 @@ typedef int32_t (*b32)(rm_roots_fn_f32, void *, float, float, const rm_roots_opt
 static const struct { const char *name; b64 f64; b32 f32; } bracketed[] = {
     ROW(bisect), ROW(brent), ROW(toms748), ROW(chandrupatla), ROW(itp), ROW(ridders),
 };
-
 /* One solver body per precision. p = a, b, x0 (factor for kind 3); op = xtol, rtol, max_iter
  * (steps for kind 3). o gets 7 result numbers then 6 detail numbers. kind: 0 bracketed
  * (method k), 1 Newton, 2 Halley, 3 expand bracket. */
@@ -76,7 +71,6 @@ static int solve##S(int kind, int k, cb_ctx *c, const double *p, const double *o
 }
 GEN(double, , f64)
 GEN(float, _f32, f32)
-
 /* Returns list(status, numbers (13), reason, callback_failed). */
 SEXP rm_r_solve(SEXP kind, SEXP k, SEXP f, SEXP p, SEXP opts, SEXP single)
 {
@@ -97,7 +91,6 @@ SEXP rm_r_solve(SEXP kind, SEXP k, SEXP f, SEXP p, SEXP opts, SEXP single)
     UNPROTECT(2);
     return out;
 }
-
 /* Options vector: c(xtol, rtol, max_iter). */
 SEXP rm_r_options_default(SEXP single)
 {
@@ -113,10 +106,8 @@ SEXP rm_r_options_default(SEXP single)
     UNPROTECT(1);
     return out;
 }
-
 SEXP rm_r_status_name(SEXP status) { return Rf_mkString(rm_roots_status_name(Rf_asInteger(status))); }
 SEXP rm_r_version(void) { return Rf_mkString(rm_roots_version()); }
-
 static const R_CallMethodDef call_methods[] = {
     {"rm_r_options_default", (DL_FUNC)&rm_r_options_default, 1},
     {"rm_r_solve", (DL_FUNC)&rm_r_solve, 6},
@@ -124,7 +115,6 @@ static const R_CallMethodDef call_methods[] = {
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
     {NULL, NULL, 0}
 };
-
 void R_init_ricemathroots(DllInfo *dll)
 {
     R_registerRoutines(dll, NULL, call_methods, NULL, NULL);
