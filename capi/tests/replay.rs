@@ -1,6 +1,5 @@
 //! Catalog comparisons between the C exports and the core for both float types.
 #[path = "../../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::Problem;

@@ -1,6 +1,5 @@
 //! Emit core catalog results as tab-separated bit patterns for the Node replay.
 #[path = "../../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_roots::{Error, Float, Options, Root, Scalar, Stop};
 use std::io::{self, Write};
