@@ -1,0 +1,4 @@
+useDynLib(ricemathroots, .registration = TRUE)
+export(roots_bisect, roots_brent, roots_toms748, roots_chandrupatla, roots_itp, roots_ridders)
+export(roots_newton, roots_halley, roots_expand_bracket)
+export(roots_options_default, roots_status_name, roots_version)
