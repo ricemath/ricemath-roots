@@ -37,7 +37,17 @@ copy "ricemath-roots-structs.cpy".
 01  rows-skipped  pic 9(6) value 0.
 01  checks        pic 9(6) value 0.
 01  fails         pic 9(6) value 0.
-01  solver        pic x(16).
+01  solver        pic x(24).
+01  k             pic 9.
+01  name-list.
+    05  filler pic x(24) value "rm_roots_bisect".
+    05  filler pic x(24) value "rm_roots_brent".
+    05  filler pic x(24) value "rm_roots_toms748".
+    05  filler pic x(24) value "rm_roots_chandrupatla".
+    05  filler pic x(24) value "rm_roots_itp".
+    05  filler pic x(24) value "rm_roots_ridders".
+    05  filler pic x(24) value "rm_roots_newton".
+01  names redefines name-list pic x(24) occurs 7.
 procedure division.
     call "rmc_addr_fn" returning fnptr
     call "rmc_addr_fn_d1" returning fnptr-d1
@@ -80,38 +90,21 @@ one-line.
     set rm-tramp-user to address of fam-code
     call "rm_roots_options_default" using by reference rm-options returning st
     perform solve-all.
+    perform varying k from 1 by 1 until k > 7
+        move names(k) to solver
+        if k = 7
+            set rm-tramp-entry to entry "poly-fn-d1"
+            call solver using by value fnptr-d1 by reference rm-tramp-ctx
+                by value a by value b by value x0 by reference rm-options
+                by reference rm-result returning st
+        else
+            call solver using by value fnptr by reference rm-tramp-ctx
+                by value a by value b by reference rm-options by reference rm-result returning st
+        end-if
+        perform check-result
+    end-perform.
 
-solve-all.
-    move "bisect" to solver
-    call "rm_roots_bisect" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    move "brent" to solver
-    call "rm_roots_brent" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    move "toms748" to solver
-    call "rm_roots_toms748" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    move "chandrupatla" to solver
-    call "rm_roots_chandrupatla" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    move "itp" to solver
-    call "rm_roots_itp" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    move "ridders" to solver
-    call "rm_roots_ridders" using by value fnptr by reference rm-tramp-ctx
-        by value a by value b by reference rm-options by reference rm-result returning st
-    perform check-result
-    set rm-tramp-entry to entry "poly-fn-d1"
-    move "newton" to solver
-    call "rm_roots_newton" using by value fnptr-d1 by reference rm-tramp-ctx
-        by value a by value b by value x0 by reference rm-options
-        by reference rm-result returning st
-    perform check-result.
+check-result.
 
 check-result.
     add 1 to checks

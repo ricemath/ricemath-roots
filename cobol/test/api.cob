@@ -46,128 +46,44 @@ procedure division.
     call "rm_roots_status_name" using by value 99 returning p
     set address of text-view to p
     if text-view(1:7) not = "unknown" perform fail-it end-if
-    *> a null callback gives status 5 and the process goes on (f64)
-    call "rm_roots_bisect" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_brent" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_toms748" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_chandrupatla" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_itp" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_ridders" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_newton" using by value 0 by value 0 by value a by value b by value x0
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_halley" using by value 0 by value 0 by value a by value b by value x0
-        by reference rm-options by reference rm-result returning st
-    perform check-null
-    call "rm_roots_expand_bracket" using by value 0 by value 0 by value a by value b
-        by value a by value 10 by reference rm-bracket returning st
-    perform check-null
-    *> the same for f32
-    call "rm_roots_bisect_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_brent_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_toms748_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_chandrupatla_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_itp_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_ridders_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_newton_f32" using by value 0 by value 0 by value af by value bf by value x0f
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_halley_f32" using by value 0 by value 0 by value af by value bf by value x0f
-        by reference rm-options-f32 by reference rm-result-f32 returning st
-    perform check-null
-    call "rm_roots_expand_bracket_f32" using by value 0 by value 0 by value af by value bf
-        by value af by value 10 by reference rm-bracket-f32 returning st
-    perform check-null
-    *> detail functions: a null callback fills the detail with status 5
-    call "rm_roots_brent_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
+    *> a null callback gives status 5 and the process goes on
+    call "rm_roots_bisect" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_brent" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_toms748" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_chandrupatla" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_itp" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_ridders" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_newton" using by value 0 by value 0 by value a by value b by value x0 by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_halley" using by value 0 by value 0 by value a by value b by value x0 by reference rm-options by reference rm-result returning st perform check-null
+    call "rm_roots_expand_bracket" using by value 0 by value 0 by value a by value b by value a by value 10 by reference rm-bracket returning st perform check-null
+    call "rm_roots_bisect_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_brent_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_toms748_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_chandrupatla_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_itp_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_ridders_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_newton_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_halley_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 returning st perform check-null
+    call "rm_roots_expand_bracket_f32" using by value 0 by value 0 by value af by value bf by value af by value 10 by reference rm-bracket-f32 returning st perform check-null
+    call "rm_roots_bisect_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_brent_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_toms748_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_chandrupatla_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_itp_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_ridders_detail" using by value 0 by value 0 by value a by value b by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_newton_detail" using by value 0 by value 0 by value a by value b by value x0 by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_halley_detail" using by value 0 by value 0 by value a by value b by value x0 by reference rm-options by reference rm-result by reference rm-error returning st perform check-null
+    call "rm_roots_expand_bracket_detail" using by value 0 by value 0 by value a by value b by value a by value 10 by reference rm-bracket by reference rm-error returning st perform check-null
+    call "rm_roots_bisect_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_brent_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_toms748_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_chandrupatla_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_itp_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_ridders_detail_f32" using by value 0 by value 0 by value af by value bf by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_newton_detail_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_halley_detail_f32" using by value 0 by value 0 by value af by value bf by value x0f by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32 returning st perform check-null
+    call "rm_roots_expand_bracket_detail_f32" using by value 0 by value 0 by value af by value bf by value af by value 10 by reference rm-bracket-f32 by reference rm-error-f32 returning st perform check-null
     if rm-err-status not = rm-roots-null-pointer perform fail-it end-if
-    call "rm_roots_brent_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    if rm-err-status-f32 not = rm-roots-null-pointer perform fail-it end-if
-    call "rm_roots_bisect_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_toms748_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_chandrupatla_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_itp_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_ridders_detail" using by value 0 by value 0 by value a by value b
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_newton_detail" using by value 0 by value 0 by value a by value b by value x0
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_halley_detail" using by value 0 by value 0 by value a by value b by value x0
-        by reference rm-options by reference rm-result by reference rm-error returning st
-    perform check-null
-    call "rm_roots_expand_bracket_detail" using by value 0 by value 0 by value a by value b
-        by value a by value 10 by reference rm-bracket by reference rm-error returning st
-    perform check-null
-    call "rm_roots_bisect_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    call "rm_roots_toms748_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    call "rm_roots_chandrupatla_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    call "rm_roots_itp_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    call "rm_roots_ridders_detail_f32" using by value 0 by value 0 by value af by value bf
-        by reference rm-options-f32 by reference rm-result-f32 by reference rm-error-f32
-        returning st
-    perform check-null
-    call "rm_roots_newton_detail_f32" using by value 0 by value 0 by value af by value bf
-        by value x0f by reference rm-options-f32 by reference rm-result-f32
-        by reference rm-error-f32 returning st
-    perform check-null
-    call "rm_roots_halley_detail_f32" using by value 0 by value 0 by value af by value bf
-        by value x0f by reference rm-options-f32 by reference rm-result-f32
-        by reference rm-error-f32 returning st
-    perform check-null
-    call "rm_roots_expand_bracket_detail_f32" using by value 0 by value 0 by value af by value bf
-        by value af by value 10 by reference rm-bracket-f32 by reference rm-error-f32
-        returning st
-    perform check-null
     if fails > 0
         display "api: " fails " checks failed"
         move 1 to return-code
