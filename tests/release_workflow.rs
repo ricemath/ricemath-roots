@@ -51,7 +51,7 @@ fn every_action_is_pinned_to_full_commit() {
         .lines()
         .filter_map(|line| line.split_once("uses: ").map(|(_, action)| action))
         .collect();
-    assert!(!uses.is_empty());
+    assert_ne!(uses.len(), 0);
     for action in uses {
         let sha = action
             .split_whitespace()
