@@ -351,6 +351,12 @@ def check(text):
             errors.append(f"line {lineno}: uses: {match.group(1)} is not pinned to a 40-hex commit")
         if not re.search(r"#\s*\S", line):
             errors.append(f"line {lineno}: uses: line has no version comment")
+    # The in-image script must pin rustup to stable before maturin runs cargo metadata, so that the
+    # components of rust-toolchain.toml (clippy, rustfmt) are not synced again inside the image.
+    export = "export RUSTUP_TOOLCHAIN=stable"
+    build = "-m maturin build --release --locked --out ../wheelhouse"
+    if export not in text or text.find(export) > text.find(build):
+        errors.append("wheel-in-image.sh must export RUSTUP_TOOLCHAIN=stable before maturin build")
     return errors
 
 
@@ -369,6 +375,7 @@ def main(argv):
                 "      contents: read\n    steps:\n      - uses: actions/checkout",
                 "      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout", 1),
             "wrong environment url": good.replace(URL, "https://example.invalid/p/x", 1),
+            "no RUSTUP_TOOLCHAIN export": good.replace("export RUSTUP_TOOLCHAIN=stable\n", "", 1),
         }
         for label, text in cases.items():
             if not check(text):
