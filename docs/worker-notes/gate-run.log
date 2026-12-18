@@ -2360,3 +2360,45 @@ All checks passed!
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.35s
    Compiling pyo3-ffi v0.30.1
    Compiling pyo3 v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 10.11s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 10.38s
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/target/pyo3/wheels/pyrmathroots-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
+........................................................................ [ 84%]
+.............                                                            [100%]
+85 passed in 2.02s
+
+== Perl: perl -c and podchecker (perl/)
+perl/lib/Math/RiceMath/Roots.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-solvers.t syntax OK
+perl/t/03-derivatives.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/lib/Math/RiceMath/Roots.pm source OK
+perl/t/03-derivatives.t source OK
+perl/t/21-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/22-pod.t source OK
+perl/t/00-dist.t source OK
+perl/t/02-solvers.t source OK
+perl/t/lib/Replay.pm source OK
+perl/Makefile.PL source OK
+
+== Perl: perltidy -st shows no change
