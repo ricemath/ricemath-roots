@@ -2054,3 +2054,36 @@ C smoke: 202 checks
 == C library: example of docs/c-api.md, static and shared library, output as in the document
 
 == C library: every example block of docs/c-api.md runs and prints the text on the page
+C page examples: 11 of 11 match
+
+== MATLAB: generated MEX gateway matches the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 22 file(s) analysed, everything seems fine
+MISS_HIT Lint Summary: 22 file(s) analysed, everything seems fine
+MISS_HIT Metric Summary: 22 file(s) analysed, everything seems fine
+
+== MATLAB: MEX gateway C lint
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/matlab/src/mex_core.c.
+3949 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/matlab/generated/ricemath_roots_mex.c.
+5254 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
+   Compiling ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/capi)
+    Finished `release` profile [optimized] target(s) in 3.86s
+warning: doc_cache_create: unusable help text found in file 'ricemath_roots_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 34 column 5
+
