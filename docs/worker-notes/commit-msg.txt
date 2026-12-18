@@ -1,3 +1,0 @@
-ROOTS-REFACTORY-18-TRAMPOLINE: clear gcc v1 warnings in cobol/src/trampoline.c
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
