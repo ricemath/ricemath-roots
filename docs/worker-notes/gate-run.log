@@ -1971,3 +1971,86 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling libm v0.2.16
    Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/vendor/generated/num-core)
    Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.54s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/d7655e4073062a0e/out/ricemath_roots-d7655e4073062a0e)
+
+running 39 tests
+test batch::kernel::tests::bisect_tolerance_uses_the_end_with_the_smaller_or_equal_residual ... ok
+test batch::kernel::tests::chandrupatla_interpolation_bounds_are_strict_at_exact_values ... ok
+test bisect::tests::exact_zero_at_an_end_and_inside ... ok
+test bisect::tests::errors ... ok
+test bisect::tests::no_progress_with_zero_tolerances ... ok
+test bisect::tests::finds_sqrt_2 ... ok
+test brent::tests::equal_magnitudes_at_a_and_b_bisect ... ok
+test bisect::tests::reversed_bracket_and_f32 ... ok
+test brent::tests::previous_step_exactly_at_min_step_bisects ... ok
+test brent::tests::rounded_interpolation_at_either_endpoint_returns_the_midpoint ... ok
+test brent::tests::tolerance_reduces_the_inverse_step_acceptance_limit ... ok
+test float::tests::integer_conversion_rounds_at_binary32_precision ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::midpoint_does_not_overflow ... ok
+test float::tests::min_and_max_keep_first_argument_on_signed_zero_ties ... ok
+test float::tests::opposite_signs_treats_zero_as_no_sign ... ok
+test float::tests::opposite_signs_is_false_for_negative_and_zero ... ok
+test float::tests::next_up_and_down_step_one_value ... ok
+test options::tests::defaults_are_the_scipy_defaults ... ok
+test newton::tests::nonfinite_derivatives_produce_an_unusable_proposal ... ok
+test options::tests::tolerance_rule ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::start_errors ... ok
+test outcome::tests::start_finds_a_root_at_an_end ... ok
+test outcome::tests::start_orders_and_checks ... ok
+test ridders::tests::equal_endpoint_values_step_toward_lo ... ok
+test ridders::tests::greater_lo_value_steps_toward_hi ... ok
+test tests::version_is_set ... ok
+test float::tests::narrowing_rounds_boundaries_and_midpoints ... ok
+test toms748::tests::helpers_f64 ... ok
+test toms748::tests::quadratic_f32 ... ok
+test toms748::tests::helpers_f32 ... ok
+test toms748::tests::inverse_f64 ... ok
+test toms748::tests::inverse_f32 ... ok
+test toms748::tests::quadratic_f64 ... ok
+test simd::tests::chandrupatla_f32_distinct_nan_payloads ... ok
+test simd::aarch64::tests::random_f32 ... ok
+test simd::aarch64::tests::random_f64 ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.09s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/a66d5b7dac1256cd/out/batch-a66d5b7dac1256cd)
+
+running 8 tests
+test kernel_name ... ok
+test length_mismatch ... ok
+test invalid_options ... ok
+test edge_lanes ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test catalog_lanes_equal_scalar_f32 ... ok
+test catalog_lanes_equal_scalar_f64 ... ok
+test chunk_edges ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+
+     Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/f10b30f8b74342f4/out/batch_kernels-f10b30f8b74342f4)
+
+running 5 tests
+test derivative_probes_replay_the_fixture_routes ... ok
+test special_values ... ok
+test odd_lane_counts ... ok
+test simd_and_forced_scalar_results_have_equal_bits ... ok
+test dispatch_matches_scalar_solvers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: C99 smoke test
+C smoke: 202 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example block of docs/c-api.md runs and prints the text on the page
