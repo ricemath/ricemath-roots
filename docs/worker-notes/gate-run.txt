@@ -2343,3 +2343,16 @@ All checks passed!
     Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
     Checking once_cell v1.21.4
     Checking ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
+   Compiling pyo3-macros v0.30.1
+    Checking ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.62s
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 13.81s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
