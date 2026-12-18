@@ -2075,3 +2075,4 @@ warning: called from
     pkg at line 692 column 9
     test_pkg at line 34 column 5
 
+Octave replay: 3484 catalog lines, 364 public calls, 2990 fixture solver runs
