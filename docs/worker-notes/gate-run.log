@@ -2247,3 +2247,85 @@ test_newton_bracket.adb:149:07: (style) subprogram body has no previous spec [-g
 test_newton_bracket.adb:170:80: (style) this line is too long [-gnatyM]
 test_newton_bracket.adb:191:80: (style) this line is too long [-gnatyM]
 test_newton_bracket.adb:196:80: (style) this line is too long [-gnatyM]
+
+   compilation of test_newton_bracket.adb failed
+
+gprbuild: *** compilation phase failed
+
+== Ada: the module alone (a copy of ada/ outside the repository)
+
+== Ada: thin C binding agreement test (ada/binding/)
+problems.tsv equal root bits: 1742
+problems_f32.tsv equal root bits: 1645
+
+OK binding agreement and errors
+
+Total Tests Run:   1
+Successful Tests:  1
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Fortran: build with all warnings as errors, replay tests/fixtures over the C library (fortran/)
+ + mkdir -p build/dependencies
+[  0%]             ricemath_roots.f90
+[ 16%]             ricemath_roots.f90  done.
+[ 16%]                    catalog.f90
+[ 33%]                    catalog.f90  done.
+[ 33%]            libricemath-roots.a
+[ 50%]            libricemath-roots.a  done.
+[ 50%]                  callbacks.f90
+[ 66%]                  callbacks.f90  done.
+[ 66%]                      check.f90
+[ 83%]                      check.f90  done.
+[ 83%]                          check
+[100%]                          check  done.
+[100%] Project compiled successfully.
+fortran checks: 7250 run, 0 failed
+
+== COBOL: build with GnuCOBOL (cobc 3 or later), run the tests over the C library (cobol/)
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+api: all checks passed
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+replay: rows run 000002, checks 000014
+replay: all checks passed
+COBOL TESTS PASSED
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+25 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Checking ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.60s
+    Finished `release` profile [optimized] target(s) in 0.01s
+........................................................................ [ 68%]
+.................................                                        [100%]
+105 passed in 2.77s
+
+== Python: wheel build (maturin, pyo3 module), install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libm v0.2.16
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/vendor/generated/num-core)
+   Compiling once_cell v1.21.4
+   Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
+   Compiling pyo3-macros v0.30.1
