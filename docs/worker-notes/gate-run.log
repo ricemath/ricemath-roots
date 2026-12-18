@@ -82,3 +82,706 @@ All checks passed!
    Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
    Compiling ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/capi)
    Compiling ricemath-roots-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.33s
+     Running unittests src/lib.rs (target/debug/build/ricemath-roots/222981fff74ca752/out/ricemath_roots-222981fff74ca752)
+
+running 36 tests
+test batch::kernel::tests::bisect_tolerance_uses_the_end_with_the_smaller_or_equal_residual ... ok
+test bisect::tests::exact_zero_at_an_end_and_inside ... ok
+test bisect::tests::finds_sqrt_2 ... ok
+test bisect::tests::no_progress_with_zero_tolerances ... ok
+test bisect::tests::reversed_bracket_and_f32 ... ok
+test brent::tests::previous_step_exactly_at_min_step_bisects ... ok
+test bisect::tests::errors ... ok
+test float::tests::integer_conversion_rounds_at_binary32_precision ... ok
+test float::tests::libm_functions_are_used ... ok
+test brent::tests::rounded_interpolation_at_either_endpoint_returns_the_midpoint ... ok
+test batch::kernel::tests::chandrupatla_interpolation_bounds_are_strict_at_exact_values ... ok
+test float::tests::midpoint_does_not_overflow ... ok
+test brent::tests::tolerance_reduces_the_inverse_step_acceptance_limit ... ok
+test float::tests::opposite_signs_is_false_for_negative_and_zero ... ok
+test brent::tests::equal_magnitudes_at_a_and_b_bisect ... ok
+test float::tests::opposite_signs_treats_zero_as_no_sign ... ok
+test float::tests::min_and_max_keep_first_argument_on_signed_zero_ties ... ok
+test float::tests::next_up_and_down_step_one_value ... ok
+test newton::tests::nonfinite_derivatives_produce_an_unusable_proposal ... ok
+test options::tests::defaults_are_the_scipy_defaults ... ok
+test options::tests::tolerance_rule ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::start_errors ... ok
+test outcome::tests::start_orders_and_checks ... ok
+test outcome::tests::start_finds_a_root_at_an_end ... ok
+test ridders::tests::equal_endpoint_values_step_toward_lo ... ok
+test ridders::tests::greater_lo_value_steps_toward_hi ... ok
+test tests::version_is_set ... ok
+test toms748::tests::helpers_f32 ... ok
+test toms748::tests::inverse_f32 ... ok
+test toms748::tests::helpers_f64 ... ok
+test float::tests::narrowing_rounds_boundaries_and_midpoints ... ok
+test toms748::tests::quadratic_f32 ... ok
+test toms748::tests::inverse_f64 ... ok
+test toms748::tests::quadratic_f64 ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ada_manifest.rs (target/debug/build/ricemath-roots/f164205e8aaeccae/out/ada_manifest-f164205e8aaeccae)
+
+running 5 tests
+test given_manifest_when_read_then_description_is_at_most_72_characters ... ok
+test given_ada_doc_when_read_then_it_shows_index_and_clone_install_lines ... ok
+test given_manifest_when_read_then_people_are_the_owner_only ... ok
+test given_manifest_when_read_then_version_equals_cargo_toml ... ok
+test given_manifest_when_read_then_every_index_field_is_present ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batch.rs (target/debug/build/ricemath-roots/ce88b9bc545e60a5/out/batch-ce88b9bc545e60a5)
+
+running 8 tests
+test default_kernel_is_scalar ... ok
+test length_mismatch ... ok
+test invalid_options ... ok
+test edge_lanes ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test catalog_lanes_equal_scalar_f32 ... ok
+test catalog_lanes_equal_scalar_f64 ... ok
+test chunk_edges ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-roots/987336d49df35a26/out/batch_kernels-987336d49df35a26)
+
+running 5 tests
+test dispatch_without_simd_feature_is_scalar ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test special_values ... ok
+test odd_lane_counts ... ok
+test dispatch_matches_scalar_solvers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-roots/e7c8178cc8b71f3e/out/benchmarks_doc-e7c8178cc8b71f3e)
+
+running 2 tests
+test harness_covers_batch_functions_and_kernel_override ... ok
+test report_has_measured_rows_and_reproduction_details ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bisect.rs (target/debug/build/ricemath-roots/bb114bd80d0a9dea/out/bisect-bb114bd80d0a9dea)
+
+running 3 tests
+test bisect_replays_the_f32_fixtures ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test bisect_replays_the_f64_fixtures ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/bracket.rs (target/debug/build/ricemath-roots/23cedd6772ad362c/out/bracket-23cedd6772ad362c)
+
+running 8 tests
+test downstream_bisection_iteration_limit ... ok
+test fixed_centre_steps_and_reversed_ends ... ok
+test invalid_input_does_not_evaluate ... ok
+test initial_sign_change_and_endpoint_zeros ... ok
+test no_sign_change_reports_last_interval ... ok
+test nonfinite_values_at_initial_and_expanded_ends ... ok
+test expansion_replays_the_f32_fixtures ... ok
+test expansion_replays_the_f64_fixtures ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/brent.rs (target/debug/build/ricemath-roots/5390ce6cae2313db/out/brent-5390ce6cae2313db)
+
+running 8 tests
+test handles_extreme_brackets_and_subnormal_spacing ... ok
+test handles_reversed_brackets_and_exact_zeros ... ok
+test reports_iteration_limit_with_counts_and_bracket ... ok
+test reports_sign_and_nonfinite_errors ... ok
+test rejects_invalid_inputs_before_evaluation ... ok
+test zero_tolerances_stop_at_adjacent_floats ... ok
+test brent_replays_the_f32_fixtures ... ok
+test brent_replays_the_f64_fixtures ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/catalog.rs (target/debug/build/ricemath-roots/789e0d4174ee2ddb/out/catalog-789e0d4174ee2ddb)
+
+running 6 tests
+test every_bracket_has_a_sign_change_in_f64 ... ok
+test catalog_ids_match_the_f64_fixture ... ok
+test derivatives_match_central_differences ... ok
+test f32_fixture_is_a_subset_of_the_catalog ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test fixture_gate_rejects_dense_catalogs_with_matching_manifests ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/chandrupatla.rs (target/debug/build/ricemath-roots/4c0219bc473ef5fd/out/chandrupatla-4c0219bc473ef5fd)
+
+running 7 tests
+test exact_zeros_and_reversed_bracket ... ok
+test reports_each_error ... ok
+test zero_tolerances_reach_neighboring_floats ... ok
+test replays_the_f32_fixtures ... ok
+test replays_the_f64_fixtures ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test total_evaluations_beat_bisection ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-roots/96f542b4c956b939/out/doc_examples-96f542b4c956b939)
+
+running 27 tests
+root = 1.4142137, f(root) = 0.00000023841858 (dimensionless)
+root = 2, f(root) = 0 (dimensionless)
+root = 1.414213562373095, f(root) = -0.0000000000000004440892098500626 (dimensionless)
+root = 1.414213562373095, f(root) = -0.0000000000000004440892098500626 (dimensionless)
+root = 1.4142135623731575, f(root) = 0.00000000000017674750552032492 (dimensionless)
+test find_root_with_bisection_block_1 ... ok
+test expand_interval_to_bracket_root_block_1 ... ok
+test find_root_with_derivatives_block_1 ... ok
+test find_root_without_derivatives_block_1 ... ok
+test guide_edge_inputs_and_error_handling ... ok
+test readme_quick_start_block_1 ... ok
+test guide_index_covers_readme_task_groups_and_questions ... ok
+test readme_quick_start_block_12 ... ok
+test readme_quick_start_block_13 ... ok
+test readme_quick_start_block_10 ... ok
+test readme_quick_start_block_15 ... ok
+test readme_quick_start_block_11 ... ok
+test readme_quick_start_block_14 ... ok
+test readme_quick_start_block_18 ... ok
+test readme_quick_start_block_2 ... ok
+test readme_quick_start_block_19 ... ok
+test readme_quick_start_block_3 ... ok
+test readme_quick_start_block_17 ... ok
+test readme_quick_start_block_4 ... ok
+test readme_quick_start_block_5 ... ok
+test readme_quick_start_block_6 ... ok
+test readme_quick_start_block_7 ... ok
+test readme_quick_start_block_9 ... ok
+test readme_quick_start_block_8 ... ok
+test readme_quick_start_block_16 ... ok
+test readme_and_guide_links_resolve ... ok
+test guide_blocks_match_runnable_tests ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-roots/e38563672e202a3b/out/edge_inputs-e38563672e202a3b)
+
+running 18 tests
+test double::expansion_controls ... ok
+test double::invalid_derivative_start ... ok
+test double::nonfinite_ends ... ok
+test double::nonfinite_values ... ok
+test double::invalid_options ... ok
+test double::one_iteration ... ok
+test single::expansion_controls ... ok
+test double::signed_zero ... ok
+test single::invalid_derivative_start ... ok
+test double::largest_bracket ... ok
+test single::invalid_options ... ok
+test double::subnormal_bracket ... ok
+test single::nonfinite_ends ... ok
+test single::one_iteration ... ok
+test single::nonfinite_values ... ok
+test single::signed_zero ... ok
+test single::subnormal_bracket ... ok
+test single::largest_bracket ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/implicit.rs (target/debug/build/ricemath-roots/7ae0775687cce928/out/implicit-7ae0775687cce928)
+
+running 4 tests
+test invalid_solutions_return_none ... ok
+test multiple_parameter_derivatives_keep_independent_parts ... ok
+test undefined_parameter_derivatives_are_not_hidden ... ok
+test derivatives_follow_the_solved_equation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/itp.rs (target/debug/build/ricemath-roots/d94eccaf8a2ad392/out/itp-d94eccaf8a2ad392)
+
+running 7 tests
+test errors ... ok
+test reversed_bracket_and_exact_zeros ... ok
+test zero_tolerances_reach_neighbouring_floats ... ok
+test extreme_brackets_values_and_subnormal_tolerance ... ok
+test itp_replays_the_f32_fixtures ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test itp_replays_the_f64_fixtures ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_10_src_mod_brent.rs (target/debug/build/ricemath-roots/a1eb0ab7a64d81fc/out/mutants_10_src_mod_brent-a1eb0ab7a64d81fc)
+
+running 3 tests
+test brent_signed_zero_bracket_keeps_negative_zero_low ... ok
+test chandrupatla_signed_zero_bracket_keeps_negative_zero_low ... ok
+test batch_signed_zero_brackets_match_the_scalar_solvers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_12_src_mod_kernel.rs (target/debug/build/ricemath-roots/d7d004f82a622a1b/out/mutants_12_src_mod_kernel-d7d004f82a622a1b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_14_src_mod_kernel.rs (target/debug/build/ricemath-roots/403dfb3a787b8a43/out/mutants_14_src_mod_kernel-403dfb3a787b8a43)
+
+running 1 test
+test without_the_simd_feature_the_kernel_is_scalar ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_5_brent_kernel.rs (target/debug/build/ricemath-roots/3db0a5edbb0c44d0/out/mutants_5_brent_kernel-3db0a5edbb0c44d0)
+
+running 2 tests
+test kernel_name_follows_the_detected_cpu_features ... ok
+test adjacent_floats_end_a_batch_lane_with_no_progress ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_ridders.rs (target/debug/build/ricemath-roots/8e130e5405c68383/out/mutants_6_ridders-8e130e5405c68383)
+
+running 4 tests
+test binary32::equal_nonzero_values_are_rejected_before_iteration ... ok
+test binary64::equal_nonzero_values_are_rejected_before_iteration ... ok
+test binary32::signed_zero_at_either_endpoint_exits_before_iteration ... ok
+test binary64::signed_zero_at_either_endpoint_exits_before_iteration ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_brent_kernel.rs (target/debug/build/ricemath-roots/949a3dbbc8752d1e/out/mutants_7_brent_kernel-949a3dbbc8752d1e)
+
+running 5 tests
+test batch_adjacency_stops_for_both_midpoint_rounding_directions ... ok
+test fresh_process_command_runs_this_binary ... ok
+test an_underflowed_interpolation_fraction_uses_the_midpoint ... ok
+test chandrupatla_clamps_interpolation_to_the_tolerance_margin ... ok
+test kernel_selection_obeys_override_in_a_fresh_process ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_8_ridders.rs (target/debug/build/ricemath-roots/3c0f87e8a943d3f6/out/mutants_8_ridders-3c0f87e8a943d3f6)
+
+running 2 tests
+test signed_zero_returns_before_the_correction ... ok
+test equal_nonzero_endpoints_never_reach_the_correction ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_brent.rs (target/debug/build/ricemath-roots/95ea81f7aae0fcab/out/mutants_brent-95ea81f7aae0fcab)
+
+running 15 tests
+test a_proposal_at_the_acceptance_limit_keeps_bisection_history ... ok
+test an_inverse_step_larger_than_half_the_recent_step_is_rejected ... ok
+test a_short_interpolation_step_is_raised_to_half_the_tolerance ... ok
+test crossing_zero_resets_the_step_to_the_endpoint_distance ... ok
+test equal_endpoint_residuals_keep_the_upper_estimate ... ok
+test exactly_enough_halving_reserve_still_allows_a_secant_step ... ok
+test cubic_inverse_interpolation_uses_three_distinct_ordinates ... ok
+test exhausted_budget_returns_the_best_endpoint ... ok
+test large_absolute_tolerance_keeps_a_valid_minimum_step ... ok
+test rounded_away_steps_advance_one_float_in_both_directions ... ok
+test secant_finds_an_exact_affine_root_in_one_step ... ok
+test square_secant_and_shrink_safeguard_have_exact_rational_targets ... ok
+test underflowed_direction_product_uses_bisection ... ok
+test translated_cubic_keeps_the_shrink_decision ... ok
+test binary_rescaling_preserves_the_entire_evaluation_path ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_other_solvers.rs (target/debug/build/ricemath-roots/ca3217bb2c963f53/out/mutants_other_solvers-ca3217bb2c963f53)
+
+running 19 tests
+test adjacent_endpoints_stop_without_reevaluation ... ok
+test chandrupatla_admissibility_bounds_are_strict ... ok
+test chandrupatla_keeps_a_tolerance_margin_from_the_endpoint ... ok
+test chandrupatla_rejects_normalized_roots_at_either_endpoint ... ok
+test expansion_rejects_one_sided_overflow_before_calling_function ... ok
+test exactly_halved_newton_bracket_accepts_derivative_step ... ok
+test equal_residuals_choose_documented_endpoint ... ok
+test halley_quadratic_step_is_exact ... ok
+test inverse_quadratic_interpolation_uses_all_three_ordinates ... ok
+test itp_overflowing_width_matches_the_finite_scaled_problem ... ok
+test itp_projection_uses_the_absolute_tolerance_budget ... ok
+test itp_truncates_linear_secant_toward_midpoint ... ok
+test itp_zero_absolute_tolerance_uses_the_documented_epsilon ... ok
+test ridders_decreasing_function_uses_the_positive_correction_direction ... ok
+test newton_uses_half_widths_for_its_two_step_safeguard ... ok
+test ridders_rejects_corrections_rounded_to_retained_endpoints ... ok
+test rounded_newton_steps_at_either_end_are_bisected ... ok
+test signed_zero_has_no_opposite_sign ... ok
+test translated_linear_interpolation_has_the_exact_secant_root ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_toms748.rs (target/debug/build/ricemath-roots/50f6e7915f45f9a3/out/mutants_toms748-50f6e7915f45f9a3)
+
+running 16 tests
+test a_cubic_rounded_to_an_endpoint_still_uses_the_quadratic ... ok
+test a_nonfinite_quadratic_uses_the_midpoint ... ok
+test a_rounded_endpoint_secant_is_clamped_to_the_next_float ... ok
+test an_equal_ordinate_overshoot_uses_the_midpoint ... ok
+test an_outside_cubic_is_replaced_by_quadratic_interpolation ... ok
+test an_outside_quadratic_uses_the_midpoint ... ok
+test cubic_inverse_interpolation_uses_four_distinct_ordinates ... ok
+test double_secant_acceptance_and_completed_cycle_accounting ... ok
+test double_secant_threshold_equalities_preserve_binary_rounding ... ok
+test endpoint_margin_is_capped_at_a_quarter_width ... ok
+test first_secant_and_iteration_limit_are_exact ... ok
+test insufficient_cycle_contraction_requires_an_extra_bisection ... ok
+test quadratic_interpolation_has_two_newton_corrections ... ok
+test repeated_ordinates_use_the_quadratic_then_bisect_an_overshoot ... ok
+test secant_is_kept_a_half_tolerance_from_each_endpoint ... ok
+test tolerance_selects_the_smaller_residual_including_ties ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/newton.rs (target/debug/build/ricemath-roots/4f63808fde35c684/out/newton-4f63808fde35c684)
+
+running 11 tests
+test halley_cases::bisects_after_two_steps_without_halving ... ok
+test halley_cases::errors ... ok
+test halley_cases::safeguards_and_endpoints ... ok
+test halley_refuses_invalid_second_derivatives_and_singular_correction ... ok
+test newton_cases::bisects_after_two_steps_without_halving ... ok
+test newton_cases::errors ... ok
+test newton_cases::safeguards_and_endpoints ... ok
+test halley_cases::f32_replay_and_evaluation_total ... ok
+test newton_cases::f32_replay_and_evaluation_total ... ok
+test halley_cases::f64_replay_and_evaluation_total ... ok
+test newton_cases::f64_replay_and_evaluation_total ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/project_progress.rs (target/debug/build/ricemath-roots/66abd4c2fe894a7f/out/project_progress-66abd4c2fe894a7f)
+
+running 1 test
+test readme_has_no_progress_block ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/properties.rs (target/debug/build/ricemath-roots/ac831aaffee1e520/out/properties-ac831aaffee1e520)
+
+running 16 tests
+test double::root_bracket_contains_r ... ok
+test double::value_is_f_at_root ... ok
+test double::width_meets_tolerance ... ok
+test double::reflection ... ok
+test double::expand_contains_start ... ok
+test double::bisect_evaluation_bound ... ok
+test single::bisect_evaluation_bound ... ok
+test single::reflection ... ok
+test single::root_bracket_contains_r ... ok
+test double::scale_invariance ... ok
+test single::expand_contains_start ... ok
+test double::negation_bisect_bits ... ok
+test single::width_meets_tolerance ... ok
+test single::negation_bisect_bits ... ok
+test single::value_is_f_at_root ... ok
+test single::scale_invariance ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-roots/f7d789484b175a9a/out/readme_for_users-f7d789484b175a9a)
+
+running 6 tests
+test first_line_is_crate_name ... ok
+test languages_line_before_install ... ok
+test introduction_follows_title ... ok
+test footer_and_release_notes ... ok
+test no_repository_work_text ... ok
+test main_headings_in_order ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/release_workflow.rs (target/debug/build/ricemath-roots/b8b824934655de5f/out/release_workflow-b8b824934655de5f)
+
+running 5 tests
+test manual_start_runs_check_only ... ok
+test every_action_is_pinned_to_full_commit ... ok
+test publish_crate_uses_pinned_trusted_publishing ... ok
+test release_workflow_does_not_run_gate ... ok
+test release_workflow_uses_no_stored_token ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-roots/c9f37254b60511fe/out/replay_guard-c9f37254b60511fe)
+
+running 5 tests
+test a_root_outside_the_bracket_fails - should panic ... ok
+test a_loose_tolerance_fails - should panic ... ok
+test too_many_evaluations_fail - should panic ... ok
+test a_wrong_evaluation_count_fails - should panic ... ok
+test a_wrong_derivative_evaluation_count_fails - should panic ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/ridders.rs (target/debug/build/ricemath-roots/8149f37ce55ad6fc/out/ridders-8149f37ce55ad6fc)
+
+running 7 tests
+test adjacent_floats_and_extreme_function_scales ... ok
+test correction_uses_the_exponential_fit_and_checks_function_values ... ok
+test errors_and_evaluation_accounting ... ok
+test exact_zeros_and_reversed_bracket ... ok
+test ridders_replays_the_f32_fixtures ... ok
+test ridders_replays_the_f64_fixtures ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-roots/72807238e0b2d28b/out/sverif-72807238e0b2d28b)
+
+running 42 tests
+test bad_options_are_invalid_input ... ok
+test attach_derivative_refuses_a_bad_slope ... ok
+test bisect_on_the_expanded_bracket_finds_the_root ... ok
+test defaults_are_the_brentq_defaults ... ok
+test bracket_order_and_reruns_give_the_same_bits ... ok
+test expand_bracket_grows_by_the_factor ... ok
+test every_error_variant_is_reachable_from_every_solver ... ok
+test expand_bracket_rejects_bad_factor_and_ends_with_no_sign_change ... ok
+test expand_bracket_stops_before_overflow ... ok
+test c_header_has_the_40_functions_of_d5_1 ... ok
+test final_bracket_is_inside_and_holds_the_sign_change ... ok
+test converged_is_the_brentq_rule ... ok
+test halley_reaches_the_iteration_limit ... ok
+test iteration_limit_with_one_iteration ... ok
+test newton_and_halley_follow_the_scipy_iterates ... ignored, finding F13 of docs/sverif/report.md: the halley step does not follow the scipy rule (correction applied when |adj| >= 1)
+test batch_lanes_equal_the_scalar_solvers ... ok
+test go_packages_have_the_names_of_d5_8_and_d5_11 ... ok
+test newton_and_halley_survive_a_flat_start ... ok
+test f32_pole_and_overflow_rows_give_no_wrong_ok ... ok
+test attach_derivative_meets_the_closed_forms ... ok
+test newton_and_halley_replay_the_fixture_routes ... ok
+test non_finite_ends_are_invalid_input_before_evaluation ... ok
+test non_finite_value_inside_names_its_x ... ok
+test odd_and_sign_symmetry_keep_the_root ... ok
+test pyo3_stub_declares_the_names_of_d5_14 ... ok
+test python_ctypes_exports_the_names_of_d5_12_and_d5_13 ... ok
+test same_sign_ends_give_no_sign_change_with_ordered_ends ... ok
+test signed_zero_bracket_gives_exact_zero ... ok
+test subnormal_and_full_range_brackets ... ok
+test tighter_tolerance_is_never_worse ... ok
+test wasm_catalog_exports_are_feature_gated ... ok
+test wasm_types_list_the_solvers_of_d5_5 ... ok
+test x0_outside_the_bracket_is_invalid_input ... ok
+test zero_at_an_end_gives_exact_zero ... ok
+test zero_tolerances_end_with_no_progress ... ok
+test newton_follows_the_scipy_iterates ... ok
+test fresh_points_f32_meet_routes_o_x_p ... ok
+test fresh_points_f64_meet_routes_o_x_p ... ok
+test no_std_float_call_outside_the_float_impl ... ok
+test f32_runs_stay_within_the_f32_bound_of_the_f64_root ... ok
+test no_solver_panics_on_random_inputs ... ok
+test next_up_and_next_down_round_trip ... ok
+
+test result: ok. 41 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/toms748.rs (target/debug/build/ricemath-roots/1201cb26591f9745/out/toms748-1201cb26591f9745)
+
+running 6 tests
+test endpoints_reversal_and_adjacent_floats ... ok
+test errors_and_evaluation_counts ... ok
+test extreme_scales_and_repeated_values ... ok
+test derivative_probes_preserve_function_values_and_evaluation_counts ... ok
+test toms748_replays_the_f32_fixtures ... ok
+test toms748_replays_the_f64_fixtures ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/validation_pages.rs (target/debug/build/ricemath-roots/02d32316564b2227/out/validation_pages-02d32316564b2227)
+
+running 6 tests
+test every_solver_spec_is_listed ... ok
+test every_solver_has_a_page ... ok
+test routes_are_listed ... ok
+test citations_are_copied ... ok
+test counts_and_errors_match_the_report ... ok
+test row_counts_match_the_fixtures ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-roots-capi/5d252331969252f6/out/ricemath_roots_capi-5d252331969252f6)
+
+running 11 tests
+test tests::all_f32 ... ok
+test tests::f32_core_panic ... ok
+test tests::detail_f32 ... ok
+test tests::all_f64 ... ok
+test tests::f32_boundary ... ok
+test tests::f64_core_panic ... ok
+test tests::f64_boundary ... ok
+test tests::names_and_version ... ok
+test tests::layouts ... ok
+test tests::detail_f64 ... ok
+test tests::reason_is_truncated_and_terminated ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/c_release_workflow.rs (target/debug/build/ricemath-roots-capi/ae4fd5bf5d08bbba/out/c_release_workflow-ae4fd5bf5d08bbba)
+
+running 3 tests
+test c_archive_documentation_contract ... ok
+test c_release_workflow_contract ... ok
+test rejects_manual_publication_and_unpinned_actions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/header.rs (target/debug/build/ricemath-roots-capi/f36cb681f1b88751/out/header-f36cb681f1b88751)
+
+running 4 tests
+test tests::scanners_distinguish_functions_from_comments_callbacks_and_macro_arguments ... ok
+test tests::removed_declaration_is_reported ... ok
+test tests::current_header_matches_exports ... ok
+test tests::extra_declaration_is_reported ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_capi_mod.rs (target/debug/build/ricemath-roots-capi/74081c2bfd3805d5/out/mutants_1_capi_mod-74081c2bfd3805d5)
+
+running 5 tests
+test fun7_flat_zone_ends_with_the_sign_of_the_formula_branch ... ok
+test fun2_to_fun4_rise_through_the_root_with_their_published_growth ... ok
+test catalog_ends_have_strict_opposite_signs ... ok
+test catalog_names_ids_and_params_match_the_fixture ... ok
+test catalog_sign_change_is_within_the_halfwidth_of_the_oracle_root ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_catalog.rs (target/debug/build/ricemath-roots-capi/74855a76f9fd23d1/out/mutants_2_catalog-74855a76f9fd23d1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_capi_mod.rs (target/debug/build/ricemath-roots-capi/92747891c9c710f4/out/mutants_3_capi_mod-92747891c9c710f4)
+
+running 11 tests
+test aps13_is_flat_zero_where_exp_overflows ... ok
+test aps02_falls_from_each_pole_and_rises_to_the_next ... ok
+test aps14_is_flat_left_of_zero ... ok
+test f4_steps_at_one_with_slope_one_tenth ... ok
+test f5_is_the_reciprocal_of_one_minus_x_except_at_one ... ok
+test f1_to_f3_are_zero_at_their_integer_roots ... ok
+test derivatives_exist_for_the_families_that_have_them ... ok
+test start_points_match_the_fixture ... ok
+test first_derivative_is_the_slope_of_the_function ... ok
+test second_derivative_is_the_slope_of_the_first ... ok
+test aps15_rises_through_the_root_and_is_flat_at_the_right_end ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_4_replay.rs (target/debug/build/ricemath-roots-capi/d3d3009881cf1680/out/mutants_4_replay-d3d3009881cf1680)
+
+running 7 tests
+test bisection_bound_is_two_for_an_empty_or_tiny_bracket ... ok
+test replay_stops_at_the_missing_f32_fixture_file ... ok
+test bisection_bound_rounds_a_fraction_of_a_step_up ... ok
+test replay_stops_at_the_missing_f64_fixture_file ... ok
+test bisection_bound_is_two_plus_k_at_powers_of_two_of_xtol_f64 ... ok
+test bisection_bound_is_two_plus_k_at_powers_of_two_of_xtol_f32 ... ok
+test bisection_bound_holds_for_the_core_bisect_on_every_catalog_problem ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_5_replay.rs (target/debug/build/ricemath-roots-capi/b7c6a43ad985ef3f/out/mutants_5_replay-b7c6a43ad985ef3f)
+
+running 2 tests
+test the_c_library_package_has_no_fixture_folder ... ok
+test the_core_crate_fixtures_exist_so_its_tests_run_the_replay_checks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_capi_mod.rs (target/debug/build/ricemath-roots-capi/d848a4631e81df76/out/mutants_6_capi_mod-d848a4631e81df76)
+
+running 5 tests
+test catalog_source::tests::aps13_value_at_the_overflow_bound_is_not_zero ... ok
+test catalog_source::tests::aps15_second_derivative_is_the_slope_of_the_first ... ok
+test catalog_source::tests::aps15_zero_is_in_the_exponential_branch ... ok
+test catalog_source::tests::catalog_len_is_the_length_of_the_shared_catalog ... ok
+test catalog_source::tests::aps15_value_at_the_cut_is_from_the_exponential_branch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_replay.rs (target/debug/build/ricemath-roots-capi/3ef9eab244887b7f/out/mutants_7_replay-3ef9eab244887b7f)
+
+running 2 tests
+test the_f32_fixture_rows_match_the_catalog ... ok
+test the_f64_fixture_rows_match_the_catalog ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay.rs (target/debug/build/ricemath-roots-capi/b389463f72c90349/out/replay-b389463f72c90349)
+
+running 2 tests
+test double::catalog_matches_core ... ok
+test single::catalog_matches_core ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/threads.rs (target/debug/build/ricemath-roots-capi/0c492d96293f8229/out/threads-0c492d96293f8229)
+
+running 1 test
+test concurrent_catalog_matches_serial ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-roots-wasm/aa5329fd0fa10b1e/out/ricemath_roots_wasm-aa5329fd0fa10b1e)
+
+running 1 test
+test tests::methods_and_boundary_contract ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_roots
+
+running 19 tests
+test src/bracket.rs - bracket::expand_bracket (line 51) ... ok
+test src/batch.rs - batch::chandrupatla_batch (line 145) ... ok
+test src/brent.rs - brent::brent (line 57) ... ok
+test src/batch.rs - batch::batch_kernel (line 53) ... ok
+test src/implicit.rs - implicit (line 12) ... ok
+test src/bisect.rs - bisect::bisect (line 48) ... ok
+test src/batch.rs - batch::bisect_batch (line 102) ... ok
+test src/chandrupatla.rs - chandrupatla::chandrupatla (line 57) ... ok
+test src/itp.rs - itp::itp (line 56) ... ok
+test src/implicit.rs - implicit::attach_derivative (line 46) ... ok
+test src/lib.rs - (line 13) ... ok
+test src/newton.rs - newton::newton (line 60) ... ok
+test src/options.rs - options::Options (line 21) ... ok
+test src/options.rs - options::Options<T>::converged (line 85) ... ok
+test src/options.rs - options::Options<T>::tolerance (line 59) ... ok
+test src/newton.rs - newton::halley (line 115) ... ok
+test src/options.rs - options::Options<T>::validate (line 117) ... ok
+test src/ridders.rs - ridders::ridders (line 57) ... ok
+test src/toms748.rs - toms748::toms748 (line 113) ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.48s; merged doctests compilation took 0.47s
+   Doc-tests ricemath_roots_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_roots_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report matches committed output
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
