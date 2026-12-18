@@ -1,84 +1,65 @@
-//! Offline contract checks for the crates.io release workflow (organisation token form).
+//! Offline contract checks for the crates.io release workflow (trusted publishing form).
 
 const WORKFLOW: &str = include_str!("../.github/workflows/release.yml");
-const TOKEN: &str = "CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}";
-const FOUND: &str = "if: steps.exists.outputs.found == 'false'";
+const AUTH_ACTION: &str =
+    "rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9";
 
-// This checks the fixed layout of the file without a YAML dependency.
-fn valid(workflow: &str) -> bool {
-    let Some((head, rest)) = workflow.split_once("\n  publish-crate:\n") else {
-        return false;
-    };
-    let triggers = head
-        .split_once("\non:\n")
-        .and_then(|(_, tail)| tail.split("\npermissions:").next())
-        .unwrap_or_default();
-    let uses: Vec<_> = workflow
+// Given the workflow, when read, then it never uses the stored organisation token.
+#[test]
+fn release_workflow_uses_no_stored_token() {
+    assert!(!WORKFLOW.contains("secrets.CARGO_REGISTRY_TOKEN"));
+    assert!(!WORKFLOW.contains("secrets."));
+}
+
+// Given the workflow, when read, then no job runs tools/gate.sh.
+#[test]
+fn release_workflow_does_not_run_gate() {
+    assert!(!WORKFLOW.contains("tools/gate.sh"));
+}
+
+// Given the workflow, when read, then publish-crate gets its token from the pinned auth action.
+#[test]
+fn publish_crate_uses_pinned_trusted_publishing() {
+    let (_, publish) = WORKFLOW
+        .split_once("\n  publish-crate:\n")
+        .expect("publish-crate job exists");
+    assert!(publish.starts_with("    needs: check\n"));
+    assert!(publish.contains("\n    if: startsWith(github.ref, 'refs/tags/v')\n"));
+    assert!(publish.contains("\n    environment: crates-io\n"));
+    assert!(publish.contains("\n      id-token: write\n"));
+    assert!(publish.contains(&format!("uses: {AUTH_ACTION} # v1.0.6")));
+    assert!(publish.contains("CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}"));
+}
+
+// Given the workflow, when read, then a manual start runs check only.
+#[test]
+fn manual_start_runs_check_only() {
+    let (head, _) = WORKFLOW
+        .split_once("\n  check:\n")
+        .expect("check job exists");
+    assert!(head.contains("\n  workflow_dispatch:"));
+    let (_, publish) = WORKFLOW
+        .split_once("\n  publish-crate:\n")
+        .expect("publish-crate job exists");
+    assert!(publish.contains("startsWith(github.ref, 'refs/tags/v')"));
+}
+
+// Given the workflow, when read, then every action is pinned to a full commit id.
+#[test]
+fn every_action_is_pinned_to_full_commit() {
+    let uses: Vec<&str> = WORKFLOW
         .lines()
-        .filter_map(|line| line.split_once("uses:"))
+        .filter_map(|line| line.split_once("uses: ").map(|(_, action)| action))
         .collect();
-    let pinned = !uses.is_empty()
-        && uses.iter().all(|(_, action)| {
-            action
-                .split_whitespace()
-                .next()
-                .and_then(|word| word.split_once('@'))
-                .is_some_and(|(_, sha)| {
-                    sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
-                })
-        });
-    let steps: Vec<&str> = rest.split("\n      - ").collect();
-    let publish: Vec<_> = steps
-        .iter()
-        .filter(|step| step.starts_with("run: cargo publish --locked"))
-        .collect();
-    let step_ok = publish.len() == 1
-        && publish.iter().all(|step| {
-            step.contains(&format!("\n        {FOUND}\n"))
-                && step.contains(&format!("\n        env:\n          {TOKEN}"))
-                && step.matches("secrets.").count() == 1
-        });
-    triggers.contains("tags: [\"v*\"]")
-        && !triggers.contains("workflow_dispatch")
-        && head.contains("\npermissions:\n  contents: read\n")
-        && rest.starts_with("    needs: check\n")
-        && rest.contains("\n    environment: crates-io\n")
-        && rest.contains("\n      contents: read\n")
-        && rest.contains("id: exists")
-        && !workflow.contains("id-token")
-        && !workflow.contains("crates-io-auth-action")
-        && workflow.matches("secrets.").count() == 1
-        && workflow.matches(TOKEN).count() == 1
-        && pinned
-        && step_ok
-}
-
-// Given the workflow, when read, then it uses only the organisation token in the publish step.
-#[test]
-fn release_workflow_uses_org_token() {
-    assert!(valid(WORKFLOW));
-    assert!(!WORKFLOW.contains("id-token"));
-    assert!(!WORKFLOW.contains("crates-io-auth-action"));
-    assert_eq!(WORKFLOW.matches("secrets.").count(), 1);
-}
-
-// Given a copy with the token at job level or in a second step, when checked, then it fails.
-#[test]
-fn rejects_token_at_job_level_or_second_step() {
-    assert!(valid(WORKFLOW));
-    let job_level = WORKFLOW.replace(
-        "    environment: crates-io\n",
-        &format!("    environment: crates-io\n    env:\n      {TOKEN}\n"),
-    );
-    assert!(!valid(&job_level));
-    let second_step =
-        format!("{WORKFLOW}      - run: echo again\n        env:\n          {TOKEN}\n");
-    assert!(!valid(&second_step));
-    let oidc = WORKFLOW.replace(
-        "      contents: read\n    steps:",
-        "      contents: read\n      id-token: write\n    steps:",
-    );
-    assert!(!valid(&oidc));
-    let unguarded = WORKFLOW.replace(FOUND, "if: always()");
-    assert!(!valid(&unguarded));
+    assert!(!uses.is_empty());
+    for action in uses {
+        let sha = action
+            .split_whitespace()
+            .next()
+            .and_then(|word| word.split_once('@'))
+            .map(|(_, sha)| sha)
+            .unwrap_or_default();
+        assert_eq!(sha.len(), 40, "not pinned: {action}");
+        assert!(sha.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    }
 }
