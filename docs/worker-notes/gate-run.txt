@@ -2316,3 +2316,30 @@ All checks passed!
    Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
    Compiling once_cell v1.21.4
    Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 26.40s
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/target/wheels/pyrmathroots-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
+..........                                                               [100%]
+10 passed in 0.57s
+.....                                                                    [100%]
+5 passed in 0.21s
+
+== Python: example of docs/python.md, output as in the document
+
+== Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-ffi v0.30.1
+   Compiling libm v0.2.16
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+    Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
+    Checking once_cell v1.21.4
+    Checking ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
