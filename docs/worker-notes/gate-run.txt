@@ -7,7 +7,7 @@ gate prerequisite tests passed
 == required tools
 
 == crates.io package: file list and size
-crates.io package: 68 files, archive 185283 bytes
+crates.io package: 68 files, archive 185285 bytes
 
 == wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)
 wheels workflow: py-v* trigger, publish job, pins and id-token scope OK
@@ -43,31 +43,39 @@ check_specs: 9 specs, 9 public solvers implemented, all consistent
 == cargo fmt --check
 
 == cargo clippy -D warnings
-   Compiling libm v0.2.16
-    Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
     Checking ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
     Checking ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/capi)
-    Checking ricemath-roots-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/wasm)
-error: called `map(<f>).unwrap_or(false)` on a `Result` value
-   --> tests/catalog.rs:188:25
-    |
-188 |       let python_starts = std::process::Command::new("python3")
-    |  _________________________^
-189 | |         .arg("--version")
-190 | |         .output()
-191 | |         .map(|o| o.status.success())
-192 | |         .unwrap_or(false);
-    | |_________________________^
-    |
-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#map_unwrap_or
-    = note: `-D clippy::map-unwrap-or` implied by `-D clippy::pedantic`
-    = help: to override `-D clippy::pedantic` add `#[allow(clippy::map_unwrap_or)]`
-help: use `is_ok_and(<f>)` instead
-    |
-191 -         .map(|o| o.status.success())
-192 -         .unwrap_or(false);
-191 +         .is_ok_and(|o| o.status.success());
-    |
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.58s
 
-error: could not compile `ricemath-roots` (test "catalog") due to 1 previous error
-warning: build failed, waiting for other jobs to finish...
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
+   Compiling ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/capi)
+    Finished `release` profile [optimized] target(s) in 3.92s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/capi/examples/example.c.
+3914 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/capi/tests/smoke.c.
+8013 warnings generated.
+
+== JavaScript lint v1
+
+== every public function documents Usage, Examples, See also (and Errors) (standard-library check)
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/vendor/generated/num-core)
+   Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work)
+   Compiling ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/capi)
+   Compiling ricemath-roots-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/wasm)
