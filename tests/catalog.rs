@@ -188,8 +188,7 @@ fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
     let python_starts = std::process::Command::new("python3")
         .arg("--version")
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
+        .is_ok_and(|o| o.status.success());
     if !python_starts {
         eprintln!("SKIP: python3 is not installed");
         return;

@@ -426,7 +426,9 @@ mod tests {
         #[cfg(target_pointer_width = "32")]
         {
             let text = unsafe {
-                core::ffi::CStr::from_ptr(rm_roots_wasm_status_name(100) as usize as *const c_char)
+                core::ffi::CStr::from_ptr(
+                    rm_roots_wasm_status_name(100) as usize as *const core::ffi::c_char
+                )
             };
             assert_eq!(text.to_bytes(), b"unknown_method");
         }
