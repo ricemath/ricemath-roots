@@ -2068,3 +2068,16 @@ MISS_HIT Metric Summary: 22 file(s) analysed, everything seems fine
    Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139607-11ffe2d94ebc4674a039afb49ff71e82/demand-e646fb5037784326b1306cb74bf8b153-20261218-001547/work/vendor/generated/num-core)
    Compiling ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139607-11ffe2d94ebc4674a039afb49ff71e82/demand-e646fb5037784326b1306cb74bf8b153-20261218-001547/work)
    Compiling ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139607-11ffe2d94ebc4674a039afb49ff71e82/demand-e646fb5037784326b1306cb74bf8b153-20261218-001547/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.04s
+warning: doc_cache_create: unusable help text found in file 'ricemath_roots_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 34 column 5
+
