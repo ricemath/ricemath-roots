@@ -2000,3 +2000,52 @@ test toms748::tests::inverse_f64 ... ok
 test toms748::tests::quadratic_f64 ... ok
 test toms748::tests::inverse_f32 ... ok
 test simd::tests::chandrupatla_f32_distinct_nan_payloads ... ok
+test simd::aarch64::tests::random_f32 ... ok
+test simd::aarch64::tests::random_f64 ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.69s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/a66d5b7dac1256cd/out/batch-a66d5b7dac1256cd)
+
+running 8 tests
+test kernel_name ... ok
+test length_mismatch ... ok
+test invalid_options ... ok
+test edge_lanes ... ok
+test derivative_probes_replay_the_fixture_routes ... ok
+test catalog_lanes_equal_scalar_f32 ... ok
+test catalog_lanes_equal_scalar_f64 ... ok
+test chunk_edges ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+
+     Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-roots/f10b30f8b74342f4/out/batch_kernels-f10b30f8b74342f4)
+
+running 5 tests
+test derivative_probes_replay_the_fixture_routes ... ok
+test special_values ... ok
+test simd_and_forced_scalar_results_have_equal_bits ... ok
+test odd_lane_counts ... ok
+test dispatch_matches_scalar_solvers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+C smoke: 202 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example block of docs/c-api.md runs and prints the text on the page
+C page examples: 11 of 11 match
+
+== MATLAB: generated MEX gateway matches the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 22 file(s) analysed, everything seems fine
+MISS_HIT Lint Summary: 22 file(s) analysed, everything seems fine
