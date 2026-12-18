@@ -2198,3 +2198,18 @@ ok  	ricemath.com/roots/cgo	0.014s
 ?   	ricemath.com/roots/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/roots	4.935s
+?   	ricemath.com/roots/cgo	[no test files]
+?   	ricemath.com/roots/internal/catalog	[no test files]
+?   	ricemath.com/roots/internal/fixture	[no test files]
+
+== Ada: gprbuild, all warnings are errors, style, assertions (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck with ada/gnatcheck.rules
+
+== Ada: gnatprove --level=2 --mode=silver on SPARK units
+Phase 1 of 3: generation of data representation information ...
