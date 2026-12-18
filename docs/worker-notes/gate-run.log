@@ -2172,3 +2172,15 @@ ok 3 - a declaration that does not match the way the application calls the packa
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.64s
    Compiling ricemath-roots-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/wasm)
     Finished `release` profile [optimized] target(s) in 1.04s
+wasm replay: 3484 catalog calls and 378 JavaScript calls with equal bits (f64 and f32)
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
