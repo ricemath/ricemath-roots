@@ -1,0 +1,54 @@
+
+== gate prerequisite regression tests
+gate prerequisite tests passed
+
+== required Rust targets
+
+== required tools
+
+== crates.io package: file list and size
+crates.io package: 68 files, archive 185041 bytes
+
+== wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)
+wheels workflow: py-v* trigger, publish job, pins and id-token scope OK
+
+== npm workflow: tag-only publish, dry run on manual runs, environment npm, pins (standard-library check)
+npm workflow check self-test: 5 broken copies rejected, 1 good file accepted
+npm workflow: .github/workflows/npm.yml OK (tag npm-v*, dry run on manual runs, environment npm, pins)
+
+== GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)
+action pin check self-test: 2 broken copies rejected, 1 correct file accepted
+action pins: every uses: line is a 40-hex commit; no known-bad pin
+
+== Rust toolchain input: dtolnay/rust-toolchain commit pins name their toolchain (standard-library check)
+toolchain input self-test: 1 broken copy rejected, 1 correct copy accepted
+rust toolchain input: every dtolnay/rust-toolchain commit pin names its toolchain
+
+== User pages: function sections, plain words, Languages line, footer (standard-library check)
+check_pages self-test: 8 fault cases found, 3 correct cases accepted
+user pages: ok
+
+== Python package version equals the crate version (standard-library check)
+Python package version equals the crate version
+
+== workflow runners: no retired macOS runner in .github/workflows (standard-library check)
+workflow runners: no retired macOS runner
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 4 files match tests/fixtures/MANIFEST
+
+== each public solver has a spec, each spec names a solver module (standard-library check)
+check_specs: 9 specs, 9 public solvers implemented, all consistent
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+   Compiling libm v0.2.16
+    Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/vendor/generated/num-core)
+    Checking ricemath-roots v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work)
+    Checking ricemath-roots-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/capi)
+    Checking ricemath-roots-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.78s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
