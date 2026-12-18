@@ -2402,3 +2402,250 @@ perl/t/lib/Replay.pm source OK
 perl/Makefile.PL source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove (FFI::Platypus over the C library)
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t ......... ok
+perl/t/01-smoke.t ........ ok
+perl/t/02-solvers.t ...... ok
+perl/t/03-derivatives.t .. ok
+perl/t/10-replay.t ....... ok
+perl/t/20-docs.t ......... ok
+perl/t/21-dist.t ......... ok
+perl/t/22-pod.t .......... ok
+All tests successful.
+Files=8, Tests=308,  4 wallclock secs ( 0.08 usr  0.02 sys +  3.11 cusr  0.53 csys =  3.74 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball smoke test
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Roots
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-Roots-v0.1.1
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-Roots-v0.1.1', 'best');"
+mkdir Math-RiceMath-Roots-v0.1.1
+mkdir Math-RiceMath-Roots-v0.1.1/t
+mkdir Math-RiceMath-Roots-v0.1.1/examples
+mkdir Math-RiceMath-Roots-v0.1.1/t/lib
+mkdir Math-RiceMath-Roots-v0.1.1/lib
+mkdir Math-RiceMath-Roots-v0.1.1/lib/Math
+mkdir Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-Roots-v0.1.1.tar Math-RiceMath-Roots-v0.1.1
+Math-RiceMath-Roots-v0.1.1/
+Math-RiceMath-Roots-v0.1.1/META.json
+Math-RiceMath-Roots-v0.1.1/META.yml
+Math-RiceMath-Roots-v0.1.1/README.md
+Math-RiceMath-Roots-v0.1.1/Changes
+Math-RiceMath-Roots-v0.1.1/Makefile.PL
+Math-RiceMath-Roots-v0.1.1/lib/
+Math-RiceMath-Roots-v0.1.1/lib/Math/
+Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath/
+Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath/Roots.pm
+Math-RiceMath-Roots-v0.1.1/examples/
+Math-RiceMath-Roots-v0.1.1/examples/example.pl
+Math-RiceMath-Roots-v0.1.1/MANIFEST
+Math-RiceMath-Roots-v0.1.1/.perlcriticrc
+Math-RiceMath-Roots-v0.1.1/t/
+Math-RiceMath-Roots-v0.1.1/t/22-pod.t
+Math-RiceMath-Roots-v0.1.1/t/00-dist.t
+Math-RiceMath-Roots-v0.1.1/t/lib/
+Math-RiceMath-Roots-v0.1.1/t/lib/Replay.pm
+Math-RiceMath-Roots-v0.1.1/t/10-replay.t
+Math-RiceMath-Roots-v0.1.1/t/21-dist.t
+Math-RiceMath-Roots-v0.1.1/t/02-solvers.t
+Math-RiceMath-Roots-v0.1.1/t/01-smoke.t
+Math-RiceMath-Roots-v0.1.1/t/03-derivatives.t
+Math-RiceMath-Roots-v0.1.1/t/20-docs.t
+Math-RiceMath-Roots-v0.1.1/LICENSE
+Math-RiceMath-Roots-v0.1.1/.perltidyrc
+rm -rf Math-RiceMath-Roots-v0.1.1
+gzip --best Math-RiceMath-Roots-v0.1.1.tar
+Created Math-RiceMath-Roots-v0.1.1.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Roots
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/Roots.pm blib/lib/Math/RiceMath/Roots.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t ......... ok
+t/01-smoke.t ........ ok
+t/02-solvers.t ...... ok
+t/03-derivatives.t .. ok
+t/10-replay.t ....... skipped: repository checkout required for generated replay results
+t/20-docs.t ......... skipped: repository checkout required
+t/21-dist.t ......... skipped: repository checkout required
+t/22-pod.t .......... ok
+All tests successful.
+Files=8, Tests=216,  2 wallclock secs ( 0.07 usr  0.02 sys +  1.31 cusr  0.19 csys =  1.59 CPU)
+Result: PASS
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: a changed @param makes --check fail and names the function
+ok 1 - a changed @param makes --check fail and names the function
+  ---
+  duration_ms: 162.089423
+  type: 'test'
+  ...
+# Subtest: a @param without text fails and names the function
+ok 2 - a @param without text fails and names the function
+  ---
+  duration_ms: 44.272156
+  type: 'test'
+  ...
+# Subtest: the manifest passes; a wrong namespace, resource or version fails
+ok 3 - the manifest passes; a wrong namespace, resource or version fails
+  ---
+  duration_ms: 256.673838
+  type: 'test'
+  ...
+# Subtest: the map of register.ts holds every id of functions.json and no other
+ok 4 - the map of register.ts holds every id of functions.json and no other
+  ---
+  duration_ms: 2.233311
+  type: 'test'
+  ...
+# Subtest: engine() before setEngine throws
+ok 5 - engine() before setEngine throws
+  ---
+  duration_ms: 1.79066
+  type: 'test'
+  ...
+# Subtest: functions of this row: the wrapper f64 side has none to bind
+ok 6 - functions of this row: the wrapper f64 side has none to bind
+  ---
+  duration_ms: 9.574795
+  type: 'test'
+  ...
+# Subtest: invalid input maps to \#NUM! naming the input
+ok 7 - invalid input maps to \#NUM! naming the input
+  ---
+  duration_ms: 5.887671
+  type: 'test'
+  ...
+# Subtest: other exceptions pass
+ok 8 - other exceptions pass
+  ---
+  duration_ms: 0.372567
+  type: 'test'
+  ...
+# Subtest: the output of example.ts equals the text block of the document
+ok 9 - the output of example.ts equals the text block of the document
+  ---
+  duration_ms: 106.521847
+  type: 'test'
+  ...
+# Subtest: the ts block of the document equals the example source
+ok 10 - the ts block of the document equals the example source
+  ---
+  duration_ms: 1.146937
+  type: 'test'
+  ...
+# Subtest: the document names every id of functions.json and has no TODO
+ok 11 - the document names every id of functions.json and has no TODO
+  ---
+  duration_ms: 1.483673
+  type: 'test'
+  ...
+# Subtest: the page has the user-page line, the footer and no internal text
+ok 12 - the page has the user-page line, the footer and no internal text
+  ---
+  duration_ms: 0.833455
+  type: 'test'
+  ...
+# Subtest: each public function has its own section with the seven fields
+ok 13 - each public function has its own section with the seven fields
+  ---
+  duration_ms: 1.605695
+  type: 'test'
+  ...
+# Subtest: the example of each function shows the cell that the solver gives
+ok 14 - the example of each function shows the cell that the solver gives
+  ---
+  duration_ms: 25.663242
+  type: 'test'
+  ...
+# Subtest: Office startup maps solver errors through CustomFunctions.ErrorCode
+ok 15 - Office startup maps solver errors through CustomFunctions.ErrorCode
+  ---
+  duration_ms: 52.468805
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 657.199816
+
+== Excel: add-in build
+
+== R: build the package over the C library and run testthat (r/)
+    Finished `release` profile [optimized] target(s) in 0.02s
+* installing *source* package ‘ricemathroots’ ...
+** this is package ‘ricemathroots’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c roots.c -o roots.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathroots.so roots.o /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/target/release/libricemath_roots_capi.a -ldl -lpthread -lm -L/usr/lib/R/lib -lR
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/target/rlib/00LOCK-r/00new/ricemathroots/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+Warning: /home/kevin/.cache/skybuild-keeper-runs/run-139710-894477a20736402baed39ff9a8e369ee/demand-0a5147c2bdad42a8b5dd593ae8e0163a-20261218-005634/work/r/man/roots_bracketed.Rd:2: unexpected '{'
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+Warning: roots_bracketed.Rd:2: All text must be in a section
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathroots)
+Error in (function (x)  : boom
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 76 ]
+
+GATE GREEN
