@@ -2356,3 +2356,124 @@ All checks passed!
 📡 Using build options features, bindings from pyproject.toml
    Compiling pyo3-ffi v0.30.1
    Compiling pyo3 v0.30.1
+   Compiling ricemath-roots-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 12.87s
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-139635-41114125cc22452e9f9a62d5fe9e449a/demand-0296285e9fb44693bde165f4891175e7-20261218-002705/work/target/pyo3/wheels/pyrmathroots-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
+........................................................................ [ 84%]
+.............                                                            [100%]
+85 passed in 2.11s
+
+== Perl: perl -c and podchecker (perl/)
+perl/lib/Math/RiceMath/Roots.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-solvers.t syntax OK
+perl/t/03-derivatives.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/lib/Math/RiceMath/Roots.pm source OK
+perl/t/03-derivatives.t source OK
+perl/t/21-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/22-pod.t source OK
+perl/t/00-dist.t source OK
+perl/t/02-solvers.t source OK
+perl/t/lib/Replay.pm source OK
+perl/Makefile.PL source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove (FFI::Platypus over the C library)
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t ......... ok
+perl/t/01-smoke.t ........ ok
+perl/t/02-solvers.t ...... ok
+perl/t/03-derivatives.t .. ok
+perl/t/10-replay.t ....... ok
+perl/t/20-docs.t ......... ok
+perl/t/21-dist.t ......... ok
+perl/t/22-pod.t .......... ok
+All tests successful.
+Files=8, Tests=308,  4 wallclock secs ( 0.09 usr  0.02 sys +  3.71 cusr  0.55 csys =  4.37 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball smoke test
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Roots
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-Roots-v0.1.1
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-Roots-v0.1.1', 'best');"
+mkdir Math-RiceMath-Roots-v0.1.1
+mkdir Math-RiceMath-Roots-v0.1.1/t
+mkdir Math-RiceMath-Roots-v0.1.1/t/lib
+mkdir Math-RiceMath-Roots-v0.1.1/examples
+mkdir Math-RiceMath-Roots-v0.1.1/lib
+mkdir Math-RiceMath-Roots-v0.1.1/lib/Math
+mkdir Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-Roots-v0.1.1.tar Math-RiceMath-Roots-v0.1.1
+Math-RiceMath-Roots-v0.1.1/
+Math-RiceMath-Roots-v0.1.1/META.json
+Math-RiceMath-Roots-v0.1.1/META.yml
+Math-RiceMath-Roots-v0.1.1/Makefile.PL
+Math-RiceMath-Roots-v0.1.1/LICENSE
+Math-RiceMath-Roots-v0.1.1/lib/
+Math-RiceMath-Roots-v0.1.1/lib/Math/
+Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath/
+Math-RiceMath-Roots-v0.1.1/lib/Math/RiceMath/Roots.pm
+Math-RiceMath-Roots-v0.1.1/examples/
+Math-RiceMath-Roots-v0.1.1/examples/example.pl
+Math-RiceMath-Roots-v0.1.1/.perltidyrc
+Math-RiceMath-Roots-v0.1.1/.perlcriticrc
+Math-RiceMath-Roots-v0.1.1/Changes
+Math-RiceMath-Roots-v0.1.1/README.md
+Math-RiceMath-Roots-v0.1.1/t/
+Math-RiceMath-Roots-v0.1.1/t/00-dist.t
+Math-RiceMath-Roots-v0.1.1/t/02-solvers.t
+Math-RiceMath-Roots-v0.1.1/t/01-smoke.t
+Math-RiceMath-Roots-v0.1.1/t/10-replay.t
+Math-RiceMath-Roots-v0.1.1/t/20-docs.t
+Math-RiceMath-Roots-v0.1.1/t/21-dist.t
+Math-RiceMath-Roots-v0.1.1/t/22-pod.t
+Math-RiceMath-Roots-v0.1.1/t/03-derivatives.t
+Math-RiceMath-Roots-v0.1.1/t/lib/
+Math-RiceMath-Roots-v0.1.1/t/lib/Replay.pm
+Math-RiceMath-Roots-v0.1.1/MANIFEST
+rm -rf Math-RiceMath-Roots-v0.1.1
+gzip --best Math-RiceMath-Roots-v0.1.1.tar
+Created Math-RiceMath-Roots-v0.1.1.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Roots
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/Roots.pm blib/lib/Math/RiceMath/Roots.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t ......... ok
+t/01-smoke.t ........ ok
+t/02-solvers.t ...... ok
+t/03-derivatives.t .. ok
+t/10-replay.t ....... skipped: repository checkout required for generated replay results
+t/20-docs.t ......... skipped: repository checkout required
+t/21-dist.t ......... skipped: repository checkout required
+t/22-pod.t .......... ok
+All tests successful.
+Files=8, Tests=216,  2 wallclock secs ( 0.07 usr  0.02 sys +  1.71 cusr  0.24 csys =  2.04 CPU)
+Result: PASS
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
