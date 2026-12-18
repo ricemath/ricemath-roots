@@ -11,3 +11,4 @@ tools/ is not edited (tools/gate.sh checks the publish text and the pins).
 - 2026-12-18T05:37:13Z launcher: no commit for 60 s; 542 s elapsed. Files changed so far: .github/workflows/c-release.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, docs/ci-template.md, docs/worker-notes/demand-aa2cf53e56d64338aa0ccd911fbac7a4.md.
 - 2026-12-18T05:38:13Z launcher: no commit for 60 s; 602 s elapsed. Files changed so far: .github/workflows/c-release.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, docs/ci-template.md, docs/worker-notes/demand-aa2cf53e56d64338aa0ccd911fbac7a4.md.
 - 2026-12-18T05:39:14Z launcher: no commit for 60 s; 663 s elapsed. Files changed so far: .github/workflows/c-release.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, docs/ci-template.md, docs/worker-notes/demand-aa2cf53e56d64338aa0ccd911fbac7a4.md.
+- gate green; workflows and docs/ci-template.md done
