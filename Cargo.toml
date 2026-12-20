@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-roots"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 description = "One-dimensional root finding for f32 and f64: Brent, bisection, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion; no_std."
@@ -9,8 +9,6 @@ readme = "README.md"
 keywords = ["root-finding", "brent", "bisection", "numerics", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-roots"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",

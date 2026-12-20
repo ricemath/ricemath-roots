@@ -464,6 +464,11 @@ Read the [validation report](https://github.com/ricemath/ricemath-roots/blob/mai
 
 Newest first.
 
+### Python 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
 ### Python 0.1.1 (2026-12-11)
 
 - First release of `pyrmathroots` on PyPI.

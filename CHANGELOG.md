@@ -10,6 +10,18 @@ Changes after the last release:
 - The SIMD kernels for the batch functions need the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 
+## Python 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+## Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+- As in 0.1.1, the SIMD kernels for the batch functions need the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
+- The repository link of the crate is now https://github.com/ricemath/ricemath-roots.
+
 ## Go 0.1.1
 
 - First Go release, for the module `ricemath.com/roots`.

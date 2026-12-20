@@ -34,7 +34,7 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-roots');
 ```
 
-  `out_dir` must be a new folder outside the repository. The file is `ricemath-roots-0.1.1.tar.gz`. Build it again for each platform and each Octave version. To remove it, run `pkg uninstall -local ricemath-roots`.
+  `out_dir` must be a new folder outside the repository. The file is `ricemath-roots-0.1.2.tar.gz`. Build it again for each platform and each Octave version. To remove it, run `pkg uninstall -local ricemath-roots`.
 
 - **MATLAB, on Linux.** Build the same C library first. Then run this at the MATLAB prompt, from the repository root:
 
@@ -303,6 +303,7 @@ The project compared the results of every solver, in `double` and in `single`, w
 Newest first. This list holds only what a user of MATLAB and Octave can see. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-roots/blob/main/CHANGELOG.md).
 
 - **Unreleased:** the C library gives the details of an error. The MATLAB error struct uses these details (the fields in the table above).
+- **0.1.2 (2026-12-14):** the package version is 0.1.2. No change to the functions or their results.
 - **0.1.1:** the package version is 0.1.1. It is in this repository only, in no package registry.
 - **0.1.0 (Rust crate, 2026-12-08):** the first release of the core. It has bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley and bracket expansion, for f32 and f64.
 
