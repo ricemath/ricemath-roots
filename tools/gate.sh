@@ -1028,4 +1028,79 @@ for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
     -cp target/java/classes "com.ricemath.roots.$test" target/python/catalog_results.tsv
 done
 
+step "Java: jar with the C library for this platform, replay from the jar with no library setting"
+have jar
+case "$(uname -m)" in
+  x86_64|amd64) JAVA_ARCH=x86_64 ;;
+  aarch64|arm64) JAVA_ARCH=aarch64 ;;
+  *) fail "unknown machine type for the Java jar: $(uname -m)" ;;
+esac
+JAVA_PLATFORM="linux-$JAVA_ARCH"
+mkdir -p "target/java/jar-stage/native/$JAVA_PLATFORM" target/java/jar-classes
+javac --release 22 -Xlint:all -Werror -d target/java/jar-classes java/src/main/java/com/ricemath/roots/*.java
+cp target/python/release/libricemath_roots_capi.so "target/java/jar-stage/native/$JAVA_PLATFORM/"
+jar --create --file target/java/ricemath-roots-gate.jar -C target/java/jar-classes . -C target/java/jar-stage native
+javac --release 22 -Xlint:all -Werror -cp target/java/ricemath-roots-gate.jar -d target/java/jar-test-classes \
+  java/src/test/java/com/ricemath/roots/ReplayTest.java
+env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
+  -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
+  com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
+
+step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
+python3 -I - <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+NS = "{http://maven.apache.org/POM/4.0.0}"
+root = ET.parse("java/pom.xml").getroot()
+cargo = re.search(r'^version = "([^"]*)"', Path("Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+
+
+def text(path):
+    node = root.find(path)
+    return None if node is None else (node.text or "").strip()
+
+
+errors = []
+for field, want in [("groupId", "com.ricemath"), ("artifactId", "ricemath-roots"), ("version", cargo),
+                    ("url", "https://ricemath.com")]:
+    if text(NS + field) != want:
+        errors.append(f"pom.xml {field} is {text(NS + field)!r}, want {want!r}")
+for field in ["name", "description", "scm/url", "scm/connection", "developers/developer/name"]:
+    if not text("/".join(NS + part for part in field.split("/"))):
+        errors.append(f"pom.xml lacks {field}")
+names = sorted(t.text for t in root.iter(NS + "license") for t in t.findall(NS + "name"))
+if len(names) != 2 or not any("MIT" in n for n in names) or not any("Apache" in n for n in names):
+    errors.append("pom.xml must list the MIT and Apache-2.0 licences")
+if root.find(NS + "dependencies") is not None:
+    errors.append("pom.xml must have no dependency")
+plugins = {t.text for t in root.iter(NS + "artifactId")}
+for plugin in ["maven-source-plugin", "maven-javadoc-plugin"]:
+    if plugin not in plugins:
+        errors.append(f"pom.xml lacks {plugin}")
+
+flow = Path(".github/workflows/maven.yml").read_text(encoding="utf-8")
+if "tags: ['v*']" not in flow:
+    errors.append("maven.yml: trigger must be the v* tag")
+if "environment: maven-central" not in flow:
+    errors.append("maven.yml: publish needs environment maven-central")
+if "startsWith(github.ref, 'refs/tags/v')" not in flow:
+    errors.append("maven.yml: publish must require a v* tag")
+for number, line in enumerate(flow.splitlines(), 1):
+    match = re.search(r"uses:\s*(\S+)", line)
+    if match:
+        ref = match.group(1)
+        if ref.startswith("ricemath/") or "/.github/workflows/" in ref:
+            errors.append(f"maven.yml:{number}: uses names a workflow of another repository")
+        if not re.fullmatch(r"[^@]+@[0-9a-f]{40}", ref):
+            errors.append(f"maven.yml:{number}: action is not pinned to a full commit id")
+for error in errors:
+    print("ERROR:", error, file=sys.stderr)
+if errors:
+    sys.exit(1)
+print("pom.xml and maven.yml OK, version", cargo)
+PY
+
 printf '\nGATE GREEN\n'

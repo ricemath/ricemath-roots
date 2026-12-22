@@ -8,7 +8,36 @@ It uses the C library through Java's Foreign Function and Memory API. It needs J
 
 ## Install
 
-Get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java)
+Add one dependency. The jar holds the C library for each platform, so there is nothing else to install.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-roots</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-roots:0.1.2'
+```
+
+Run Java with `--enable-native-access=ALL-UNNAMED`.
+
+Platforms in the jar, each as `native/<os>-<arch>/<file>`:
+
+- `linux-x86_64` and `linux-aarch64`
+- `macos-x86_64` and `macos-aarch64`
+- `windows-x86_64`
+
+On another platform the loader fails with a message that names the platform and the
+property `ricemath.roots.lib`. Set that property to a C library that you built.
+
+To build from the sources instead, get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java)
 and the C library for your operating system. Compile the sources and put the classes on your class path:
 
 ```sh
@@ -22,7 +51,7 @@ Use a library built for the architecture of your Java runtime.
 There is no JNI, third-party Java package or runtime download.
 
 The loader tries, in order, the file set by `-Dricemath.roots.lib`, the file set by
-`RICEMATH_ROOTS_LIB`, a resource at `/native/` followed by the native file name in the jar,
+`RICEMATH_ROOTS_LIB`, a resource at `/native/<os>-<arch>/` followed by the native file name in the jar,
 and `java.library.path`. A packaged resource is extracted to a temporary directory and
 removed on exit. The loaded library stays open for the life of the process.
 If loading fails, the message names the property and the expected file name.
