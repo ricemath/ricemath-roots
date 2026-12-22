@@ -3,3 +3,4 @@ I will start with a failing Java smoke test, then cover the header, errors, repl
 I will add the Java user page and gate steps and run the project gate offline.
 Java 25 is available; sources will compile for Java 22 without dependencies.
 - 2026-12-22T17:28:53Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-00b1547ebba4450fb2705e82eadb0f9f.md, java/src/test/java/com/ricemath/roots/BindingTest.java.
+The initial Java smoke test failed as expected before the binding existed. The FFM binding now compiles; building the local C catalog library for replay.
