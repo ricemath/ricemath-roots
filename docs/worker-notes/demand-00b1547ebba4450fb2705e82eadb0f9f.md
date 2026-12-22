@@ -17,3 +17,5 @@ Final review confirms complete C coverage and both precision overloads. No fixtu
 The full gate has passed native Rust, no_std, SIMD, aarch64 tests under QEMU, C smoke and C header checks. Remaining checks are the existing language bindings and the new Java gate stage.
 The full gate continues through the existing language packages; MATLAB lint and native MEX compilation have passed. Java focused checks remain green, and there are no unresolved implementation findings.
 The existing Octave package tests are still running without new output. No additional changes are needed; waiting for the complete gate rather than skipping a required check.
+MATLAB/Octave completed with 12 passing tests, 2990 fixture solves and 3484 catalog lines. WebAssembly builds, wrapper smoke checks and page examples passed; the gate continues through other languages.
+The gate stopped in existing Go staticcheck because its default cache is read-only. Rerunning with XDG_CACHE_HOME under target/tool-cache so no protected directory is written.
