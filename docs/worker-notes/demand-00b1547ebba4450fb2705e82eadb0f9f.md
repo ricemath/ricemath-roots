@@ -16,3 +16,4 @@ Expansion passes all 408 catalog records bit for bit. Both user-page Java exampl
 Final review confirms complete C coverage and both precision overloads. No fixture, solver, plan, dependency or deployment changes were made; only Java, page navigation, the gate and Java file-set guidance changed.
 The full gate has passed native Rust, no_std, SIMD, aarch64 tests under QEMU, C smoke and C header checks. Remaining checks are the existing language bindings and the new Java gate stage.
 The full gate continues through the existing language packages; MATLAB lint and native MEX compilation have passed. Java focused checks remain green, and there are no unresolved implementation findings.
+The existing Octave package tests are still running without new output. No additional changes are needed; waiting for the complete gate rather than skipping a required check.
