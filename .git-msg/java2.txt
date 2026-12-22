@@ -1,7 +1,0 @@
-ROOTS-JAVA-2: jar with the C library per platform, pom.xml and Maven Central workflow
-
-Loader reads native/<os>-<arch>/<file> from the jar; the error names the platform
-and the property. Add java/pom.xml, .github/workflows/maven.yml, gate jar replay
-and pom/workflow checks, and the README dependency lines.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
