@@ -22,3 +22,4 @@ The gate stopped in existing Go staticcheck because its default cache is read-on
 The complete gate rerun is using a writable tool cache. All Java functionality, documentation, fixture replay and loader checks are complete; no code change was required for the cache failure.
 The writable-cache gate rerun continues; Java implementation and tests remain unchanged while the existing cross-platform checks run.
 Gate rerun passed the aarch64 native tests and continues through C and MATLAB with the writable cache in place.
+Still waiting for the existing Octave package replay in the complete gate. The run has reported no new failure.
