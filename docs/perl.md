@@ -33,7 +33,7 @@ perl -Iperl/lib perl/examples/example.pl
 - First command: it builds the C library `target/release/libricemath_roots_capi.so` (`.dylib` on macOS). It needs a Rust toolchain.
 - Second command: it installs FFI::Platypus 2.x. Skip it when your system already has the package. For a local library, run `eval "$(perl -I ~/perl5/lib/perl5 -Mlocal::lib)"` first.
 - Third command: it runs the example. `-Iperl/lib` makes the module in the checkout visible to Perl.
-- Version: `Math::RiceMath::Roots` 0.1.2. The module needs FFI::Platypus 2.x and no other module outside the Perl standard library.
+- Version: `Math::RiceMath::Roots` 0.2.0. The module needs FFI::Platypus 2.x and no other module outside the Perl standard library.
 - Platforms: Linux and macOS, where the C library builds.
 - Other library file: set the variable `RICEMATH_ROOTS_LIB` to the path of a shared library before you load the module.
 - Import line: `use Math::RiceMath::Roots qw(bisect brent);`. The module exports nothing by default.
@@ -556,6 +556,10 @@ Newest first. Only changes that a Perl user can see are here. [The full CHANGELO
 
 - The C library gives the details of an error. The Perl module uses them for the fields of the error objects.
 
+### Perl 0.2.0
+
+- The module version is 0.2.0. No change to the functions or their results.
+
 ### Perl 0.1.2
 
 - The module version is 0.1.2. No change to the functions or their results.
@@ -725,7 +729,7 @@ perltidy --profile=perl/.perltidyrc -st perl/examples/example.pl
 
 `perl/t/21-dist.t` copies the distribution into a system temporary directory,
 runs `perl Makefile.PL`, `make distcheck` and `make dist`, and checks for
-`Math-RiceMath-Roots-0.1.2.tar.gz`. It skips with a reason if `make` is absent.
+`Math-RiceMath-Roots-0.2.0.tar.gz`. It skips with a reason if `make` is absent.
 The temporary directory is cleaned automatically; no build or tarball is left
 in the checkout. Neither command publishes to CPAN.
 

@@ -10,6 +10,59 @@ Changes after the last release:
 - The SIMD kernels for the batch functions need the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 
+## 0.2.0 (in preparation)
+
+Version 0.2.0 is the same number in every package of this repository. Compared with 0.1.2 (the commit of the 0.1.2 release state), no public name or call changed or was removed.
+
+### Rust 0.2.0
+
+- Breaking changes: None.
+- New in this release: the items under "Unreleased" above (opt-in `simd` feature, C error-detail functions).
+
+### C library 0.2.0
+
+- Breaking changes: None. `rm_roots_version()` returns "0.2.0".
+
+### Python 0.2.0
+
+- Breaking changes: None.
+
+### JavaScript and TypeScript (WebAssembly) 0.2.0
+
+- Breaking changes: None.
+
+### Go 0.2.0
+
+- Breaking changes: None. `roots.Version` is "0.2.0".
+
+### Perl 0.2.0
+
+- Breaking changes: None. `$Math::RiceMath::Roots::VERSION` is 'v0.2.0'.
+
+### MATLAB and Octave 0.2.0
+
+- Breaking changes: None.
+
+### Excel 0.2.0
+
+- Breaking changes: None. The manifest version is 0.2.0.0.
+
+### Ada 0.2.0
+
+- Breaking changes: None. `Ricemath_Roots.Version` is "0.2.0".
+
+### R 0.2.0
+
+- Breaking changes: None.
+
+### Fortran 0.2.0
+
+- Breaking changes: None.
+
+### COBOL 0.2.0
+
+- Breaking changes: None. COBOL has no package file with a version; its notes follow the other packages.
+
 ## Python 0.1.2 (2026-12-14)
 
 - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.

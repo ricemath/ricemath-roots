@@ -1,7 +1,7 @@
 Package: ricemathroots
 Type: Package
 Title: Root Finding Over the RiceMath C Library
-Version: 0.1.1
+Version: 0.2.0
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "info@ricemath.com")
 Description: Bracketed and derivative based root finders (bisection, Brent,
     TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley) with 64 bit and 32 bit

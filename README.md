@@ -31,7 +31,7 @@ Or add this line to the `[dependencies]` section of your `Cargo.toml`:
 ricemath-roots = "0.1"
 ```
 
-- Current version: 0.1.2. It is on crates.io.
+- Current version: 0.2.0 (in preparation; the latest release on crates.io is 0.1.2).
 - Rust version: 1.85 or newer (edition 2024).
 - Platforms: the crate has no platform code. The release tests run on Linux (x86-64, aarch64, riscv64 and big-endian s390x), macOS (Apple arm64) and Windows (x86-64, MSVC). The crate also builds for `thumbv7em-none-eabihf` and `wasm32-unknown-unknown`. See the [platform notes](https://github.com/ricemath/ricemath-roots/blob/main/docs/platforms.md).
 - For `no_std`, add `default-features = false` to the dependency entry.
