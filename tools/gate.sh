@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript
+            perltidy prove gfortran fpm R Rscript javac java javadoc
 
 step "crates.io package: file list and size"
 check_package
@@ -1015,5 +1015,17 @@ RICEMATH_ROOTS_INCLUDE="$PWD/capi/include" RICEMATH_ROOTS_LIBDIR="$PWD/target/re
   R CMD INSTALL --no-docs --library=target/rlib r
 RICEMATH_ROOTS_FIXTURES="$PWD/tests/fixtures/problems.tsv" R_LIBS="$PWD/target/rlib" \
   Rscript -e 'library(testthat); library(ricemathroots); test_dir("r/tests/testthat", stop_on_failure = TRUE)'
+
+step "Java: Java 22 FFM binding, header coverage, fixtures, callbacks, threads and user page"
+mkdir -p target/java/classes target/java/javadoc
+javac --release 22 -Xlint:all -Werror -d target/java/classes \
+  java/src/main/java/com/ricemath/roots/*.java java/src/test/java/com/ricemath/roots/*.java
+javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc \
+  java/src/main/java/com/ricemath/roots/*.java
+for test in CoverageTest BindingTest ReplayTest LoaderTest; do
+  java --enable-native-access=ALL-UNNAMED \
+    -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
+    -cp target/java/classes "com.ricemath.roots.$test" target/python/catalog_results.tsv
+done
 
 printf '\nGATE GREEN\n'

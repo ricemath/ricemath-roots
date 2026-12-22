@@ -76,6 +76,8 @@
 
 11. The Excel add-in `excel/` holds Office.js custom functions over the wasm wrapper (erasable TypeScript, no runtime dependency, namespace `ROOTS`); Excel rows edit only `excel/` (the document row also `docs/excel.md` and `README.md`), add at most 6 new files, keep every file prettier clean and the Excel steps of `tools/gate.sh` green, never run `npm install` in the gate, and write a lint exception only as `// eslint-disable-next-line <rule> -- <reason>`.
 
+12. The Java package `java/` binds the C library with the final Java 22 Foreign Function and Memory API, no JNI and no third-party dependency. Java rows edit `java/`, `tools/gate.sh`, and the user pages and page checker for the document row; add at most 30 new files. Compile with `--release 22 -Xlint:all -Werror`, run plain Java main tests with `--enable-native-access=ALL-UNNAMED`, and run `javadoc -Xdoclint:all` without warnings. A missing Java tool fails the gate; do not download or skip it.
+
 ## 6. Where things are
 
 | Path | Content |
