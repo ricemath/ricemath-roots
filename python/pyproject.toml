@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathroots"
-version = "0.1.2"
+version = "0.2.0"
 description = "Find the input that makes a function give zero, with bracketing, Newton and Halley methods."
 keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "numerical analysis", "solver"]
 readme = "README.md"
