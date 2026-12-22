@@ -9,6 +9,8 @@ import java.util.*;
 /** Root finding through the C library. Each operation owns a confined arena.
  * Callbacks run synchronously on the calling thread. All numbers use the caller's units.
  */
+// FFM is the explicit native boundary; arenas bound all argument and callback memory.
+@SuppressWarnings("restricted")
 public final class Roots {
     private Roots() {}
     private static final Linker LINKER = Linker.nativeLinker();
