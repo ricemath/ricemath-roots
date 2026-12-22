@@ -180,7 +180,7 @@ The library does not choose or convert units. Relative tolerances and counts hav
 **In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
 
 **Inputs:**
-- `f`: your function. It takes `x` (unit U) and returns the pair `(f(x), f'(x))`; the slope `f'(x)` has unit V per U. It must return a finite function value.
+- `f`: your function. It takes `x` (unit U) and returns a `Derivatives` record with `value = f(x)`, `d1 = f'(x)` and `d2 = 0`; the slope `f'(x)` has unit V per U. It must return a finite function value.
 - `a` and `b`: the two ends of the interval (unit U). Both are finite. `f` must change sign between them.
 - `x0`: the first guess (unit U). It is finite and inside the closed interval.
 - `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
@@ -194,7 +194,7 @@ The library does not choose or convert units. Relative tolerances and counts hav
 **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
 
 **Inputs:**
-- `f`: your function. It takes `x` (unit U) and returns the triple `(f(x), f'(x), f''(x))`; the second derivative has unit V per U squared. It must return a finite function value.
+- `f`: your function. It takes `x` (unit U) and returns a `Derivatives` record with `value = f(x)`, `d1 = f'(x)` and `d2 = f''(x)`; the second derivative has unit V per U squared. It must return a finite function value.
 - `a` and `b`: the two ends of the interval (unit U). Both are finite. `f` must change sign between them.
 - `x0`: the first guess (unit U). It is finite and inside the closed interval.
 - `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
@@ -253,7 +253,7 @@ The C header has no `attach_derivative` function, dual-number type or slice argu
 
 ## Release notes
 
-- 0.1: Java 22 FFM binding for eight solvers, bracket expansion, default options,
+- 0.1.2: Java 22 FFM binding for eight solvers, bracket expansion, default options,
   error details, status names and the native version. Both float precisions are supported.
 
 ---

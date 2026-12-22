@@ -12,3 +12,5 @@ Header coverage finds all 40 C functions. Error details, callback exception iden
 Corrected the test adapter to store the catalog index with allocateFrom. Added fresh-process loader tests for property precedence, environment, packaged jar, system path and actionable failure.
 All 397 fixture rows pass across 2990 Java solves with property, oracle and SciPy reference checks. All loader branches pass. Restarting the gate after its running shell was disrupted by an in-place gate edit.
 Added bit-for-bit expansion comparisons for every catalog problem and execution checks for both Java snippets from the user page. The full gate is running on the final gate structure.
+Expansion passes all 408 catalog records bit for bit. Both user-page Java examples compile and print exactly their documented output; Javadoc and page checks are clean. Awaiting the full language gate.
+Final review confirms complete C coverage and both precision overloads. No fixture, solver, plan, dependency or deployment changes were made; only Java, page navigation, the gate and Java file-set guidance changed.
