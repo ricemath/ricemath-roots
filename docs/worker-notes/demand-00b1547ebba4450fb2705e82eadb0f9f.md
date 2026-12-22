@@ -24,3 +24,5 @@ The writable-cache gate rerun continues; Java implementation and tests remain un
 Gate rerun passed the aarch64 native tests and continues through C and MATLAB with the writable cache in place.
 Still waiting for the existing Octave package replay in the complete gate. The run has reported no new failure.
 Octave catalog replay completed successfully. Waiting for the remainder of the full gate with all Java acceptance tests already passing independently.
+- 2026-12-22T17:44:36Z launcher: no commit for 60 s; 1063 s elapsed. Files changed so far: AGENTS.md, README.md, cobol/README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-00b1547ebba4450fb2705e82eadb0f9f.md, go/README.md.
+Writable-cache rerun cleared Go staticcheck and golangci-lint with zero issues, then passed Go race tests. Continuing the complete gate without skipping any stage.
