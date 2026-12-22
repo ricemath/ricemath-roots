@@ -51,14 +51,6 @@ fn versions() -> Vec<(&'static str, String)> {
     };
     let root_lock = read("Cargo.lock");
     let pyo3_lock = read("python/pyo3/Cargo.lock");
-    let go = read("go/roots.go");
-    let excel_manifest = read("excel/manifest.xml");
-    let excel_xml = excel_manifest
-        .split("<Version>")
-        .nth(1)
-        .and_then(|s| s.split("</Version>").next())
-        .unwrap()
-        .to_string();
     let capi = read("capi/src/lib.rs");
     let capi_const = capi
         .lines()
@@ -68,7 +60,7 @@ fn versions() -> Vec<(&'static str, String)> {
         .nth(1)
         .unwrap()
         .to_string();
-    vec![
+    let mut all = vec![
         ("Cargo.toml", cargo("Cargo.toml")),
         ("capi/Cargo.toml", cargo("capi/Cargo.toml")),
         ("capi/src/lib.rs CORE_VERSION", capi_const),
@@ -96,6 +88,30 @@ fn versions() -> Vec<(&'static str, String)> {
             "pyo3 lock ricemath-roots-pyo3",
             lock_version(&pyo3_lock, "ricemath-roots-pyo3"),
         ),
+    ];
+    all.extend(other_languages());
+    all
+}
+
+fn other_languages() -> Vec<(&'static str, String)> {
+    let cargo = |rel: &str| line_value(&read(rel), "version", true);
+    let json = |rel: &str| {
+        let t = read(rel);
+        let line = t
+            .lines()
+            .find(|l| l.trim_start().starts_with("\"version\""))
+            .unwrap();
+        line.split('"').nth(3).unwrap().to_string()
+    };
+    let go = read("go/roots.go");
+    let excel_manifest = read("excel/manifest.xml");
+    let excel_xml = excel_manifest
+        .split("<Version>")
+        .nth(1)
+        .and_then(|s| s.split("</Version>").next())
+        .unwrap()
+        .to_string();
+    vec![
         (
             "go/roots.go Version",
             line_value(&go, "const Version", true),
