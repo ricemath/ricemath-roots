@@ -27,3 +27,5 @@ Octave catalog replay completed successfully. Waiting for the remainder of the f
 - 2026-12-22T17:44:36Z launcher: no commit for 60 s; 1063 s elapsed. Files changed so far: AGENTS.md, README.md, cobol/README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-00b1547ebba4450fb2705e82eadb0f9f.md, go/README.md.
 Writable-cache rerun cleared Go staticcheck and golangci-lint with zero issues, then passed Go race tests. Continuing the complete gate without skipping any stage.
 Disabled optional JVM performance data in test child processes to avoid an observed shared-/tmp lock warning contaminating example output. Documentation and loader tests pass again.
+Documentation and loader subprocess checks pass after removing optional JVM performance-file contention; full gate is in cross-language validation.
+The gate passed Go lint, race tests and cross builds, then failed because git archive did not produce a valid tar stream in the existing standalone-module check. Investigating the checkout tool behavior before deciding the smallest permitted fix.
