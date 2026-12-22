@@ -20,7 +20,10 @@ fn line_value(text: &str, prefix: &str, quoted: bool) -> String {
         .unwrap_or_else(|| panic!("no line starts with {prefix:?}"));
     let rest = line.trim_start()[prefix.len()..].trim();
     if quoted {
-        rest.split('"').nth(1).unwrap_or_else(|| panic!("no quote in {line:?}")).to_string()
+        rest.split(['"', '\''])
+            .nth(1)
+            .unwrap_or_else(|| panic!("no quote in {line:?}"))
+            .to_string()
     } else {
         rest.to_string()
     }
@@ -29,7 +32,10 @@ fn line_value(text: &str, prefix: &str, quoted: bool) -> String {
 /// The version of the first `[[package]]` named `name` in a Cargo.lock.
 fn lock_version(text: &str, name: &str) -> String {
     let marker = format!("name = \"{name}\"\nversion = \"");
-    let start = text.find(&marker).unwrap_or_else(|| panic!("{name} not in lock")) + marker.len();
+    let start = text
+        .find(&marker)
+        .unwrap_or_else(|| panic!("{name} not in lock"))
+        + marker.len();
     text[start..].split('"').next().unwrap().to_string()
 }
 
@@ -37,7 +43,10 @@ fn versions() -> Vec<(&'static str, String)> {
     let cargo = |rel: &str| line_value(&read(rel), "version", true);
     let json = |rel: &str| {
         let t = read(rel);
-        let line = t.lines().find(|l| l.trim_start().starts_with("\"version\"")).unwrap();
+        let line = t
+            .lines()
+            .find(|l| l.trim_start().starts_with("\"version\""))
+            .unwrap();
         line.split('"').nth(3).unwrap().to_string()
     };
     let root_lock = read("Cargo.lock");
@@ -67,17 +76,39 @@ fn versions() -> Vec<(&'static str, String)> {
         ("wasm/js/package.json", json("wasm/js/package.json")),
         ("python/pyproject.toml", cargo("python/pyproject.toml")),
         ("python/pyo3/Cargo.toml", cargo("python/pyo3/Cargo.toml")),
-        ("Cargo.lock ricemath-roots", lock_version(&root_lock, "ricemath-roots")),
-        ("Cargo.lock ricemath-roots-capi", lock_version(&root_lock, "ricemath-roots-capi")),
-        ("Cargo.lock ricemath-roots-wasm", lock_version(&root_lock, "ricemath-roots-wasm")),
-        ("pyo3 lock ricemath-roots", lock_version(&pyo3_lock, "ricemath-roots")),
-        ("pyo3 lock ricemath-roots-pyo3", lock_version(&pyo3_lock, "ricemath-roots-pyo3")),
-        ("go/roots.go Version", line_value(&go, "const Version", true)),
+        (
+            "Cargo.lock ricemath-roots",
+            lock_version(&root_lock, "ricemath-roots"),
+        ),
+        (
+            "Cargo.lock ricemath-roots-capi",
+            lock_version(&root_lock, "ricemath-roots-capi"),
+        ),
+        (
+            "Cargo.lock ricemath-roots-wasm",
+            lock_version(&root_lock, "ricemath-roots-wasm"),
+        ),
+        (
+            "pyo3 lock ricemath-roots",
+            lock_version(&pyo3_lock, "ricemath-roots"),
+        ),
+        (
+            "pyo3 lock ricemath-roots-pyo3",
+            lock_version(&pyo3_lock, "ricemath-roots-pyo3"),
+        ),
+        (
+            "go/roots.go Version",
+            line_value(&go, "const Version", true),
+        ),
         (
             "perl/lib Roots.pm",
-            line_value(&read("perl/lib/Math/RiceMath/Roots.pm"), "our $VERSION", true)
-                .trim_start_matches('v')
-                .to_string(),
+            line_value(
+                &read("perl/lib/Math/RiceMath/Roots.pm"),
+                "our $VERSION",
+                true,
+            )
+            .trim_start_matches('v')
+            .to_string(),
         ),
         (
             "perl/lib Roots.pm VERSION says",
@@ -90,11 +121,17 @@ fn versions() -> Vec<(&'static str, String)> {
                 .collect::<Vec<_>>()
                 .join("."),
         ),
-        ("matlab/pkg/DESCRIPTION", line_value(&read("matlab/pkg/DESCRIPTION"), "Version:", false)),
+        (
+            "matlab/pkg/DESCRIPTION",
+            line_value(&read("matlab/pkg/DESCRIPTION"), "Version:", false),
+        ),
         ("excel/package.json", json("excel/package.json")),
         (
             "excel/manifest.xml",
-            excel_xml.strip_suffix(".0").unwrap_or(&excel_xml).to_string(),
+            excel_xml
+                .strip_suffix(".0")
+                .unwrap_or(&excel_xml)
+                .to_string(),
         ),
         ("ada/alire.toml", cargo("ada/alire.toml")),
         (
@@ -105,7 +142,10 @@ fn versions() -> Vec<(&'static str, String)> {
                 .unwrap()
                 .to_string(),
         ),
-        ("r/DESCRIPTION", line_value(&read("r/DESCRIPTION"), "Version:", false)),
+        (
+            "r/DESCRIPTION",
+            line_value(&read("r/DESCRIPTION"), "Version:", false),
+        ),
         ("fortran/fpm.toml", cargo("fortran/fpm.toml")),
     ]
 }
@@ -115,7 +155,10 @@ fn every_package_file_has_the_same_version() {
     let all = versions();
     let first = &all[0].1;
     let differ: Vec<_> = all.iter().filter(|(_, v)| v != first).collect();
-    assert!(differ.is_empty(), "versions differ from {first}: {differ:?}");
+    assert!(
+        differ.is_empty(),
+        "versions differ from {first}: {differ:?}"
+    );
 }
 
 #[test]
@@ -131,10 +174,23 @@ fn the_changelog_has_a_0_2_0_section_with_breaking_changes_for_each_package() {
     let section = text.split("## 0.2.0").nth(1).expect("no 0.2.0 section");
     let section = section.split("\n## ").next().unwrap();
     for name in [
-        "Rust", "C library", "Python", "JavaScript", "Go", "Perl", "MATLAB", "Excel", "Ada", "R", "Fortran",
+        "Rust",
+        "C library",
+        "Python",
+        "JavaScript",
+        "Go",
+        "Perl",
+        "MATLAB",
+        "Excel",
+        "Ada",
+        "R",
+        "Fortran",
         "COBOL",
     ] {
-        assert!(section.contains(&format!("### {name}")) || section.contains(&format!("### {name} ")), "{name}");
+        assert!(
+            section.contains(&format!("### {name}")) || section.contains(&format!("### {name} ")),
+            "{name}"
+        );
     }
     assert_eq!(section.matches("Breaking changes:").count(), 12);
 }
