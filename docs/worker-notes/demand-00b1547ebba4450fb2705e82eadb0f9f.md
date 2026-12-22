@@ -29,3 +29,4 @@ Writable-cache rerun cleared Go staticcheck and golangci-lint with zero issues, 
 Disabled optional JVM performance data in test child processes to avoid an observed shared-/tmp lock warning contaminating example output. Documentation and loader tests pass again.
 Documentation and loader subprocess checks pass after removing optional JVM performance-file contention; full gate is in cross-language validation.
 The gate passed Go lint, race tests and cross builds, then failed because git archive did not produce a valid tar stream in the existing standalone-module check. Investigating the checkout tool behavior before deciding the smallest permitted fix.
+Confirmed the launcher Git shim truncates archive stdout to 12288 bytes while /usr/bin/git returns 276480 bytes. Rerunning unchanged gate with a temporary PATH entry selecting system Git for its read-only grep/archive checks, plus the writable cache.
