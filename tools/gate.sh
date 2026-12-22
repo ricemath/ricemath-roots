@@ -839,9 +839,9 @@ else
   mkdir -p target/wheels target/wheel-run
   # python/pyproject.toml builds pyrmathroots._native_pyo3 from python/pyo3 and packs the ctypes layer as fallback.
   (cd python && CARGO_TARGET_DIR="$ROOT/target/pyo3" maturin build --offline --locked --release -j 2 -i python3 -o "$ROOT/target/wheels")
-  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.1.2-cp311-abi3-*.whl' | wc -l)
-  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.1.2-cp311-abi3-*.whl, found $WHEEL_COUNT"
-  WHEEL=$(find target/wheels -name 'pyrmathroots-0.1.2-cp311-abi3-*.whl')
+  WHEEL_COUNT=$(find target/wheels -name 'pyrmathroots-0.2.0-cp311-abi3-*.whl' | wc -l)
+  test "$WHEEL_COUNT" -eq 1 || fail "expected one pyrmathroots-0.2.0-cp311-abi3-*.whl, found $WHEEL_COUNT"
+  WHEEL=$(find target/wheels -name 'pyrmathroots-0.2.0-cp311-abi3-*.whl')
   WHEEL_LIST=$(python3 -m zipfile -l "$WHEEL")
   printf '%s\n' "$WHEEL_LIST" | grep -Eq 'pyrmathroots/_native_pyo3\.abi3\.(so|pyd)' || fail "$WHEEL has no pyrmathroots/_native_pyo3"
   python3 -m venv --system-site-packages target/wheel-venv
@@ -956,10 +956,10 @@ with tempfile.TemporaryDirectory(prefix="roots-cpan-build-") as build, \
     shutil.copytree(repo / "perl", source)
     for command in (["perl", "Makefile.PL"], ["make", "distcheck"], ["make", "dist"]):
         subprocess.run(command, cwd=source, env=env, check=True, timeout=60)
-    archive = source / "Math-RiceMath-Roots-v0.1.2.tar.gz"
+    archive = source / "Math-RiceMath-Roots-v0.2.0.tar.gz"
     with tarfile.open(archive) as tar:
         tar.extractall(test, filter="data")
-    unpacked = Path(test) / "Math-RiceMath-Roots-v0.1.2"
+    unpacked = Path(test) / "Math-RiceMath-Roots-v0.2.0"
     for command in (["perl", "Makefile.PL"], ["make", "test"]):
         subprocess.run(command, cwd=unpacked, env=env, check=True, timeout=60)
 PYTHON

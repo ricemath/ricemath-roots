@@ -14,7 +14,7 @@ The library is in this repository. It is in no package registry. Build it from a
 cargo build --release -p ricemath-roots-capi
 ```
 
-This makes `target/release/libricemath_roots_capi.a` (static) and `target/release/libricemath_roots_capi.so` (shared). The library needs the Rust standard library. Version: 0.1.2 (not released as a package).
+This makes `target/release/libricemath_roots_capi.a` (static) and `target/release/libricemath_roots_capi.so` (shared). The library needs the Rust standard library. Version: 0.2.0 (not released as a package).
 
 Include line:
 
