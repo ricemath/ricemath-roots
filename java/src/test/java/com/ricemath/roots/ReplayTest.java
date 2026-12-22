@@ -92,6 +92,44 @@ public final class ReplayTest {
         }
         require(iterations <= 100 && evaluations > 0, context + " counts");
     }
+    private static String bits(double value, boolean single) {
+        return single ? String.format(Locale.ROOT, "%08x", Float.floatToRawIntBits((float) value))
+                : String.format(Locale.ROOT, "%016x", Double.doubleToRawLongBits(value));
+    }
+    private static double fromBits(String value, boolean single) {
+        return single ? Float.intBitsToFloat(Integer.parseUnsignedInt(value, 16))
+                : Double.longBitsToDouble(Long.parseUnsignedLong(value, 16));
+    }
+    private static int expansion(String catalog) throws Exception {
+        int calls = 0;
+        for (String line : Files.readAllLines(Path.of(catalog))) {
+            String[] f = line.split("\t");
+            if (!f[0].equals("E")) continue;
+            boolean single = f[1].equals("f32");
+            int index = Integer.parseInt(f[2]), expectedStatus = Integer.parseInt(f[5]);
+            double a = fromBits(f[3], single), b = fromBits(f[4], single);
+            try {
+                double[] values; long evaluations;
+                if (single) {
+                    var r = Roots.expandBracket(x -> (float) evaluate(index, x).value(), (float) a, (float) b, 2f, 60);
+                    values = new double[] {r.lo(), r.hi(), r.fLo(), r.fHi()}; evaluations = r.evaluations();
+                    require(r.equals(Roots.expandBracketDetail(x -> (float) evaluate(index, x).value(), (float) a, (float) b, 2f, 60)), "float detail expansion");
+                } else {
+                    var r = Roots.expandBracket(x -> evaluate(index, x).value(), a, b, 2d, 60);
+                    values = new double[] {r.lo(), r.hi(), r.fLo(), r.fHi()}; evaluations = r.evaluations();
+                    require(r.equals(Roots.expandBracketDetail(x -> evaluate(index, x).value(), a, b, 2d, 60)), "double detail expansion");
+                }
+                require(expectedStatus == 0, "unexpected expansion success");
+                for (int j = 0; j < 4; j++) require(bits(values[j], single).equals(f[6+j]), "expansion bits " + index);
+                require(evaluations == Long.parseLong(f[10]), "expansion evaluations");
+            } catch (Roots.RootsException error) {
+                require(error.kind.ordinal() == expectedStatus, "expansion error " + index);
+            }
+            calls++;
+        }
+        require(calls == 408, "expansion coverage");
+        return calls;
+    }
     /** Replay both precisions through every applicable solver.
      * @param args path of generated catalog results (used only for catalog indices)
      * @throws Exception on unreadable files or missing Java methods
@@ -120,6 +158,8 @@ public final class ReplayTest {
             }
         }
         require(rows == 397 && solves > 2400, "replay completeness");
+        int expansions = expansion(args[0]);
+        System.out.println("Java expansion: " + expansions + " C-library reference results agree bit for bit");
         System.out.println("Java replay: " + rows + " fixture rows, " + solves + " solves; properties and both references agree");
     }
 }

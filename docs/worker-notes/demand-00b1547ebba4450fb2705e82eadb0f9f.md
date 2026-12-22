@@ -11,3 +11,4 @@ The Java smoke solve passes against the C library. The Java user page and langua
 Header coverage finds all 40 C functions. Error details, callback exception identity, recursive calls and four concurrent callers pass. Full two-precision fixture replay is now running.
 Corrected the test adapter to store the catalog index with allocateFrom. Added fresh-process loader tests for property precedence, environment, packaged jar, system path and actionable failure.
 All 397 fixture rows pass across 2990 Java solves with property, oracle and SciPy reference checks. All loader branches pass. Restarting the gate after its running shell was disrupted by an in-place gate edit.
+Added bit-for-bit expansion comparisons for every catalog problem and execution checks for both Java snippets from the user page. The full gate is running on the final gate structure.
