@@ -20,6 +20,17 @@ public final class Roots {
     private static final AddressLayout P = ValueLayout.ADDRESS;
     private static final SymbolLookup LIB = load();
 
+    /** Name the platform as {@code <os>-<arch>}, for example {@code linux-x86_64}. */
+    private static String platformName() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        String osName = os.contains("win") ? "windows" : os.contains("mac") || os.contains("darwin") ? "macos"
+                : os.contains("linux") ? "linux" : os.replaceAll("[^a-z0-9]+", "");
+        String archName = arch.equals("amd64") || arch.equals("x86_64") ? "x86_64"
+                : arch.equals("aarch64") || arch.equals("arm64") ? "aarch64" : arch.replaceAll("[^a-z0-9_]+", "");
+        return osName + "-" + archName;
+    }
+
     private static SymbolLookup load() {
         String file = System.mapLibraryName("ricemath_roots_capi");
         String property = System.getProperty("ricemath.roots.lib");
@@ -30,8 +41,10 @@ public final class Roots {
             try { return SymbolLookup.libraryLookup(Path.of(path), Arena.global()); }
             catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
         }
-        try (var input = Roots.class.getResourceAsStream("/native/" + file)) {
+        String platform = System.getProperty("ricemath.roots.platform", platformName());
+        try (var input = Roots.class.getResourceAsStream("/native/" + platform + "/" + file)) {
             if (input != null) {
+                // The temporary folder is private to this process and removed at exit.
                 Path temp = Files.createTempDirectory("ricemath-roots-");
                 Path library = temp.resolve(file);
                 temp.toFile().deleteOnExit();
@@ -46,7 +59,8 @@ public final class Roots {
             System.loadLibrary("ricemath_roots_capi");
             return SymbolLookup.loaderLookup();
         } catch (UnsatisfiedLinkError e) { failures.add(e); }
-        var error = new UnsatisfiedLinkError("Cannot load " + file
+        var error = new UnsatisfiedLinkError("Cannot load " + file + " for platform " + platform
+                + " (the jar holds no native/" + platform + "/" + file + ")"
                 + "; set -Dricemath.roots.lib=/path/" + file
                 + " or RICEMATH_ROOTS_LIB, or set java.library.path");
         failures.forEach(error::addSuppressed);
