@@ -15,7 +15,7 @@ public final class ReplayTest {
     private static void require(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
     private static Roots.Derivatives evaluate(int index, double x) {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment context = arena.allocate(ValueLayout.JAVA_INT, index);
+            MemorySegment context = arena.allocateFrom(ValueLayout.JAVA_INT, index);
             MemorySegment v = arena.allocate(8, 8), d = arena.allocate(8, 8), dd = arena.allocate(8, 8);
             try { CATALOG.invokeExact(x, context, v, d, dd); }
             catch (Throwable e) { throw new AssertionError(e); }
