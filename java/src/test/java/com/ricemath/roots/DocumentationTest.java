@@ -30,7 +30,7 @@ public final class DocumentationTest {
                     "-d", folder.toString(), source.toString());
             if (status != 0) throw new AssertionError("documentation compilation");
             var command = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "--enable-native-access=ALL-UNNAMED", "-Dricemath.roots.lib=" + System.getProperty("ricemath.roots.lib"),
+                    "-XX:-UsePerfData", "--enable-native-access=ALL-UNNAMED", "-Dricemath.roots.lib=" + System.getProperty("ricemath.roots.lib"),
                     "-cp", System.getProperty("java.class.path") + java.io.File.pathSeparator + folder, name);
             Process child = new ProcessBuilder(command).start();
             if (!child.waitFor(5, TimeUnit.SECONDS)) { child.destroyForcibly(); throw new AssertionError("example timeout"); }

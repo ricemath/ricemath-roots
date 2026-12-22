@@ -12,7 +12,7 @@ public final class LoaderTest {
     private LoaderTest() {}
     private static void probe(List<String> extra, String environment, String classpath, boolean success) throws Exception {
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--enable-native-access=ALL-UNNAMED"));
+                "-XX:-UsePerfData", "--enable-native-access=ALL-UNNAMED"));
         command.addAll(extra);
         command.addAll(List.of("-cp", classpath, LoaderTest.class.getName(), "probe"));
         var builder = new ProcessBuilder(command).redirectErrorStream(true);
