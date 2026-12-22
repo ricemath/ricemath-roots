@@ -5,3 +5,4 @@ Java 25 is available; sources will compile for Java 22 without dependencies.
 - 2026-12-22T17:28:53Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-00b1547ebba4450fb2705e82eadb0f9f.md, java/src/test/java/com/ricemath/roots/BindingTest.java.
 The initial Java smoke test failed as expected before the binding existed. The FFM binding now compiles; building the local C catalog library for replay.
 FFM compilation exposed Java restricted-operation warnings and overload ambiguity. Javadoc now passes; checking native-access compiler configuration before extending replay tests.
+The Java smoke solve passes against the C library. The Java user page and language links are written; next I will validate full fixture replay and callback/thread edge cases.
