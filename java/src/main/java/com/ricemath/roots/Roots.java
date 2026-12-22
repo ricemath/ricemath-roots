@@ -1,0 +1,1051 @@
+package com.ricemath.roots;
+
+import java.lang.foreign.*;
+import java.lang.invoke.*;
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+/** Root finding through the C library. Each operation owns a confined arena.
+ * Callbacks run synchronously on the calling thread. All numbers use the caller's units.
+ */
+// FFM is the explicit native boundary; arenas bound all argument and callback memory.
+@SuppressWarnings("restricted")
+public final class Roots {
+    private Roots() {}
+    private static final Linker LINKER = Linker.nativeLinker();
+    private static final ValueLayout.OfDouble D = ValueLayout.JAVA_DOUBLE;
+    private static final ValueLayout.OfFloat F = ValueLayout.JAVA_FLOAT;
+    private static final ValueLayout.OfInt I = ValueLayout.JAVA_INT;
+    private static final AddressLayout P = ValueLayout.ADDRESS;
+    private static final SymbolLookup LIB = load();
+
+    private static SymbolLookup load() {
+        String file = System.mapLibraryName("ricemath_roots_capi");
+        String property = System.getProperty("ricemath.roots.lib");
+        String environment = System.getenv("RICEMATH_ROOTS_LIB");
+        List<Throwable> failures = new ArrayList<>();
+        for (String path : new String[] {property, environment}) {
+            if (path == null || path.isBlank()) continue;
+            try { return SymbolLookup.libraryLookup(Path.of(path), Arena.global()); }
+            catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
+        }
+        try (var input = Roots.class.getResourceAsStream("/native/" + file)) {
+            if (input != null) {
+                Path temp = Files.createTempDirectory("ricemath-roots-");
+                Path library = temp.resolve(file);
+                temp.toFile().deleteOnExit();
+                library.toFile().deleteOnExit();
+                Files.copy(input, library);
+                return SymbolLookup.libraryLookup(library, Arena.global());
+            }
+        } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError e) {
+            failures.add(e);
+        }
+        try {
+            System.loadLibrary("ricemath_roots_capi");
+            return SymbolLookup.loaderLookup();
+        } catch (UnsatisfiedLinkError e) { failures.add(e); }
+        var error = new UnsatisfiedLinkError("Cannot load " + file
+                + "; set -Dricemath.roots.lib=/path/" + file
+                + " or RICEMATH_ROOTS_LIB, or set java.library.path");
+        failures.forEach(error::addSuppressed);
+        throw error;
+    }
+
+    static MethodHandle nativeFunction(String name, FunctionDescriptor descriptor) {
+        return LINKER.downcallHandle(LIB.find("rm_roots_" + name).orElseThrow(
+                () -> new UnsatisfiedLinkError("Missing rm_roots_" + name)), descriptor);
+    }
+
+    private static Object invoke(String name, FunctionDescriptor descriptor, Object... args) {
+        try { return nativeFunction(name, descriptor).invokeWithArguments(args); }
+        catch (RuntimeException | Error e) { throw e; }
+        catch (Throwable e) { throw new AssertionError("Native invocation failed", e); }
+    }
+
+    /** Tolerances: xtol in input units, rtol dimensionless, maxIter a count.
+     *
+     * @param xtol xtol value
+     *
+     * @param rtol rtol value
+     *
+     * @param maxIter maxIter value
+     */
+    public record Options(double xtol, double rtol, long maxIter) {}
+
+    /** Root, function value, final interval, counts and stop reason.
+     *
+     * @param root root value
+     *
+     * @param value value value
+     *
+     * @param lo lo value
+     *
+     * @param hi hi value
+     *
+     * @param iterations iterations value
+     *
+     * @param evaluations evaluations value
+     *
+     * @param stop stop value
+     */
+    public record Result(double root, double value, double lo, double hi, long iterations, long evaluations, Stop stop) {}
+
+    /** Expanded interval, endpoint values and evaluation count.
+     *
+     * @param lo lo value
+     *
+     * @param hi hi value
+     *
+     * @param fLo fLo value
+     *
+     * @param fHi fHi value
+     *
+     * @param evaluations evaluations value
+     */
+    public record Bracket(double lo, double hi, double fLo, double fHi, long evaluations) {}
+
+    /** Function value and derivatives in output units, output/input and output/input squared.
+     *
+     * @param value value value
+     *
+     * @param d1 d1 value
+     *
+     * @param d2 d2 value
+     */
+    public record Derivatives(double value, double d1, double d2) {}
+
+    /** Tolerances: xtol in input units, rtol dimensionless, maxIter a count.
+     *
+     * @param xtol xtol value
+     *
+     * @param rtol rtol value
+     *
+     * @param maxIter maxIter value
+     */
+    public record OptionsF32(float xtol, float rtol, long maxIter) {}
+
+    /** Root, function value, final interval, counts and stop reason.
+     *
+     * @param root root value
+     *
+     * @param value value value
+     *
+     * @param lo lo value
+     *
+     * @param hi hi value
+     *
+     * @param iterations iterations value
+     *
+     * @param evaluations evaluations value
+     *
+     * @param stop stop value
+     */
+    public record ResultF32(float root, float value, float lo, float hi, long iterations, long evaluations, Stop stop) {}
+
+    /** Expanded interval, endpoint values and evaluation count.
+     *
+     * @param lo lo value
+     *
+     * @param hi hi value
+     *
+     * @param fLo fLo value
+     *
+     * @param fHi fHi value
+     *
+     * @param evaluations evaluations value
+     */
+    public record BracketF32(float lo, float hi, float fLo, float fHi, long evaluations) {}
+
+    /** Function value and derivatives in output units, output/input and output/input squared.
+     *
+     * @param value value value
+     *
+     * @param d1 d1 value
+     *
+     * @param d2 d2 value
+     */
+    public record DerivativesF32(float value, float d1, float d2) {}
+
+    /** Successful termination reason. */
+    public enum Stop {
+        /** An exact zero was found. */ EXACT_ZERO,
+        /** The interval meets the tolerance. */ TOLERANCE,
+        /** The interval endpoints are adjacent numbers. */ NO_PROGRESS
+    }
+    /** C error kinds in the order of the C status table. */
+    public enum ErrorKind {
+        /** Success, used only for statusName. */ OK,
+        /** No sign change. */ NO_SIGN_CHANGE,
+        /** Nonfinite callback value. */ NON_FINITE_VALUE,
+        /** Invalid argument. */ INVALID_INPUT,
+        /** Iteration budget exhausted. */ ITERATION_LIMIT,
+        /** Missing pointer. */ NULL_POINTER,
+        /** Native panic. */ PANIC,
+        /** Unknown native error. */ UNKNOWN_ERROR
+    }
+    /** Unchecked C error, including all fields of its detail structure.
+     * Unused numeric fields are NaN. No native status number escapes the binding.
+     */
+    public static final class RootsException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        /** Error kind. */ public final ErrorKind kind;
+        /** Evaluation point or best estimate. */ public final double x;
+        /** Function value. */ public final double value;
+        /** Lower interval end. */ public final double lo;
+        /** Upper interval end. */ public final double hi;
+        /** Function at lower end. */ public final double fLo;
+        /** Function at upper end. */ public final double fHi;
+        /** Native reason text. */ public final String reason;
+        private RootsException(ErrorKind kind, double[] v, String reason) {
+            super(kind + " x=" + v[0] + " value=" + v[1] + " lo=" + v[2]
+                    + " hi=" + v[3] + " fLo=" + v[4] + " fHi=" + v[5] + " reason=" + reason);
+            this.kind = kind; x = v[0]; value = v[1]; lo = v[2]; hi = v[3];
+            fLo = v[4]; fHi = v[5]; this.reason = reason;
+        }
+    }
+
+    /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
+    @FunctionalInterface
+    public interface Function {
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
+        double apply(double x);
+    }
+
+    /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
+    @FunctionalInterface
+    public interface FloatFunction extends Function {
+        /** Evaluate after rounding to float.
+         *
+     * @param x input
+         *
+     * @return rounded function value
+         */
+        @Override
+        default double apply(double x) { return apply((float) x); }
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
+        float apply(float x);
+    }
+
+    /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
+    @FunctionalInterface
+    public interface DerivativeFunction {
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
+        Derivatives apply(double x);
+    }
+
+    /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
+    @FunctionalInterface
+    public interface FloatDerivativeFunction {
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
+        DerivativesF32 apply(float x);
+    }
+
+    private static int count(long n) {
+        if (n < 0 || n > 0xffff_ffffL) throw new IllegalArgumentException("count outside uint32 range");
+        return (int) n;
+    }
+    private static double number(MemorySegment s, long offset, boolean single) {
+        return single ? s.get(F, offset) : s.get(D, offset);
+    }
+    private static void put(MemorySegment s, long offset, double value, boolean single) {
+        if (single) s.set(F, offset, (float) value); else s.set(D, offset, value);
+    }
+    private static void check(int status, MemorySegment detail, boolean single) {
+        if (status == 0) return;
+        int width = single ? 4 : 8;
+        double[] values = new double[6];
+        for (int j = 0; j < values.length; j++) values[j] = number(detail, (long) width * (j + 1), single);
+        String reason = detail.getString((long) width * 7);
+        ErrorKind kind = status > 0 && status < ErrorKind.values().length
+                ? ErrorKind.values()[status] : ErrorKind.UNKNOWN_ERROR;
+        throw new RootsException(kind, values, reason);
+    }
+    private static final class Callback {
+        final Object function;
+        Throwable failure;
+        Callback(Object function) { this.function = Objects.requireNonNull(function); }
+        void rethrow() {
+            if (failure instanceof RuntimeException e) throw e;
+            if (failure instanceof Error e) throw e;
+            if (failure != null) throw new AssertionError(failure);
+        }
+        double value(double x, MemorySegment context) {
+            if (failure != null) return Double.NaN;
+            try { return ((Function) function).apply(x); }
+            catch (Throwable e) { failure = e; return Double.NaN; }
+        }
+        float value32(float x, MemorySegment context) {
+            if (failure != null) return Float.NaN;
+            try { return ((FloatFunction) function).apply(x); }
+            catch (Throwable e) { failure = e; return Float.NaN; }
+        }
+        void derivative(double x, MemorySegment context, MemorySegment v, MemorySegment d) {
+            derivatives(x, v, d, MemorySegment.NULL, false);
+        }
+        void derivative32(float x, MemorySegment context, MemorySegment v, MemorySegment d) {
+            derivatives(x, v, d, MemorySegment.NULL, true);
+        }
+        void second(double x, MemorySegment context, MemorySegment v, MemorySegment d, MemorySegment dd) {
+            derivatives(x, v, d, dd, false);
+        }
+        void second32(float x, MemorySegment context, MemorySegment v, MemorySegment d, MemorySegment dd) {
+            derivatives(x, v, d, dd, true);
+        }
+        void derivatives(double x, MemorySegment v, MemorySegment d, MemorySegment dd, boolean single) {
+            double y = Double.NaN, dy = Double.NaN, ddy = Double.NaN;
+            try {
+                if (failure == null) {
+                    if (single) {
+                        var r = ((FloatDerivativeFunction) function).apply((float) x);
+                        y = r.value(); dy = r.d1(); ddy = r.d2();
+                    } else {
+                        var r = ((DerivativeFunction) function).apply(x);
+                        y = r.value(); dy = r.d1(); ddy = r.d2();
+                    }
+                }
+            } catch (Throwable e) { failure = e; }
+            int width = single ? 4 : 8;
+            put(v.reinterpret(width), 0, y, single);
+            put(d.reinterpret(width), 0, dy, single);
+            if (!dd.equals(MemorySegment.NULL)) put(dd.reinterpret(width), 0, ddy, single);
+        }
+        MemorySegment stub(Arena arena, boolean single, int order) {
+            ValueLayout scalar = single ? F : D;
+            String name = new String[] {"value", "derivative", "second"}[order] + (single ? "32" : "");
+            List<MemoryLayout> layouts = new ArrayList<>(List.of(scalar, P));
+            for (int j = 0; j < order + (order > 0 ? 1 : 0); j++) layouts.add(P);
+            FunctionDescriptor descriptor = order == 0
+                    ? FunctionDescriptor.of(scalar, layouts.toArray(MemoryLayout[]::new))
+                    : FunctionDescriptor.ofVoid(layouts.toArray(MemoryLayout[]::new));
+            try {
+                MethodHandle handle = MethodHandles.lookup().findVirtual(Callback.class, name,
+                        descriptor.toMethodType()).bindTo(this);
+                return LINKER.upcallStub(handle, descriptor, arena);
+            } catch (NoSuchMethodException | IllegalAccessException e) { throw new AssertionError(e); }
+        }
+    }
+
+    private static Object solve(String method, Object function, double a, double b, double extra,
+            Object options, long steps, boolean single, int order, boolean expansion) {
+        try (Arena arena = Arena.ofConfined()) {
+            int width = single ? 4 : 8;
+            MemorySegment out = arena.allocate(48, 8);
+            MemorySegment detail = arena.allocate(120, 8);
+            var callback = new Callback(function);
+            List<MemoryLayout> types = new ArrayList<>(List.of(P, P, single ? F : D, single ? F : D));
+            List<Object> args = new ArrayList<>(List.of(callback.stub(arena, single, order), MemorySegment.NULL));
+            args.add(scalar(a, single)); args.add(scalar(b, single));
+            if (expansion || order > 0) { types.add(single ? F : D); args.add(scalar(extra, single)); }
+            if (expansion) { types.add(I); args.add(count(steps)); }
+            else {
+                MemorySegment opts = arena.allocate(24, 8);
+                double xtol, rtol; long max;
+                if (single) { var o = (OptionsF32) Objects.requireNonNull(options); xtol = o.xtol(); rtol = o.rtol(); max = o.maxIter(); }
+                else { var o = (Options) Objects.requireNonNull(options); xtol = o.xtol(); rtol = o.rtol(); max = o.maxIter(); }
+                put(opts, 0, xtol, single); put(opts, width, rtol, single); opts.set(I, 2L * width, count(max));
+                types.add(P); args.add(opts);
+            }
+            types.add(P); types.add(P); args.add(out); args.add(detail);
+            int status = (int) invoke(method + "_detail" + (single ? "_f32" : ""),
+                    FunctionDescriptor.of(I, types.toArray(MemoryLayout[]::new)), args.toArray());
+            callback.rethrow();
+            check(status, detail, single);
+            double x = number(out, 0, single), y = number(out, width, single);
+            double lo = number(out, 2L * width, single), hi = number(out, 3L * width, single);
+            long n = Integer.toUnsignedLong(out.get(I, 4L * width));
+            if (expansion) return single ? new BracketF32((float) x, (float) y, (float) lo, (float) hi, n)
+                    : new Bracket(x, y, lo, hi, n);
+            long evaluations = Integer.toUnsignedLong(out.get(I, 4L * width + 4));
+            Stop stop = Stop.values()[out.get(I, 4L * width + 8) - 1];
+            return single ? new ResultF32((float) x, (float) y, (float) lo, (float) hi, n, evaluations, stop)
+                    : new Result(x, y, lo, hi, n, evaluations, stop);
+        }
+    }
+    private static Object scalar(double value, boolean single) {
+        if (single) return Float.valueOf((float) value);
+        return Double.valueOf(value);
+    }
+
+    /** Read the C default tolerances.
+     * @return default options */
+    public static Options optionsDefault() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(24, 8);
+            int status = (int) invoke("options_default", FunctionDescriptor.of(I, P), out);
+            if (status != 0) throw new AssertionError("C default options failed");
+            return new Options(number(out, 0, false), number(out, 8, false),
+                    Integer.toUnsignedLong(out.get(I, 16)));
+        }
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result bisect(Function f, double a, double b, Options options) {
+        return (Result) solve("bisect", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result bisectDetail(Function f, double a, double b, Options options) {
+        return bisect(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result brent(Function f, double a, double b, Options options) {
+        return (Result) solve("brent", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result brentDetail(Function f, double a, double b, Options options) {
+        return brent(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result toms748(Function f, double a, double b, Options options) {
+        return (Result) solve("toms748", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result toms748Detail(Function f, double a, double b, Options options) {
+        return toms748(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result chandrupatla(Function f, double a, double b, Options options) {
+        return (Result) solve("chandrupatla", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result chandrupatlaDetail(Function f, double a, double b, Options options) {
+        return chandrupatla(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result itp(Function f, double a, double b, Options options) {
+        return (Result) solve("itp", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result itpDetail(Function f, double a, double b, Options options) {
+        return itp(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result ridders(Function f, double a, double b, Options options) {
+        return (Result) solve("ridders", f, a, b, 0, options, 0, false, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result riddersDetail(Function f, double a, double b, Options options) {
+        return ridders(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result newton(DerivativeFunction f, double a, double b, double x0, Options options) {
+        return (Result) solve("newton", f, a, b, x0, options, 0, false, 1, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result newtonDetail(DerivativeFunction f, double a, double b, double x0, Options options) {
+        return newton(f, a, b, x0, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result halley(DerivativeFunction f, double a, double b, double x0, Options options) {
+        return (Result) solve("halley", f, a, b, x0, options, 0, false, 2, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Result halleyDetail(DerivativeFunction f, double a, double b, double x0, Options options) {
+        return halley(f, a, b, x0, options);
+    }
+
+    /** Expand an interval about its centre.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param factor dimensionless expansion factor greater than one
+     *
+     * @param maxSteps maximum expansion count
+     *
+     * @return expanded bracket
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Bracket expandBracket(Function f, double a, double b, double factor, long maxSteps) {
+        return (Bracket) solve("expand_bracket", f, a, b, factor, null, maxSteps, false, 0, true);
+    }
+
+    /** Expand an interval about its centre.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param factor dimensionless expansion factor greater than one
+     *
+     * @param maxSteps maximum expansion count
+     *
+     * @return expanded bracket
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static Bracket expandBracketDetail(Function f, double a, double b, double factor, long maxSteps) {
+        return expandBracket(f, a, b, factor, maxSteps);
+    }
+
+    /** Read the C default tolerances.
+     * @return default options */
+    public static OptionsF32 optionsDefaultF32() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(24, 8);
+            int status = (int) invoke("options_default_f32", FunctionDescriptor.of(I, P), out);
+            if (status != 0) throw new AssertionError("C default options failed");
+            return new OptionsF32((float) number(out, 0, true), (float) number(out, 4, true),
+                    Integer.toUnsignedLong(out.get(I, 8)));
+        }
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 bisect(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("bisect", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 bisectDetail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return bisect(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 brent(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("brent", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 brentDetail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return brent(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 toms748(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("toms748", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 toms748Detail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return toms748(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 chandrupatla(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("chandrupatla", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 chandrupatlaDetail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return chandrupatla(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 itp(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("itp", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 itpDetail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return itp(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 ridders(FloatFunction f, float a, float b, OptionsF32 options) {
+        return (ResultF32) solve("ridders", f, a, b, 0, options, 0, true, 0, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 riddersDetail(FloatFunction f, float a, float b, OptionsF32 options) {
+        return ridders(f, a, b, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 newton(FloatDerivativeFunction f, float a, float b, float x0, OptionsF32 options) {
+        return (ResultF32) solve("newton", f, a, b, x0, options, 0, true, 1, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 newtonDetail(FloatDerivativeFunction f, float a, float b, float x0, OptionsF32 options) {
+        return newton(f, a, b, x0, options);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 halley(FloatDerivativeFunction f, float a, float b, float x0, OptionsF32 options) {
+        return (ResultF32) solve("halley", f, a, b, x0, options, 0, true, 2, false);
+    }
+
+    /** Find a root inside a sign-changing interval.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param x0 initial estimate in input units
+     *
+     * @param options tolerances and iteration count
+     *
+     * @return root, value, interval and counts
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static ResultF32 halleyDetail(FloatDerivativeFunction f, float a, float b, float x0, OptionsF32 options) {
+        return halley(f, a, b, x0, options);
+    }
+
+    /** Expand an interval about its centre.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param factor dimensionless expansion factor greater than one
+     *
+     * @param maxSteps maximum expansion count
+     *
+     * @return expanded bracket
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static BracketF32 expandBracket(FloatFunction f, float a, float b, float factor, long maxSteps) {
+        return (BracketF32) solve("expand_bracket", f, a, b, factor, null, maxSteps, true, 0, true);
+    }
+
+    /** Expand an interval about its centre.
+     *
+     * @param f synchronous function callback
+     *
+     * @param a first endpoint in input units
+     *
+     * @param b second endpoint in input units
+     *
+     * @param factor dimensionless expansion factor greater than one
+     *
+     * @param maxSteps maximum expansion count
+     *
+     * @return expanded bracket
+     * @throws RootsException if the C library rejects the input or cannot converge
+     */
+    public static BracketF32 expandBracketDetail(FloatFunction f, float a, float b, float factor, long maxSteps) {
+        return expandBracket(f, a, b, factor, maxSteps);
+    }
+
+    /** Read the native version.
+     * @return nonempty version string */
+    public static String version() {
+        return ((MemorySegment) invoke("version", FunctionDescriptor.of(P))).reinterpret(256).getString(0);
+    }
+    /** Read a native status name.
+     * @param kind error kind
+     * @return native name */
+    public static String statusName(ErrorKind kind) {
+        return ((MemorySegment) invoke("status_name", FunctionDescriptor.of(P, I),
+                Objects.requireNonNull(kind).ordinal())).reinterpret(256).getString(0);
+    }
+}

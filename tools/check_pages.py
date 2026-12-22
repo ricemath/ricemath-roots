@@ -12,7 +12,7 @@ U = R + "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
-    "Java|#java;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;COBOL|cobol/README.md;"
+    "Java|java/README.md;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;COBOL|cobol/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|#csharp;Excel|#excel;PHP|#php;"
     "Swift|#swift;Visual Basic|#vb"
 )
@@ -40,6 +40,7 @@ PAGES = [
     "python/README.md",
     "wasm/js/README.md",
     "go/README.md",
+    "java/README.md",
     "cobol/README.md",
 ]
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)

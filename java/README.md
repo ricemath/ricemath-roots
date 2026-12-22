@@ -1,0 +1,264 @@
+# Java roots
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+
+Find where a function gives zero. Supply your function and an interval with a sign change.
+The library returns a root, the function value, an interval and evaluation counts.
+It uses the C library through Java's Foreign Function and Memory API. It needs Java 22 or newer.
+
+## Install
+
+Get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java)
+and the C library for your operating system. Compile the sources and put the classes on your class path:
+
+```sh
+mkdir -p classes
+javac --release 22 -d classes java/src/main/java/com/ricemath/roots/Roots.java
+```
+
+The native file is `libricemath_roots_capi.so` on Linux,
+`libricemath_roots_capi.dylib` on macOS or `ricemath_roots_capi.dll` on Windows.
+Use a library built for the architecture of your Java runtime.
+There is no JNI, third-party Java package or runtime download.
+
+The loader tries, in order, the file set by `-Dricemath.roots.lib`, the file set by
+`RICEMATH_ROOTS_LIB`, a resource at `/native/` followed by the native file name in the jar,
+and `java.library.path`. A packaged resource is extracted to a temporary directory and
+removed on exit. The loaded library stays open for the life of the process.
+If loading fails, the message names the property and the expected file name.
+
+## Complete example
+
+Save this program as `Example.java`:
+
+```java
+import com.ricemath.roots.Roots;
+
+public class Example {
+    public static void main(String[] args) {
+        var result = Roots.brent(x -> x * x - 2, 0.0, 2.0, Roots.optionsDefault());
+        System.out.printf(java.util.Locale.ROOT, "root = %.10f%n", result.root());
+    }
+}
+```
+
+Compile and run it. Replace the path with the path of your C library:
+
+```sh
+javac --release 22 -cp classes -d classes Example.java
+java --enable-native-access=ALL-UNNAMED -Dricemath.roots.lib=/path/libricemath_roots_capi.so -cp classes Example
+```
+
+Output:
+
+```text
+root = 1.4142135624
+```
+
+## Errors
+
+Every failed C operation throws `Roots.RootsException`. `kind` is an `ErrorKind` enum.
+The fields `x`, `value`, `lo`, `hi`, `fLo`, `fHi` and `reason` are the C error detail.
+Unused numeric fields are NaN. The exception message includes every field.
+An iteration limit gives the best estimate in `x` and the remaining interval in `lo` and `hi`.
+
+```java
+try {
+    Roots.brent(x -> x * x + 1, -1.0, 1.0, Roots.optionsDefault());
+} catch (Roots.RootsException error) {
+    System.out.println(error.kind);
+    System.out.println(error.lo + " " + error.hi);
+}
+```
+
+Output:
+
+```text
+NO_SIGN_CHANGE
+-1.0 1.0
+```
+
+A runtime exception or error from your callback stops evaluation. The binding returns
+NaN to C, waits for the C call to return and throws the same Java object again.
+Callbacks run synchronously on the calling thread. Each solve has its own confined arena.
+No callback or argument memory survives the call. Calls from different threads are safe
+when your callbacks and their data are safe to use from those threads. Recursive calls are allowed.
+Counts are `long` values from 0 to 4294967295; larger or negative counts are rejected in Java.
+Null callbacks and options are rejected before entering C.
+
+## Functions
+
+Methods are static members of `Roots`. Each solver has a `double` overload and a `float`
+overload. Use `Options` and `Function` for double, or `OptionsF32` and `FloatFunction` for float.
+The float overload returns `ResultF32` or `BracketF32`. Use float literals, such as `0.0f`,
+when selecting it. Derivative callbacks return `Derivatives` or `DerivativesF32`.
+For Newton, set `d2` to zero; Halley uses both derivatives.
+
+Unit U is the unit of input x. Unit V is the unit of your function value.
+The library does not choose or convert units. Relative tolerances and counts have no unit.
+
+### bisect
+
+**In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### brent
+
+**In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### toms748
+
+**In plain words:** Finds a root in an interval with few calls of your function. Use it when each call is slow or costly.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### chandrupatla
+
+**In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### itp
+
+**In plain words:** Finds a root in an interval and bounds the work that it needs. Use it when you want a fast method with a firm limit on the number of steps.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### ridders
+
+**In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. You can give them in any order.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `maxIter` iterations before it meets the tolerance.
+
+### newton
+
+**In plain words:** Finds a root when you can also give the slope of the function. Use it when the slope is easy to write and you have a good first guess.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns a `Derivatives` record with `value = f(x)`, `d1 = f'(x)` and `d2 = 0`; the slope `f'(x)` has unit V per U. It must return a finite function value.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+- `x0`: the first guess (unit U). It is finite and inside the closed interval.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** an end or `x0` is not finite; `x0` is outside the interval; an option is not valid; the values at the ends have the same sign and neither is 0; `f` returns a NaN or infinite function value; or the search uses `maxIter` iterations first.
+
+### halley
+
+**In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns a `Derivatives` record with `value = f(x)`, `d1 = f'(x)` and `d2 = f''(x)`; the second derivative has unit V per U squared. It must return a finite function value.
+- `a` and `b`: the two ends of the interval (unit U). Both are finite. `f` must change sign between them.
+- `x0`: the first guess (unit U). It is finite and inside the closed interval.
+- `options`: the settings (see `optionsDefault()`). `xtol` and `rtol` are finite and at least 0. `maxIter` is a count and is at least 1.
+
+**Result:** The root (unit U), the function value there (unit V), the final interval, the number of iterations, the number of calls of `f`, and the reason that the search stopped.
+
+**It fails when:** an end or `x0` is not finite; `x0` is outside the interval; an option is not valid; the values at the ends have the same sign and neither is 0; `f` returns a NaN or infinite function value; or the search uses `maxIter` iterations first.
+
+### expandBracket
+
+**In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
+
+**Inputs:**
+- `f`: your function. It takes `x` (unit U) and returns `f(x)` (unit V). It must return a finite number.
+- `a` and `b`: the start interval (unit U). Both are finite. You can give them in any order.
+- `factor`: how much the width grows at each step. It is dimensionless, finite and greater than 1. A value of 2 doubles the width.
+- `maxSteps`: the largest number of widening steps. It is a count. It can be 0, and then the function only checks the start interval.
+
+**Result:** The ends `lo` and `hi` (unit U), the values `fLo` and `fHi` (unit V), and the number of calls of `f`. Give `lo` and `hi` to a solver.
+
+**It fails when:** `factor` is not finite or is not greater than 1; an end is not finite (also after a widening that overflows); `f` returns NaN or infinity; or no zero and no sign change appear within `maxSteps`.
+
+### optionsDefault
+
+`optionsDefault()` calls `rm_roots_options_default`. It returns an `Options` record.
+`optionsDefaultF32()` calls `rm_roots_options_default_f32` and returns `OptionsF32`.
+These methods take no input. The C library supplies the absolute tolerance in U,
+the dimensionless relative tolerance and the iteration count.
+Create a new options record to choose different tolerances.
+
+### version
+
+`version()` calls `rm_roots_version`. It takes no input and returns the native version string.
+
+### statusName
+
+`statusName(ErrorKind kind)` calls `rm_roots_status_name` and returns its text name.
+It accepts an enum, including `OK`, and never exposes a numeric status.
+
+### Detail methods
+
+`bisectDetail`, `brentDetail`, `toms748Detail`, `chandrupatlaDetail`, `itpDetail`,
+`riddersDetail`, `newtonDetail`, `halleyDetail` and `expandBracketDetail` have the
+same arguments and results as their corresponding methods. Each has both precisions.
+Both spellings use the C `_detail` entry points so every failure includes error data.
+
+## C header coverage
+
+Every function in the C header has a Java method. None is excluded.
+The `_f32` solver functions map to float overloads. The default-options functions
+use separate method names because Java cannot overload by return type.
+
+Not in this language: attach_derivative
+
+The C header has no `attach_derivative` function, dual-number type or slice argument.
+
+## Release notes
+
+- 0.1.2: Java 22 FFM binding for eight solvers, bracket expansion, default options,
+  error details, status names and the native version. Both float precisions are supported.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
