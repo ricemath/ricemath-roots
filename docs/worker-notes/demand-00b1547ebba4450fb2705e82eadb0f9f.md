@@ -19,3 +19,4 @@ The full gate continues through the existing language packages; MATLAB lint and 
 The existing Octave package tests are still running without new output. No additional changes are needed; waiting for the complete gate rather than skipping a required check.
 MATLAB/Octave completed with 12 passing tests, 2990 fixture solves and 3484 catalog lines. WebAssembly builds, wrapper smoke checks and page examples passed; the gate continues through other languages.
 The gate stopped in existing Go staticcheck because its default cache is read-only. Rerunning with XDG_CACHE_HOME under target/tool-cache so no protected directory is written.
+The complete gate rerun is using a writable tool cache. All Java functionality, documentation, fixture replay and loader checks are complete; no code change was required for the cache failure.
