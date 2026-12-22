@@ -63,69 +63,105 @@ public final class Roots {
     }
 
     /** Tolerances: xtol in input units, rtol dimensionless, maxIter a count.
+     *
      * @param xtol xtol value
+     *
      * @param rtol rtol value
+     *
      * @param maxIter maxIter value
      */
     public record Options(double xtol, double rtol, long maxIter) {}
 
     /** Root, function value, final interval, counts and stop reason.
+     *
      * @param root root value
+     *
      * @param value value value
+     *
      * @param lo lo value
+     *
      * @param hi hi value
+     *
      * @param iterations iterations value
+     *
      * @param evaluations evaluations value
+     *
      * @param stop stop value
      */
     public record Result(double root, double value, double lo, double hi, long iterations, long evaluations, Stop stop) {}
 
     /** Expanded interval, endpoint values and evaluation count.
+     *
      * @param lo lo value
+     *
      * @param hi hi value
+     *
      * @param fLo fLo value
+     *
      * @param fHi fHi value
+     *
      * @param evaluations evaluations value
      */
     public record Bracket(double lo, double hi, double fLo, double fHi, long evaluations) {}
 
     /** Function value and derivatives in output units, output/input and output/input squared.
+     *
      * @param value value value
+     *
      * @param d1 d1 value
+     *
      * @param d2 d2 value
      */
     public record Derivatives(double value, double d1, double d2) {}
 
     /** Tolerances: xtol in input units, rtol dimensionless, maxIter a count.
+     *
      * @param xtol xtol value
+     *
      * @param rtol rtol value
+     *
      * @param maxIter maxIter value
      */
     public record OptionsF32(float xtol, float rtol, long maxIter) {}
 
     /** Root, function value, final interval, counts and stop reason.
+     *
      * @param root root value
+     *
      * @param value value value
+     *
      * @param lo lo value
+     *
      * @param hi hi value
+     *
      * @param iterations iterations value
+     *
      * @param evaluations evaluations value
+     *
      * @param stop stop value
      */
     public record ResultF32(float root, float value, float lo, float hi, long iterations, long evaluations, Stop stop) {}
 
     /** Expanded interval, endpoint values and evaluation count.
+     *
      * @param lo lo value
+     *
      * @param hi hi value
+     *
      * @param fLo fLo value
+     *
      * @param fHi fHi value
+     *
      * @param evaluations evaluations value
      */
     public record BracketF32(float lo, float hi, float fLo, float fHi, long evaluations) {}
 
     /** Function value and derivatives in output units, output/input and output/input squared.
+     *
      * @param value value value
+     *
      * @param d1 d1 value
+     *
      * @param d2 d2 value
      */
     public record DerivativesF32(float value, float d1, float d2) {}
@@ -171,28 +207,44 @@ public final class Roots {
     /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
     @FunctionalInterface
     public interface Function {
-        /** Evaluate at x. @param x input in caller units @return function data */
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
         double apply(double x);
     }
 
     /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
     @FunctionalInterface
-    public interface FloatFunction {
-        /** Evaluate at x. @param x input in caller units @return function data */
+    public interface FloatFunction extends Function {
+        /** Evaluate after rounding to float.
+         *
+     * @param x input
+         *
+     * @return rounded function value
+         */
+        @Override
+        default double apply(double x) { return apply((float) x); }
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
         float apply(float x);
     }
 
     /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
     @FunctionalInterface
     public interface DerivativeFunction {
-        /** Evaluate at x. @param x input in caller units @return function data */
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
         Derivatives apply(double x);
     }
 
     /** Synchronous callback; runtime exceptions and errors are rethrown after C returns. */
     @FunctionalInterface
     public interface FloatDerivativeFunction {
-        /** Evaluate at x. @param x input in caller units @return function data */
+        /** Evaluate at x.
+     * @param x input in caller units
+     * @return function data */
         DerivativesF32 apply(float x);
     }
 
@@ -322,22 +374,28 @@ public final class Roots {
         return Double.valueOf(value);
     }
 
-    /** Read the C default tolerances. @return default options */
+    /** Read the C default tolerances.
+     * @return default options */
     public static Options optionsDefault() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = arena.allocate(24, 8);
             int status = (int) invoke("options_default", FunctionDescriptor.of(I, P), out);
             if (status != 0) throw new AssertionError("C default options failed");
-            return new Options((double) number(out, 0, false), (double) number(out, 8, false),
+            return new Options(number(out, 0, false), number(out, 8, false),
                     Integer.toUnsignedLong(out.get(I, 16)));
         }
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -346,10 +404,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -358,10 +421,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -370,10 +438,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -382,10 +455,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -394,10 +472,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -406,10 +489,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -418,10 +506,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -430,10 +523,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -442,10 +540,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -454,10 +557,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -466,10 +574,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -478,11 +591,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -491,11 +610,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -504,11 +629,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -517,11 +648,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -530,11 +667,17 @@ public final class Roots {
     }
 
     /** Expand an interval about its centre.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param factor dimensionless expansion factor greater than one
+     *
      * @param maxSteps maximum expansion count
+     *
      * @return expanded bracket
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -543,11 +686,17 @@ public final class Roots {
     }
 
     /** Expand an interval about its centre.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param factor dimensionless expansion factor greater than one
+     *
      * @param maxSteps maximum expansion count
+     *
      * @return expanded bracket
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -555,7 +704,8 @@ public final class Roots {
         return expandBracket(f, a, b, factor, maxSteps);
     }
 
-    /** Read the C default tolerances. @return default options */
+    /** Read the C default tolerances.
+     * @return default options */
     public static OptionsF32 optionsDefaultF32() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = arena.allocate(24, 8);
@@ -567,10 +717,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -579,10 +734,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -591,10 +751,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -603,10 +768,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -615,10 +785,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -627,10 +802,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -639,10 +819,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -651,10 +836,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -663,10 +853,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -675,10 +870,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -687,10 +887,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -699,10 +904,15 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -711,11 +921,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -724,11 +940,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -737,11 +959,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -750,11 +978,17 @@ public final class Roots {
     }
 
     /** Find a root inside a sign-changing interval.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param x0 initial estimate in input units
+     *
      * @param options tolerances and iteration count
+     *
      * @return root, value, interval and counts
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -763,11 +997,17 @@ public final class Roots {
     }
 
     /** Expand an interval about its centre.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param factor dimensionless expansion factor greater than one
+     *
      * @param maxSteps maximum expansion count
+     *
      * @return expanded bracket
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -776,11 +1016,17 @@ public final class Roots {
     }
 
     /** Expand an interval about its centre.
+     *
      * @param f synchronous function callback
+     *
      * @param a first endpoint in input units
+     *
      * @param b second endpoint in input units
+     *
      * @param factor dimensionless expansion factor greater than one
+     *
      * @param maxSteps maximum expansion count
+     *
      * @return expanded bracket
      * @throws RootsException if the C library rejects the input or cannot converge
      */
@@ -788,11 +1034,14 @@ public final class Roots {
         return expandBracket(f, a, b, factor, maxSteps);
     }
 
-    /** Read the native version. @return nonempty version string */
+    /** Read the native version.
+     * @return nonempty version string */
     public static String version() {
         return ((MemorySegment) invoke("version", FunctionDescriptor.of(P))).reinterpret(256).getString(0);
     }
-    /** Read a native status name. @param kind error kind @return native name */
+    /** Read a native status name.
+     * @param kind error kind
+     * @return native name */
     public static String statusName(ErrorKind kind) {
         return ((MemorySegment) invoke("status_name", FunctionDescriptor.of(P, I),
                 Objects.requireNonNull(kind).ordinal())).reinterpret(256).getString(0);
