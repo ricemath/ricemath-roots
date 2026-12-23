@@ -103,8 +103,8 @@ jobs:
             flags="-C target-cpu=${{ matrix.level }} -C target-feature=-fma"
           fi
           echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
-          rustc tests/c-archives/cpu.rs -o target-cpu-check
-          if ./target-cpu-check "$LEVEL"; then
+          rustc tests/c-archives/cpu.rs -o target-cpu-check.exe
+          if ./target-cpu-check.exe "$LEVEL"; then
             echo "CAN_RUN=yes" >> "$GITHUB_ENV"
           elif [[ "$LEVEL" == x86-64-v4 ]]; then
             echo "CAN_RUN=no" >> "$GITHUB_ENV"
@@ -177,6 +177,11 @@ jobs:
         if: runner.os == 'Windows' && env.CAN_RUN == 'yes'
         shell: pwsh
         run: |
+          $output = & cargo rustc --offline --locked --release --target $env:TARGET -p $env:LIB_CAPI_PACKAGE --lib --crate-type staticlib -- --print native-static-libs 2>&1
+          if ($LASTEXITCODE -ne 0) { throw 'Could not obtain Rust native libraries' }
+          $libraryLines = @($output | ForEach-Object { "$_" } | Select-String 'native-static-libs:\s*(.+)$')
+          if ($libraryLines.Count -eq 0) { throw 'Rust did not report native-static-libs' }
+          $libraries = $libraryLines[-1].Matches[0].Groups[1].Value.Trim() -split '\s+'
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
@@ -184,7 +189,7 @@ jobs:
           $helper = "$pwd\target\catalog\$env:TARGET\release\$env:SHARED"
           foreach ($kind in @('static', 'shared')) {
             $lib = if ($kind -eq 'static') { $env:STATIC } else { "$($env:LIB_CAPI_FILE).dll.lib" }
-            & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
+            & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib $($libraries -join ' ') /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
             if ($LASTEXITCODE -ne 0) { throw "C $kind replay failed" }
           }
           if (Compare-Object (Get-Content target/replay-static.txt) (Get-Content target/replay-shared.txt)) { throw 'Replay output differs' }
