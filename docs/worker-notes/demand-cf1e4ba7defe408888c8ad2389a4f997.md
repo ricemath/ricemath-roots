@@ -3,3 +3,4 @@ I will measure both builds at the requested batch sizes and use the measured thr
 I will document the decision and validate with focused Node tests and the repository gate.
 Added fallback/override tests first; building the normal module to confirm they fail before the loader change. Candidate builds use separate target directories and explicit target features.
 The two new selection tests failed on the original loader and pass after adding auto/off/on with a supplied SIMD candidate. Added independent catalog replays of both builds to the gate and a forced-build result/error comparison.
+Both candidate catalog replays passed: 3484 catalog calls and 378 JavaScript calls each match native result bits. Loader checks and forced normal/SIMD result checks pass; benchmark sampling is in progress.
