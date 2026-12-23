@@ -17,3 +17,4 @@ The gate stopped at Go staticcheck because its default cache path is read-only. 
 - 2026-12-23T10:02:37Z launcher: no commit for 60 s; 714 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
 The cache-adjusted gate rerun has passed the Rust suites again and reached Arm emulation. The source files are unchanged while validation runs.
 The cache-adjusted gate has passed the archive checks and C examples again and is running Octave package replay. No code changes were needed for the cache failure.
+The rerun passed MATLAB/Octave and WebAssembly and reached Go staticcheck with the workspace cache setting. Waiting for the remaining full-gate checks.
