@@ -61,6 +61,12 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`crate::brent()`] or [`crate::bisect()`] as alternatives, and
+/// [`crate::batch::chandrupatla_batch()`] for many brackets. The method is [Chandrupatla's
+/// method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method).
+///
 /// # See also
 ///
 /// [`crate::brent()`] uses a different interpolation safeguard;

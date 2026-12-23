@@ -61,6 +61,11 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`crate::bisect()`] or [`crate::brent()`] as alternatives. The method is [Ridders'
+/// method](https://en.wikipedia.org/wiki/Ridders%27_method).
+///
 /// # See also
 ///
 /// [`crate::bisect()`] uses one evaluation per iteration; [`crate::brent()`] uses interpolation.

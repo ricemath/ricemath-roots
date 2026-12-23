@@ -60,6 +60,12 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Use this solver when you want a firm limit on the work. [`crate::bisect()`] and
+/// [`crate::brent()`] are the alternatives. The method is the [ITP
+/// method](https://en.wikipedia.org/wiki/ITP_method).
+///
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::brent()`] uses safeguarded interpolation.

@@ -52,6 +52,13 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// This is the most certain solver and the slowest. Use [`crate::brent()`] or
+/// [`crate::toms748()`] when each call of `f` costs much. Get a bracket from
+/// [`crate::expand_bracket()`] when you have none. The method is the [bisection
+/// method](https://en.wikipedia.org/wiki/Bisection_method).
+///
 /// # See also
 ///
 /// [`crate::brent()`] uses safeguarded interpolation; [`crate::batch::bisect_batch()`]

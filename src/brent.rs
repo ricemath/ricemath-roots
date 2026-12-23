@@ -61,6 +61,12 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Use this solver first when you have a bracket and no derivative. [`crate::bisect()`] is the
+/// plain alternative and [`crate::expand_bracket()`] finds a bracket. The method is [Brent's
+/// method](https://en.wikipedia.org/wiki/Brent%27s_method).
+///
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
