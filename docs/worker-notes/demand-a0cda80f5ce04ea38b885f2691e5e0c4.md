@@ -1,4 +1,0 @@
-Plan: add csharp/RiceMath.Roots.csproj packaging, nuget.yml, gate step for pack+replay, README install, workflow list test.
-- 2026-12-23T18:49:39Z launcher: no commit for 60 s; 161 s elapsed. Files changed so far: .github/workflows/nuget.yml, csharp/README.md, csharp/src/LibraryLoader.cs, csharp/src/RiceMath.Roots.csproj, csharp/tests/RiceMath.Roots.Tests.csproj, docs/worker-notes/demand-a0cda80f5ce04ea38b885f2691e5e0c4.md, tools/gate.sh.
-- 2026-12-23T18:51:14Z launcher: no commit for 60 s; 256 s elapsed. Files changed so far: .github/workflows/nuget.yml, csharp/README.md, csharp/src/LibraryLoader.cs, csharp/src/RiceMath.Roots.csproj, csharp/tests/RiceMath.Roots.Tests.csproj, docs/worker-notes/demand-a0cda80f5ce04ea38b885f2691e5e0c4.md, tools/gate.sh.
-Done: csproj pack, nuget.yml, gate step, README, changelog; C# step verified
