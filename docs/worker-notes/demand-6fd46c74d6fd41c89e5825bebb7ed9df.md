@@ -28,3 +28,4 @@ The third gate run passed Octave and is progressing through WebAssembly and Go; 
 - 2026-12-23T10:11:45Z launcher: no commit for 61 s; 1262 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
 Go lint passed in the third run. The gate is running race tests and benchmarks before retrying the standalone archive check with system Git.
 System Git fixed the standalone Go check: the isolated module tests passed. Ada build, formatting and lint passed; the gate is now running SPARK proofs.
+Ada, Fortran and COBOL checks passed, followed by all 105 Python binding tests. The gate is building the Python wheel before its remaining binding checks.
