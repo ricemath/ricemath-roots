@@ -24,3 +24,4 @@ The Go copy failure came from the worker Git wrapper truncating binary archive o
 - 2026-12-23T10:08:13Z launcher: no commit for 60 s; 1050 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
 The gate rerun with system Git and a writable cache has passed Rust/no_std/SIMD checks and is entering cross-target tests. No source failures have appeared.
 The third gate run has passed the archive checks and reached Octave again; system Git fixes the standalone Go archive path without changing source.
+The third gate run passed Octave and is progressing through WebAssembly and Go; archive validation remains green. The selected Python interpreter also has the required pytest import.
