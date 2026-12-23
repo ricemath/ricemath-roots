@@ -8,9 +8,23 @@ It calls the C library from C#, F# and Visual Basic through source-generated P/I
 
 ## Install
 
-The assembly is `RiceMath.Roots`. It has no third-party package. Get the
-[C# sources](https://github.com/ricemath/ricemath-roots/tree/main/csharp) and the C library for your
-operating system, then add a project reference:
+```sh
+dotnet add package RiceMath.Roots
+```
+
+The package holds the C library; you install nothing else. It has no package dependency. The
+library is in `runtimes/<rid>/native/` for these platforms:
+
+- `linux-x64`
+- `linux-arm64`
+- `osx-x64`
+- `osx-arm64`
+- `win-x64`
+
+`win-arm64` is not built: no workflow of this repository builds the C library for Windows on Arm.
+On that platform build the C library yourself and set `RICEMATH_ROOTS_LIB`.
+
+To work from the sources instead, add a project reference and supply the C library:
 
 ```sh
 dotnet add reference csharp/src/RiceMath.Roots.csproj

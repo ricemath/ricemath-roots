@@ -1,0 +1,189 @@
+name: NuGet
+
+# A manual start builds the package and runs the C# replay from it. Only a v* tag publishes.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-roots-capi
+  LIB_CAPI_FILE: ricemath_roots_capi
+  CARGO_BUILD_JOBS: '2'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            shared: so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            shared: so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            shared: dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            shared: dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            shared: dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library as <rid>/<file>
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
+          file="${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}"
+          mkdir -p "stage/${{ matrix.rid }}"
+          cp "target/$TARGET/release/$file" "stage/${{ matrix.rid }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: stage
+          if-no-files-found: error
+
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: target/csharp/native
+      - name: Check the version and the platform set
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          proj=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' csharp/src/RiceMath.Roots.csproj | head -n 1)
+          test "$version" = "$proj"
+          for r in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            ls target/csharp/native/$r/* > /dev/null
+          done
+      - name: Pack
+        run: dotnet pack csharp/src/RiceMath.Roots.csproj -c Release -warnaserror
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: target/csharp/nupkg/*.nupkg
+          if-no-files-found: error
+
+  replay:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: feed
+      - name: Make the catalog results and the header copy for the replay
+        run: |
+          cargo fetch --locked --target "${{ matrix.target }}"
+          mkdir -p target/csharp
+          cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/csharp/catalog_results.tsv
+      - name: Run the C# replay from the package with no library variable
+        run: |
+          unset RICEMATH_ROOTS_LIB
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          cat > target/csharp/feed.config <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration><packageSources><clear /><add key="local" value="$PWD/feed" /></packageSources></configuration>
+          XML
+          dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile target/csharp/feed.config -p:UsePackage=true -p:PackageVersion="$version"
+          dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -p:UsePackage=true -p:PackageVersion="$version"
+          dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
+            target/csharp/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    env:
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the secret, the tag and the published versions
+        id: gate
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "ERROR: the environment nuget lacks the secret NUGET_API_KEY. Set it and run the tag again." >&2
+            exit 1
+          fi
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://api.nuget.org/v3-flatcontainer/ricemath.roots/${version}/ricemath.roots.nuspec" || true)
+          if [ "$code" = 200 ]; then
+            echo "Version $version is already on NuGet; nothing to do."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.gate.outputs.publish == 'yes'
+        with:
+          name: nuget-package
+          path: feed
+      - name: Push to NuGet
+        if: steps.gate.outputs.publish == 'yes'
+        run: dotnet nuget push "feed/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
