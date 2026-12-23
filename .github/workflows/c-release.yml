@@ -32,22 +32,47 @@ jobs:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
+            level: baseline
             os: ubuntu-24.04
             shared: so
             static: a
           - target: aarch64-unknown-linux-gnu
+            level: baseline
             os: ubuntu-24.04-arm
             shared: so
             static: a
           - target: x86_64-apple-darwin
+            level: baseline
             os: macos-15-intel
             shared: dylib
             static: a
           - target: aarch64-apple-darwin
+            level: baseline
             os: macos-15
             shared: dylib
             static: a
           - target: x86_64-pc-windows-msvc
+            level: baseline
+            os: windows-2025
+            shared: dll
+            static: lib
+          - target: x86_64-unknown-linux-gnu
+            level: x86-64-v3
+            os: ubuntu-24.04
+            shared: so
+            static: a
+          - target: x86_64-unknown-linux-gnu
+            level: x86-64-v4
+            os: ubuntu-24.04
+            shared: so
+            static: a
+          - target: x86_64-pc-windows-msvc
+            level: x86-64-v3
+            os: windows-2025
+            shared: dll
+            static: lib
+          - target: x86_64-pc-windows-msvc
+            level: x86-64-v4
             os: windows-2025
             shared: dll
             static: lib
@@ -57,6 +82,7 @@ jobs:
         shell: bash
     env:
       TARGET: ${{ matrix.target }}
+      LEVEL: ${{ matrix.level }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
@@ -65,6 +91,28 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Fetch locked dependencies before the offline build
         run: cargo fetch --locked --target "$TARGET"
+      - name: Build baseline replay inputs and catalog callbacks
+        run: |
+          cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target-baseline.tsv
+          cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
+      - name: Select the fixed processor level
+        run: |
+          flags=""
+          if [[ "$TARGET" == x86_64-* ]]; then flags="-C target-feature=-fma"; fi
+          if [[ "$LEVEL" != baseline ]]; then
+            flags="-C target-cpu=${{ matrix.level }} -C target-feature=-fma"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+          rustc tests/c-archives/cpu.rs -o target-cpu-check.exe
+          if ./target-cpu-check.exe "$LEVEL"; then
+            echo "CAN_RUN=yes" >> "$GITHUB_ENV"
+          elif [[ "$LEVEL" == x86-64-v4 ]]; then
+            echo "CAN_RUN=no" >> "$GITHUB_ENV"
+            echo "$TARGET $LEVEL: built and not run (runner lacks the full processor level)"
+          else
+            echo "ERROR: runner does not support $LEVEL" >&2
+            exit 1
+          fi
       - name: Build the C libraries
         run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
       - name: Name the library files
@@ -76,6 +124,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          if [[ "$LEVEL" != baseline ]]; then package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}-${LEVEL}"; fi
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
@@ -88,7 +137,7 @@ jobs:
             cp "target/$TARGET/release/${LIB_CAPI_FILE}.dll.lib" "$package/lib/"
           fi
       - name: Compile and link the staged Unix libraries
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && env.CAN_RUN == 'yes'
         run: |
           flags=()
           libs=(-lm)
@@ -101,7 +150,7 @@ jobs:
             LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
           fi
       - name: Compile, link and run the staged Windows DLL
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.CAN_RUN == 'yes'
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -110,6 +159,50 @@ jobs:
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
           & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
           if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
+      - name: Replay the staged libraries
+        if: runner.os != 'Windows' && env.CAN_RUN == 'yes'
+        run: |
+          libs=(-lm)
+          flags=()
+          if [[ "$RUNNER_OS" == Linux ]]; then libs+=(-ldl -lpthread); fi
+          if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
+          helper="$PWD/target/catalog/$TARGET/release/$SHARED"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" tests/c-archives/replay.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/archive-replay-static
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" tests/c-archives/replay.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/archive-replay-shared
+          target/archive-replay-static "$helper" < target-baseline.tsv > target/replay-static.txt
+          LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/archive-replay-shared "$helper" < target-baseline.tsv > target/replay-shared.txt
+          cmp target/replay-static.txt target/replay-shared.txt
+          cat target/replay-static.txt
+      - name: Replay the staged Windows libraries
+        if: runner.os == 'Windows' && env.CAN_RUN == 'yes'
+        shell: pwsh
+        run: |
+          $output = & cargo rustc --offline --locked --release --target $env:TARGET -p $env:LIB_CAPI_PACKAGE --lib --crate-type staticlib -- --print native-static-libs 2>&1
+          if ($LASTEXITCODE -ne 0) { throw 'Could not obtain Rust native libraries' }
+          $libraryLines = @($output | ForEach-Object { "$_" } | Select-String 'native-static-libs:\s*(.+)$')
+          if ($libraryLines.Count -eq 0) { throw 'Rust did not report native-static-libs' }
+          $libraries = $libraryLines[-1].Matches[0].Groups[1].Value.Trim() -split '\s+'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC was not found' }
+          $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
+          $helper = "$pwd\target\catalog\$env:TARGET\release\$env:SHARED"
+          foreach ($kind in @('static', 'shared')) {
+            $lib = if ($kind -eq 'static') { $env:STATIC } else { "$($env:LIB_CAPI_FILE).dll.lib" }
+            & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib $($libraries -join ' ') /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
+            if ($LASTEXITCODE -ne 0) { throw "C $kind replay failed" }
+          }
+          if (Compare-Object (Get-Content target/replay-static.txt) (Get-Content target/replay-shared.txt)) { throw 'Replay output differs' }
+          Get-Content target/replay-static.txt
+      - name: Record archive execution status
+        run: |
+          if [[ "$CAN_RUN" == yes ]]; then
+            status="$TARGET $LEVEL: fixture replay passed with equal baseline bits (static and shared)."
+          else
+            status="$TARGET $LEVEL: built and not run (runner lacks the full processor level)."
+          fi
+          echo "$status"
+          printf '%s\n' "$status" > "dist/validation-${TARGET}-${LEVEL}.txt"
       - name: Pack with stable entry order and timestamps
         run: |
           python - <<'PY'
@@ -146,7 +239,8 @@ jobs:
       - name: Test the archive and check its size
         run: |
           limit=$((2 * 1024 * 1024 * 1024))
-          for f in dist/*; do
+          for f in dist/*.tar.gz dist/*.zip; do
+            [[ -f "$f" ]] || continue
             size=$(wc -c < "$f")
             [ "$size" -lt "$limit" ] || { echo "ERROR: $f is 2 GiB or more" >&2; exit 1; }
             case "$f" in
@@ -160,7 +254,7 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c-archive-${{ matrix.target }}
+          name: c-archive-${{ matrix.target }}-${{ matrix.level }}
           path: dist/*
           if-no-files-found: error
 
@@ -192,7 +286,18 @@ jobs:
             test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
           done
           archives=(*.tar.gz *.zip)
-          test "${#archives[@]}" -eq 5
+          for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
+            extension=tar.gz
+            if [[ "$target" == *windows* ]]; then extension=zip; fi
+            for level in x86-64-v3 x86-64-v4; do
+              test -s "${LIB_CAPI_PACKAGE}-${version}-${target}-${level}.${extension}"
+            done
+          done
+          test "${#archives[@]}" -eq 9
+          statuses=(validation-*.txt)
+          test "${#statuses[@]}" -eq 9
+          printf '%s\n\n' '<!-- c-archive-validation -->' 'Prebuilt C libraries. The normal archive is recommended. Verify downloads with SHA256SUMS.txt.' > RELEASE-NOTES.md
+          cat validation-*.txt >> RELEASE-NOTES.md
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Attach the verified archives to the tag release
@@ -200,5 +305,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          if gh release view "$GITHUB_REF_NAME" --json body --jq .body > dist/EXISTING-NOTES.md; then
+            python - <<'PYNOTES'
+          from pathlib import Path
+          marker = '<!-- c-archive-validation -->'
+          previous = Path('dist/EXISTING-NOTES.md').read_text().split(marker)[0].rstrip()
+          notes = Path('dist/RELEASE-NOTES.md')
+          notes.write_text(previous + '\n\n' + notes.read_text())
+          PYNOTES
+            gh release edit "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
+          fi
           gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber

@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- C downloads include fixed x86-64-v3 and x86-64-v4 archives for Linux and Windows, with replay status in the release notes. The normal archive remains recommended.
+
 - The SIMD kernels for the batch functions need the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 
