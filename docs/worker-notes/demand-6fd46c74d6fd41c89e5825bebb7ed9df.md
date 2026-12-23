@@ -20,3 +20,4 @@ The cache-adjusted gate has passed the archive checks and C examples again and i
 The rerun passed MATLAB/Octave and WebAssembly and reached Go staticcheck with the workspace cache setting. Waiting for the remaining full-gate checks.
 The workspace cache resolved the permission failure: Go staticcheck, golangci-lint and race-detector tests passed. The gate is running Go cross builds next.
 The rerun passed Go lint and tests, then failed in the existing standalone Go copy check with a tar-format error. Inspecting that gate step to identify the cause.
+The Go copy failure came from the worker Git wrapper truncating binary archive output to 12288 bytes; system Git produced a valid 276480-byte archive with 54 entries. Rerunning the gate with system Git first on PATH and the workspace cache.
