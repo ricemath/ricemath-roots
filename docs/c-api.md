@@ -52,6 +52,36 @@ Windows uses `ricemath-roots-capi-<version>-<target>.zip`.
 | `aarch64-apple-darwin` | macOS, Arm64 | `.tar.gz` |
 | `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC | `.zip` |
 
+The normal archive is recommended. It has no processor-level suffix and works
+with the target system's baseline processor. Choose it when you are unsure.
+
+Linux and Windows x86-64 also have fixed-level archives. Their names end in
+`-x86-64-v3.tar.gz` or `-x86-64-v4.tar.gz` on Linux, and `-x86-64-v3.zip` or
+`-x86-64-v4.zip` on Windows. For example,
+`ricemath-roots-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3.tar.gz` is the
+Linux v3 archive. Each has the same functions, inputs, units, errors and result
+bits as the normal archive. They do not select a lower processor level at run time.
+
+| Archive level | Processor and operating system requirements |
+|---|---|
+| Normal (no suffix) | The baseline processor for the target in the table above. |
+| `x86-64-v3` | All x86-64-v2 features plus AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE and OS support for AVX state. |
+| `x86-64-v4` | All v3 features plus AVX-512F, AVX-512BW, AVX-512CD, AVX-512DQ and AVX-512VL, with OS support for AVX-512 state. |
+
+The v2 features are CMPXCHG16B, LAHF/SAHF, POPCNT, SSE3, SSSE3, SSE4.1 and SSE4.2.
+On Linux, run `lscpu` to see the processor flags. Compare the full feature list;
+AVX2 alone does not prove v3 support, and AVX-512F alone does not prove v4 support.
+On Windows, use Microsoft Sysinternals Coreinfo and check processor features and
+OS support. In a virtual machine, check the features exposed to that machine.
+A program that loads an archive on a processor below its level can stop with an
+illegal instruction. This is a process failure, not a solver error code.
+
+The release notes state the replay result for each archive. A v4 archive marked
+"built and not run" was compiled on a runner without the full processor level;
+its results were not checked there. Prefer the normal archive if you need a
+replay-checked download. The quick-start example below works with every level
+on a supported processor and gives the same result.
+
 Put the downloaded files in one directory.
 Run this command before you extract an archive:
 
@@ -60,7 +90,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 The `--ignore-missing` option permits a download for only one target.
-If you download all five archives, use `sha256sum -c SHA256SUMS.txt`.
+If you download all nine archives, use `sha256sum -c SHA256SUMS.txt`.
 Each downloaded archive must report `OK`.
 Use a SHA-256 tool on Windows if `sha256sum` is not installed.
 

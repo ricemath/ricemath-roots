@@ -45,6 +45,10 @@ The same call with `brent` on `x * x - 2.0` over `[0.0, 2.0]` gives a root close
 
 The library works in Rust. The pages of other languages show the same functions.
 
+The [C library](../c-api.md#prebuilt-archives) has normal archives, which are recommended,
+and fixed x86-64-v3 and x86-64-v4 archives for Linux and Windows. The fixed archives
+need all processor features of their level. They give the same result bits.
+
 ## Words to know
 
 - **[Function](https://en.wikipedia.org/wiki/Function_%28mathematics%29):** a rule that takes one number and gives one number. You write it in your own code.
