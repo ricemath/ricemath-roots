@@ -15,6 +15,15 @@ internal static class LibraryLoader
         : OperatingSystem.IsMacOS() ? "libricemath_roots_capi.dylib"
         : "libricemath_roots_capi.so";
 
+    private static string PortableRid
+    {
+        get
+        {
+            string os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+            return os + "-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        }
+    }
+
     internal static void Install()
     {
         lock (Gate)
@@ -47,10 +56,13 @@ internal static class LibraryLoader
             throw Missing($"{Variable} is set to \"{file}\", which cannot be loaded");
         }
 
-        string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", FileName);
-        if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out var packagedHandle))
+        foreach (string rid in new[] { RuntimeInformation.RuntimeIdentifier, PortableRid })
         {
-            return packagedHandle;
+            string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", FileName);
+            if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out var packagedHandle))
+            {
+                return packagedHandle;
+            }
         }
 
         if (NativeLibrary.TryLoad(FileName, assembly, path, out var systemHandle))
