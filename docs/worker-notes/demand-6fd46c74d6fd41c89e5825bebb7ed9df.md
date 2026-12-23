@@ -2,3 +2,4 @@ I will inspect the C release workflow and existing replay checks before changing
 I will add fixed x86-64-v3/v4 archives with baseline bit comparisons and explicit v4 execution status.
 I will document archive selection and verify the acceptance criteria with focused tests and tools/gate.sh.
 Added failing archive contract tests and a C harness that compares every result field against existing baseline catalog output; next wire it into release jobs.
+Wired nine release matrix entries, replay before upload, and release execution notes; documented the normal archive first and full CPU requirements. Starting focused builds.
