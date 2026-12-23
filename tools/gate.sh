@@ -664,6 +664,12 @@ else
   cp target/wasm32-unknown-unknown/release/ricemath_roots_wasm.wasm target/wasm/ricemath_roots_wasm_catalog.wasm
   cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/wasm/catalog_results.tsv
   node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm < target/wasm/catalog_results.tsv
+  bash wasm/build-simd-pilot.sh
+  node --test wasm/tests/simd.mjs
+  for variant in normal simd128; do
+    node tools/wasm-replay/replay.mjs "target/wasm/pilot-$variant-catalog.wasm" < target/wasm/catalog_results.tsv
+  done
+  node --test wasm/tests/simd-bits.mjs wasm/tests/simd-fixtures.mjs wasm/tests/simd-report.mjs
 fi
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"

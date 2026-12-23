@@ -443,3 +443,27 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **How it fits:** Call a solver such as [brent](#brent) first, then call this once for each solved root. It cannot say if the residual is small, so check that yourself.
 
+
+## WebAssembly module selection
+
+JavaScript and TypeScript users call `load(source?, options?)` to get the `f64`
+and `f32` solvers. Sources are module bytes or compiled WebAssembly modules; they
+have no physical units. An optional `simdSource` supplies a second build.
+`simd: 'auto'` selects it only when `WebAssembly.validate()` accepts SIMD128.
+`simd: 'off'` forces the normal source. `simd: 'on'` requires a candidate and SIMD128
+support. Invalid options throw `TypeError`, unsupported forced SIMD128 throws
+`Error`, and invalid modules throw WebAssembly errors. With no arguments, `load()`
+loads the package's normal build. Both builds give the same result bits.
+
+This example solves the dimensionless function `f(x) = x`. The gate checks its
+printed output in the [JavaScript examples](../../wasm/js/README.md).
+
+```js
+import { load } from '@ricemath/roots';
+const roots = await load(undefined, { simd: 'off' });
+console.log(roots.f64.bisect(x => x, -1, 1).root);
+// => 0
+```
+
+The package keeps one build because the [SIMD128 measurements](../benchmarks.md#webassembly-simd128-pilot)
+did not reach the 1.2x threshold.
