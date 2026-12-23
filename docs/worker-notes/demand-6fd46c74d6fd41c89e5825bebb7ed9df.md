@@ -15,3 +15,4 @@ The full gate passed archive replay, C smoke, C++ header and all 11 C page examp
 The gate passed MATLAB/Octave and WebAssembly, including their catalog replays, and is now running Go checks. No task-specific failures remain.
 The gate stopped at Go staticcheck because its default cache path is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under target/gate-cache.
 - 2026-12-23T10:02:37Z launcher: no commit for 60 s; 714 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
+The cache-adjusted gate rerun has passed the Rust suites again and reached Arm emulation. The source files are unchanged while validation runs.
