@@ -59,7 +59,7 @@ Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
 ## JavaScript wrapper
 
 `wasm/js/roots.js` is an ES module for Node 22 and browsers. It exports `STATUS`
-(frozen numeric ABI statuses), `RootsError`, and `load(source)`. Supply an
+(frozen numeric ABI statuses), `RootsError`, and `load(source, options?)`. Supply an
 `ArrayBuffer`, typed array, or compiled `WebAssembly.Module`; `load` returns
 `{ version, exports, f64, f32 }`. The raw instance exports are available for expert use.
 The `@ricemath/roots` package includes declarations in `roots.d.ts`. It also ships
@@ -188,3 +188,36 @@ To run the replay directly after building with `--features catalog`:
 cargo run --offline --locked -j 2 -p ricemath-roots-wasm --features catalog --example catalog_results | node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm
 ```
 The gate builds and copies that catalog module separately from the default module.
+
+## SIMD128 selection and package size
+
+The npm package keeps one normal `roots.wasm`. The SIMD128 pilot reached at most
+1.122x for the two tested functions, below the required 1.2x. See the full
+[measurements and decision](benchmarks.md#webassembly-simd128-pilot). No second
+build is planned for the other libraries from this pilot.
+
+To build both candidates offline, run `bash wasm/build-simd-pilot.sh`. This writes
+normal and SIMD128 modules, with separate catalog modules, under `target/wasm/`.
+The default normal module is 91,758 bytes; the SIMD128 candidate is 89,839 bytes.
+Neither catalog module is included in the npm package.
+
+For experiments, call `load(normalBytes, { simdSource: simdBytes })`. Sources accept
+bytes or compiled `WebAssembly.Module` objects, without physical units. The returned
+object and solver signatures are the same. The default `simd: 'auto'` uses
+`WebAssembly.validate()` on a small SIMD128 module to select the candidate; a host
+without SIMD128 uses the normal bytes. `simd: 'off'` forces the normal bytes.
+`simd: 'on'` requires both a candidate and SIMD128 support. Missing candidate or
+invalid mode throws `TypeError`; unsupported forced SIMD128 throws `Error`.
+Compilation and instantiation errors propagate. No candidate is fetched by default.
+
+Supported browser families are Chrome, Edge, Firefox and Safari when ES modules,
+WebAssembly, BigInt and the standard typed-array APIs are enabled. The normal
+package does not require SIMD128. Candidate selection depends on feature validation,
+not a browser version or user-agent string. Browser execution was not measured in
+this pilot; the automated runtime checks use Node 22.22.1.
+
+The gate replays both catalog modules against native reference bits, then reads
+all 397 generated fixture rows and compares 2,998 forced-build solver pairs. It
+also checks selection with SIMD validation forced to fail, plus success, errors,
+partial results and reversed brackets in both precisions. New Node tests take
+less than one minute; performance measurements are a separate command.

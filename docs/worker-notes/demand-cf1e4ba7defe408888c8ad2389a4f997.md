@@ -4,3 +4,4 @@ I will document the decision and validate with focused Node tests and the reposi
 Added fallback/override tests first; building the normal module to confirm they fail before the loader change. Candidate builds use separate target directories and explicit target features.
 The two new selection tests failed on the original loader and pass after adding auto/off/on with a supplied SIMD candidate. Added independent catalog replays of both builds to the gate and a forced-build result/error comparison.
 Both candidate catalog replays passed: 3484 catalog calls and 378 JavaScript calls each match native result bits. Loader checks and forced normal/SIMD result checks pass; benchmark sampling is in progress.
+Benchmark completed: best speed-up 1.122x, below 1.2x, so retain the single-build npm package and do not expand the pilot to other libraries. All 397 fixture rows passed 2998 forced-build solver comparisons; documented measurements and loader use.

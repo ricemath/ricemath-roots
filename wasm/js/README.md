@@ -60,6 +60,23 @@ try {
 }
 ```
 
+Use `load(source, { simdSource, simd: 'auto' })` to supply an optional SIMD128
+candidate. Both sources accept bytes or a compiled module. Auto checks SIMD128
+with `WebAssembly.validate()` and uses the normal source when the check fails.
+`simd: 'off'` forces the normal build; `simd: 'on'` requires a candidate and SIMD128
+support. Invalid options throw `TypeError`; unavailable forced SIMD128 throws `Error`.
+Loading has no physical units. The returned solver object has the same API for both
+builds. The package ships one normal build; the measured pilot did not reach 1.2x.
+
+This example forces the normal build and solves the dimensionless function `f(x) = x`:
+
+```js
+import { load } from '@ricemath/roots';
+const roots = await load(undefined, { simd: 'off' });
+console.log(roots.f64.bisect(x => x, -1, 1).root);
+// => 0
+```
+
 ## TypeScript
 
 The package has its own type declarations (`roots.d.ts`). You need no `@types` package. In `tsconfig.json` use `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `bundler`). In `package.json` use `"type": "module"`.
