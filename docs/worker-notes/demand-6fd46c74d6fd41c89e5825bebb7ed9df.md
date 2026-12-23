@@ -12,3 +12,5 @@ Final focused tests, page checker and actionlint pass. The gate has passed norma
 All task code is complete and focused validation is green. Waiting for the required full gate; v4 execution is explicitly unavailable on this processor.
 The full gate passed archive replay, C smoke, C++ header and all 11 C page examples; it is now running MATLAB/Octave package checks.
 - 2026-12-23T10:01:03Z launcher: no commit for 60 s; 620 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
+The gate passed MATLAB/Octave and WebAssembly, including their catalog replays, and is now running Go checks. No task-specific failures remain.
+The gate stopped at Go staticcheck because its default cache path is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under target/gate-cache.
