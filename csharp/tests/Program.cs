@@ -1,5 +1,5 @@
 // Console tests of RiceMath.Roots. Exit code 0 when all pass, 1 on any failure.
-// Usage: dotnet RiceMath.Roots.Tests.dll <catalog_results.tsv> <header> <README> <library built with the catalog feature>
+// Usage: dotnet RiceMath.Roots.Tests.dll <catalog_results.tsv> <header> <README> <library built with the catalog feature> [catalog-only]
 
 using System.Diagnostics;
 using System.Globalization;
@@ -49,12 +49,15 @@ void Run(string name, Action test)
 string catalogPath = args.Length > 0 ? args[0] : "target/python/catalog_results.tsv";
 string headerPath = args.Length > 1 ? args[1] : "capi/include/ricemath_roots.h";
 string readmePath = args.Length > 2 ? args[2] : "csharp/README.md";
-if (args.Length > 3)
+// A fifth argument "catalog-only" gives the catalog library for the callback functions alone;
+// the binding itself then loads the C library from the package (no library variable).
+bool catalogOnly = args.Length > 4 && args[4] == "catalog-only";
+if (args.Length > 3 && !catalogOnly)
 {
     Environment.SetEnvironmentVariable("RICEMATH_ROOTS_LIB", args[3]);
 }
 
-string libPath = Environment.GetEnvironmentVariable("RICEMATH_ROOTS_LIB") ?? string.Empty;
+string libPath = args.Length > 3 ? args[3] : Environment.GetEnvironmentVariable("RICEMATH_ROOTS_LIB") ?? string.Empty;
 string fixtures = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures");
 var library = NativeLibrary.Load(libPath);
 IntPtr fd2Pointer = NativeLibrary.GetExport(library, "rm_roots_catalog_fd2");

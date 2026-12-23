@@ -1151,7 +1151,8 @@ rm -rf "$HOME/.nuget/packages/ricemath.roots/$CS_VERSION" target/csharp/obj targ
 dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile target/csharp/feed.config -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
 dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -warnaserror -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
 env -u RICEMATH_ROOTS_LIB dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
-  target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
+  "$PWD/target/python/release/$CS_FILE" catalog-only
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'

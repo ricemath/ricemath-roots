@@ -141,9 +141,13 @@ jobs:
           cargo fetch --locked --target "${{ matrix.target }}"
           mkdir -p target/csharp
           cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/csharp/catalog_results.tsv
+          cargo build --offline --locked --release --target "${{ matrix.target }}" -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
       - name: Run the C# replay from the package with no library variable
         run: |
           unset RICEMATH_ROOTS_LIB
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
+          shared=so; if [[ "$RUNNER_OS" == macOS ]]; then shared=dylib; fi; if [[ "$RUNNER_OS" == Windows ]]; then shared=dll; fi
+          file="${prefix}${LIB_CAPI_FILE}.${shared}"
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
           cat > target/csharp/feed.config <<XML
           <?xml version="1.0" encoding="utf-8"?>
@@ -152,7 +156,8 @@ jobs:
           dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile target/csharp/feed.config -p:UsePackage=true -p:PackageVersion="$version"
           dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -p:UsePackage=true -p:PackageVersion="$version"
           dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
-            target/csharp/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md
+            target/csharp/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
+            "$PWD/target/catalog/${{ matrix.target }}/release/$file" catalog-only
 
   publish:
     needs: replay
