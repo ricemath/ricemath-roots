@@ -1,3 +1,4 @@
+/** @typedef {{simd?: 'auto' | 'off' | 'on', simdSource?: BufferSource | WebAssembly.Module}} LoadOptions */
 /** @typedef {{xtol?: number, rtol?: number, maxIter?: number}} Options */
 /** @typedef {{root: number, value: number, lo: number, hi: number,
  * iterations: number, evaluations: number, stop: string}} Root */
@@ -79,9 +80,24 @@ async function packagedBytes() {
 /**
  * Instantiate caller-supplied bytes or a compiled module; with no argument, the packaged module.
  * @param {BufferSource | WebAssembly.Module} [source] Module bytes or compiled module.
+ * @param {LoadOptions} [options] Optional SIMD candidate and selection override.
  * @returns {Promise<Roots>} Independent wrapper and callback table.
  */
-export async function load(source) {
+export async function load(source, options = {}) {
+  const mode = options.simd ?? 'auto';
+  if (!['auto', 'off', 'on'].includes(mode)) throw new TypeError('invalid simd option');
+  if (mode === 'on' && options.simdSource === undefined) {
+    throw new TypeError('simdSource is required to force SIMD128');
+  }
+  if (options.simdSource !== undefined && mode !== 'off') {
+    // () -> (): i32.const 0, i8x16.splat, drop. Validation requires SIMD128.
+    const supported = WebAssembly.validate(new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0,
+      10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
+    ]));
+    if (mode === 'on' && !supported) throw new Error('SIMD128 is not supported');
+    if (supported) source = options.simdSource;
+  }
   if (source === undefined) source = await packagedBytes();
   /** @type {Map<number, Callback>} */
   const callbacks = new Map();

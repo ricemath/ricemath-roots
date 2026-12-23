@@ -61,5 +61,10 @@ export declare class RootsError extends Error {
 }
 /** File name of the module packaged next to roots.js. */
 export declare const WASM_FILE: 'roots.wasm';
+export interface LoadOptions {
+  /** Auto uses simdSource when SIMD128 validates; off/on force the normal/candidate build. */
+  simd?: 'auto' | 'off' | 'on';
+  simdSource?: BufferSource | WebAssembly.Module;
+}
 /** With no argument, loads the packaged roots.wasm (readFile in Node, fetch in a browser). */
-export declare function load(source?: BufferSource | WebAssembly.Module): Promise<Roots>;
+export declare function load(source?: BufferSource | WebAssembly.Module, options?: LoadOptions): Promise<Roots>;
