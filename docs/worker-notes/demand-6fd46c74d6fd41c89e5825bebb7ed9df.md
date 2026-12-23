@@ -35,3 +35,4 @@ The broad system PATH selected a Node binary without TypeScript support. The ori
 The final gate run preserves the original TypeScript-capable Node and overrides only Git. Rust/no_std/SIMD checks are green; waiting for cross-target and binding checks.
 - 2026-12-23T10:19:04Z launcher: no commit for 60 s; 1701 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/pages/functions.md, docs/worker-notes/demand-6fd46c74d6fd41c89e5825bebb7ed9df.md, tests/c-archives/check.sh, tests/c-archives/cpu.rs, tests/c-archives/replay.c, tests/c-archives/replay.mjs, tests/c_archives.rs, tools/gate.sh.
 The final gate run passed all archive checks and all 11 C page examples again. It is now running Octave; task source remains unchanged during validation.
+The final run passed Octave and the TypeScript consumer tests and reached WebAssembly catalog replay. Waiting for Go and the remaining binding suites.
