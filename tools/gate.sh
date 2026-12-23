@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc
+            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet
 
 step "crates.io package: file list and size"
 check_package
@@ -1054,6 +1054,19 @@ javac --release 22 -Xlint:all -Werror -cp target/java/ricemath-roots-gate.jar -d
 env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
+
+step "C#: build with no package source, format check, header coverage, replay, callbacks, threads"
+have dotnet
+mkdir -p target/python target/csharp
+cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile csharp/nuget.config
+dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -warnaserror
+dotnet format csharp/tests/RiceMath.Roots.Tests.csproj --verify-no-changes --no-restore
+dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
+  "$PWD/target/python/release/libricemath_roots_capi.so"
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'
