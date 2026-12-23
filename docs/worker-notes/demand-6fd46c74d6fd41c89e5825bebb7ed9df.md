@@ -37,3 +37,4 @@ The final gate run preserves the original TypeScript-capable Node and overrides 
 The final gate run passed all archive checks and all 11 C page examples again. It is now running Octave; task source remains unchanged during validation.
 The final run passed Octave and the TypeScript consumer tests and reached WebAssembly catalog replay. Waiting for Go and the remaining binding suites.
 The final run passed standalone Go, Ada, Fortran, COBOL and all 105 Python tests. Warm-cache wheel builds are now passing before Perl, Excel, R and Java checks.
+Python and Perl checks passed in the final run. Excel is next with the original TypeScript-capable Node, followed by R and Java.
