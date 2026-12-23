@@ -38,3 +38,4 @@ The final gate run passed all archive checks and all 11 C page examples again. I
 The final run passed Octave and the TypeScript consumer tests and reached WebAssembly catalog replay. Waiting for Go and the remaining binding suites.
 The final run passed standalone Go, Ada, Fortran, COBOL and all 105 Python tests. Warm-cache wheel builds are now passing before Perl, Excel, R and Java checks.
 Python and Perl checks passed in the final run. Excel is next with the original TypeScript-capable Node, followed by R and Java.
+Final: tools/gate.sh exited 0 and its last line was GATE GREEN, using only a Git override on PATH and a workspace XDG cache. Baseline/v3 static and shared replay matched all 3484 calls; v4 built and was explicitly not run. Archive contracts, page checks and actionlint passed.
