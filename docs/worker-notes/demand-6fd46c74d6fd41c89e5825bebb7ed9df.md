@@ -5,3 +5,4 @@ Added failing archive contract tests and a C harness that compares every result 
 Wired nine release matrix entries, replay before upload, and release execution notes; documented the normal archive first and full CPU requirements. Starting focused builds.
 Focused contract tests and page checks pass. Baseline replay passed 3484 calls; v3/v4 builds and the full project gate are running.
 Baseline and v3 static/shared replays pass all 3484 calls; this processor lacks v4. Added negative replay checks and retained prior release notes when appending archive status.
+Negative replay checks initially hit a closed stdin pipe; shortened corrupt rows so they exercise comparison failures directly. The focused rerun is in progress; gate continues through no_std checks.
