@@ -19,3 +19,4 @@ The cache-adjusted gate rerun has passed the Rust suites again and reached Arm e
 The cache-adjusted gate has passed the archive checks and C examples again and is running Octave package replay. No code changes were needed for the cache failure.
 The rerun passed MATLAB/Octave and WebAssembly and reached Go staticcheck with the workspace cache setting. Waiting for the remaining full-gate checks.
 The workspace cache resolved the permission failure: Go staticcheck, golangci-lint and race-detector tests passed. The gate is running Go cross builds next.
+The rerun passed Go lint and tests, then failed in the existing standalone Go copy check with a tar-format error. Inspecting that gate step to identify the cause.
