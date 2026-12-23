@@ -9,3 +9,4 @@ Negative replay checks initially hit a closed stdin pipe; shortened corrupt rows
 Actionlint passes. Added the existing project native-library discovery pattern for MSVC static linking; no system library list is guessed.
 The fixed-level harness and corruption checks pass, including a successful v4 compile. Full gate Rust and no_std suites pass so far; release notes now preserve existing text and replace their own status block on reruns.
 Final focused tests, page checker and actionlint pass. The gate has passed normal Rust, no_std and SIMD tests and is now checking cross-target SIMD.
+All task code is complete and focused validation is green. Waiting for the required full gate; v4 execution is explicitly unavailable on this processor.
