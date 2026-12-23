@@ -117,6 +117,13 @@ fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Use this solver when each call of `f` is costly. [`crate::brent()`] is the usual first
+/// choice and [`crate::bisect()`] is the simplest. The method is described in the [root-finding
+/// algorithm](https://en.wikipedia.org/wiki/Root-finding_algorithm) article; it has no article
+/// of its own.
+///
 /// # See also
 ///
 /// [`crate::brent()`] combines secant and quadratic steps; [`crate::bisect()`] always halves.

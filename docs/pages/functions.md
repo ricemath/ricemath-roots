@@ -4,29 +4,86 @@
 
 ## In plain words
 
-Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
+This library finds a [root](https://en.wikipedia.org/wiki/Zero_of_a_function) of a [function](https://en.wikipedia.org/wiki/Function_%28mathematics%29), which is an input for which the function gives zero. You give it your function and an <abbr title="The range of numbers between two ends, a and b.">interval</abbr>, and it gives back the root as a decimal number.
+
+**What you can do with it:**
+- Solve `f(x) = 0` when you know an interval with a <abbr title="A change of sign: the function is positive at one end and negative at the other end.">sign change</abbr>: use [brent](#brent) as the safe first choice, or [bisect](#bisect), [toms748](#toms748), [chandrupatla](#chandrupatla), [itp](#itp) or [ridders](#ridders).
+- Solve with fewer steps when you can also write the [slope](https://en.wikipedia.org/wiki/Slope) (the [derivative](https://en.wikipedia.org/wiki/Derivative)) of your function: use [newton](#newton), or [halley](#halley) when you can also give the [second derivative](https://en.wikipedia.org/wiki/Second_derivative).
+- Find an interval when you only know a place to start: use [expand_bracket](#expand_bracket), then give the result to a solver.
+- Set how exact the answer must be, and check your settings: use [Options::default](#optionsdefault), [Options::tolerance](#optionstolerance), [Options::converged](#optionsconverged) and [Options::validate](#optionsvalidate).
+- Solve many similar problems in one call: use [bisect_batch](#bisect_batch) or [chandrupatla_batch](#chandrupatla_batch), and ask [batch_kernel](#batch_kernel) which code path runs.
+- Find out how a root moves when a <abbr title="A number in your equation that you can change, such as an interest rate or a mass.">parameter</abbr> moves: use [attach_derivative](#attach_derivative).
+
+**Who uses it:**
+- Finance analysts. They find the interest rate that makes the balance of a [loan](https://en.wikipedia.org/wiki/Loan) zero after a given number of months.
+- Mechanical and civil engineers. They solve formulas that have the unknown on both sides, such as the [Colebrook equation](https://en.wikipedia.org/wiki/Colebrook_equation) for friction in a pipe.
+- Astronomers. They solve [Kepler's equation](https://en.wikipedia.org/wiki/Kepler%27s_equation) to find where a planet is on its orbit at a given time.
+- Scientists and programmers who run a model for thousands of cases. They solve all cases with one batch call.
+- Programmers who need to know how an answer changes when an input changes ([sensitivity analysis](https://en.wikipedia.org/wiki/Sensitivity_analysis)).
+
+**Main topics:**
+- [Root-finding algorithms](https://en.wikipedia.org/wiki/Root-finding_algorithm): step-by-step methods that search for a zero of a function.
+- [Intermediate value theorem](https://en.wikipedia.org/wiki/Intermediate_value_theorem): a continuous function that changes sign on an interval must be zero somewhere inside it. This is why a sign change is the key input.
+- [Bisection method](https://en.wikipedia.org/wiki/Bisection_method): cut the interval in half again and again. It is slow and always works.
+- [Interpolation](https://en.wikipedia.org/wiki/Interpolation) methods: use values that you already know to guess a better next point. The library offers [Brent's method](https://en.wikipedia.org/wiki/Brent%27s_method), [Ridders' method](https://en.wikipedia.org/wiki/Ridders%27_method), [Chandrupatla's method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method) and the [ITP method](https://en.wikipedia.org/wiki/ITP_method).
+- [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method) and [Halley's method](https://en.wikipedia.org/wiki/Halley%27s_method): use the slope (and the curvature) to jump to a better point.
+- [Implicit function theorem](https://en.wikipedia.org/wiki/Implicit_function_theorem) with [dual numbers](https://en.wikipedia.org/wiki/Dual_number): the rule that gives how a root changes with a parameter.
+- [Floating-point arithmetic](https://en.wikipedia.org/wiki/Floating-point_arithmetic) and [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon): why answers are exact only to a small <abbr title="The largest width that the final interval may have. A smaller tolerance gives a more exact answer and needs more work.">tolerance</abbr>.
+- [SIMD](https://en.wikipedia.org/wiki/SIMD): one instruction works on many numbers at once. The batch functions can use it.
+
+**A small example.** The equation `x^3 - 2x - 5 = 0` has a root between 2 and 3. This code finds it (the doc test of the crate checks the result to within `1e-11`):
+
+```rust
+use ricemath_roots::{Options, bisect};
+let r = bisect(|x: f64| x * x * x - 2.0 * x - 5.0, 2.0, 3.0, &Options::default()).unwrap();
+// r.root is 2.0945514815423265 to within 1e-11
+```
+
+The same call with `brent` on `x * x - 2.0` over `[0.0, 2.0]` gives a root close to the square root of 2 (1.41421356...). The drawing shows how bisection closes in on that root.
+
+![The curve x squared minus 2 on the interval from 0 to 2, with the two ends, the first two midpoints 1 and 1.5, and the root near 1.41421](../images/roots-bracket-bisection.svg)
+
+The library works in Rust. The pages of other languages show the same functions.
 
 ## Words to know
 
-- **Function:** a rule that takes one number and gives one number. You write it in your own code.
-- **Root:** an input for which the function gives zero.
-- **Interval:** the range of numbers between two ends, `a` and `b`.
-- **Bracket:** an interval where the function has a different sign at each end. The sign is plus or minus. A continuous function must be zero somewhere inside a bracket.
-- **Continuous:** a function with no jump. You can draw it without lifting the pen.
+- **[Function](https://en.wikipedia.org/wiki/Function_%28mathematics%29):** a rule that takes one number and gives one number. You write it in your own code.
+- **[Root](https://en.wikipedia.org/wiki/Zero_of_a_function):** an input for which the function gives zero.
+- **[Interval](https://en.wikipedia.org/wiki/Interval_%28mathematics%29):** the range of numbers between two ends, `a` and `b`.
+- **Bracket:** an interval where the function has a different sign at each end. The sign is plus or minus. A [continuous](https://en.wikipedia.org/wiki/Continuous_function) function must be zero somewhere inside a bracket (see the [intermediate value theorem](https://en.wikipedia.org/wiki/Intermediate_value_theorem)).
+- **[Continuous](https://en.wikipedia.org/wiki/Continuous_function):** a function with no jump. You can draw it without lifting the pen.
 - **Sign change:** the function is positive at one end and negative at the other end.
-- **Pole:** a point where the function goes to infinity. The sign changes there, but there is no root.
-- **Tolerance:** how small the final interval must be. A smaller tolerance gives a more exact answer and needs more work.
-- **Iteration:** one round of the search. Each round makes the interval smaller or the estimate better.
+- **[Pole](https://en.wikipedia.org/wiki/Pole_%28complex_analysis%29):** a point where the function goes to infinity. The sign changes there, but there is no root.
+- **Tolerance:** how small the final interval must be. A smaller tolerance gives a more exact answer and needs more work. The library uses an absolute part (`xtol`) and a relative part (`rtol`): the allowed width is `xtol + rtol * |x|`. The relative part is like [relative error](https://en.wikipedia.org/wiki/Approximation_error).
+- **[Iteration](https://en.wikipedia.org/wiki/Iteration):** one round of the search. Each round makes the interval smaller or the estimate better.
 - **Evaluation:** one call of your function.
-- **Derivative:** the slope of the function. It tells how fast the output changes when the input changes.
-- **Second derivative:** the slope of the slope.
-- **Bisection:** cut the interval in half again and again.
-- **Interpolation:** use values that you already know to guess a good next point.
-- **NaN:** "not a number". It is the result of an invalid calculation, such as 0 divided by 0.
-- **`f64` and `f32`:** two sizes of decimal number. `f64` is more exact.
-- **Dimensionless:** a number with no unit.
-- **`no_std`:** the library can run on a small device that has no operating system.
+- **[Derivative](https://en.wikipedia.org/wiki/Derivative):** the [slope](https://en.wikipedia.org/wiki/Slope) of the function. It tells how fast the output changes when the input changes.
+- **[Second derivative](https://en.wikipedia.org/wiki/Second_derivative):** the slope of the slope.
+- **[Bisection](https://en.wikipedia.org/wiki/Bisection_method):** cut the interval in half again and again.
+- **[Interpolation](https://en.wikipedia.org/wiki/Interpolation):** use values that you already know to guess a good next point.
+- **[Secant step](https://en.wikipedia.org/wiki/Secant_method):** an interpolation step that draws a straight line through two known points and uses the place where the line crosses zero.
+- **[Inverse quadratic interpolation](https://en.wikipedia.org/wiki/Inverse_quadratic_interpolation):** an interpolation step that fits a curve through three known points.
+- **[NaN](https://en.wikipedia.org/wiki/NaN):** "not a number". It is the result of an invalid calculation, such as 0 divided by 0.
+- **[`f64`](https://en.wikipedia.org/wiki/Double-precision_floating-point_format) and [`f32`](https://en.wikipedia.org/wiki/Single-precision_floating-point_format):** two sizes of decimal number. `f64` is more exact.
+- **[Machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon):** the gap between 1 and the next number that the number type can store. The default relative tolerance is 4 times this gap.
+- **[Dimensionless](https://en.wikipedia.org/wiki/Dimensionless_quantity):** a number with no unit.
+- **[Parameter](https://en.wikipedia.org/wiki/Parameter):** a number in your equation that you can change.
+- **[Dual number](https://en.wikipedia.org/wiki/Dual_number):** a number that carries a value and the derivatives of that value. It is a way to [calculate derivatives by program](https://en.wikipedia.org/wiki/Automatic_differentiation).
+- **Lane:** one interval in a batch call.
+- **[SIMD](https://en.wikipedia.org/wiki/SIMD):** one instruction works on many numbers at once.
+- **`no_std`:** the library can run on a small device that has no operating system (see [embedded system](https://en.wikipedia.org/wiki/Embedded_system)).
 - **Unit U and unit V:** this page uses U for the unit of the input `x` and V for the unit of the output `f(x)`. The library does not check units.
+
+## How the parts fit together
+
+- **Settings:** every solver takes the same `Options`: `xtol`, `rtol` and `max_iter`. Start from [Options::default](#optionsdefault), change a field, then call [Options::validate](#optionsvalidate). The solvers use [Options::tolerance](#optionstolerance) and [Options::converged](#optionsconverged) to decide when to stop.
+- **No interval yet:** call [expand_bracket](#expand_bracket). It returns `lo` and `hi`. Give them to a solver as `a` and `b`.
+- **Interval, no derivative:** call [brent](#brent) first. Use [bisect](#bisect) for the simplest and most certain method, [toms748](#toms748) when each call of your function is costly, [chandrupatla](#chandrupatla), [itp](#itp) or [ridders](#ridders) for other mixes of speed and safety.
+- **Interval and derivative:** call [newton](#newton) (slope) or [halley](#halley) (slope and second derivative). They need a start point `x0` inside the interval. When a derivative step is not safe, they halve the interval.
+- **Many intervals:** call [bisect_batch](#bisect_batch) or [chandrupatla_batch](#chandrupatla_batch). Each lane gives the same bits as the single function. [batch_kernel](#batch_kernel) only reports the code path.
+- **After the solve:** call [attach_derivative](#attach_derivative) to get how the root changes with a parameter.
+
+![A map of the calls: Options feeds every solver; expand_bracket finds an interval; the interval goes to a bracketing solver, to newton or halley, or to the batch functions; attach_derivative comes after a solve](../images/roots-call-map.svg)
 
 ## Find a root in an interval
 
@@ -47,6 +104,12 @@ These functions need an interval with a sign change. They never leave the interv
 
 **Method:** Bisection: it halves the interval and keeps the half with the sign change.
 
+**More detail:** The result is a number whose function value is close to zero, inside a final interval that meets the tolerance. Each step tests the midpoint and keeps the half where the sign changes, so the interval is half as wide after each step. This follows from the [intermediate value theorem](https://en.wikipedia.org/wiki/Intermediate_value_theorem). The method is [bisection](https://en.wikipedia.org/wiki/Bisection_method). It makes 2 calls of `f` for the ends and 1 call for each step. When `xtol` is above 0, it needs at most `ceil(log2(|b - a| / xtol))` steps.
+
+![The curve x squared minus 2 on the interval from 0 to 2, with the two ends, the first two midpoints 1 and 1.5, and the root near 1.41421](../images/roots-bracket-bisection.svg)
+
+**How it fits:** Use [brent](#brent) when you want fewer calls of `f`. Use [bisect_batch](#bisect_batch) for many intervals. Get an interval from [expand_bracket](#expand_bracket) if you have none.
+
 ### brent
 
 **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
@@ -61,6 +124,10 @@ These functions need an interval with a sign change. They never leave the interv
 **It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `max_iter` iterations before it meets the tolerance.
 
 **Method:** Brent's method: it uses interpolation and falls back to halving when the interpolation is poor.
+
+**More detail:** The result has the same meaning as for [bisect](#bisect): a root inside a final interval that meets the tolerance. [Brent's method](https://en.wikipedia.org/wiki/Brent%27s_method) tries a [secant step](https://en.wikipedia.org/wiki/Secant_method) or a step of [inverse quadratic interpolation](https://en.wikipedia.org/wiki/Inverse_quadratic_interpolation). It accepts the step only when the step stays safely inside the bracket and improves on the recent step size. Otherwise it halves the bracket. Each iteration calls `f` once, after the 2 calls for the ends. It also stops at an exact zero, or when the two ends are neighbouring floats.
+
+**How it fits:** Use [bisect](#bisect) when you want a fixed halving, or [toms748](#toms748) when each call of `f` is costly. Get a bracket from [expand_bracket](#expand_bracket) first if you have none. Use the batch functions for many intervals.
 
 ### toms748
 
@@ -77,6 +144,10 @@ These functions need an interval with a sign change. They never leave the interv
 
 **Method:** TOMS 748: it uses higher-order interpolation inside the bracket and keeps the bracket valid.
 
+**More detail:** TOMS 748 is Algorithm 748 of the ACM Transactions on Mathematical Software. Each cycle makes two [interpolation](https://en.wikipedia.org/wiki/Interpolation) steps (`k = 2`), then one [secant](https://en.wikipedia.org/wiki/Secant_method) step of double length. A bisection step follows when the cycle did not halve the bracket. The first iteration is a secant step. Later iterations use at most four calls of `f`. The tests check that the call count stays within 3 times the count that bisection would need. The counts in the result include only the work that the search did.
+
+**How it fits:** Use [brent](#brent) when you want one call of `f` per iteration. Use [bisect](#bisect) when you want the simplest method.
+
 ### chandrupatla
 
 **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
@@ -91,6 +162,10 @@ These functions need an interval with a sign change. They never leave the interv
 **It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `max_iter` iterations before it meets the tolerance.
 
 **Method:** Chandrupatla's method: it uses quadratic interpolation and falls back to halving.
+
+**More detail:** [Chandrupatla's method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method) is a hybrid of [inverse quadratic interpolation](https://en.wikipedia.org/wiki/Inverse_quadratic_interpolation) and [bisection](https://en.wikipedia.org/wiki/Bisection_method). It tries the interpolation step when the scaled coordinates of the three latest points pass the method's test for a safe step. Otherwise it takes the midpoint. Each iteration calls `f` once. The estimate is the end of the bracket with the smaller absolute function value. The search stops by the full width of the bracket.
+
+**How it fits:** Use [brent](#brent) for a different safeguard on interpolation, or [bisect](#bisect) for plain halving. Use [chandrupatla_batch](#chandrupatla_batch) for many intervals.
 
 ### itp
 
@@ -107,6 +182,10 @@ These functions need an interval with a sign change. They never leave the interv
 
 **Method:** ITP (interpolate, truncate, project): it interpolates, then moves the guess toward the middle of the interval.
 
+**More detail:** The name ITP means interpolate, truncate, project. The method starts from [regula falsi](https://en.wikipedia.org/wiki/False_position_method) (a straight-line guess), pulls the guess toward the middle (truncate), and then keeps it inside a window around the middle (project). This keeps the worst case of bisection: in the tests, the call count is at most the bisection bound plus 1. The library fixes the parameters of the method: `kappa1` = 0.2 / (b - a) of the start bracket, `kappa2` = 2 and `n0` = 1. Each iteration calls `f` once. The [ITP method](https://en.wikipedia.org/wiki/ITP_method) suits you when you need a firm limit on the work.
+
+**How it fits:** Use [bisect](#bisect) for the plainest halving, or [brent](#brent) for interpolation with a different safeguard.
+
 ### ridders
 
 **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
@@ -121,6 +200,10 @@ These functions need an interval with a sign change. They never leave the interv
 **It fails when:** `f(a)` and `f(b)` have the same sign and neither is 0; an end is not finite; an option is not valid; `f` returns NaN or infinity; or the search uses `max_iter` iterations before it meets the tolerance.
 
 **Method:** Ridders' method: it uses exponential interpolation and keeps a bracket as a safeguard.
+
+**More detail:** [Ridders' method](https://en.wikipedia.org/wiki/Ridders%27_method) tests the midpoint, then fits an exponential curve through the three known values and uses it to correct the guess. The library scales the function values to avoid overflow in the fit. A fit that fails uses only bisection. There are two calls of `f` for the ends and at most two for each iteration. Apart from rounding, each iteration at least halves the bracket.
+
+**How it fits:** Use [bisect](#bisect) when you want one call of `f` per iteration, or [brent](#brent) for interpolation.
 
 ## Find a root with derivatives
 
@@ -142,6 +225,12 @@ These functions are fast when you know the slope of your function. When a deriva
 
 **Method:** Newton's method: it follows the tangent line, and it uses bisection when a step is refused.
 
+**More detail:** [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method) replaces the function by its [tangent line](https://en.wikipedia.org/wiki/Tangent) at the current point. The next point is where that line crosses zero: `x1 = x0 - f(x0) / f'(x0)`. This library keeps a bracket. It refuses a step and halves the bracket instead when the step leaves the open bracket, when the derivative is 0 or not finite, or when the bracket did not shrink to half its width over the last two iterations. Each iteration calls `f` once, and the call returns the value and the slope.
+
+![The curve x squared minus 2 with the tangent at x0 = 1, which crosses zero at 1.5](../images/roots-newton-step.svg)
+
+**How it fits:** Use [halley](#halley) when you can also give the second derivative. Use [brent](#brent) when you cannot give the slope. You still need an interval, from [expand_bracket](#expand_bracket) if you have none.
+
 ### halley
 
 **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
@@ -157,6 +246,10 @@ These functions are fast when you know the slope of your function. When a deriva
 **It fails when:** an end or `x0` is not finite; `x0` is outside the interval; an option is not valid; the values at the ends have the same sign and neither is 0; `f` returns a NaN or infinite function value; or the search uses `max_iter` iterations first.
 
 **Method:** Halley's method: it uses the first and second derivatives for each step, and it uses bisection when a step is refused.
+
+**More detail:** [Halley's method](https://en.wikipedia.org/wiki/Halley%27s_method) uses the value, the slope and the second derivative at the current point to make a better step than [newton](#newton). It has the same safeguards: the library keeps a bracket and halves it when a step is refused. Each iteration calls `f` once, and the call returns all three numbers. The second derivative has unit V per U squared.
+
+**How it fits:** Use [newton](#newton) when only the slope is easy to write. Use [brent](#brent) when you have no derivatives.
 
 ## Find an interval
 
@@ -178,6 +271,10 @@ Use this function when you have no interval yet.
 
 **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
 
+**More detail:** The function widens the interval about its fixed centre `c`: each step sets `lo = c - factor * (c - lo)` and `hi = c + factor * (hi - c)`. One step makes two calls of `f`, so the call count is at most `2 + 2 * max_steps`. It stops at the first zero or [sign change](https://en.wikipedia.org/wiki/Intermediate_value_theorem). A start interval that already has one needs no widening. A sign change across a [pole](https://en.wikipedia.org/wiki/Pole_%28complex_analysis%29) is not a root, so check the answer of the solver afterwards.
+
+**How it fits:** Give `lo` and `hi` to [brent](#brent), [bisect](#bisect) or another solver. For [newton](#newton) and [halley](#halley), also choose a start point `x0` inside the interval.
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.
@@ -195,6 +292,10 @@ Use this function when you have no interval yet.
 
 **Method:** It returns fixed values.
 
+**More detail:** `Options` holds three numbers that every solver reads. The defaults are `xtol` = 2e-12, `rtol` = 4 times the [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon) of the number type, and `max_iter` = 100. They are the defaults of SciPy's `brentq`. The result is a plain value that you can change field by field.
+
+**How it fits:** Pass the result to any solver, such as [brent](#brent). Call [Options::validate](#optionsvalidate) after you change a field.
+
 ### Options::tolerance
 
 **In plain words:** Tells you how narrow the final interval must be at a given point. Use it when you want to compare an answer with the tolerance.
@@ -207,6 +308,10 @@ Use this function when you have no interval yet.
 **It fails when:** It does not check the settings. It can overflow when the numbers are very large.
 
 **Method:** One sum and one product.
+
+**More detail:** The solvers stop when the final interval is not wider than `xtol + rtol * |x|`. The first part is an absolute allowance and the second part grows with the size of the answer, like a [relative error](https://en.wikipedia.org/wiki/Approximation_error). This function gives that number for one `x`. It is a limit on the width of the interval, not on the function value.
+
+**How it fits:** [Options::converged](#optionsconverged) compares an interval with this number. Call [Options::validate](#optionsvalidate) first when you changed a field.
 
 ### Options::converged
 
@@ -222,6 +327,10 @@ Use this function when you have no interval yet.
 
 **Method:** It compares the width with `Options::tolerance`.
 
+**More detail:** The function computes `|b - a|` and compares it with the tolerance at `x`. It does not call your function and does not check for a sign change. The solvers use the same rule to stop with the reason `Tolerance`.
+
+**How it fits:** It uses [Options::tolerance](#optionstolerance). Call [Options::validate](#optionsvalidate) first when you changed a field.
+
 ### Options::validate
 
 **In plain words:** Checks that your settings make sense. Use it after you change a field.
@@ -234,6 +343,10 @@ Use this function when you have no interval yet.
 **It fails when:** `xtol` or `rtol` is negative, NaN or infinite, or `max_iter` is 0. It reports the first wrong field, in that order.
 
 **Method:** It tests each field.
+
+**More detail:** A solver also checks the options when it starts and gives an `InvalidInput` error for a wrong field. This function lets you find the problem earlier. It tests `xtol`, then `rtol`, then `max_iter`, and it reports the first wrong field. A tolerance of exactly 0 is valid, but a solver may then stop only when the two ends are neighbouring floats.
+
+**How it fits:** Call it after you change a field of [Options::default](#optionsdefault) and before you call a solver such as [brent](#brent).
 
 ## Many roots at once
 
@@ -255,6 +368,10 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 **Method:** Bisection on each interval.
 
+**More detail:** Each interval is called a lane. The function gives for each lane the same bits as [bisect](#bisect) gives alone. Your function `f` gets a group of at most 64 points at a time (the constant `BATCH_CHUNK`) and fills in all the values for the group. The same `Options` apply to every lane. [SIMD](https://en.wikipedia.org/wiki/SIMD) code can speed this up when the optional `simd` feature is on.
+
+**How it fits:** Use [bisect](#bisect) for one interval. [chandrupatla_batch](#chandrupatla_batch) does the same with a faster method, and [batch_kernel](#batch_kernel) tells which code path runs.
+
 ### chandrupatla_batch
 
 **In plain words:** Solves many intervals with Chandrupatla's method in one call. Use it when you have many similar problems and the functions are smooth.
@@ -271,6 +388,10 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 **Method:** Chandrupatla's method on each interval.
 
+**More detail:** Each lane gets the same bits as [chandrupatla](#chandrupatla) gives alone. Your function `f` gets a group of at most 64 points at a time and fills in the values for the group. A lane that has finished gets the point 0 and its value is ignored. The method is [Chandrupatla's method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method).
+
+**How it fits:** Use [chandrupatla](#chandrupatla) for one interval. [bisect_batch](#bisect_batch) uses plain halving, and [batch_kernel](#batch_kernel) tells which code path runs.
+
 ### batch_kernel
 
 **In plain words:** Tells you which code the batch functions use on your computer. Use it when you want to know if a faster code path is on.
@@ -283,6 +404,10 @@ These functions solve many intervals in one call. Each interval gives the same b
 **It fails when:** It does not fail. Without the optional `simd` feature the name is always `scalar`.
 
 **Method:** It reads the code path that was selected.
+
+**More detail:** The batch functions can run on a scalar code path or on a [SIMD](https://en.wikipedia.org/wiki/SIMD) path. The name `x86-64-v3 avx2` stands for the [AVX2](https://en.wikipedia.org/wiki/Advanced_Vector_Extensions) instructions of x86-64 processors. The name `aarch64 neon` stands for the <abbr title="The vector instruction set of 64-bit Arm processors.">NEON</abbr> instructions of 64-bit Arm processors. The result does not change the numbers: each lane gives the same bits on every path. It only tells you which code ran.
+
+**How it fits:** It reports on [bisect_batch](#bisect_batch) and [chandrupatla_batch](#chandrupatla_batch). It does not take part in any solve.
 
 ## Roots that depend on a parameter
 
@@ -309,3 +434,8 @@ Use this function when your problem has a parameter and you also want to know ho
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-roots/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+**More detail:** Solvers work with plain numbers, so their path does not carry derivatives. The [implicit function rule](https://en.wikipedia.org/wiki/Implicit_function_theorem) gives them afterwards. If `f(x, p) = 0` defines the root `x` for the parameter `p`, then `dx/dp = -(df/dp) / (df/dx)` at the root. The library takes `df/dp` from the dual part of the residual and `df/dx` from `slope`. The value of the result has exactly the bits of `root`. Example: for `x^2 - p = 0` at `p = 4`, the root is 2 and the derivative is 0.25. The residual part is [dual-number](https://en.wikipedia.org/wiki/Dual_number) data, a way of [automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation).
+
+**How it fits:** Call a solver such as [brent](#brent) first, then call this once for each solved root. It cannot say if the residual is small, so check that yourself.
+

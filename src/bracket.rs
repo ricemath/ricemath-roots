@@ -55,6 +55,12 @@ use crate::{Bracket, Error, Float, Options};
 /// assert_eq!(root.root, 2.0);
 /// ```
 ///
+/// # How it fits
+///
+/// Call this before a solver such as [`crate::brent()`], [`crate::bisect()`] or
+/// [`crate::newton()`], and give the returned `lo` and `hi` as its ends. The idea rests on the
+/// [intermediate value theorem](https://en.wikipedia.org/wiki/Intermediate_value_theorem).
+///
 /// # See also
 ///
 /// [`crate::bisect()`] refines a known bracket by halving;

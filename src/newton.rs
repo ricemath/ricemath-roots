@@ -64,6 +64,12 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`crate::expand_bracket()`] first when you have no bracket. Use [`crate::halley()`]
+/// when you also have the second derivative, or [`crate::brent()`] when you have no derivative.
+/// The method is [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
+///
 /// # See also
 ///
 /// [`crate::halley()`] uses second derivatives too;
@@ -118,6 +124,12 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// let r = halley(|x| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &options).unwrap();
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
+///
+/// # How it fits
+///
+/// Call [`crate::expand_bracket()`] first when you have no bracket. Use [`crate::newton()`]
+/// when you have only the first derivative. The method is [Halley's
+/// method](https://en.wikipedia.org/wiki/Halley%27s_method).
 ///
 /// # See also
 ///

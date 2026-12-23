@@ -22,6 +22,13 @@ use crate::outcome::Error;
 /// let mut options = ricemath_roots::Options::<f64>::default();
 /// options.xtol = 1e-14;
 /// ```
+///
+/// # How it fits
+///
+/// Every solver, such as [`brent`](crate::brent()) or [`bisect`](crate::bisect()), takes
+/// these options. Start from [`Options::default`], change a field, and call
+/// [`Options::validate`] before you solve. The tolerance mixes an absolute and a relative part
+/// (see [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon) for the default `rtol`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Options<T> {
@@ -62,6 +69,12 @@ impl<T: Float> Options<T> {
     /// assert_eq!(options.tolerance(0.0), options.xtol);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// [`Self::converged`] uses this number to decide when a solver stops. The rule is a mix of
+    /// an absolute and a relative tolerance (see [approximation
+    /// error](https://en.wikipedia.org/wiki/Approximation_error)).
+    ///
     /// # See also
     ///
     /// [`Self::converged`] compares a bracket width; [`Self::validate`] checks option fields.
@@ -88,6 +101,11 @@ impl<T: Float> Options<T> {
     /// assert!(options.converged(1.0, 1.0 + options.xtol, 1.0));
     /// assert!(!options.converged(0.0, 2.0, 1.0));
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// The solvers use the same rule to stop. [`Self::tolerance`] gives the threshold, and
+    /// [`Self::validate`] checks the fields.
     ///
     /// # See also
     ///
@@ -121,6 +139,11 @@ impl<T: Float> Options<T> {
     /// options.max_iter = 0;
     /// assert!(matches!(options.validate(), Err(Error::InvalidInput { .. })));
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// Call this after you change a field of [`Options::default`] and before you call a solver
+    /// such as [`crate::brent()`].
     ///
     /// # See also
     ///

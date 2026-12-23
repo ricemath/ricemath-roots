@@ -52,6 +52,13 @@ use num_core::{Dual, Float};
 /// assert_eq!(d.parts(), &[0.25]);
 /// ```
 ///
+/// # How it fits
+///
+/// Call a solver such as [`crate::brent()`] first, then call this function once for each solved
+/// root. The rule is the [implicit function
+/// theorem](https://en.wikipedia.org/wiki/Implicit_function_theorem), and the result is a [dual
+/// number](https://en.wikipedia.org/wiki/Dual_number).
+///
 /// # See also
 ///
 /// [`crate::brent()`] for a plain solver.
