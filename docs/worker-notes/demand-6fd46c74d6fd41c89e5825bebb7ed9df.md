@@ -31,3 +31,4 @@ System Git fixed the standalone Go check: the isolated module tests passed. Ada 
 Ada, Fortran and COBOL checks passed, followed by all 105 Python binding tests. The gate is building the Python wheel before its remaining binding checks.
 The Python wheel checks passed and the gate is compiling the separate pyo3 package checks. All completed suites are green with the corrected environment.
 Python and Perl checks passed. The full gate stopped on four Excel Node test failures; rerunning the focused Excel command for full diagnostics.
+The broad system PATH selected a Node binary without TypeScript support. The original Node passes all 15 Excel tests. Final gate run narrows the override to Git alone via target/gate-bin and retains the writable cache.
