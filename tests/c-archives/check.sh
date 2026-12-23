@@ -24,4 +24,5 @@ for level in baseline x86-64-v3 x86-64-v4; do
     cmp target/archive-baseline/replay-static.txt "target/archive-$level/replay-$kind.txt"
   done
   cat "target/archive-$level/replay-static.txt"
+  LD_LIBRARY_PATH="$PWD/target/archive-$level/release" node tests/c-archives/replay.mjs "target/archive-$level/replay-shared" "$PWD/target/archive-catalog/release/libricemath_roots_capi.so" target/archive-baseline.tsv
 done
