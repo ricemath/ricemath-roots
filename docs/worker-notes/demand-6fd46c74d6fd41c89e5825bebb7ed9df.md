@@ -18,3 +18,4 @@ The gate stopped at Go staticcheck because its default cache path is read-only. 
 The cache-adjusted gate rerun has passed the Rust suites again and reached Arm emulation. The source files are unchanged while validation runs.
 The cache-adjusted gate has passed the archive checks and C examples again and is running Octave package replay. No code changes were needed for the cache failure.
 The rerun passed MATLAB/Octave and WebAssembly and reached Go staticcheck with the workspace cache setting. Waiting for the remaining full-gate checks.
+The workspace cache resolved the permission failure: Go staticcheck, golangci-lint and race-detector tests passed. The gate is running Go cross builds next.
