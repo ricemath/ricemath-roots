@@ -9,8 +9,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <ItemGroup>
+  <!-- UsePackage=true tests the built package from the configured feed instead of the sources. -->
+  <ItemGroup Condition="'$(UsePackage)' != 'true'">
     <ProjectReference Include="../src/RiceMath.Roots.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UsePackage)' == 'true'">
+    <PackageReference Include="RiceMath.Roots" Version="$(PackageVersion)" />
   </ItemGroup>
 
 </Project>

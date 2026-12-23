@@ -1068,6 +1068,91 @@ dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tes
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/libricemath_roots_capi.so"
 
+step "C#: pack for this platform, check the package fields, replay from the package alone"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) CS_RID=linux-x64; CS_FILE=libricemath_roots_capi.so ;;
+  Linux-aarch64 | Linux-arm64) CS_RID=linux-arm64; CS_FILE=libricemath_roots_capi.so ;;
+  Darwin-x86_64) CS_RID=osx-x64; CS_FILE=libricemath_roots_capi.dylib ;;
+  Darwin-arm64) CS_RID=osx-arm64; CS_FILE=libricemath_roots_capi.dylib ;;
+  *) fail "C# package: no runtime id for $(uname -s)-$(uname -m)" ;;
+esac
+CS_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+python3 -I - "$CS_VERSION" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+cargo = sys.argv[1]
+errors = []
+props = {}
+for group in ET.parse("csharp/src/RiceMath.Roots.csproj").getroot().iter("PropertyGroup"):
+    for node in group:
+        props[node.tag] = (node.text or "").strip()
+for field, want in [("PackageId", "RiceMath.Roots"), ("Version", cargo),
+                    ("PackageLicenseExpression", "MIT OR Apache-2.0"),
+                    ("PackageProjectUrl", "https://ricemath.com"),
+                    ("PackageReadmeFile", "README.md")]:
+    if props.get(field) != want:
+        errors.append(f"csproj {field} is {props.get(field)!r}, want {want!r}")
+for field in ["Description", "RepositoryUrl", "GenerateDocumentationFile"]:
+    if not props.get(field):
+        errors.append(f"csproj lacks {field}")
+if "PackageReference" in Path("csharp/src/RiceMath.Roots.csproj").read_text(encoding="utf-8"):
+    errors.append("csproj must have no package dependency")
+
+flow = Path(".github/workflows/nuget.yml").read_text(encoding="utf-8")
+if "tags: ['v*']" not in flow:
+    errors.append("nuget.yml: trigger must be the v* tag")
+if "environment: nuget" not in flow:
+    errors.append("nuget.yml: publish needs environment nuget")
+if "startsWith(github.ref, 'refs/tags/v')" not in flow:
+    errors.append("nuget.yml: publish must require a v* tag")
+for number, line in enumerate(flow.splitlines(), 1):
+    match = re.search(r"uses:\s*(\S+)", line)
+    if match:
+        ref = match.group(1)
+        if ref.startswith("ricemath/") or "/.github/workflows/" in ref:
+            errors.append(f"nuget.yml:{number}: uses names a workflow of another repository")
+        if not re.fullmatch(r"[^@]+@[0-9a-f]{40}", ref):
+            errors.append(f"nuget.yml:{number}: action is not pinned to a full commit id")
+for error in errors:
+    print("ERROR:", error, file=sys.stderr)
+if errors:
+    sys.exit(1)
+print("csproj and nuget.yml OK, version", cargo)
+PY
+rm -rf target/csharp/native target/csharp/nupkg target/csharp/feed
+mkdir -p "target/csharp/native/$CS_RID" target/csharp/nupkg
+cp "target/python/release/$CS_FILE" "target/csharp/native/$CS_RID/"
+dotnet pack csharp/src/RiceMath.Roots.csproj -c Release -warnaserror
+test -f "target/csharp/nupkg/RiceMath.Roots.$CS_VERSION.nupkg" || fail "C# package: no RiceMath.Roots.$CS_VERSION.nupkg in target/csharp/nupkg"
+python3 -I - "target/csharp/nupkg/RiceMath.Roots.$CS_VERSION.nupkg" "$CS_RID" "$CS_FILE" "$CS_VERSION" <<'PY'
+import sys
+import zipfile
+
+path, rid, name, version = sys.argv[1:]
+with zipfile.ZipFile(path) as z:
+    names = z.namelist()
+    nuspec = z.read("RiceMath.Roots.nuspec").decode("utf-8")
+for want in [f"runtimes/{rid}/native/{name}", "README.md", "lib/net10.0/RiceMath.Roots.xml"]:
+    if want not in names:
+        sys.exit(f"ERROR: C# package lacks {want}")
+for want in ["<license type=\"expression\">MIT OR Apache-2.0</license>", "<repository ", f"<version>{version}</version>",
+             "<readme>README.md</readme>"]:
+    if want not in nuspec:
+        sys.exit(f"ERROR: C# package nuspec lacks {want}")
+if "<dependency " in nuspec:
+    sys.exit("ERROR: C# package must have no dependency")
+PY
+printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' \
+  "$PWD/target/csharp/nupkg" > target/csharp/feed.config
+rm -rf "$HOME/.nuget/packages/ricemath.roots/$CS_VERSION" target/csharp/obj target/csharp/bin
+dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile target/csharp/feed.config -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
+dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -warnaserror -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
+env -u RICEMATH_ROOTS_LIB dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md
+
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'
 import re
