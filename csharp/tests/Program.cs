@@ -1,0 +1,369 @@
+// Console tests of RiceMath.Roots. Exit code 0 when all pass, 1 on any failure.
+// Usage: dotnet RiceMath.Roots.Tests.dll <catalog_results.tsv> <header> <README> <library built with the catalog feature>
+
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using RiceMath.Roots;
+
+if (args.Length > 0 && args[0] == "--loader-probe")
+{
+    try
+    {
+        _ = Roots.Version();
+        return 2;
+    }
+    catch (DllNotFoundException e)
+    {
+        Console.WriteLine(e.Message);
+        return 0;
+    }
+}
+
+int failures = 0;
+void Check(bool ok, string what)
+{
+    if (!ok)
+    {
+        failures++;
+        Console.Error.WriteLine("FAIL: " + what);
+    }
+}
+
+void Run(string name, Action test)
+{
+    try
+    {
+        test();
+        Console.WriteLine("ok " + name);
+    }
+    catch (Exception e)
+    {
+        failures++;
+        Console.Error.WriteLine($"FAIL: {name}: {e}");
+    }
+}
+
+string catalogPath = args.Length > 0 ? args[0] : "target/python/catalog_results.tsv";
+string headerPath = args.Length > 1 ? args[1] : "capi/include/ricemath_roots.h";
+string readmePath = args.Length > 2 ? args[2] : "csharp/README.md";
+if (args.Length > 3)
+{
+    Environment.SetEnvironmentVariable("RICEMATH_ROOTS_LIB", args[3]);
+}
+
+string libPath = Environment.GetEnvironmentVariable("RICEMATH_ROOTS_LIB") ?? string.Empty;
+string fixtures = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures");
+var library = NativeLibrary.Load(libPath);
+IntPtr fd2Pointer = NativeLibrary.GetExport(library, "rm_roots_catalog_fd2");
+
+unsafe (double Value, double D1, double D2) Evaluate(int index, double x)
+{
+    double v = 0, d1 = 0, d2 = 0;
+    int ctx = index;
+    ((delegate* unmanaged[Cdecl]<double, void*, double*, double*, double*, void>)fd2Pointer)(x, &ctx, &v, &d1, &d2);
+    return (v, d1, d2);
+}
+
+double Parse(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+
+Run("header coverage", () =>
+{
+    string header = File.ReadAllText(headerPath);
+    string readme = File.ReadAllText(readmePath);
+    var methods = typeof(Roots).GetMethods(BindingFlags.Public | BindingFlags.Static);
+    int count = 0;
+    foreach (Match m in Regex.Matches(header, @"^(?:const char \*|int32_t )(rm_roots_\w+)\(", RegexOptions.Multiline))
+    {
+        string c = m.Groups[1].Value;
+        count++;
+        bool single = c.EndsWith("_f32", StringComparison.Ordinal);
+        string core = c["rm_roots_".Length..];
+        if (single)
+        {
+            core = core[..^4];
+        }
+
+        if (core.EndsWith("_detail", StringComparison.Ordinal))
+        {
+            core = core[..^7];
+        }
+
+        string name = string.Concat(core.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+        if (single && core == "options_default")
+        {
+            name += "F32";
+        }
+
+        bool found = methods.Any(x => x.Name == name
+            && (!single || core == "options_default"
+                || x.GetParameters().Any(p => p.ParameterType == typeof(float) || p.ParameterType.ToString().Contains("Single"))));
+        bool listed = Regex.IsMatch(readme, @"^Not in C#:.*\b" + c + @"\b", RegexOptions.Multiline);
+        Check(found || listed, $"{c} has no method {name} and no reason in the README");
+    }
+
+    Check(count == 46 - 6 || count > 30, "header function count " + count);
+});
+
+Run("replay of the fixtures and the C catalog", () =>
+{
+    var index = new Dictionary<string, int>();
+    var catalog = File.ReadAllLines(catalogPath);
+    foreach (var line in catalog)
+    {
+        var f = line.Split('\t');
+        if (f[0] == "P")
+        {
+            index[f[2]] = int.Parse(f[1], CultureInfo.InvariantCulture);
+        }
+    }
+
+    Check(index.Count == 204, "catalog size " + index.Count);
+    int solves = 0, rows = 0;
+    foreach (bool single in new[] { false, true })
+    {
+        string file = Path.Combine(fixtures, single ? "problems_f32.tsv" : "problems.tsv");
+        foreach (var line in File.ReadAllLines(file))
+        {
+            if (line.StartsWith('#') || line.StartsWith("id\t", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var row = line.Split('\t');
+            int idx = index[row[0]];
+            double a = Parse(row[3]), b = Parse(row[4]);
+            double root = Parse(row[6]), h = Parse(row[10]);
+            var names = new[] { "Bisect", "Brent", "Toms748", "Chandrupatla", "Itp", "Ridders", "Newton", "Halley" };
+            foreach (var method in names)
+            {
+                bool derivative = method is "Newton" or "Halley";
+                double x0 = 0;
+                if (derivative)
+                {
+                    if (row[5] == "-")
+                    {
+                        continue;
+                    }
+
+                    x0 = Parse(row[5]);
+                    if (!double.IsFinite(Evaluate(idx, x0).D1))
+                    {
+                        continue;
+                    }
+                }
+
+                double x, v, lo, hi;
+                StopReason stop;
+                uint evaluations;
+                if (single)
+                {
+                    Func<float, float> f = t => (float)Evaluate(idx, t).Value;
+                    ResultF32 r = method switch
+                    {
+                        "Bisect" => Roots.Bisect(f, (float)a, (float)b),
+                        "Brent" => Roots.Brent(f, (float)a, (float)b),
+                        "Toms748" => Roots.Toms748(f, (float)a, (float)b),
+                        "Chandrupatla" => Roots.Chandrupatla(f, (float)a, (float)b),
+                        "Itp" => Roots.Itp(f, (float)a, (float)b),
+                        "Ridders" => Roots.Ridders(f, (float)a, (float)b),
+                        "Newton" => Roots.Newton(t => { var d = Evaluate(idx, t); return ((float)d.Value, (float)d.D1); }, (float)a, (float)b, (float)x0),
+                        _ => Roots.Halley(t => { var d = Evaluate(idx, t); return ((float)d.Value, (float)d.D1, (float)d.D2); }, (float)a, (float)b, (float)x0),
+                    };
+                    (x, v, lo, hi, stop, evaluations) = (r.Root, r.Value, r.Lo, r.Hi, r.Stop, r.Evaluations);
+                }
+                else
+                {
+                    Func<double, double> f = t => Evaluate(idx, t).Value;
+                    Result r = method switch
+                    {
+                        "Bisect" => Roots.Bisect(f, a, b),
+                        "Brent" => Roots.Brent(f, a, b),
+                        "Toms748" => Roots.Toms748(f, a, b),
+                        "Chandrupatla" => Roots.Chandrupatla(f, a, b),
+                        "Itp" => Roots.Itp(f, a, b),
+                        "Ridders" => Roots.Ridders(f, a, b),
+                        "Newton" => Roots.Newton(t => { var d = Evaluate(idx, t); return (d.Value, d.D1); }, a, b, x0),
+                        _ => Roots.Halley(t => Evaluate(idx, t), a, b, x0),
+                    };
+                    (x, v, lo, hi, stop, evaluations) = (r.Root, r.Value, r.Lo, r.Hi, r.Stop, r.Evaluations);
+                }
+
+                string ctx = $"{row[0]} {method} {(single ? "f32" : "f64")}";
+                Check(double.IsFinite(x) && lo <= x && x <= hi, ctx + " bracket");
+                double expected = Evaluate(idx, x).Value;
+                if (single)
+                {
+                    expected = (float)expected;
+                }
+
+                Check(BitConverter.DoubleToInt64Bits(v) == BitConverter.DoubleToInt64Bits(expected), ctx + " value");
+                double width = stop == StopReason.ExactZero ? 0 : hi - lo;
+                double slack = 2 * (single ? (double)MathF.BitIncrement(MathF.Abs((float)root)) - MathF.Abs((float)root) : Math.BitIncrement(Math.Abs(root)) - Math.Abs(root));
+                Check(Math.Abs(x - root) <= width + h + slack, ctx + " oracle");
+                Check(evaluations > 0, ctx + " counts");
+                solves++;
+            }
+
+            rows++;
+        }
+    }
+
+    Check(rows == 397 && solves > 2400, $"replay completeness {rows} {solves}");
+
+    int expansions = 0;
+    foreach (var line in catalog)
+    {
+        var f = line.Split('\t');
+        if (f[0] != "E")
+        {
+            continue;
+        }
+
+        bool single = f[1] == "f32";
+        int idx = int.Parse(f[2], CultureInfo.InvariantCulture);
+        int status = int.Parse(f[5], CultureInfo.InvariantCulture);
+        double FromBits(string s) => single
+            ? BitConverter.UInt32BitsToSingle(uint.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture))
+            : BitConverter.UInt64BitsToDouble(ulong.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+        double a = FromBits(f[3]), b = FromBits(f[4]);
+        try
+        {
+            double[] got;
+            uint ev;
+            if (single)
+            {
+                var r = Roots.ExpandBracket(t => (float)Evaluate(idx, t).Value, (float)a, (float)b, 2f, 60);
+                got = [r.Lo, r.Hi, r.FLo, r.FHi];
+                ev = r.Evaluations;
+            }
+            else
+            {
+                var r = Roots.ExpandBracket(t => Evaluate(idx, t).Value, a, b, 2d, 60);
+                got = [r.Lo, r.Hi, r.FLo, r.FHi];
+                ev = r.Evaluations;
+            }
+
+            Check(status == 0, "unexpected expansion success " + idx);
+            for (int j = 0; j < 4; j++)
+            {
+                double want = FromBits(f[6 + j]);
+                Check(BitConverter.DoubleToInt64Bits(got[j]) == BitConverter.DoubleToInt64Bits(want), $"expansion bits {idx} {j}");
+            }
+
+            Check(ev == uint.Parse(f[10], CultureInfo.InvariantCulture), "expansion evaluations " + idx);
+        }
+        catch (RootsException e)
+        {
+            Check((int)e.Kind == status, $"expansion error {idx}: {e.Kind}");
+        }
+
+        expansions++;
+    }
+
+    Check(expansions == 408, "expansion coverage " + expansions);
+    Console.WriteLine($"replay: {rows} rows, {solves} solves, {expansions} expansions");
+});
+
+Run("errors carry kind and fields", () =>
+{
+    var e = Assert.Throws<RootsException>(() => Roots.Brent(x => x * x + 1, -1.0, 1.0));
+    Check(e.Kind == ErrorKind.NoSignChange, "kind " + e.Kind);
+    Check(e.Lo == -1 && e.Hi == 1 && e.FLo == 2 && e.FHi == 2, "bracket fields");
+    Check(e.Message.Contains("NoSignChange", StringComparison.Ordinal), "message");
+    var bad = Assert.Throws<RootsException>(() => Roots.Bisect(x => x, 1.0, -1.0, new Options(-1, 0, 10)));
+    Check(bad.Kind == ErrorKind.InvalidInput && bad.Reason.Length > 0, $"invalid input {bad.Kind} '{bad.Reason}'");
+    var nan = Assert.Throws<RootsException>(() => Roots.Brent(x => double.NaN, 0.0, 1.0));
+    Check(nan.Kind == ErrorKind.NonFiniteValue, "nonfinite " + nan.Kind);
+    var limit = Assert.Throws<RootsException>(() => Roots.Bisect(x => x - 0.3, 0.0, 1.0, new Options(0, 0, 2)));
+    Check(limit.Kind == ErrorKind.IterationLimit && double.IsFinite(limit.X), "iteration limit " + limit.Kind);
+    var f32 = Assert.Throws<RootsException>(() => Roots.Brent(x => x * x + 1, -1f, 1f));
+    Check(f32.Kind == ErrorKind.NoSignChange, "f32 kind");
+    Check(Roots.StatusName(ErrorKind.NoSignChange).Length > 0 && Roots.Version().Length > 0, "names");
+    Check(Roots.OptionsDefault().MaxIter > 0 && Roots.OptionsDefaultF32().MaxIter > 0, "default options");
+});
+
+Run("callback exception crosses back unchanged", () =>
+{
+    var boom = new InvalidOperationException("boom");
+    int calls = 0;
+    var caught = Assert.Throws<InvalidOperationException>(() => Roots.Brent(x =>
+    {
+        calls++;
+        throw boom;
+    }, 0.0, 1.0));
+    Check(ReferenceEquals(caught, boom) && calls == 1, $"same exception, {calls} calls");
+    var d = Assert.Throws<InvalidOperationException>(() => Roots.Newton(x => throw boom, 0.0, 1.0, 0.5));
+    Check(ReferenceEquals(d, boom), "newton exception");
+    var h = Assert.Throws<InvalidOperationException>(() => Roots.Halley(x => throw boom, 0f, 1f, 0.5f));
+    Check(ReferenceEquals(h, boom), "halley f32 exception");
+    Check(Roots.Brent(x => x - 0.25, 0.0, 1.0).Root == 0.25, "library works after a failure");
+});
+
+Run("four threads", () =>
+{
+    var results = new double[4];
+    var threads = Enumerable.Range(0, 4).Select(i => new Thread(() =>
+    {
+        double sum = 0;
+        for (int n = 0; n < 500; n++)
+        {
+            sum += Roots.Brent(x => x * x - (i + 2), 0.0, 4.0).Root;
+        }
+
+        results[i] = sum / 500;
+    })).ToArray();
+    foreach (var t in threads)
+    {
+        t.Start();
+    }
+
+    foreach (var t in threads)
+    {
+        t.Join();
+    }
+
+    for (int i = 0; i < 4; i++)
+    {
+        Check(Math.Abs(results[i] - Math.Sqrt(i + 2)) < 1e-9, $"thread {i}: {results[i]}");
+    }
+});
+
+Run("loader message names the variable and the file", () =>
+{
+    var info = new ProcessStartInfo(Environment.ProcessPath!)
+    {
+        RedirectStandardOutput = true,
+    };
+    info.ArgumentList.Add(Assembly.GetExecutingAssembly().Location);
+    info.ArgumentList.Add("--loader-probe");
+    info.Environment["RICEMATH_ROOTS_LIB"] = Path.Combine(Path.GetTempPath(), "no-such-ricemath-library");
+    using var p = Process.Start(info)!;
+    string output = p.StandardOutput.ReadToEnd();
+    p.WaitForExit();
+    Check(p.ExitCode == 0, "probe exit " + p.ExitCode);
+    Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains("libricemath_roots_capi", StringComparison.Ordinal), "message: " + output);
+});
+
+Console.WriteLine(failures == 0 ? "C# tests passed" : $"C# tests failed: {failures}");
+return failures == 0 ? 0 : 1;
+
+internal static class Assert
+{
+    internal static T Throws<T>(Action a)
+        where T : Exception
+    {
+        try
+        {
+            a();
+        }
+        catch (T e)
+        {
+            return e;
+        }
+
+        throw new InvalidOperationException("no " + typeof(T).Name);
+    }
+}
