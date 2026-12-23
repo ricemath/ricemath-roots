@@ -666,7 +666,7 @@ else
   for variant in normal simd128; do
     node tools/wasm-replay/replay.mjs "target/wasm/pilot-$variant-catalog.wasm" < target/wasm/catalog_results.tsv
   done
-  node --test wasm/tests/simd-bits.mjs wasm/tests/simd-fixtures.mjs
+  node --test wasm/tests/simd-bits.mjs wasm/tests/simd-fixtures.mjs wasm/tests/simd-report.mjs
 fi
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"

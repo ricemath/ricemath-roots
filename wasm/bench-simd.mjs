@@ -40,7 +40,7 @@ for (const method of ['bisect', 'chandrupatla']) {
         }
       }
       const t0 = median(timings[0]), t1 = median(timings[1]);
-      console.log(`| ${method} | ${type} | ${count} | ${t0.toFixed(3)} | ${t1.toFixed(3)} | ${(t0 / t1).toFixed(3)}x |`);
+      console.log(`| \`${method}\` | ${type} | ${count} | ${t0.toFixed(3)} | ${t1.toFixed(3)} | ${(t0 / t1).toFixed(3)}x |`);
     }
   }
 }

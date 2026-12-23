@@ -199,7 +199,10 @@ build is planned for the other libraries from this pilot.
 To build both candidates offline, run `bash wasm/build-simd-pilot.sh`. This writes
 normal and SIMD128 modules, with separate catalog modules, under `target/wasm/`.
 The default normal module is 91,758 bytes; the SIMD128 candidate is 89,839 bytes.
-Neither catalog module is included in the npm package.
+Neither catalog module is included in the npm package. With the files in this
+revision, `npm pack --offline --dry-run --json` reports 42,442 bytes compressed
+and 151,894 bytes unpacked, including the module, wrapper, types, README and
+licence notices (eight files).
 
 For experiments, call `load(normalBytes, { simdSource: simdBytes })`. Sources accept
 bytes or compiled `WebAssembly.Module` objects, without physical units. The returned
