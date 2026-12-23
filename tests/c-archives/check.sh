@@ -6,13 +6,13 @@ rustc tests/c-archives/cpu.rs -o target/archive-cpu-check
 cargo build --offline --locked -j 2 --release -p ricemath-roots-capi --features catalog --target-dir target/archive-catalog
 cargo run --offline --locked -j 2 --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/archive-baseline.tsv
 for level in baseline x86-64-v3 x86-64-v4; do
-  if ! target/archive-cpu-check "$level"; then
-    printf '%s\n' "C archive replay: $level unavailable on this processor"
-    continue
-  fi
   flags='-C target-feature=-fma'
   if [[ "$level" != baseline ]]; then flags="-C target-cpu=$level $flags"; fi
   RUSTFLAGS="$flags" cargo build --offline --locked -j 2 --release -p ricemath-roots-capi --target-dir "target/archive-$level"
+  if ! target/archive-cpu-check "$level"; then
+    printf '%s\n' "C archive replay: $level built and not run (processor level unavailable)"
+    continue
+  fi
   for kind in static shared; do
     if [[ "$kind" == static ]]; then
       library=("target/archive-$level/release/libricemath_roots_capi.a")

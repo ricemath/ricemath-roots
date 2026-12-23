@@ -300,6 +300,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
+          if gh release view "$GITHUB_REF_NAME" --json body --jq .body > dist/EXISTING-NOTES.md; then
+            python - <<'PYNOTES'
+          from pathlib import Path
+          marker = '<!-- c-archive-validation -->'
+          previous = Path('dist/EXISTING-NOTES.md').read_text().split(marker)[0].rstrip()
+          notes = Path('dist/RELEASE-NOTES.md')
+          notes.write_text(previous + '\n\n' + marker + '\n' + notes.read_text())
+          PYNOTES
+            gh release edit "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
+          fi
           gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber
