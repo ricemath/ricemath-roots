@@ -1,6 +1,6 @@
 // Console tests of RiceMath.Roots. Exit code 0 when all pass, 1 on any failure.
-// Usage: dotnet RiceMath.Roots.Tests.dll <catalog_results.tsv> [header] [README]
-// Set RICEMATH_ROOTS_LIB to the C library built with the catalog feature.
+// Usage: dotnet RiceMath.Roots.Tests.dll <catalog_results.tsv> <header> <README> <library built with the catalog feature>
+
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -49,7 +49,13 @@ void Run(string name, Action test)
 string catalogPath = args.Length > 0 ? args[0] : "target/python/catalog_results.tsv";
 string headerPath = args.Length > 1 ? args[1] : "capi/include/ricemath_roots.h";
 string readmePath = args.Length > 2 ? args[2] : "csharp/README.md";
+if (args.Length > 3)
+{
+    Environment.SetEnvironmentVariable("RICEMATH_ROOTS_LIB", args[3]);
+}
+
 string libPath = Environment.GetEnvironmentVariable("RICEMATH_ROOTS_LIB") ?? string.Empty;
+string fixtures = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures");
 var library = NativeLibrary.Load(libPath);
 IntPtr fd2Pointer = NativeLibrary.GetExport(library, "rm_roots_catalog_fd2");
 
@@ -118,7 +124,7 @@ Run("replay of the fixtures and the C catalog", () =>
     int solves = 0, rows = 0;
     foreach (bool single in new[] { false, true })
     {
-        string file = "tests/fixtures/" + (single ? "problems_f32.tsv" : "problems.tsv");
+        string file = Path.Combine(fixtures, single ? "problems_f32.tsv" : "problems.tsv");
         foreach (var line in File.ReadAllLines(file))
         {
             if (line.StartsWith('#') || line.StartsWith("id\t", StringComparison.Ordinal))
