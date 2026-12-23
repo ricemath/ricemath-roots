@@ -7,3 +7,4 @@ Focused contract tests and page checks pass. Baseline replay passed 3484 calls; 
 Baseline and v3 static/shared replays pass all 3484 calls; this processor lacks v4. Added negative replay checks and retained prior release notes when appending archive status.
 Negative replay checks initially hit a closed stdin pipe; shortened corrupt rows so they exercise comparison failures directly. The focused rerun is in progress; gate continues through no_std checks.
 Actionlint passes. Added the existing project native-library discovery pattern for MSVC static linking; no system library list is guessed.
+The fixed-level harness and corruption checks pass, including a successful v4 compile. Full gate Rust and no_std suites pass so far; release notes now preserve existing text and replace their own status block on reruns.

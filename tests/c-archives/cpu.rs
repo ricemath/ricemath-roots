@@ -1,4 +1,4 @@
-//! Check every feature in the requested x86-64 psABI level, including OS support.
+//! Check the requested AVX feature set, including operating system support.
 fn main() {
     let level = std::env::args().nth(1).unwrap_or_default();
     if level == "baseline" {

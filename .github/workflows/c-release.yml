@@ -296,7 +296,7 @@ jobs:
           test "${#archives[@]}" -eq 9
           statuses=(validation-*.txt)
           test "${#statuses[@]}" -eq 9
-          printf '%s\n\n' 'Prebuilt C libraries. The normal archive is recommended. Verify downloads with SHA256SUMS.txt.' > RELEASE-NOTES.md
+          printf '%s\n\n' '<!-- c-archive-validation -->' 'Prebuilt C libraries. The normal archive is recommended. Verify downloads with SHA256SUMS.txt.' > RELEASE-NOTES.md
           cat validation-*.txt >> RELEASE-NOTES.md
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
@@ -311,7 +311,7 @@ jobs:
           marker = '<!-- c-archive-validation -->'
           previous = Path('dist/EXISTING-NOTES.md').read_text().split(marker)[0].rstrip()
           notes = Path('dist/RELEASE-NOTES.md')
-          notes.write_text(previous + '\n\n' + marker + '\n' + notes.read_text())
+          notes.write_text(previous + '\n\n' + notes.read_text())
           PYNOTES
             gh release edit "$GITHUB_REF_NAME" --notes-file dist/RELEASE-NOTES.md
           else
