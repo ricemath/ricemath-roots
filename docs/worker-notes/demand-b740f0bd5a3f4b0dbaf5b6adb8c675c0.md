@@ -1,0 +1,1 @@
+- Plan: fix registry text (cpanm first) in listed docs, update tests/registry_text.rs; run tools/gate.sh. Started 08:19
