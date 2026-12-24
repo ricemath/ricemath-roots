@@ -199,6 +199,6 @@ extension Float: RootsFloat {
     public static func _defaultOptions() -> RootsOptions<Float> {
         var o = rm_roots_options_f32()
         _ = rm_roots_options_default_f32(&o)
-        return RootsOptions(xtol: o.xtol, rtol: o.rtol, max_iter: o.max_iter)
+        return RootsOptions(xtol: o.xtol, rtol: o.rtol, maxIter: o.max_iter)
     }
 }

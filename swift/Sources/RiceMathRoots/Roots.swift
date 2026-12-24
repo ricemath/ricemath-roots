@@ -31,7 +31,7 @@ func bracketed<T: RootsFloat>(_ m: RootsMethod, _ f: (T) throws -> T, _ a: T, _ 
                               _ options: RootsOptions<T>?) throws -> RootsResult<T> {
     let o = options ?? T._defaultOptions()
     return try withoutActuallyEscaping(f) { g in
-        try run({ (g($0), 0, 0) }) { T._bracketSolve(m, $0, a, b, o) }
+        try run({ (try g($0), 0, 0) }) { T._bracketSolve(m, $0, a, b, o) }
     }
 }
 
@@ -93,6 +93,6 @@ public func halley<T: RootsFloat>(_ f: (T) throws -> (T, T, T), _ a: T, _ b: T, 
 public func expandBracket<T: RootsFloat>(_ f: (T) throws -> T, _ a: T, _ b: T, factor: T = 2,
                                          maxSteps: UInt32 = 60) throws -> RootsBracket<T> {
     try withoutActuallyEscaping(f) { g in
-        try run({ (g($0), 0, 0) }) { T._expand($0, a, b, factor, maxSteps) }
+        try run({ (try g($0), 0, 0) }) { T._expand($0, a, b, factor, maxSteps) }
     }
 }
