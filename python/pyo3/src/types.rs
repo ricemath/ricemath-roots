@@ -48,11 +48,27 @@ impl Solution {
         evaluations: u32,
         stop: u32,
     ) -> Self {
-        Self { root, value, lo, hi, iterations, evaluations, stop }
+        Self {
+            root,
+            value,
+            lo,
+            hi,
+            iterations,
+            evaluations,
+            stop,
+        }
     }
     fn __repr__(slf: &Bound<'_, Self>) -> PyResult<String> {
         let mut parts: Vec<String> = Vec::new();
-        for name in ["root", "value", "lo", "hi", "iterations", "evaluations", "stop"] {
+        for name in [
+            "root",
+            "value",
+            "lo",
+            "hi",
+            "iterations",
+            "evaluations",
+            "stop",
+        ] {
             parts.push(format!("{name}={}", slf.getattr(name)?.repr()?));
         }
         Ok(format!("Root({})", parts.join(", ")))
