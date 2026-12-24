@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Buffer, Callable, Sequence
-from typing import TypeAlias
-
 from enum import IntEnum
+from typing import TypeAlias
 
 # `Stop` is one Python IntEnum, defined in `_stop.py`; the compiled module returns its members.
 class Stop(IntEnum):
