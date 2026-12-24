@@ -1,8 +1,15 @@
 # Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Buffer, Callable, Sequence
-from enum import Enum
+from enum import IntEnum
 from typing import TypeAlias
+
+# `Stop` is one Python IntEnum, defined in `_stop.py`; the compiled module returns its members.
+class Stop(IntEnum):
+    NONE = 0
+    EXACT_ZERO = 1
+    TOLERANCE = 2
+    NO_PROGRESS = 3
 
 __version__: str
 
@@ -29,12 +36,6 @@ class IterationLimitError(RootsError):
     hi: float
     iterations: int
     evaluations: int
-
-class Stop(Enum):
-    NONE = 0
-    EXACT_ZERO = 1
-    TOLERANCE = 2
-    NO_PROGRESS = 3
 
 class Options:
     xtol: float
