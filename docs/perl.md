@@ -566,7 +566,7 @@ Newest first. Only changes that a Perl user can see are here. [The full CHANGELO
 
 ### Perl 0.1.1
 
-- The Perl module `Math::RiceMath::Roots` is in this repository. It is not on CPAN.
+- The Perl module `Math::RiceMath::Roots` is on CPAN. Install it with `cpanm Math::RiceMath::Roots`. To build it from a checkout of this repository instead, follow the build steps above.
 - Solvers: `bisect`, `brent`, `toms748`, `chandrupatla`, `itp`, `ridders`, `newton` and `halley`, each with an `_f32` twin.
 - `expand_bracket`, `default_options`, and the error classes.
 
