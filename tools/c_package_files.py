@@ -23,7 +23,8 @@ def cargo_version(cargo_toml: Path) -> str:
     """Return the package version of a Cargo.toml."""
     match = re.search(r'^version = "([^"]+)"', cargo_toml.read_text(encoding="utf-8"), re.MULTILINE)
     if match is None:
-        raise SystemExit(f"no version in {cargo_toml}")
+        message = f"no version in {cargo_toml}"
+        raise SystemExit(message)
     return match.group(1)
 
 
@@ -33,7 +34,8 @@ def version_file(version: str) -> str:
     return f"""set(PACKAGE_VERSION "{version}")
 set(_ricemath_roots_major {major})
 set(_ricemath_roots_minor {minor})
-if(PACKAGE_FIND_VERSION_MAJOR EQUAL _ricemath_roots_major AND PACKAGE_FIND_VERSION_MINOR EQUAL _ricemath_roots_minor)
+if(PACKAGE_FIND_VERSION_MAJOR EQUAL _ricemath_roots_major
+   AND PACKAGE_FIND_VERSION_MINOR EQUAL _ricemath_roots_minor)
   set(PACKAGE_VERSION_COMPATIBLE TRUE)
 else()
   set(PACKAGE_VERSION_COMPATIBLE FALSE)
@@ -56,21 +58,26 @@ def write_files(package: Path, system: str, root: Path = ROOT) -> None:
     cmake_dir.mkdir(parents=True, exist_ok=True)
     for template, target in (
         (root / "capi/package/ricemath_roots.pc.in", pc_dir / "ricemath_roots.pc"),
-        (root / "capi/package/ricemath_rootsConfig.cmake.in", cmake_dir / "ricemath_rootsConfig.cmake"),
+        (
+            root / "capi/package/ricemath_rootsConfig.cmake.in",
+            cmake_dir / "ricemath_rootsConfig.cmake",
+        ),
     ):
         text = template.read_text(encoding="utf-8")
         for key, value in fill.items():
             text = text.replace(key, value)
         target.write_text(text, encoding="utf-8", newline="\n")
     (cmake_dir / "ricemath_rootsConfigVersion.cmake").write_text(
-        version_file(version), encoding="utf-8", newline="\n")
+        version_file(version), encoding="utf-8", newline="\n"
+    )
 
 
 def main() -> int:
     """Parse the arguments and write the files."""
     parser = argparse.ArgumentParser()
     parser.add_argument("package")
-    default = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}.get(platform.system(), "linux")
+    names = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}
+    default = names.get(platform.system(), "linux")
     parser.add_argument("--system", choices=sorted(LIBS_PRIVATE), default=default)
     args = parser.parse_args()
     write_files(Path(args.package), args.system)
