@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet
+            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet swift
 
 step "crates.io package: file list and size"
 check_package
@@ -1153,6 +1153,33 @@ dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -w
 env -u RICEMATH_ROOTS_LIB dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/$CS_FILE" catalog-only
+
+step "Swift: package build (warnings are errors), header coverage, replay, errors, callbacks, threads, user page example"
+have swift
+mkdir -p target/python target/swift
+cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+SW_LIB="$PWD/target/python/release"
+SW_FLAGS=(--package-path swift --scratch-path "$PWD/target/swift" -Xlinker "-L$SW_LIB" -Xlinker -rpath -Xlinker "$SW_LIB")
+RICEMATH_ROOTS_REPO="$PWD" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" \
+  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}"
+nice -n 10 swift run "${SW_FLAGS[@]}" RiceMathRootsExample > target/swift/example.out
+python3 -I - target/swift/example.out <<'PY'
+# The Swift block and the text block of the example in swift/README.md must equal the example program and its output.
+import re
+import sys
+from pathlib import Path
+
+page = Path("swift/README.md").read_text(encoding="utf-8")
+code = Path("swift/Sources/RiceMathRootsExample/main.swift").read_text(encoding="utf-8").strip()
+blocks = re.findall(r"```swift\n(.*?)\n```", page, re.DOTALL)
+if code not in [b.strip() for b in blocks]:
+    sys.exit("ERROR: swift/README.md does not show swift/Sources/RiceMathRootsExample/main.swift")
+want = re.search(r"Output:\n\n```text\n(.*?)\n```", page, re.DOTALL)
+got = Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+if not want or want.group(1).strip() != got:
+    sys.exit("ERROR: the output of the Swift example differs from swift/README.md: " + got)
+PY
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'

@@ -62,7 +62,7 @@ final class RootsTests: XCTestCase {
             var name = parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
             if core == "options_default" { name = "defaultOptions" }
             let found = src.contains("func \(name)")
-            let listed = readme.range(of: "(?m)^Not in Swift:.*\\b\(c)\\b", options: .regularExpression) != nil
+            let listed = readme.range(of: "(?m)^Not in this language:.*\\b\(c)\\b", options: .regularExpression) != nil
             XCTAssertTrue(found || listed, "\(c): no function \(name) and no reason in the README")
         }
         XCTAssertEqual(count, 40)
