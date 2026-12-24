@@ -12,17 +12,17 @@ let package = Package(
         .target(
             name: "RiceMathRoots",
             dependencies: ["CRiceMathRoots"],
-            swiftSettings: [.treatAllWarnings(as: .error)]
+            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
         ),
         .executableTarget(
             name: "RiceMathRootsExample",
             dependencies: ["RiceMathRoots"],
-            swiftSettings: [.treatAllWarnings(as: .error)]
+            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
         ),
         .testTarget(
             name: "RiceMathRootsTests",
             dependencies: ["RiceMathRoots"],
-            swiftSettings: [.treatAllWarnings(as: .error)]
+            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
         ),
     ],
     swiftLanguageModes: [.v6]
