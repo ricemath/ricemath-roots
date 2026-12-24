@@ -56,6 +56,11 @@ jobs:
             os: windows-2025
             shared: dll
             static: lib
+          - target: aarch64-pc-windows-msvc
+            level: baseline
+            os: windows-11-arm
+            shared: dll
+            static: lib
           - target: x86_64-unknown-linux-gnu
             level: x86-64-v3
             os: ubuntu-24.04
@@ -158,10 +163,12 @@ jobs:
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $arch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }
+          $component = if ($arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' }
+          $vs = & $vswhere -latest -products '*' -requires $component -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
-          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
+          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$arch -host_arch=$arch && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
           if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
       - name: Replay the staged libraries
         if: runner.os != 'Windows' && env.CAN_RUN == 'yes'
@@ -187,13 +194,15 @@ jobs:
           if ($libraryLines.Count -eq 0) { throw 'Rust did not report native-static-libs' }
           $libraries = $libraryLines[-1].Matches[0].Groups[1].Value.Trim() -split '\s+'
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $arch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }
+          $component = if ($arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' }
+          $vs = & $vswhere -latest -products '*' -requires $component -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
           $helper = "$pwd\target\catalog\$env:TARGET\release\$env:SHARED"
           foreach ($kind in @('static', 'shared')) {
             $lib = if ($kind -eq 'static') { $env:STATIC } else { "$($env:LIB_CAPI_FILE).dll.lib" }
-            & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib $($libraries -join ' ') /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
+            & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$arch -host_arch=$arch && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib $($libraries -join ' ') /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
             if ($LASTEXITCODE -ne 0) { throw "C $kind replay failed" }
           }
           if (Compare-Object (Get-Content target/replay-static.txt) (Get-Content target/replay-shared.txt)) { throw 'Replay output differs' }
@@ -284,7 +293,7 @@ jobs:
           test "${tag_version#v}" = "$version"
           test "$capi_version" = "$version"
           cd dist
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc; do
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
             extension=tar.gz
             if [[ "$target" == *windows* ]]; then extension=zip; fi
             test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
@@ -297,9 +306,9 @@ jobs:
               test -s "${LIB_CAPI_PACKAGE}-${version}-${target}-${level}.${extension}"
             done
           done
-          test "${#archives[@]}" -eq 9
+          test "${#archives[@]}" -eq 10
           statuses=(validation-*.txt)
-          test "${#statuses[@]}" -eq 9
+          test "${#statuses[@]}" -eq 10
           printf '%s\n\n' '<!-- c-archive-validation -->' 'Prebuilt C libraries. The normal archive is recommended. Verify downloads with SHA256SUMS.txt.' > RELEASE-NOTES.md
           cat validation-*.txt >> RELEASE-NOTES.md
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
