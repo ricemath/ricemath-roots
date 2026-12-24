@@ -40,6 +40,11 @@ fn the_perl_page_gives_the_cpanm_install_command_before_the_checkout_build() {
     let install = line
         .find("cpanm Math::RiceMath::Roots")
         .expect("the line has no cpanm install command");
-    let build = line.find("checkout").expect("the line has no checkout build");
-    assert!(install < build, "install must come before the checkout build: {line}");
+    let build = line
+        .find("checkout")
+        .expect("the line has no checkout build");
+    assert!(
+        install < build,
+        "install must come before the checkout build: {line}"
+    );
 }
