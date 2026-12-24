@@ -31,8 +31,8 @@ foreach (['', 'F32'] as $q) {
 }
 $d = Roots::optionsDefault();
 $f = Roots::optionsDefaultF32();
-check($d->xtol > 0 && $d->maxIter >= 1 && $f->xtol >= $d->xtol, 'default options');
-check(Roots::version() !== '' && Roots::statusName(1) === 'no_sign_change' || Roots::statusName(1) !== '', 'names');
+check($d->xtol > 0 && $d->maxIter >= 1 && $f->rtol > $d->rtol, 'default options');
+check(Roots::version() !== "" && Roots::statusName(1) === "no_sign_change", "names");
 check(Roots::statusName(99) === 'unknown', 'unknown status name');
 
 // Rejected input: the error names the kind and the fields; the process goes on.
@@ -56,7 +56,7 @@ try {
     check($e->kind === ErrorKind::NonFiniteValue, 'non finite kind');
 }
 try {
-    Roots::brent(static fn (float $x): float => $x - 0.3, 0.0, 1.0, new Options(0.0, 0.0, 1));
+    Roots::brent(static fn (float $x): float => exp($x) - 2.0, 0.0, 5.0, new Options(0.0, 0.0, 1));
     check(false, 'iteration limit must throw');
 } catch (RootsException $e) {
     check($e->kind === ErrorKind::IterationLimit && is_finite($e->x) && $e->lo <= $e->x && $e->x <= $e->hi, 'iteration limit fields');
