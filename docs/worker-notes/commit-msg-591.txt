@@ -1,5 +1,0 @@
-Revert tests/sverif.rs; declare Stop in the pyo3 stub
-
-The stub now declares class Stop(IntEnum), so the unchanged D5.14 test finds the name.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
