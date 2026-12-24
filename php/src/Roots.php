@@ -133,13 +133,13 @@ final class Roots
     /** The static status name of the C library for a status code. */
     public static function statusName(int $status): string
     {
-        return \FFI::string(self::ffi()->rm_roots_status_name($status));
+        return (string) self::ffi()->rm_roots_status_name($status);
     }
 
     /** The version string of the C library. */
     public static function version(): string
     {
-        return \FFI::string(self::ffi()->rm_roots_version());
+        return (string) self::ffi()->rm_roots_version();
     }
 
     /** @param callable(float): float $f */
