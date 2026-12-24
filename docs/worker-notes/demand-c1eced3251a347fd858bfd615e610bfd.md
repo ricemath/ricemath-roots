@@ -1,0 +1,1 @@
+Plan: build swift/ package (system lib target over capi, RiceMathRoots, executable test target replaying catalog_results.tsv like csharp), README page, gate step, check_pages entry, under-construction edit.
