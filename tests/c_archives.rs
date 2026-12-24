@@ -17,6 +17,18 @@ fn fixed_cpu_archives_have_explicit_levels_and_no_native() {
 }
 
 #[test]
+fn windows_arm64_archive_is_in_matrix_and_guide() {
+    // Given the release matrix and guide, when read, then Windows on Arm64 has a baseline archive.
+    assert!(WORKFLOW.contains(
+        "target: aarch64-pc-windows-msvc\n            level: baseline\n            os: windows-11-arm"
+    ));
+    assert!(WORKFLOW.contains("-arch=$arch -host_arch=$arch"));
+    assert!(WORKFLOW.contains("Microsoft.VisualStudio.Component.VC.Tools.ARM64"));
+    assert!(WORKFLOW.contains("test \"${#archives[@]}\" -eq 10"));
+    assert!(GUIDE.contains("ricemath-roots-capi-<version>-aarch64-pc-windows-msvc.zip"));
+}
+
+#[test]
 fn archive_replay_precedes_upload_and_reports_unrun_v4() {
     // Given staged libraries, when replay runs, then baseline bits are checked before upload.
     let replay = WORKFLOW.find("name: Replay the staged libraries");

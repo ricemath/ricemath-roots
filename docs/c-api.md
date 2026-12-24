@@ -51,6 +51,9 @@ Windows uses `ricemath-roots-capi-<version>-<target>.zip`.
 | `x86_64-apple-darwin` | macOS, x86-64 | `.tar.gz` |
 | `aarch64-apple-darwin` | macOS, Arm64 | `.tar.gz` |
 | `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC | `.zip` |
+| `aarch64-pc-windows-msvc` | Windows, Arm64, MSVC | `.zip` |
+
+The Windows on Arm64 archive is `ricemath-roots-capi-<version>-aarch64-pc-windows-msvc.zip`.
 
 The normal archive is recommended. It has no processor-level suffix and works
 with the target system's baseline processor. Choose it when you are unsure.
@@ -90,7 +93,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 The `--ignore-missing` option permits a download for only one target.
-If you download all nine archives, use `sha256sum -c SHA256SUMS.txt`.
+If you download all ten archives, use `sha256sum -c SHA256SUMS.txt`.
 Each downloaded archive must report `OK`.
 Use a SHA-256 tool on Windows if `sha256sum` is not installed.
 
