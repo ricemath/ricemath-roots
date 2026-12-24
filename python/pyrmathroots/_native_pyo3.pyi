@@ -30,12 +30,6 @@ class IterationLimitError(RootsError):
     iterations: int
     evaluations: int
 
-class Stop(Enum):
-    NONE = 0
-    EXACT_ZERO = 1
-    TOLERANCE = 2
-    NO_PROGRESS = 3
-
 class Options:
     xtol: float
     rtol: float
