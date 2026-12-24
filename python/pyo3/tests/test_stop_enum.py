@@ -38,7 +38,7 @@ def test_both_forms_agree() -> None:
     assert compiled.Stop.TOLERANCE == 2
     assert hash(compiled.Stop.TOLERANCE) == hash(2)
     for member in compiled.Stop:
-        assert pickle.loads(pickle.dumps(member)) is member
+        assert pickle.loads(pickle.dumps(member)) is member  # noqa: S301 - round-trip of our own enum member
     root = compiled.Root(1.0, 0.0, 0.0, 2.0, 3, 4, compiled.Stop.NO_PROGRESS)
     assert root.stop is compiled.Stop.NO_PROGRESS
     assert compiled.Root(1.0, 0.0, 0.0, 2.0, 3, 4, 3) == root  # pyright: ignore[reportArgumentType]
