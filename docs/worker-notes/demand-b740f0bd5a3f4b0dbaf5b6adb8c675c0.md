@@ -12,3 +12,4 @@
 - 2026-12-24T08:32:53Z launcher: no commit for 60 s; 784 s elapsed. Files changed so far: docs/worker-notes/demand-b740f0bd5a3f4b0dbaf5b6adb8c675c0.md.
 - 2026-12-24T08:33:54Z launcher: no commit for 60 s; 844 s elapsed. Files changed so far: docs/worker-notes/demand-b740f0bd5a3f4b0dbaf5b6adb8c675c0.md.
 - 2026-12-24T08:34:54Z launcher: no commit for 60 s; 905 s elapsed. Files changed so far: docs/worker-notes/demand-b740f0bd5a3f4b0dbaf5b6adb8c675c0.md.
+- Gate run on head 02fbeeb3: GATE GREEN; release.yml and perl pages already in the new state. Already done, no commit. 08:35
