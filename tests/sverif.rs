@@ -1647,8 +1647,6 @@ fn pyo3_stub_declares_the_names_of_d5_14() {
     let stub = binding_file("python/pyrmathroots/_native_pyo3.pyi");
     let mut have = names_after(&stub, "def ");
     have.extend(names_after(&stub, "class "));
-    // `Stop` is one Python IntEnum, re-exported from `_stop`.
-    have.extend(names_after(&stub, "from ._stop import "));
     let mut want = python_names();
     want.extend(
         [

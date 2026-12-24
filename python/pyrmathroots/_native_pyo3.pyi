@@ -3,7 +3,14 @@
 from collections.abc import Buffer, Callable, Sequence
 from typing import TypeAlias
 
-from ._stop import Stop as Stop
+from enum import IntEnum
+
+# `Stop` is one Python IntEnum, defined in `_stop.py`; the compiled module returns its members.
+class Stop(IntEnum):
+    NONE = 0
+    EXACT_ZERO = 1
+    TOLERANCE = 2
+    NO_PROGRESS = 3
 
 __version__: str
 
