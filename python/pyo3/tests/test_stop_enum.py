@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pyrmathroots
 import pytest
-from pyrmathroots import _native_pyo3 as compiled
+from pyrmathroots import _native_pyo3 as compiled  # pyright: ignore[reportMissingModuleSource]
 from pyrmathroots import _solvers as ctypes_layer
 
 README = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
@@ -38,10 +38,10 @@ def test_both_forms_agree() -> None:
     assert compiled.Stop.TOLERANCE == 2
     assert hash(compiled.Stop.TOLERANCE) == hash(2)
     for member in compiled.Stop:
-        assert pickle.loads(pickle.dumps(member)) is member  # noqa: S301 - own data
+        assert pickle.loads(pickle.dumps(member)) is member
     root = compiled.Root(1.0, 0.0, 0.0, 2.0, 3, 4, compiled.Stop.NO_PROGRESS)
     assert root.stop is compiled.Stop.NO_PROGRESS
-    assert compiled.Root(1.0, 0.0, 0.0, 2.0, 3, 4, 3) == root
+    assert compiled.Root(1.0, 0.0, 0.0, 2.0, 3, 4, 3) == root  # pyright: ignore[reportArgumentType]
 
 
 def test_readme_examples_run_on_the_compiled_module(
