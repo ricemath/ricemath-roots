@@ -102,6 +102,27 @@ Tags `v<version>` and `c-v<version>` start release builds.
 A manual workflow run supplies test archives as workflow artifacts.
 A manual run does not upload files to a GitHub Release.
 
+### pkg-config and CMake
+
+Each archive has `lib/pkgconfig/ricemath_roots.pc` and
+`lib/cmake/ricemath_roots/ricemath_rootsConfig.cmake`.
+Both files find the archive from their own place, so you can move the extracted folder.
+
+pkg-config (use `--static` for the static library):
+
+```sh
+cc -std=c99 main.c $(PKG_CONFIG_PATH=/path/to/archive/lib/pkgconfig pkg-config --cflags --libs ricemath_roots) -o main
+```
+
+CMake:
+
+```cmake
+find_package(ricemath_roots REQUIRED PATHS /path/to/archive/lib/cmake/ricemath_roots)
+add_executable(main main.c)
+target_link_libraries(main ricemath::roots)          # shared library
+# target_link_libraries(main ricemath::roots_static) # static library
+```
+
 ## Quick start
 
 A program that gets a result. It finds the root of `x*x*x - 2*x - 5` in `[2, 3]`.

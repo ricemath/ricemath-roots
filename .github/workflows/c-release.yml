@@ -136,6 +136,10 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then
             cp "target/$TARGET/release/${LIB_CAPI_FILE}.dll.lib" "$package/lib/"
           fi
+      - name: Write the pkg-config and CMake files
+        run: |
+          case "$RUNNER_OS" in Windows) system=windows ;; macOS) system=macos ;; *) system=linux ;; esac
+          python tools/c_package_files.py "$PACKAGE" --system "$system"
       - name: Compile and link the staged Unix libraries
         if: runner.os != 'Windows' && env.CAN_RUN == 'yes'
         run: |
