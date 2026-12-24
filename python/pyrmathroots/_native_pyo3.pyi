@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Buffer, Callable, Sequence
-from enum import Enum
 from typing import TypeAlias
+
+from ._stop import Stop as Stop
 
 __version__: str
 
