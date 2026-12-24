@@ -1,0 +1,8 @@
+ROOTS-RELEASE-WORKFLOW-AND-REGISTRY-TEXT: say the Perl module is on CPAN
+
+docs/perl.md said the Perl module is not on CPAN. The module is on CPAN:
+the sentence now gives the cpanm install command first and the checkout
+build second. Adds tests/registry_text.rs, which checks the named pages
+for a false "not on CPAN" or "not published" claim.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
