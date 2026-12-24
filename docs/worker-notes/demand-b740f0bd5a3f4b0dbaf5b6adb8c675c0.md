@@ -1,2 +1,3 @@
 - Plan: fix registry text (cpanm first) in listed docs, update tests/registry_text.rs; run tools/gate.sh. Started 08:19
 - 2026-12-24T08:21:19Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-b740f0bd5a3f4b0dbaf5b6adb8c675c0.md.
+- 2026-12-24T08:22:19Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-b740f0bd5a3f4b0dbaf5b6adb8c675c0.md.
