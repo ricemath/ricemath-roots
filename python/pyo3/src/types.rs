@@ -9,6 +9,11 @@ macro_rules! record {
         impl $name {
             #[new]
             fn new($($field: $ty),*) -> Self { Self { $($field),* } }
+            fn __repr__(slf: &Bound<'_, Self>) -> PyResult<String> {
+                let mut parts: Vec<String> = Vec::new();
+                $(parts.push(format!("{}={}", stringify!($field), slf.getattr(stringify!($field))?.repr()?));)*
+                Ok(format!("{}({})", $python, parts.join(", ")))
+            }
         }
     };
 }
@@ -44,6 +49,13 @@ impl Solution {
         stop: u32,
     ) -> Self {
         Self { root, value, lo, hi, iterations, evaluations, stop }
+    }
+    fn __repr__(slf: &Bound<'_, Self>) -> PyResult<String> {
+        let mut parts: Vec<String> = Vec::new();
+        for name in ["root", "value", "lo", "hi", "iterations", "evaluations", "stop"] {
+            parts.push(format!("{name}={}", slf.getattr(name)?.repr()?));
+        }
+        Ok(format!("Root({})", parts.join(", ")))
     }
     #[getter]
     fn stop<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
