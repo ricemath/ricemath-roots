@@ -167,6 +167,9 @@ public static unsafe partial class Roots
     private static int CallJF32(float* x, float* output, void* ctx) => Run<float>(ctx, x, output, true, (c, rows) =>
         ((SystemFunctionF32)c.Jac!)(new ReadOnlySpan<float>(x, c.N), new Span<float>(output, rows)) ? 1 : 0);
 
+    /// <summary>Returns the work length of the C library for n unknowns: 2 n^2 + 11 n, or 0 for n outside 1 to 50.</summary>
+    public static uint SystemWorkLen(uint n) => Native.SystemWorkLen(n);
+
     /// <summary>Returns the default system options of the C library (double).</summary>
     public static SystemOptions SystemOptionsDefault()
     {
