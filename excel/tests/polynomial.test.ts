@@ -86,10 +86,13 @@ await test("QUADRATIC_ROOTS, CUBIC_ROOTS, the bounds and the work length", (): v
     [2, 0],
   ]);
   assert.equal(cubicRoots(1, -6, 11, -6).length, 3);
-  const bounds = polynomialRootErrors([[2, -3, 1]], [
-    [1, 0],
-    [2 + 1e-9, 0],
-  ]);
+  const bounds = polynomialRootErrors(
+    [[2, -3, 1]],
+    [
+      [1, 0],
+      [2 + 1e-9, 0],
+    ],
+  );
   assert.equal(bounds[0]?.[0], 0);
   assert.ok((bounds[1]?.[0] ?? 0) > 1e-9);
   assert.equal(polynomialRootsWorkLen(4), 15);
@@ -97,11 +100,11 @@ await test("QUADRATIC_ROOTS, CUBIC_ROOTS, the bounds and the work length", (): v
 
 await test("invalid input gives #NUM! and the module still works", (): void => {
   for (const run of [
-    () => quadraticRoots(0, 1, 1),
-    () => cubicRoots(0, 1, 1, 1),
-    () => polynomialRoots([[1]]),
-    () => polynomialRoots([[1, 0, 0]]),
-    () => polynomialRoots([[1, Number.NaN, 1]]),
+    (): unknown => quadraticRoots(0, 1, 1),
+    (): unknown => cubicRoots(0, 1, 1, 1),
+    (): unknown => polynomialRoots([[1]]),
+    (): unknown => polynomialRoots([[1, 0, 0]]),
+    (): unknown => polynomialRoots([[1, Number.NaN, 1]]),
   ]) {
     assert.throws(run, /#NUM!|invalid input|NUM/);
   }
