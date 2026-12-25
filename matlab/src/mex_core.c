@@ -141,8 +141,9 @@ static int poly_command(const char *name, int nrhs, int nlhs, const mxArray **in
     return 1;
 }
 /* System callbacks. The MATLAB handle returns a real double vector (or an n by n matrix for the
- * Jacobian). A call error or a wrong shape returns 1, which stops the solver; the MATLAB wrapper
- * has already recorded the error. The Jacobian is copied row by row, as the C ABI expects. */
+ * Jacobian). The C ABI wants nonzero for a usable point and 0 when the point is not allowed
+ * (status 3), so a call error or a wrong shape returns 0; the MATLAB wrapper has already
+ * recorded the error. The Jacobian is copied row by row, as the C ABI expects. */
 static int32_t system_values(mxArray *handle, const double *x, uint32_t count, double *out,
                              rm_system_context *ctx) {
     mxArray *outputs[1] = {NULL}; mxArray *inputs[2] = {NULL, NULL}; mxArray *arg = NULL;
