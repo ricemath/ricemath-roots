@@ -793,6 +793,7 @@ module ricemath_roots
       integer(c_size_t), intent(out) :: count
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
+    end function
     function rm_roots_quadratic(a, b, c, re, im, detail) bind(C, name="rm_roots_quadratic") result(status)
       import
       real(c_double), value :: a, b, c
