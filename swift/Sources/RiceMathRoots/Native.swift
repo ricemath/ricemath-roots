@@ -51,6 +51,49 @@ public protocol RootsFloat: BinaryFloatingPoint, Sendable {
     static func _expand(_ ctx: UnsafeMutableRawPointer, _ a: Self, _ b: Self, _ factor: Self,
                         _ maxSteps: UInt32) -> (RootsBracket<Self>, RootsErrorData)
     static func _defaultOptions() -> RootsOptions<Self>
+    static func _systemDefaults() -> SystemOptions<Self>
+    static func _systemSolve(_ ctx: UnsafeMutableRawPointer, _ jacobian: Bool, _ x0: [Self],
+                             _ o: SystemOptions<Self>, _ workLen: Int) -> (SystemRoot<Self>, RootsErrorData)
+}
+
+/// The box of a system callback: your closures, the error that one threw and the size.
+/// A Swift error never crosses C: it is stored, the callback refuses the point and the solve stops.
+final class SystemBox<T: RootsFloat> {
+    let n: Int
+    let f: ([T]) throws -> [T]
+    let jac: (([T]) throws -> [T])?
+    var error: (any Error)?
+
+    init(n: Int, f: @escaping ([T]) throws -> [T], jac: (([T]) throws -> [T])?) {
+        self.n = n
+        self.f = f
+        self.jac = jac
+    }
+
+    /// Returns 1 when `out` is written, 0 to refuse the point (also for a result of the wrong length).
+    func call(_ x: UnsafePointer<T>?, _ out: UnsafeMutablePointer<T>?, jacobian: Bool) -> Int32 {
+        guard error == nil, let x, let out, let fn = jacobian ? jac : f else { return 0 }
+        let want = jacobian ? n * n : n
+        do {
+            let r = try fn(Array(UnsafeBufferPointer(start: x, count: n)))
+            guard r.count == want else { return 0 }
+            for i in 0..<want { out[i] = r[i] }
+            return 1
+        } catch {
+            self.error = error
+            return 0
+        }
+    }
+}
+
+func sysBox<T: RootsFloat>(_ ctx: UnsafeMutableRawPointer?) -> SystemBox<T> {
+    Unmanaged<SystemBox<T>>.fromOpaque(ctx!).takeUnretainedValue()
+}
+
+/// Calls `body` with a pointer to the values of an optional array (nil for nil).
+func withOptionalPointer<T, R>(_ a: [T]?, _ body: (UnsafePointer<T>?) -> R) -> R {
+    guard let a else { return body(nil) }
+    return a.withUnsafeBufferPointer { body($0.baseAddress) }
 }
 
 extension Double: RootsFloat {
@@ -126,6 +169,55 @@ extension Double: RootsFloat {
         _ = rm_roots_options_default(&o)
         return RootsOptions(xtol: o.xtol, rtol: o.rtol, maxIter: o.max_iter)
     }
+
+    static let sysF: rm_roots_system_fn = { x, out, ctx in
+        let b: SystemBox<Double> = sysBox(ctx)
+        return b.call(x, out, jacobian: false)
+    }
+    static let sysJ: rm_roots_system_fn = { x, out, ctx in
+        let b: SystemBox<Double> = sysBox(ctx)
+        return b.call(x, out, jacobian: true)
+    }
+
+    public static func _systemDefaults() -> SystemOptions<Double> {
+        var o = rm_roots_system_options()
+        _ = rm_roots_system_options_default(&o)
+        return SystemOptions(fTol: o.f_tol, xTol: o.x_tol, maxEvals: o.max_evals)
+    }
+
+    public static func _systemSolve(_ ctx: UnsafeMutableRawPointer, _ jacobian: Bool, _ x0: [Double],
+                                    _ o: SystemOptions<Double>, _ workLen: Int) -> (SystemRoot<Double>, RootsErrorData) {
+        let n = x0.count
+        // One element at least, so that a wrong n reaches the C library as a non-null buffer.
+        var x = x0.isEmpty ? [0] : x0
+        var fx = [Double](repeating: 0, count: max(1, n))
+        var work = [Double](repeating: 0, count: max(1, workLen))
+        var out = rm_roots_system_result()
+        var err = rm_roots_error()
+        let status: Int32 = withOptionalPointer(o.scale) { sc in
+            withOptionalPointer(o.step) { st in
+                var opts = rm_roots_system_options(f_tol: o.fTol, x_tol: o.xTol, max_evals: o.maxEvals, scale: sc, step: st)
+                return x.withUnsafeMutableBufferPointer { xp in
+                    fx.withUnsafeMutableBufferPointer { fp in
+                        work.withUnsafeMutableBufferPointer { wp in
+                            jacobian
+                                ? rm_roots_solve_system_with_jacobian(sysF, sysJ, ctx, UInt32(n), xp.baseAddress, fp.baseAddress,
+                                                                      &opts, wp.baseAddress, UInt32(workLen), &out, &err)
+                                : rm_roots_solve_system(sysF, ctx, UInt32(n), xp.baseAddress, fp.baseAddress,
+                                                        &opts, wp.baseAddress, UInt32(workLen), &out, &err)
+                        }
+                    }
+                }
+            }
+        }
+        var d = data(&err)
+        d.status = status
+        let r = SystemRoot<Double>(x: Array(x.prefix(n)), f: Array(fx.prefix(n)),
+                                   stop: SystemStop(rawValue: out.stop) ?? .noProgress,
+                                   residual: out.residual, condition: out.condition, iterations: out.iterations,
+                                   evaluations: out.evaluations, jacobianEvaluations: out.jacobian_evaluations)
+        return (r, d)
+    }
 }
 
 extension Float: RootsFloat {
@@ -200,5 +292,53 @@ extension Float: RootsFloat {
         var o = rm_roots_options_f32()
         _ = rm_roots_options_default_f32(&o)
         return RootsOptions(xtol: o.xtol, rtol: o.rtol, maxIter: o.max_iter)
+    }
+
+    static let sysF: rm_roots_system_fn_f32 = { x, out, ctx in
+        let b: SystemBox<Float> = sysBox(ctx)
+        return b.call(x, out, jacobian: false)
+    }
+    static let sysJ: rm_roots_system_fn_f32 = { x, out, ctx in
+        let b: SystemBox<Float> = sysBox(ctx)
+        return b.call(x, out, jacobian: true)
+    }
+
+    public static func _systemDefaults() -> SystemOptions<Float> {
+        var o = rm_roots_system_options_f32()
+        _ = rm_roots_system_options_default_f32(&o)
+        return SystemOptions(fTol: o.f_tol, xTol: o.x_tol, maxEvals: o.max_evals)
+    }
+
+    public static func _systemSolve(_ ctx: UnsafeMutableRawPointer, _ jacobian: Bool, _ x0: [Float],
+                                    _ o: SystemOptions<Float>, _ workLen: Int) -> (SystemRoot<Float>, RootsErrorData) {
+        let n = x0.count
+        var x = x0.isEmpty ? [0] : x0
+        var fx = [Float](repeating: 0, count: max(1, n))
+        var work = [Float](repeating: 0, count: max(1, workLen))
+        var out = rm_roots_system_result_f32()
+        var err = rm_roots_error_f32()
+        let status: Int32 = withOptionalPointer(o.scale) { sc in
+            withOptionalPointer(o.step) { st in
+                var opts = rm_roots_system_options_f32(f_tol: o.fTol, x_tol: o.xTol, max_evals: o.maxEvals, scale: sc, step: st)
+                return x.withUnsafeMutableBufferPointer { xp in
+                    fx.withUnsafeMutableBufferPointer { fp in
+                        work.withUnsafeMutableBufferPointer { wp in
+                            jacobian
+                                ? rm_roots_solve_system_with_jacobian_f32(sysF, sysJ, ctx, UInt32(n), xp.baseAddress, fp.baseAddress,
+                                                                          &opts, wp.baseAddress, UInt32(workLen), &out, &err)
+                                : rm_roots_solve_system_f32(sysF, ctx, UInt32(n), xp.baseAddress, fp.baseAddress,
+                                                            &opts, wp.baseAddress, UInt32(workLen), &out, &err)
+                        }
+                    }
+                }
+            }
+        }
+        var d = data(&err)
+        d.status = status
+        let r = SystemRoot<Float>(x: Array(x.prefix(n)), f: Array(fx.prefix(n)),
+                                  stop: SystemStop(rawValue: out.stop) ?? .noProgress,
+                                  residual: out.residual, condition: out.condition, iterations: out.iterations,
+                                  evaluations: out.evaluations, jacobianEvaluations: out.jacobian_evaluations)
+        return (r, d)
     }
 }

@@ -89,6 +89,60 @@ public func halley<T: RootsFloat>(_ f: (T) throws -> (T, T, T), _ a: T, _ b: T, 
     }
 }
 
+/// The most unknowns of a system.
+public let maxUnknowns = 50
+
+/// The length of the work array for `n` unknowns: 2 n^2 + 11 n, or 0 for `n` outside 1 to 50.
+public func systemWorkLen(_ n: Int) -> UInt32 {
+    n < 0 || n > Int(UInt32.max) ? 0 : rm_roots_system_work_len(UInt32(n))
+}
+
+/// The default options of the C library for systems, for `Double` or `Float`. No scale and no step.
+public func systemOptionsDefault<T: RootsFloat>(for type: T.Type = T.self) -> SystemOptions<T> {
+    T._systemDefaults()
+}
+
+func systemSolve<T: RootsFloat>(_ f: ([T]) throws -> [T], _ jac: (([T]) throws -> [T])?, _ x0: [T],
+                                _ options: SystemOptions<T>?) throws -> SystemRoot<T> {
+    let o = options ?? T._systemDefaults()
+    let n = x0.count
+    if let s = o.scale, s.count != n { throw RootsError.invalidInput(reason: "scale must hold n values") }
+    if let s = o.step, s.count != n { throw RootsError.invalidInput(reason: "step must hold n values") }
+    // The binding makes the work array, with the length that the C function gives.
+    let workLen = Int(systemWorkLen(n))
+    return try withoutActuallyEscaping(f) { g in
+        func go(_ h: (([T]) throws -> [T])?) throws -> SystemRoot<T> {
+            let holder = SystemBox<T>(n: n, f: g, jac: h)
+            let (result, data) = withExtendedLifetime(holder) {
+                T._systemSolve(Unmanaged.passUnretained(holder).toOpaque(), h != nil, x0, o, workLen)
+            }
+            if let error = holder.error { throw error }
+            if data.status != 0 { throw fail(data) }
+            return result
+        }
+        if let jac {
+            return try withoutActuallyEscaping(jac) { j in try go(j) }
+        }
+        return try go(nil)
+    }
+}
+
+/// Solves F(x) = 0 for n equations in n unknowns, with a difference Jacobian.
+/// `f` takes the n unknowns and returns the n residuals; if it throws, the solve stops and the same
+/// error reaches the caller. A result of the wrong length refuses the point (kind `invalid_input`).
+/// `x0` is the start point (1 to 50 values; any other length is `invalid_input`).
+public func solveSystem<T: RootsFloat>(_ f: ([T]) throws -> [T], _ x0: [T],
+                                       options: SystemOptions<T>? = nil) throws -> SystemRoot<T> {
+    try systemSolve(f, nil, x0, options)
+}
+
+/// Solves F(x) = 0 with the Jacobian of the caller. `jac` returns the row-major n by n matrix,
+/// element `i * n + j` is the derivative of equation i by unknown j.
+public func solveSystemWithJacobian<T: RootsFloat>(_ f: ([T]) throws -> [T], _ jac: ([T]) throws -> [T], _ x0: [T],
+                                                   options: SystemOptions<T>? = nil) throws -> SystemRoot<T> {
+    try withoutActuallyEscaping(jac) { j in try systemSolve(f, j, x0, options) }
+}
+
 /// Makes the interval wider around its centre until it has a sign change.
 public func expandBracket<T: RootsFloat>(_ f: (T) throws -> T, _ a: T, _ b: T, factor: T = 2,
                                          maxSteps: UInt32 = 60) throws -> RootsBracket<T> {
