@@ -1,0 +1,10 @@
+roots: four-thread test runs on the installed wheel
+
+_compare in test_replay.py catches both RootsError class trees (the compiled
+module's and _solvers'), and branches on the request, not on isinstance, for
+the expansion result. Adds test_error_classes.py: each public error is caught
+by pyrmathroots.RootsError in the normal and _f32 forms. tools/gate.sh runs
+test_threads_four.py and test_error_classes.py on the built wheel in a new
+virtual environment.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
