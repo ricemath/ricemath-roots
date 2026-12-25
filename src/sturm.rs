@@ -232,6 +232,7 @@ fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
     let mut y = b;
     loop {
         let r = prem(&x, &y)?;
+        eprintln!("DBG {:?}", &r[..9]);
         if degree(&r).is_none() {
             g = y;
             break;
