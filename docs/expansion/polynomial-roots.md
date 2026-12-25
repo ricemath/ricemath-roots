@@ -28,7 +28,7 @@ The oracle is mpmath at 60 digits on the binary64 coefficients (`tools/oracle/ge
 
 | Case | Worst relative distance to the oracle root | Digits |
 |---|---|---|
-| random coefficients, degree 1 to 60 (17 rows) | below 1.2e-14 (most near 2e-16) | 14 to 16 |
+| random coefficients, degree 1 to 60 (17 rows) | below 2.6e-14 (most near 2e-16) | 13 to 16 |
 | Wilkinson degree 10 | 6.2e-9 | about 8 |
 | Wilkinson degree 20 | 5.9e-2 | about 1 (the rounded coefficients make the problem ill-conditioned) |
 | roots of 1, degree 100 | 1.1e-16 | 15 to 16 |
