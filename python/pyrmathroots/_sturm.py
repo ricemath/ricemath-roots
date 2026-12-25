@@ -33,7 +33,8 @@ def _check(status: int, err: ct.Structure) -> None:
     if status == 0:
         return
     if status == 8:
-        raise OverflowError("exact integer arithmetic overflowed")  # noqa: EM101, TRY003
+        message = "exact integer arithmetic overflowed"
+        raise OverflowError(message)
     reason = bytes(err.reason).split(b"\0", 1)[0].decode()  # type: ignore[attr-defined]
     if status == 3:
         raise InvalidInputError(status, reason=reason)
@@ -44,9 +45,11 @@ def _coeffs(c: Sequence[int]) -> tuple[ct.Array[ct.c_int64], int]:
     values = list(c)
     for v in values:
         if not isinstance(v, int) or isinstance(v, bool):
-            raise TypeError("coefficients must be int")  # noqa: EM101, TRY003
+            message = "coefficients must be int"
+            raise TypeError(message)
         if not -_I64 <= v < _I64:
-            raise OverflowError("coefficient does not fit in int64")  # noqa: EM101, TRY003
+            message = "coefficient does not fit in int64"
+            raise OverflowError(message)
     return (ct.c_int64 * max(len(values), 1))(*values), len(values)
 
 
@@ -121,7 +124,8 @@ def count_real_roots_in(c: Sequence[int], a: tuple[int, int], b: tuple[int, int]
     ends = [*a, *b]
     for v in ends:
         if not -_I64 <= v < _I64:
-            raise OverflowError("interval end does not fit in int64")  # noqa: EM101, TRY003
+            message = "interval end does not fit in int64"
+            raise OverflowError(message)
     out = ct.c_uint32(0)
     types = [_P64, ct.c_size_t, *[ct.c_int64] * 4, ct.POINTER(ct.c_uint32)]
     _call("count_real_roots_in", types, arr, n, *ends, ct.byref(out))
@@ -137,7 +141,8 @@ def count_real_roots_in_rational(
     ends = [*a, *b]
     for v in ends:
         if not -_I64 <= v < _I64:
-            raise OverflowError("interval end does not fit in int64")  # noqa: EM101, TRY003
+            message = "interval end does not fit in int64"
+            raise OverflowError(message)
     out = ct.c_uint32(0)
     types = [_P64, ct.c_size_t, _P64, ct.c_size_t, *[ct.c_int64] * 4, ct.POINTER(ct.c_uint32)]
     _call("count_real_roots_in_rational", types, x, xn, y, yn, *ends, ct.byref(out))
