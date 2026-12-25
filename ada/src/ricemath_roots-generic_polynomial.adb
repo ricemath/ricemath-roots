@@ -1,4 +1,5 @@
 with Ada.Numerics.Generic_Elementary_Functions;
+
 package body Ricemath_Roots.Generic_Polynomial
   with SPARK_Mode => Off
 is
