@@ -295,8 +295,9 @@ sub _poly_detail { return "Math::RiceMath::Roots::FFI::Detail" . ( $_[0] ? '32' 
 
 sub _poly_small {
     my ( $suffix, $name, $size, @args ) = @_;
-    my $zero = pack( ( $suffix ? 'f' : 'd' ) . '*', (0) x $size );
-    my ( $re, $im )   = ( $zero, $zero );
+    my $format = ( $suffix ? 'f' : 'd' ) . '*';
+    my $re     = pack $format, (0) x $size;
+    my $im     = pack $format, (0) x $size;
     my ( $rp, undef ) = scalar_to_buffer($re);
     my ( $ip, undef ) = scalar_to_buffer($im);
     my $detail = _poly_detail($suffix)->new;
@@ -321,7 +322,7 @@ sub _polynomial {
     croak "Need at least two coefficients\n" if $n < 1;
     my $size = $suffix ? 4 : 8;
     my $re   = "\0" x ( $size * $n );
-    my $im   = $re;
+    my $im   = "\0" x ( $size * $n );
     my $work = "\0" x ( $size * polynomial_roots_work_len($n) );
     my ( $cp, undef ) = scalar_to_buffer($coef);
     my ( $rp, undef ) = scalar_to_buffer($re);
@@ -767,8 +768,8 @@ The single-precision twin of L</cubic_roots>.
 
 Finds all roots of a polynomial of any degree, real and complex.
 Call: C<polynomial_roots($coefficients, $max_iter)>.
-C<$coefficients> is an array reference with the highest power first.
-It needs at least two values, all finite, and the first must not be 0.
+C<$coefficients> is an array reference with the constant term first.
+It needs at least two values, all finite, and the last must not be 0.
 C<$max_iter> is optional (default 100).
 It returns an array reference of C<[re, im]> pairs, one for each degree.
 It throws C<InvalidInput> for bad input and C<IterationLimit> when the iteration does not converge.
