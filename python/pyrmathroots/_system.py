@@ -5,7 +5,9 @@ import ctypes as ct
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
+from itertools import chain
 from numbers import Real
+from typing import Any
 
 from . import _native as native
 from ._solvers import _raise_status
@@ -47,7 +49,7 @@ class SystemRoot:
     condition: float
 
 
-def _types(suffix: str) -> tuple:
+def _types(suffix: str) -> tuple[Any, Any, Any, Any]:
     scalar = ct.c_float if suffix else ct.c_double
     pointer = ct.POINTER(scalar)
     options = type(
@@ -84,21 +86,26 @@ def _types(suffix: str) -> tuple:
 TYPES = {suffix: _types(suffix) for suffix in ("", "_f32")}
 
 
+def _sig(fn: Any, args: list, res: Any) -> None:
+    """Set the C signature of one library function."""
+    fn.argtypes = args
+    fn.restype = res
+
+
 def _declare() -> None:
     lib = native.LIB
     for suffix, (scalar, options, result, callback) in TYPES.items():
         error = native.ABI[suffix][2]
         defaults = getattr(lib, f"rm_roots_system_options_default{suffix}")
-        defaults.argtypes, defaults.restype = [ct.POINTER(options)], ct.c_int32
+        _sig(defaults, [ct.POINTER(options)], ct.c_int32)
         head = [ct.c_void_p, ct.c_uint32, ct.POINTER(scalar), ct.POINTER(scalar)]
         tail = [ct.POINTER(options), ct.POINTER(scalar), ct.c_uint32]
         tail += [ct.POINTER(result), ct.POINTER(error)]
         plain = getattr(lib, f"rm_roots_solve_system{suffix}")
-        plain.argtypes, plain.restype = [callback, *head, *tail], ct.c_int32
+        _sig(plain, [callback, *head, *tail], ct.c_int32)
         jac = getattr(lib, f"rm_roots_solve_system_with_jacobian{suffix}")
-        jac.argtypes, jac.restype = [callback, callback, *head, *tail], ct.c_int32
-    lib.rm_roots_system_work_len.argtypes = [ct.c_uint32]
-    lib.rm_roots_system_work_len.restype = ct.c_uint32
+        _sig(jac, [callback, callback, *head, *tail], ct.c_int32)
+    _sig(lib.rm_roots_system_work_len, [ct.c_uint32], ct.c_uint32)
 
 
 _declare()
@@ -133,8 +140,52 @@ def _floats(values: object, count: int) -> list[float] | None:
     return [float(v) for v in items]
 
 
-def _array(scalar: type, values: Sequence[float]) -> object:
+def _array(scalar: Any, values: Sequence[float]) -> Any:
     return (scalar * len(values))(*values)
+
+
+def _flatten(rows: Any, n: int) -> Any:
+    """Turn n rows of n values into one list; pass anything else through for the checker."""
+    nested = isinstance(rows, (list, tuple)) and len(rows) == n
+    if nested and all(isinstance(r, (list, tuple)) for r in rows):
+        return list(chain.from_iterable(rows))
+    return rows
+
+
+def _c_options(suffix: str, options: SystemOptions, n: int) -> tuple[Any, list[Any]]:
+    scalar, options_type = TYPES[suffix][0], TYPES[suffix][1]
+    if options.max_evals != ct.c_uint32(options.max_evals).value:
+        raise native_invalid("max_evals must fit uint32_t")
+    copts = options_type(options.f_tol, options.x_tol, options.max_evals)
+    keep = []
+    for field in ("scale", "step"):
+        given = getattr(options, field)
+        if given is None:
+            continue
+        if len(given) != n:
+            raise native_invalid("scale and step need n values")
+        array = _array(scalar, list(given))
+        keep.append(array)
+        setattr(copts, field, ct.cast(array, ct.POINTER(scalar)))
+    return copts, keep
+
+
+def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Any:
+    def callback(x: Any, out: Any, _ctx: Any) -> int:
+        if failure:
+            return 0
+        try:
+            values = _floats(call(tuple(x[i] for i in range(n))), rows)
+        except BaseException as error:  # noqa: BLE001 - must not cross the C call
+            failure.append(error)
+            return 0
+        if values is None:
+            return 0
+        for i, value in enumerate(values):
+            out[i] = value
+        return 1
+
+    return TYPES[suffix][3](callback)
 
 
 def _run(
@@ -144,60 +195,37 @@ def _run(
     x0: Sequence[float],
     options: SystemOptions | None,
 ) -> SystemRoot:
-    scalar, options_type, result_type, callback_type = TYPES[suffix]
+    scalar, _options_type, result_type, _callback = TYPES[suffix]
     n = len(x0)
     if not 1 <= n <= MAX_UNKNOWNS:
         raise native_invalid("n must be from 1 to 50")
-    options = _defaults(suffix) if options is None else options
-    if options.max_evals != ct.c_uint32(options.max_evals).value:
-        raise native_invalid("max_evals must fit uint32_t")
-    arrays = []
-    for given in (options.scale, options.step):
-        if given is not None and len(given) != n:
-            raise native_invalid("scale and step need n values")
-        arrays.append(None if given is None else _array(scalar, list(given)))
-    copts = options_type(options.f_tol, options.x_tol, options.max_evals)
-    for field, array in zip(("scale", "step"), arrays, strict=True):
-        if array is not None:
-            setattr(copts, field, ct.cast(array, ct.POINTER(scalar)))
+    copts, _keep = _c_options(
+        suffix, _defaults(suffix) if options is None else options, n
+    )
     failure: list[BaseException] = []
-
-    def make(call: Callable, rows: int) -> Callable:
-        def callback(x: object, out: object, _ctx: object) -> int:
-            if failure:
-                return 0
-            try:
-                values = _floats(call(tuple(x[i] for i in range(n))), rows)  # type: ignore[index]
-            except BaseException as error:  # noqa: BLE001 - must not cross the C call
-                failure.append(error)
-                return 0
-            if values is None:
-                return 0
-            for i, value in enumerate(values):
-                out[i] = value  # type: ignore[index]
-            return 1
-
-        return callback_type(callback)
-
-    def jacobian(x: tuple[float, ...]) -> object:
-        rows = jac(x)  # type: ignore[misc]
-        if rows is not None and len(rows) == n and all(hasattr(r, "__len__") for r in rows):
-            return [v for r in rows for v in r]
-        return rows
-
     x = _array(scalar, list(x0))
     fx = _array(scalar, [0.0] * n)
     work = _array(scalar, [0.0] * native.LIB.rm_roots_system_work_len(n))
     out, err = result_type(), native.ABI[suffix][2]()
-    common = (None, n, x, fx, ct.byref(copts), work, len(work), ct.byref(out), ct.byref(err))
-    cf = make(f, n)
-    if jac is None:
-        status = getattr(native.LIB, f"rm_roots_solve_system{suffix}")(cf, *common)
-    else:
-        cj = make(jacobian, n * n)
-        status = getattr(native.LIB, f"rm_roots_solve_system_with_jacobian{suffix}")(
-            cf, cj, *common
+    common = (
+        None,
+        n,
+        x,
+        fx,
+        ct.byref(copts),
+        work,
+        len(work),
+        ct.byref(out),
+        ct.byref(err),
+    )
+    callbacks = [_make(suffix, f, n, n, failure)]
+    name = "rm_roots_solve_system"
+    if jac is not None:
+        callbacks.append(
+            _make(suffix, lambda p: _flatten(jac(p), n), n * n, n, failure)
         )
+        name += "_with_jacobian"
+    status = getattr(native.LIB, name + suffix)(*callbacks, *common)
     if failure:
         raise failure[0]
     _raise_status(status, err, out)
@@ -235,14 +263,20 @@ def solve_system_f32(
 
 
 def solve_system_with_jacobian(
-    f: Callable, jac: Callable, x0: Sequence[float], options: SystemOptions | None = None
+    f: Callable,
+    jac: Callable,
+    x0: Sequence[float],
+    options: SystemOptions | None = None,
 ) -> SystemRoot:
     """Solve F(x) = 0 in f64; jac returns n rows of n values, or n*n values row by row."""
     return _run("", f, jac, x0, options)
 
 
 def solve_system_with_jacobian_f32(
-    f: Callable, jac: Callable, x0: Sequence[float], options: SystemOptions | None = None
+    f: Callable,
+    jac: Callable,
+    x0: Sequence[float],
+    options: SystemOptions | None = None,
 ) -> SystemRoot:
     """Solve F(x) = 0 in f32 with the Jacobian of the caller."""
     return _run("_f32", f, jac, x0, options)
