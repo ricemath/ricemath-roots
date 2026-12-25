@@ -58,7 +58,6 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    function Refine (C : Real_Array; Z0 : Complex) return Complex;
    --  Error of a product: P is the rounded product A * B.
    function Product_Error (A, B, P : Real) return Real;
-   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex);
    procedure Snap_Real
      (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array);
    procedure Start_Values

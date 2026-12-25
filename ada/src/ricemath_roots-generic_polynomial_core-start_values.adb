@@ -13,8 +13,8 @@ is
    Slope, R, Frac, Shift, Ang : Real;
 begin
    for H in 1 .. Count - 1 loop
-      K0 := Hull_Index (Hull (Hull'First + H - 1), C'Length);
-      K1 := Hull_Index (Hull (Hull'First + H), C'Length);
+      K0 := Natural (Hull (Hull'First + H - 1));
+      K1 := Natural (Hull (Hull'First + H));
       U := K1 - K0;
       Slope := (Lnv (Lnv'First + K0) - Lnv (Lnv'First + K1)) / Real (U);
       R := Math.Exp (Slope);

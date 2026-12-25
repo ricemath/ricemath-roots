@@ -10,8 +10,8 @@ begin
       if C (C'First + I) /= 0.0 then
          Lnv (Lnv'First + I) := Math.Log (abs C (C'First + I));
          while Count >= 2 loop
-            I0 := Hull_Index (Hull (Hull'First + Count - 2), C'Length);
-            I1 := Hull_Index (Hull (Hull'First + Count - 1), C'Length);
+            I0 := Natural (Hull (Hull'First + Count - 2));
+            I1 := Natural (Hull (Hull'First + Count - 1));
             X0 := Real (I0);
             Y0 := Lnv (Lnv'First + I0);
             X1 := Real (I1);

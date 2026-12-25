@@ -13,6 +13,10 @@ is
    Evals          : Interfaces.Unsigned_64;
    It             : Interfaces.Unsigned_64 := 0;
    Finished       : Boolean := False;
+   One            : constant Complex := (1.0, 0.0);
+   Zk, S, W       : Complex;
+   Step           : Real;
+   Kk             : Natural;
 begin
    Flags := [others => 0.0];
    Worst := 0.0;
@@ -30,7 +34,24 @@ begin
                Horner (C, False, Z (Z'First + K), P, Dp, B);
                Worst := Real'Max (Worst, Cabs (P));
                if It < Interfaces.Unsigned_64 (Max_Iter) then
-                  Aberth_Step (Z, Z'First + K, Nk);
+                  Kk := Z'First + K;
+                  Zk := Z (Kk);
+                  S := (0.0, 0.0);
+                  for J in Z'Range loop
+                     if J /= Kk then
+                        S := Add (S, Div (One, Sub (Zk, Z (J))));
+                     end if;
+                  end loop;
+                  W := Div (Nk, Sub (One, Mul (Nk, S)));
+                  if Is_Finite (W.Re) and then Is_Finite (W.Im) then
+                     Z (Kk) := Sub (Zk, W);
+                  else
+                     --  Not finite (a repeated point, or p' = 0): move a
+                     --  fixed step.
+                     Step :=
+                       Math.Sqrt (Real'Model_Epsilon) * (Cabs (Zk) + 1.0);
+                     Z (Kk) := Add (Zk, (0.6 * Step, 0.8 * Step));
+                  end if;
                end if;
             end if;
          end if;

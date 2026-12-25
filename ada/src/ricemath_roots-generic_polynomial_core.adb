@@ -14,9 +14,6 @@ is
 
    function Conj (A : Complex) return Complex
    is ((A.Re, -A.Im));
-   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
-   is separate;
-
    function Cabs (A : Complex) return Real is separate;
 
    function Div (A, D : Complex) return Complex is separate;
@@ -34,8 +31,6 @@ is
       Dp  : out Complex;
       B   : out Real)
    is separate;
-
-   function Hull_Index (T : Real; Limit : Natural) return Natural is separate;
 
    function Mul (A, B : Complex) return Complex
    is ((A.Re * B.Re - A.Im * B.Im, A.Re * B.Im + A.Im * B.Re));
