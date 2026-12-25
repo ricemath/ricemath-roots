@@ -46,7 +46,7 @@ fn solve(c: &[f64]) -> Result<Vec<Complex<f64>>, Error<f64>> {
 }
 
 fn tolerance(row: &Row, k: usize) -> f64 {
-    let n = (row.coefficients.len() - 1) as f64;
+    let n = f64::from(u32::try_from(row.coefficients.len() - 1).unwrap());
     let m = f64::from(row.mult[k]);
     let r = row.roots[k];
     let size = r.0.hypot(r.1);
@@ -98,7 +98,9 @@ fn roots_are_exact_conjugate_pairs_and_repeatable() {
         assert_eq!(up, down, "{}", row.id);
         for z in got.iter().filter(|z| z.im > 0.0) {
             assert!(
-                got.iter().any(|w| w.re == z.re && w.im == -z.im),
+                got.iter().any(
+                    |w| w.re.to_bits() == z.re.to_bits() && w.im.to_bits() == (-z.im).to_bits()
+                ),
                 "{}",
                 row.id
             );
@@ -170,7 +172,7 @@ fn quadratic_has_no_cancellation_and_no_overflow() {
     assert_eq!((f.re, f.im), ([1.0, 2.0], [0.0, 0.0]));
 }
 
-fn invalid<R>(e: Result<R, Error<f64>>) -> bool {
+fn invalid<R>(e: &Result<R, Error<f64>>) -> bool {
     matches!(e, Err(Error::InvalidInput { .. }))
 }
 
@@ -183,47 +185,52 @@ fn with_max_iter(max_iter: u32) -> Options<f64> {
 // Given one invalid input for each argument that has a limit, then an error comes back.
 #[test]
 fn invalid_inputs_give_errors() {
-    assert!(invalid(quadratic_roots(0.0, 1.0, 1.0)));
-    assert!(invalid(quadratic_roots(1.0, f64::NAN, 1.0)));
-    assert!(invalid(cubic_roots(0.0, 1.0, 1.0, 1.0)));
-    assert!(invalid(cubic_roots(1.0, f64::INFINITY, 1.0, 1.0)));
+    assert!(invalid(&quadratic_roots(0.0, 1.0, 1.0)));
+    assert!(invalid(&quadratic_roots(1.0, f64::NAN, 1.0)));
+    assert!(invalid(&cubic_roots(0.0, 1.0, 1.0, 1.0)));
+    assert!(invalid(&cubic_roots(1.0, f64::INFINITY, 1.0, 1.0)));
     let o = Options::<f64>::default();
     let mut roots = [Complex::new(0.0, 0.0); 2];
     let mut work = [0.0; 9];
-    assert!(invalid(polynomial_roots(&[1.0], &mut roots, &mut work, &o)));
-    assert!(invalid(polynomial_roots(
+    assert!(invalid(&polynomial_roots(
+        &[1.0],
+        &mut roots,
+        &mut work,
+        &o
+    )));
+    assert!(invalid(&polynomial_roots(
         &[1.0, 0.0, 0.0],
         &mut roots,
         &mut work,
         &o
     )));
-    assert!(invalid(polynomial_roots(
+    assert!(invalid(&polynomial_roots(
         &[1.0, f64::NAN, 1.0],
         &mut roots,
         &mut work,
         &o
     )));
-    assert!(invalid(polynomial_roots(
+    assert!(invalid(&polynomial_roots(
         &[1.0, 1.0, 1.0],
         &mut roots[..1],
         &mut work,
         &o
     )));
-    assert!(invalid(polynomial_roots(
+    assert!(invalid(&polynomial_roots(
         &[1.0, 1.0, 1.0],
         &mut roots,
         &mut work[..8],
         &o
     )));
     let none = with_max_iter(0);
-    assert!(invalid(polynomial_roots(
+    assert!(invalid(&polynomial_roots(
         &[1.0, 1.0, 1.0],
         &mut roots,
         &mut work,
         &none
     )));
     let mut errors = [0.0; 1];
-    assert!(invalid(polynomial_root_errors(
+    assert!(invalid(&polynomial_root_errors(
         &[1.0, 1.0, 1.0],
         &roots,
         &mut errors
