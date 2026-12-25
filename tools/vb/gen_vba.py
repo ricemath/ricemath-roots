@@ -82,7 +82,9 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
                     fail(f"ERROR: gen_vba: cannot read parameter '{p}'")
                 params.append(
                     (
-                        mm.group(1).rstrip() if mm.group(1).endswith("*") else mm.group(1).strip(),
+                        mm.group(1).rstrip()
+                        if mm.group(1).endswith("*")
+                        else mm.group(1).strip(),
                         mm.group(2),
                     )
                 )
@@ -96,7 +98,9 @@ def declares(funcs: list[tuple[str, str, list[tuple[str, str]]]]) -> list[str]:
     for name, ret, params in funcs:
         args = ", ".join(starmap(vba_param, params))
         result = "LongPtr" if ret == "const char *" else "Long"
-        lines.append(f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}')
+        lines.append(
+            f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}'
+        )
     return lines
 
 
@@ -318,8 +322,12 @@ def main(argv: list[str]) -> None:
     if argv[1:] == ["--check"]:
         have = OUT.read_bytes().decode("utf-8") if OUT.is_file() else ""
         if have != text:
-            fail(f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py")
-        print(f"{OUT}: {text.count('Function rm_roots_')} Declare lines match the header")
+            fail(
+                f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py"
+            )
+        print(
+            f"{OUT}: {text.count('Function rm_roots_')} Declare lines match the header"
+        )
         return
     OUT.write_bytes(text.encode("utf-8"))
 
