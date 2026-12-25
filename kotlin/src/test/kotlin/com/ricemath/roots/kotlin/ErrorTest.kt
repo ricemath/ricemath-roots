@@ -21,10 +21,10 @@ fun runErrors() {
     val noSign = failure { brent(-1.0, 1.0) { x -> x * x + 1 } }
     require(noSign is RootsError.NoSignChange && noSign.kind == Roots.ErrorKind.NO_SIGN_CHANGE, "no sign change")
     require(noSign.lo == -1.0 && noSign.hi == 1.0 && noSign.fLo == 2.0 && noSign.fHi == 2.0, "no sign change fields")
-    require(noSign.reason.isNotEmpty() && noSign.message!!.contains("NO_SIGN_CHANGE"), "no sign change text")
+    require(noSign.message!!.contains("NO_SIGN_CHANGE"), "no sign change text")
 
     val bad = failure { bisect(0.0, Double.NaN) { x -> x } }
-    require(bad is RootsError.InvalidInput, "invalid input")
+    require(bad is RootsError.InvalidInput && bad.reason.isNotEmpty(), "invalid input")
     val negative = failure { brent(0.0, 2.0, SolveOptions(-1.0, 0.0, 10)) { x -> x - 1 } }
     require(negative is RootsError.InvalidInput, "invalid option")
 
