@@ -1,1 +1,2 @@
 Plan: kotlin/php/swift/vb now allowed; fix gate exit 2 (perl step: manifest Cargo.toml missing). Run gate, fix.
+- 2026-12-25T12:34:03Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
