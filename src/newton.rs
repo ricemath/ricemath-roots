@@ -8,8 +8,8 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD`.
-//! Tests: `tests/newton.rs`; specifications: `spec/newton.yaml` and `spec/halley.yaml`.
+//! The specifications are in `spec/newton.yaml` and `spec/halley.yaml`, and the tests are in
+//! `tests/newton.rs`.
 //!
 //! Signature to write:
 //!
