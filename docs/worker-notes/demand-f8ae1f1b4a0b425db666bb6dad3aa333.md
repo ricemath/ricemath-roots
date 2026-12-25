@@ -5,3 +5,4 @@
 - Add a test that public errors are caught by pyrmathroots.RootsError (compiled module), normal and _f32.
 - Add a gate step running test_threads_four.py against the built wheel in a fresh venv.
 - Run tools/gate.sh; it must end with GATE GREEN.
+- 2026-12-25T05:50:29Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-f8ae1f1b4a0b425db666bb6dad3aa333.md, python/tests/test_error_classes.py, python/tests/test_replay.py, tools/gate.sh.
