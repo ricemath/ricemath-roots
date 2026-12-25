@@ -476,15 +476,20 @@ unsafe impl Sync for PolyStorage {}
 static POLY: PolyStorage = PolyStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
 /// Address of a polynomial float buffer: 0 coefficients, 1 real parts, 2 imaginary parts,
 /// 3 bounds, 4 work.
+macro_rules! poly_ptr {
+    ($cell:ident, $field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        unsafe { core::ptr::addr_of_mut!((*$cell).$field) }.cast::<f64>()
+    };
+}
 fn poly_floats(which: u32) -> *mut f64 {
     let cell = POLY.0.get();
-    // SAFETY (each arm): only an address is formed; the static lives for the whole run.
     match which {
-        0 => unsafe { core::ptr::addr_of_mut!((*cell).coefficients) }.cast::<f64>(),
-        1 => unsafe { core::ptr::addr_of_mut!((*cell).re) }.cast::<f64>(),
-        2 => unsafe { core::ptr::addr_of_mut!((*cell).im) }.cast::<f64>(),
-        3 => unsafe { core::ptr::addr_of_mut!((*cell).errors) }.cast::<f64>(),
-        _ => unsafe { core::ptr::addr_of_mut!((*cell).work) }.cast::<f64>(),
+        0 => poly_ptr!(cell, coefficients),
+        1 => poly_ptr!(cell, re),
+        2 => poly_ptr!(cell, im),
+        3 => poly_ptr!(cell, errors),
+        _ => poly_ptr!(cell, work),
     }
 }
 fn poly_sweeps() -> *mut u32 {
