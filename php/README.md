@@ -293,6 +293,22 @@ less error data, so the PHP method of the same name uses the `_detail` entry:
 - `rm_roots_expand_bracket`
 - `rm_roots_expand_bracket_f32`
 
+The PHP binding does not offer the real root count and isolation functions yet, so these C functions have no PHP call.
+Use the C or C# binding for them:
+
+- `rm_roots_count_real_roots`
+- `rm_roots_count_positive_roots`
+- `rm_roots_count_negative_roots`
+- `rm_roots_has_multiple_root`
+- `rm_roots_sign_changes`
+- `rm_roots_root_bound`
+- `rm_roots_count_real_roots_rational`
+- `rm_roots_count_real_roots_in`
+- `rm_roots_count_real_roots_in_rational`
+- `rm_roots_isolate_real_roots`
+- `rm_roots_refine_real_roots`
+- `rm_roots_real_roots`
+
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
 
