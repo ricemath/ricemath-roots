@@ -397,7 +397,7 @@ sub _ints {
     }
     my $buf = pack( 'q*', @{$c} ) . ( "\0" x 8 );
     my ($ptr) = Math::RiceMath::Roots::FFI::buffer($buf);
-    return ( $buf, $ptr, scalar @{$c} );
+    return ( \$buf, $ptr, scalar @{$c} );
 }
 
 sub _out {
