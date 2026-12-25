@@ -588,8 +588,13 @@ macro_rules! polynomial_exports {
                         return RM_ROOTS_NULL_POINTER;
                     };
                     poly_guard(data, || {
-                        let mut roots =
-                            vec![ricemath_roots::polynomial::Complex::new(0.0 as $t, 0.0 as $t); n];
+                        let mut roots = vec![
+                            ricemath_roots::polynomial::Complex::new(
+                                <$t>::default(),
+                                <$t>::default()
+                            );
+                            n
+                        ];
                         let mut o = Options::<$t>::default();
                         o.max_iter = max_iter;
                         let result =
@@ -602,7 +607,7 @@ macro_rules! polynomial_exports {
                         let s = result?;
                         if !sweeps.is_null() {
                             // SAFETY: non-null sweeps is aligned and writable.
-                            unsafe { sweeps.write(s) };
+                            sweeps.write(s);
                         }
                         Ok(())
                     })
