@@ -235,6 +235,34 @@ Create a new options value to choose other settings.
 
 `Roots.StatusName(ErrorKind kind)` returns the text name that the C library gives to an error kind.
 
+### Real root count and isolation
+
+**In plain words:** These methods count the real roots of a polynomial with whole-number coefficients, and find each root.
+The coefficients are a `long[]`, constant term first, degree 30 at most. The input has no unit; the roots have the unit of x.
+
+**Call:** `Roots.CountRealRoots(c)`, `CountPositiveRoots(c)`, `CountNegativeRoots(c)`, `SignChanges(c)`,
+`HasMultipleRoot(c)`, `RootBound(c)`, `CountRealRootsRational(num, den)`, `CountRealRootsIn(c, aNum, aDen, bNum, bDen)`,
+`CountRealRootsInRational(num, den, aNum, aDen, bNum, bDen)`, `IsolateRealRoots(c)`, `RefineRealRoots(c, intervals, tolerance)`
+and `RealRoots(c)`. The counts return `int`. `IsolateRealRoots` returns `(double Lo, double Hi)[]`; an interval is `(Lo, Hi]`.
+`RefineRealRoots` and `RealRoots` return `RefinedRoot[]` (`Root`, `Width`).
+
+**It fails when:** the input is not valid (an empty array, a degree above 30, a zero polynomial): `ErrorKind.InvalidInput`.
+When the exact arithmetic overflows, the error is `ErrorKind.Overflow` (status 8); a count is never wrong.
+
+```csharp
+Console.WriteLine(Roots.CountRealRoots([1, -3, 0, 1]));
+Console.WriteLine(Roots.RealRoots([1, -3, 0, 1])[0].Root);
+```
+
+Output (the test checks the count 3 and the root within 1e-9):
+
+```text
+3
+-1.8793852415718166
+```
+
+Not in C#: rm_roots_sturm_sequence, rm_roots_square_free_part. The C library does not export them: their results are 128-bit integers.
+
 ### Detail functions
 
 The C `_detail` functions fill the error detail. The methods above call them, so every failure
@@ -242,7 +270,7 @@ carries the fields of the C error detail. No separate method is needed.
 
 ## C header coverage
 
-Every function of the C header has a C# method. A test reads the header and checks this.
+Every function of the C header has a C# method (the real root count and isolation functions too). A test reads the header and checks this.
 The `_f32` functions are the `float` overloads. `rm_roots_options_default_f32` is `OptionsDefaultF32`.
 The header has no slice argument, so no method takes a span.
 
