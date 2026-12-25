@@ -14,7 +14,7 @@ _LINKS = (
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
     "Java|java/README.md;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;COBOL|cobol/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|#excel;PHP|#php;"
-    "Swift|swift/README.md;Visual Basic|#vb"
+    "Swift|swift/README.md;Visual Basic|vb/README.md"
 )
 LANGUAGES = "**Languages:** " + " | ".join(
     f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
@@ -44,6 +44,7 @@ PAGES = [
     "cobol/README.md",
     "csharp/README.md",
     "swift/README.md",
+    "vb/README.md",
 ]
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
