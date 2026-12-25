@@ -12,8 +12,8 @@ from pathlib import Path
 import pyrmathroots as r
 import pytest
 from pyrmathroots import _native as native
-from pyrmathroots._solvers import _run_native
 from pyrmathroots._solvers import RootsError as SolverRootsError
+from pyrmathroots._solvers import _run_native
 from test_bisect import _check
 
 
