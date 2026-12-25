@@ -160,7 +160,7 @@ SEXP rm_r_sturm(SEXP op, SEXP c, SEXP den, SEXP ends, SEXP tol, SEXP pairs)
         }
     }
     SEXP num = PROTECT(Rf_allocVector(REALSXP, st == 0 && o >= 9 ? (R_xlen_t)(2 * cnt) : 1));
-    REAL(num)[0] = NAN;
+    if (XLENGTH(num) > 0) REAL(num)[0] = NAN;
     if (st == 0) {
         if (o == 5) REAL(num)[0] = bound;
         else if (o == 3) REAL(num)[0] = flag;

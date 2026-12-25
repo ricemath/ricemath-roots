@@ -125,7 +125,7 @@ test_that("the Sturm functions give the plain results and reject invalid input",
   expect_true(roots_has_multiple_root(c(2, -3, 0, 1)))
   iv <- roots_isolate_real_roots(c)
   expect_equal(dim(iv), c(3L, 2L))
-  expect_equal(roots_refine_real_roots(c, iv, 1e-12)[1, 1], -1.879385241571817, tolerance = 1e-9)
+  expect_equal(unname(roots_refine_real_roots(c, iv, 1e-12)[1, 1]), -1.879385241571817, tolerance = 1e-9)
   expect_error(roots_count_real_roots(numeric(0)), class = "ricemath_roots_invalid_input")
   expect_error(roots_count_real_roots(c(1, 0.5)), class = "ricemath_roots_invalid_input")
 })
