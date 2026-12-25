@@ -96,7 +96,7 @@ class Register:
         """Return the entry of a function, or the entry of its type's `Type::*`."""
         if name in self.entries:
             return self.entries[name]
-        return self.entries.get(name.split("::")[0] + "::*") if "::" in name else None
+        return self.entries.get(name.split("::", maxsplit=1)[0] + "::*") if "::" in name else None
 
     def section(self, e: dict) -> str | None:
         """Return the method section of an entry."""
@@ -263,7 +263,7 @@ class Register:
             bib.append(f"@{kind}{{{key},\n{body}\n}}\n")
         page = ["# Bibliography", "",
                 "Each work below has the functions that use it and what was read. A work with the state"
-                " \"nobody read it\" is not a source yet: its functions are in the gap list. This page is made by"
+                ' "nobody read it" is not a source yet: its functions are in the gap list. This page is made by'
                 " `tools/bibliography.py --write`.", ""]
         for key, w in sorted(self.works.items()):
             page += [f"## {key}", "", f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
