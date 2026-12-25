@@ -75,7 +75,9 @@ fun runCoverage() {
     val tabled = Regex("(?m)^\\|\\s*Kotlin\\s*\\|\\s*`?(rm_roots_\\w+)`?\\s*\\|").findAll(table).map { it.groupValues[1] }.toSet()
     val symbols = Regex("(?:int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
     require(symbols.isNotEmpty(), "no declarations read")
-    val source = Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/Roots.kt"))
+    val source = listOf("Roots.kt", "Systems.kt").joinToString("\n") {
+        Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/$it"))
+    }
     val page = Files.readString(Path.of("kotlin/README.md"))
     for (symbol in symbols) {
         val name = kotlinName(symbol)
@@ -90,7 +92,7 @@ fun runCoverage() {
     )) require(page.contains(token), "missing page text: $token")
     for (name in listOf(
         "bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley", "expandBracket",
-        "optionsDefault", "version", "statusName",
+        "optionsDefault", "version", "statusName", "systemWorkLen", "systemOptionsDefault", "solveSystem", "solveSystemWithJacobian",
     )) require(page.contains("### $name"), "missing function section $name")
     println("Kotlin header and user page: ${symbols.size} functions covered")
 }
