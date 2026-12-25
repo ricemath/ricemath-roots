@@ -8,8 +8,7 @@ begin
       for I in 1 .. N loop
          R := (W.Fnw (I) - W.Fv (I) - W.T (I)) / Pp;
          for J in 1 .. N loop
-            W.Jac ((I - 1) * N + J) :=
-              W.Jac ((I - 1) * N + J) + R * W.P (J);
+            W.Jac ((I - 1) * N + J) := W.Jac ((I - 1) * N + J) + R * W.P (J);
          end loop;
       end loop;
    end if;

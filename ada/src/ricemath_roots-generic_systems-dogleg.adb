@@ -1,6 +1,5 @@
 separate (Ricemath_Roots.Generic_Systems)
-procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
-is
+procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real) is
    N     : constant Natural := W.N;
    Gnorm : constant Real := Sqrt (Gg);
    Alpha : constant Real := Gg / Tt;
