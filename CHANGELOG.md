@@ -7,6 +7,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The polynomial roots (`quadratic_roots`, `cubic_roots`, `polynomial_roots`, `polynomial_root_errors`, `polynomial_roots_work_len`) are now in Go, Ada, JavaScript and WebAssembly and the Excel add-in.
 - The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
 - The coverage tests of Kotlin, PHP, Swift and Visual Basic read the C header and `docs/language-coverage.md`; no Swift test skips, and `swift/Package.swift` has no `unsafeFlags`.
 
