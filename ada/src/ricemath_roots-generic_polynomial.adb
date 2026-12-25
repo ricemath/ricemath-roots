@@ -3,9 +3,9 @@ package body Ricemath_Roots.Generic_Polynomial
 is
    use Core;
    function Polish (X0, B, C, D : Real) return Real;
-   function Refine (C : Real_Array; Z0 : Complex) return Complex;
    --  Error of a product: P is the rounded product A * B.
    function Product_Error (A, B, P : Real) return Real;
+   function Refine (C : Real_Array; Z0 : Complex) return Complex;
 
    function Cubic_Roots (A, B, C, D : Real) return Outcome is separate;
 
