@@ -1,5 +1,5 @@
 # One table for each public function. See docs/bibliography/README.md for the form.
-# Functions that have no table here are in docs/missing-citations.txt (reason "next part").
+# Functions that have no table here are in docs/missing-citations.txt.
 
 ["brent"]
 kind = "textbook"
@@ -8,7 +8,7 @@ refs = [{ work = "brent1973", locator = "chapter 4, section 2, pages 48-51", rea
 note = "The crate has its own tolerance rule (xtol + rtol |x|, not Brent's 2 eps |b| + t), writes the interpolation as a Lagrange form with scaled ordinates, accepts a step with its own limit, and keeps steps for bisection near the iteration limit. Brent's book has none of these."
 
 ["bisect"]
-kind = "definition"
+kind = "derived"
 method = "docs/methods/bisect.md#bisect"
 refs = []
 
@@ -110,7 +110,107 @@ method = "docs/methods/polynomial.md#polynomial_roots_work_len"
 refs = []
 
 ["ridders"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/ridders.md#ridders"
-refs = [{ work = "ridders1979", locator = "missing", read = "via", via = "scipy1_16_3", role = "algorithm" }]
-note = "The paper was not read; the spec says it was taken from the references of scipy.optimize.ridder. The publication data were checked in the Crossref register on 2026-12-25."
+refs = [{ work = "ridders1979", locator = "missing", read = "via", via = "scipy1_16_3", role = "see-also" }]
+note = "The paper was not read; the spec says it was taken from the references of scipy.optimize.ridder. The publication data were checked in the Crossref register on 2026-12-25. The formula is derived in full in the method page (exponential factor, then false position)."
+
+["toms748"]
+kind = "algorithm"
+method = "docs/methods/toms748.md#toms748"
+refs = [{ work = "alefeld1995", locator = "missing", read = "via", via = "scipy1_16_3", role = "algorithm" }]
+note = "The paper was not read; the spec says it was taken from the source list of scipy/optimize/_tstutils.py. The publication data were checked in the Crossref register on 2026-12-25. The steps in the method page are those of the code; no claim is made that they equal the paper in every detail."
+
+["solve_system"]
+kind = "algorithm"
+method = "docs/methods/system.md#solve_system"
+refs = [{ work = "plan2026", locator = "missing", read = "via", via = "plan2026", role = "algorithm" }]
+note = "Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked."
+
+["solve_system_with_jacobian"]
+kind = "same-as"
+of = "solve_system"
+note = "The same routine with the Jacobian of the caller instead of forward differences."
+
+["work_len"]
+kind = "definition"
+method = "docs/methods/system.md#work_len"
+refs = []
+
+["SystemRoot::x"]
+kind = "definition"
+method = "docs/methods/system.md#systemrootx"
+refs = []
+
+["SystemRoot::f"]
+kind = "definition"
+method = "docs/methods/system.md#systemrootf"
+refs = []
+
+["sturm_sequence"]
+kind = "derived"
+method = "docs/methods/sturm.md#sturm_sequence"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["square_free_part"]
+kind = "derived"
+method = "docs/methods/sturm.md#square_free_part"
+refs = []
+
+["has_multiple_root"]
+kind = "derived"
+method = "docs/methods/sturm.md#has_multiple_root"
+refs = []
+
+["count_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_real_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_real_roots_in"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_real_roots_in"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_positive_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_positive_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_negative_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_negative_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["sign_changes"]
+kind = "derived"
+method = "docs/methods/sturm.md#sign_changes"
+refs = []
+
+["root_bound"]
+kind = "derived"
+method = "docs/methods/sturm.md#root_bound"
+refs = []
+
+["isolate_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#isolate_real_roots"
+refs = []
+
+["refine_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#refine_real_roots"
+refs = []
+
+["real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#real_roots"
+refs = []
+
+["count_real_roots_rational"]
+kind = "same-as"
+of = "count_real_roots"
+
+["count_real_roots_in_rational"]
+kind = "same-as"
+of = "count_real_roots_in"

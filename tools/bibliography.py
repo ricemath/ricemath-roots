@@ -240,12 +240,23 @@ class Register:
         loc = "" if r.get("locator") in (None, "", "missing") else f", {r['locator']}"
         return f"{first}{more} ({w.get('year', 'n.d.')}), {w['title']}{loc} ({state}; {r['role']})"
 
+    def item_path(self, name: str) -> str:
+        """Return the rustdoc path of a function: the crate root when src/lib.rs re-exports it."""
+        where = self.fns.get(name)
+        if where is None or "::" in name:
+            return f"crate::{name}"
+        stem = where[0].stem
+        lib = (self.root / "src" / "lib.rs").read_text(encoding="utf-8")
+        if re.search(rf"pub use {stem}::(\{{[^}}]*\b{name}\b[^}}]*\}}|{name});", lib):
+            return f"crate::{name}"
+        return f"crate::{stem}::{name}"
+
     def rustdoc(self, name: str) -> list[str]:
         """Return the lines of the `# References` section of a function."""
         e = self.entry(name) or {}
         lines = ["# References", ""]
         if e["kind"] == "same-as":
-            lines.extend((f"Same method as [`crate::{e['of']}()`]; see its sources.", ""))
+            lines.extend((f"Same method as [`{self.item_path(e['of'])}()`]; see its sources.", ""))
         body = []
         if e["kind"] != "same-as":
             for r in e.get("refs", []):
