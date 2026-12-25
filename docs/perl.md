@@ -487,6 +487,132 @@ printf "[%g, %g] after %d calls\n", $b->{lo}, $b->{hi}, $b->{evaluations};
 [0.5, 4.5] after 6 calls
 ```
 
+### `quadratic_roots`
+
+- **In plain words:** Finds both roots of a quadratic, real or complex.
+- **Call:** `quadratic_roots($a, $b, $c)`
+  Single precision: `quadratic_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `$a`, `$b`, `$c`: numbers. They are the coefficients of `a x^2 + b x + c`. `$a` is not 0.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(quadratic_roots);
+
+my $r = quadratic_roots( 1, 0, 1 );
+printf "%.1f\n", $_->[1] for sort { $a->[1] <=> $b->[1] } @{$r};
+```
+
+```text
+-1.0
+1.0
+```
+
+### `cubic_roots`
+
+- **In plain words:** Finds all three roots of a cubic, real or complex.
+- **Call:** `cubic_roots($a, $b, $c, $d)`
+  Single precision: `cubic_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `$a`, `$b`, `$c`, `$d`: numbers. They are the coefficients of `a x^3 + b x^2 + c x + d`. `$a` is not 0.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(cubic_roots);
+
+my $r = cubic_roots( 1, -6, 11, -6 );
+printf "%.6f\n", $_->[0] for sort { $a->[0] <=> $b->[0] } @{$r};
+```
+
+```text
+1.000000
+2.000000
+3.000000
+```
+
+### `polynomial_roots`
+
+- **In plain words:** Finds all roots of a polynomial of any degree, real and complex. The work memory is handled for you.
+- **Call:** `polynomial_roots(\@coefficients, $max_iter)`
+  Single precision: `polynomial_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `\@coefficients`: array reference of numbers, constant term first, at least 2 values, the last not 0. `$max_iter`: optional, default 100.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable. Roots of the conjugate pairs have exactly opposite `im`.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots);
+
+my $r = polynomial_roots( [ -2, 0, 1 ] );
+printf "%.6f\n", $_->[0] for sort { $a->[0] <=> $b->[0] } @{$r};
+```
+
+```text
+-1.414214
+1.414214
+```
+
+### `polynomial_root_errors`
+
+- **In plain words:** Gives a bound for the distance of each root to the nearest true root.
+- **Call:** `polynomial_root_errors(\@coefficients, \@roots)`
+  Single precision: `polynomial_root_errors_f32(...)`.
+- **Inputs:** `\@coefficients` as for `polynomial_roots`. `\@roots`: array reference of `[re, im]`, one for each degree.
+- **Result:** An array reference of numbers: a distance bound for each root.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots polynomial_root_errors);
+
+my @c = ( -2, 0, 1 );
+my $e = polynomial_root_errors( \@c, polynomial_roots( \@c ) );
+printf "%d bounds\n", scalar @{$e};
+```
+
+```text
+2 bounds
+```
+
+### `polynomial_roots_work_len`
+
+- **In plain words:** Tells you the work memory size that the C function needs. `polynomial_roots` uses it for you.
+- **Call:** `polynomial_roots_work_len($degree)`. It has no `_f32` twin: the count is in elements.
+- **Inputs:** `$degree`: integer, 1 or more.
+- **Result:** An integer: the number of elements.
+- **Errors:** None.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots_work_len);
+
+print polynomial_roots_work_len(4), "\n";
+```
+
+```text
+15
+```
+
 ### `default_options`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one value after that.
@@ -554,6 +680,7 @@ Newest first. Only changes that a Perl user can see are here. [The full CHANGELO
 
 ### Unreleased
 
+- New: `quadratic_roots`, `cubic_roots`, `polynomial_roots`, `polynomial_root_errors` and `polynomial_roots_work_len` (all roots of a polynomial, real or complex).
 - The C library gives the details of an error. The Perl module uses them for the fields of the error objects.
 
 ### Perl 0.2.0
@@ -639,6 +766,11 @@ C names in the third column select the matching precision.
 | `newton` | `newton_f32` | `rm_roots_newton_detail` / `rm_roots_newton_detail_f32` | `$f, $a, $b, $x0, %opt` | root hash reference |
 | `halley` | `halley_f32` | `rm_roots_halley_detail` / `rm_roots_halley_detail_f32` | `$f, $a, $b, $x0, %opt` | root hash reference |
 | `expand_bracket` | `expand_bracket_f32` | `rm_roots_expand_bracket_detail` / `rm_roots_expand_bracket_detail_f32` | `$f, $a, $b, factor => 2, max_steps => 60` | bracket hash reference |
+| `quadratic_roots` | `quadratic_roots_f32` | `rm_roots_quadratic` / `rm_roots_quadratic_f32` | `$a, $b, $c` | array reference of `[re, im]` |
+| `cubic_roots` | `cubic_roots_f32` | `rm_roots_cubic` / `rm_roots_cubic_f32` | `$a, $b, $c, $d` | array reference of `[re, im]` |
+| `polynomial_roots` | `polynomial_roots_f32` | `rm_roots_polynomial` / `rm_roots_polynomial_f32` | `\@coefficients, $max_iter` | array reference of `[re, im]` |
+| `polynomial_root_errors` | `polynomial_root_errors_f32` | `rm_roots_polynomial_errors` / `rm_roots_polynomial_errors_f32` | `\@coefficients, \@roots` | array reference of bounds |
+| `polynomial_roots_work_len` | none | `rm_roots_polynomial_work_len` | `$degree` | integer |
 | `default_options` | `default_options_f32` | `rm_roots_options_default` / `rm_roots_options_default_f32` | none | options hash reference |
 
 A scalar callback is a code reference returning the function value. Newton's
