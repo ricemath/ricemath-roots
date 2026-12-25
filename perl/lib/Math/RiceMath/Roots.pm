@@ -36,6 +36,9 @@ use parent -norequire, 'Math::RiceMath::Roots::Error';
 package Math::RiceMath::Roots::Error::IterationLimit;
 use parent -norequire, 'Math::RiceMath::Roots::Error';
 
+package Math::RiceMath::Roots::Error::Overflow;
+use parent -norequire, 'Math::RiceMath::Roots::Error';
+
 package Math::RiceMath::Roots::Error::LibraryNotFound;
 use parent -norequire, 'Math::RiceMath::Roots::Error';
 
@@ -196,6 +199,25 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
+my @i64   = (qw(sint64) x 4);
+my %sturm = (
+    count_real_roots             => [qw(opaque size_t opaque Detail)],
+    count_positive_roots         => [qw(opaque size_t opaque Detail)],
+    count_negative_roots         => [qw(opaque size_t opaque Detail)],
+    has_multiple_root            => [qw(opaque size_t opaque Detail)],
+    sign_changes                 => [qw(opaque size_t opaque Detail)],
+    root_bound                   => [qw(opaque size_t opaque Detail)],
+    count_real_roots_rational    => [qw(opaque size_t opaque size_t opaque Detail)],
+    count_real_roots_in          => [ qw(opaque size_t), @i64, qw(opaque Detail) ],
+    count_real_roots_in_rational => [ qw(opaque size_t opaque size_t), @i64, qw(opaque Detail) ],
+    isolate_real_roots           => [qw(opaque size_t opaque size_t opaque Detail)],
+    refine_real_roots => [qw(opaque size_t opaque size_t double opaque size_t opaque Detail)],
+    real_roots        => [qw(opaque size_t opaque size_t opaque Detail)],
+);
+for my $name ( sort keys %sturm ) {
+    $ffi->attach( [ "rm_roots_$name" => "n_$name" ], $sturm{$name} => 'sint32' );
+}
+sub buffer { return scalar_to_buffer( $_[0] ); }
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
@@ -219,7 +241,10 @@ use Carp         qw(croak);
 ## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
-    newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
+    newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32
+    count_real_roots count_positive_roots count_negative_roots has_multiple_root
+    sign_changes root_bound count_real_roots_rational count_real_roots_in
+    count_real_roots_in_rational isolate_real_roots refine_real_roots real_roots);
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
@@ -292,6 +317,7 @@ sub _finish {
     my @classes = qw(NoSignChange NonFiniteValue InvalidInput IterationLimit);
     my $class   = 'Math::RiceMath::Roots::Error';
     $class .= "::$classes[$status - 1]" if $status <= 4;
+    $class .= '::Overflow'              if $status == 8;
     my %fields = map { $_ => $detail->$_() } qw(x value lo hi f_lo f_hi reason);
     $fields{reason} =~ s/\x00.*\z//sx;
     @fields{qw(best iterations evaluations)} = @{$best} if $status == 4 && $best;
@@ -348,6 +374,135 @@ sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::P
     my %result = map { $_ => $out->$_() } qw(root value lo hi iterations evaluations);
     $result{stop} = (qw(none exact_zero tolerance no_progress))[ $out->stop ];
     return \%result;
+}
+
+sub _invalid {
+    my ($reason) = @_;
+    my $name = Math::RiceMath::Roots::FFI::status_name(3);
+    return Math::RiceMath::Roots::Error::InvalidInput->throw(
+        reason      => $reason,
+        status      => 3,
+        status_name => $name,
+        message     => $name
+    );
+}
+
+# Pack an array reference of integers as int64 values; returns (buffer, pointer, length).
+sub _ints {
+    my ($c) = @_;
+    _invalid('coefficients must be an array reference') if ref $c ne 'ARRAY';
+    for my $v ( @{$c} ) {
+        _invalid('coefficients must be integers')
+            if !defined $v || $v !~ /\A-?[0-9]+\z/x;
+    }
+    my $buf = pack( 'q*', @{$c} ) . ( "\0" x 8 );
+    my ($ptr) = Math::RiceMath::Roots::FFI::buffer($buf);
+    return ( $buf, $ptr, scalar @{$c} );
+}
+
+sub _out {
+    my ($size) = @_;
+    my $buf = "\0" x $size;
+    my ($ptr) = Math::RiceMath::Roots::FFI::buffer($buf);
+    return ( \$buf, $ptr );
+}
+
+sub _sturm_call {
+    my ( $name, @args ) = @_;
+    my $detail = Math::RiceMath::Roots::FFI::Detail->new;
+    my $status = Math::RiceMath::Roots::FFI->can("n_$name")->( @args, $detail );
+    _finish( $status, {}, $detail, undef );
+    return;
+}
+
+sub _one {
+    my ( $name, $format, $c ) = @_;
+    my ( $keep, $ptr, $n ) = _ints($c);
+    my ( $out, $optr ) = _out(8);
+    _sturm_call( $name, $ptr, $n, $optr );
+    return unpack $format, ${$out};
+}
+
+sub count_real_roots     { return _one( 'count_real_roots',     'L', $_[0] ); }
+sub count_positive_roots { return _one( 'count_positive_roots', 'L', $_[0] ); }
+sub count_negative_roots { return _one( 'count_negative_roots', 'L', $_[0] ); }
+sub sign_changes         { return _one( 'sign_changes',         'L', $_[0] ); }
+sub root_bound           { return _one( 'root_bound',           'd', $_[0] ); }
+sub has_multiple_root    { return _one( 'has_multiple_root',    'l', $_[0] ) ? 1 : 0; }
+
+sub count_real_roots_rational {
+    my ( $num, $den ) = @_;
+    my ( $k1, $p1, $n1 ) = _ints($num);
+    my ( $k2, $p2, $n2 ) = _ints($den);
+    my ( $out, $optr ) = _out(8);
+    _sturm_call( 'count_real_roots_rational', $p1, $n1, $p2, $n2, $optr );
+    return unpack 'L', ${$out};
+}
+
+sub _end {
+    my ( $x, $name ) = @_;
+    _invalid("$name must be a pair [numerator, denominator] of integers")
+        if ref $x ne 'ARRAY' || @{$x} != 2 || grep { !defined || !/\A-?[0-9]+\z/x } @{$x};
+    return @{$x};
+}
+
+sub count_real_roots_in {
+    my ( $c, $a, $b ) = @_;
+    my ( $keep, $ptr, $n ) = _ints($c);
+    my @ends = ( _end( $a, 'a' ), _end( $b, 'b' ) );
+    my ( $out, $optr ) = _out(8);
+    _sturm_call( 'count_real_roots_in', $ptr, $n, @ends, $optr );
+    return unpack 'L', ${$out};
+}
+
+sub count_real_roots_in_rational {
+    my ( $num, $den, $a, $b ) = @_;
+    my ( $k1, $p1, $n1 ) = _ints($num);
+    my ( $k2, $p2, $n2 ) = _ints($den);
+    my @ends = ( _end( $a, 'a' ), _end( $b, 'b' ) );
+    my ( $out, $optr ) = _out(8);
+    _sturm_call( 'count_real_roots_in_rational', $p1, $n1, $p2, $n2, @ends, $optr );
+    return unpack 'L', ${$out};
+}
+
+sub isolate_real_roots {
+    my ($c) = @_;
+    my ( $keep, $ptr, $n ) = _ints($c);
+    my ( $pairs, $pptr ) = _out( 16 * 31 );
+    my ( $cnt,   $cptr ) = _out(8);
+    _sturm_call( 'isolate_real_roots', $ptr, $n, $pptr, 31, $cptr );
+    my @v = unpack 'd*', ${$pairs};
+    return [ map { [ $v[ 2 * $_ ], $v[ 2 * $_ + 1 ] ] } 0 .. unpack( 'Q', ${$cnt} ) - 1 ];
+}
+
+sub _roots {
+    my ( $out, $count ) = @_;
+    my @v = unpack 'd*', ${$out};
+    return [ map { { root => $v[ 2 * $_ ], width => $v[ 2 * $_ + 1 ] } } 0 .. $count - 1 ];
+}
+
+sub refine_real_roots {
+    my ( $c, $intervals, $tolerance ) = @_;
+    my ( $keep, $ptr, $n ) = _ints($c);
+    _invalid('intervals must be an array reference of [lo, hi] pairs')
+        if ref $intervals ne 'ARRAY' || grep { ref $_ ne 'ARRAY' || @{$_} != 2 } @{$intervals};
+    my $m   = scalar @{$intervals};
+    my $cap = $m || 1;
+    my $in  = pack( 'd*', map { @{$_} } @{$intervals} ) . ( "\0" x 8 );
+    my ($inptr) = Math::RiceMath::Roots::FFI::buffer($in);
+    my ( $out, $optr ) = _out( 16 * $cap );
+    my ( $cnt, $cptr ) = _out(8);
+    _sturm_call( 'refine_real_roots', $ptr, $n, $inptr, $m, $tolerance, $optr, $cap, $cptr );
+    return _roots( $out, unpack( 'Q', ${$cnt} ) );
+}
+
+sub real_roots {
+    my ($c) = @_;
+    my ( $keep, $ptr, $n ) = _ints($c);
+    my ( $out, $optr ) = _out( 16 * 31 );
+    my ( $cnt, $cptr ) = _out(8);
+    _sturm_call( 'real_roots', $ptr, $n, $optr, 31, $cptr );
+    return _roots( $out, unpack( 'Q', ${$cnt} ) );
 }
 
 sub _expand {
@@ -621,6 +776,71 @@ Call: C<default_options_f32()>.
 The values are rounded to single precision.
 C<rtol> is 4 times the single-precision epsilon.
 
+=head2 count_real_roots
+
+Counts the distinct real roots of a polynomial with whole-number coefficients, exactly.
+Call: C<count_real_roots($c)>. C<$c> is an array reference of integers, constant term first, degree 30 at most.
+It returns a whole number. It throws C<InvalidInput> for a bad input and C<Overflow> when the exact arithmetic overflows.
+
+ print count_real_roots( [ 1, -3, 0, 1 ] ), "\n";
+
+ # 3
+
+=head2 count_positive_roots
+
+The number of distinct positive real roots. Call: C<count_positive_roots($c)>. Errors as for L</count_real_roots>.
+
+=head2 count_negative_roots
+
+The number of distinct negative real roots. Call: C<count_negative_roots($c)>. Errors as for L</count_real_roots>.
+
+=head2 has_multiple_root
+
+Gives 1 when the polynomial has a multiple root, else 0. Call: C<has_multiple_root($c)>.
+
+=head2 sign_changes
+
+The number of sign changes of the coefficients. Call: C<sign_changes($c)>.
+
+=head2 root_bound
+
+A bound B so that every real root is in [-B, B], in the unit of x. Call: C<root_bound($c)>.
+
+=head2 count_real_roots_rational
+
+Counts the distinct real roots of num/den. Call: C<count_real_roots_rational($num, $den)>.
+Both are array references of integers.
+
+=head2 count_real_roots_in
+
+Counts the distinct real roots in the interval (a, b].
+Call: C<count_real_roots_in($c, [$a_num, $a_den], [$b_num, $b_den])>.
+
+=head2 count_real_roots_in_rational
+
+Counts the distinct real roots of num/den in (a, b].
+Call: C<count_real_roots_in_rational($num, $den, [$a_num, $a_den], [$b_num, $b_den])>.
+
+=head2 isolate_real_roots
+
+Gives one interval (lo, hi] for each distinct real root, in increasing order.
+Call: C<isolate_real_roots($c)>. It returns an array reference of C<[lo, hi]> pairs.
+
+=head2 refine_real_roots
+
+Refines the intervals of C<isolate_real_roots> to a relative tolerance.
+Call: C<refine_real_roots($c, $intervals, $tolerance)>.
+It returns an array reference of hash references with the keys C<root> and C<width>.
+
+=head2 real_roots
+
+Finds all distinct real roots in increasing order. Call: C<real_roots($c)>.
+It returns an array reference of hash references with the keys C<root> and C<width>.
+
+ printf "%.9f\n", real_roots( [ 1, -3, 0, 1 ] )->[0]{root};
+
+ # -1.879385242
+
 =head1 ERRORS
 
 Every error from a solver is an object.
@@ -652,6 +872,11 @@ Thrown when an end, C<$x0> or C<factor> is not valid, or an option is not valid.
 Fields: C<best>, C<lo>, C<hi>, C<iterations>, C<evaluations>.
 Thrown when the search uses C<max_iter> rounds before it meets the tolerance.
 C<best> is only the best estimate so far. It is not a result.
+
+=item C<Math::RiceMath::Roots::Error::Overflow>
+
+Thrown by the root count functions when the exact integer arithmetic overflows (status 8).
+A count is never wrong; it is a number or this error.
 
 =item C<Math::RiceMath::Roots::Error::LibraryNotFound>
 
