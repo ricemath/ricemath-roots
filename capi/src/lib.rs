@@ -550,7 +550,7 @@ macro_rules! system_exports {
         }
         /// Solves F(x) = 0 with a difference Jacobian. x holds n start values and
         /// receives the root; fx (may be null) receives n residuals; work has
-        /// work_len values. Writes out on status 0 only. A non-null detail is always written.
+        /// `work_len` values. Writes out on status 0 only. A non-null detail is always written.
         /// # Safety
         /// Pointers must be valid for their sizes, aligned and free of races; scale
         /// and step hold n values when not null. The callback must not unwind.
@@ -571,7 +571,7 @@ macro_rules! system_exports {
             unsafe { system_run(f, None, ctx, n, x, fx, options, work, work_len, out, detail) }
         }
         /// Like the function without a Jacobian, with the row-major n*n Jacobian
-        /// from `jac` (out[i*n+j] = dF_i/dx_j).
+        /// from `jac` (`out[i*n+j] = dF_i/dx_j`).
         /// # Safety
         /// The contracts of the function without a Jacobian apply to both callbacks.
         #[unsafe(no_mangle)]
@@ -610,7 +610,10 @@ system_exports!(
     rm_roots_solve_system_with_jacobian_f32
 );
 // The caller guarantees valid pointers and callable callbacks, as for the exports.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors the C export argument list"
+)]
 unsafe fn system_run<T: Float>(
     f: RmRootsSystemFn<T>,
     jac: RmRootsSystemFn<T>,
