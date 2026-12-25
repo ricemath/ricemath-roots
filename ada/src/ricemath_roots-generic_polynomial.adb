@@ -5,7 +5,6 @@ package body Ricemath_Roots.Generic_Polynomial
 is
    --  Free floating inputs include NaN and infinities, as in Rust.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   use type Interfaces.Unsigned_32;
    use type Interfaces.Unsigned_64;
    Split_Factor : constant Real :=
      Real'Scaling (1.0, (Real'Machine_Mantissa + 1) / 2) + 1.0;
@@ -56,6 +55,10 @@ is
       Flags    : in out Real_Array;
       Max_Iter : Interfaces.Unsigned_32;
       Result   : out Outcome);
+   function Valid_Polynomial (C : Real_Array) return Boolean;
+   procedure Solve_Nonzero
+     (C : Real_Array; Roots : in out Complex_Array; Work : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32; Result : in out Outcome);
    function Upper_Hull
      (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
 
@@ -118,6 +121,10 @@ is
      (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array)
    is separate;
 
+   procedure Solve_Nonzero
+     (C : Real_Array; Roots : in out Complex_Array; Work : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32; Result : in out Outcome) is separate;
+
    procedure Start_Values
      (C    : Real_Array;
       Z    : in out Complex_Array;
@@ -136,4 +143,5 @@ is
    function Upper_Hull
      (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural
    is separate;
+   function Valid_Polynomial (C : Real_Array) return Boolean is separate;
 end Ricemath_Roots.Generic_Polynomial;
