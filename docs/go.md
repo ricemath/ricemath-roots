@@ -137,8 +137,8 @@ its own work memory, so you do not need it. `SystemOptions[T]` has `FTol`, `XTol
 `DefaultSystemOptions[T]()` gives the defaults of the Rust crate. The result is a `SystemRoot[T]` with `X`, `F`, `Stop`,
 `Residual`, `Iterations`, `Evaluations`, `JacobianEvaluations` and `Condition`. `Stop` is `SystemResidual`, `SystemStep`,
 `SystemNoProgress` or `SystemEvaluationLimit`. Your function `f(x, out []T) bool` fills `out` and returns `false` for a
-point that is not allowed. The errors are `ErrInvalidInput` and `ErrNonFiniteValue`, as for the other solvers. Types and
-errors of the user's callback do not cross any C call: the package is pure Go.
+point that is not allowed. The errors are `ErrInvalidInput` and `ErrNonFiniteValue`, as for the other solvers. The package is pure Go, so a
+callback never crosses a C call. A panic in your callback is yours: the package does not catch it.
 
 The example is the marked part of `go/system_test.go`. `go test` keeps it equal to this document.
 
