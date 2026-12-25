@@ -10,3 +10,4 @@
 - Fixed ruff E501 in gen_mex.py. Gate now fails: 1 MATLAB/Octave test failure.
 - 2026-12-25T21:03:14Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, docs/worker-notes/demand-24cc6f131ae8486c9c3f1b2cdad0d85c.md, tools/matlab/gen_mex.py.
 - 2026-12-25T21:04:14Z launcher: no commit for 60 s; 635 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, docs/worker-notes/demand-24cc6f131ae8486c9c3f1b2cdad0d85c.md, tools/matlab/gen_mex.py.
+- Octave test_system.m reference test failed: strsplit collapsed empty data field. Fixed with CollapseDelimiters false.

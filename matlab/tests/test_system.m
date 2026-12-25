@@ -10,7 +10,7 @@ end
 %! lines = strsplit(fileread('tests/systems_data/systems.tsv'), "\n");
 %! row = find(cellfun(@(s) strcmp(strtok(s, "\t"), 'circle_hyperbola'), lines), 1);
 %! assert(~isempty(row));
-%! cells = strsplit(lines{row}, "\t");
+%! cells = strsplit(lines{row}, "\t", 'CollapseDelimiters', false);
 %! x0 = str2double(strsplit(cells{3}, ';'));
 %! root = str2double(strsplit(cells{5}, ';'));
 %! f = @(x) [x(1)^2 + x(2)^2 - 4; x(1)*x(2) - 1];
