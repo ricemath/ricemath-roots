@@ -36,6 +36,37 @@ def check_fixture(data: bytes, rows: str, rel: str, errors: list[str]) -> None:
         errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
 
 
+def check_polynomial(root: pathlib.Path, errors: list[str]) -> None:
+    """Check tests/fixtures_polynomial: its MANIFEST, hashes, row count and generator header."""
+    base = root / "tests" / "fixtures_polynomial"
+    manifest = base / "MANIFEST"
+    if not manifest.is_file():
+        errors.append("tests/fixtures_polynomial/MANIFEST missing")
+        return
+    listed = set()
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        digest, rows, rel = line.split(None, 2)
+        path = root / rel
+        listed.add(path)
+        if not path.is_file():
+            errors.append(f"{rel}: listed in MANIFEST but missing")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
+        elif path.parent == base:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            if not lines[0].startswith("# generator: tools/oracle/gen_polynomial.py "):
+                errors.append(f"{rel}: first line is not the generator header")
+            if len([t for t in lines if not t.startswith("#")]) - 1 != int(rows):
+                errors.append(f"{rel}: data rows differ from MANIFEST")
+    errors.extend(
+        f"{p.relative_to(root)}: not listed in its MANIFEST"
+        for p in sorted(base.iterdir())
+        if p.name != "MANIFEST" and p not in listed
+    )
+
+
 def main(root: pathlib.Path = ROOT) -> None:
     """Report fixture integrity errors of the checkout at root; exit 1 if any exist."""
     fix = root / "tests" / "fixtures"
@@ -66,6 +97,7 @@ def main(root: pathlib.Path = ROOT) -> None:
         for path in sorted(fix.iterdir())
         if path.name != "MANIFEST" and path not in listed
     )
+    check_polynomial(root, errors)
     for e in errors:
         print(f"check_fixtures: {e}", file=sys.stderr)
     if errors:
