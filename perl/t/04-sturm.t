@@ -74,4 +74,5 @@ ok( !eval { isolate_real_roots( [] ); 1 }, 'empty fails' );
 isa_ok( $@, ['Math::RiceMath::Roots::Error::InvalidInput'], 'empty is InvalidInput' );
 ok( !eval { count_real_roots( [ 1.5, 2 ] ); 1 }, 'non-integer fails' );
 isa_ok( $@, ['Math::RiceMath::Roots::Error::InvalidInput'], 'non-integer is InvalidInput' );
-done_testing;
+done_testing();
+1;

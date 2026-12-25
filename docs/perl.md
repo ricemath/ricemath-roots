@@ -487,6 +487,71 @@ printf "[%g, %g] after %d calls\n", $b->{lo}, $b->{hi}, $b->{evaluations};
 [0.5, 4.5] after 6 calls
 ```
 
+### `count_real_roots`
+
+Counts the distinct real roots of a polynomial with whole-number coefficients, exactly. Use it before you search for roots.
+
+- Inputs: `$c`, an array reference of integers, constant term first, degree 30 at most. The coefficients have no unit.
+- Result: a whole number.
+- Errors: `InvalidInput` for an empty array, a degree above 30 or a value that is not an integer. `Overflow` when the exact integer arithmetic overflows. A count is never wrong.
+
+```perl
+use Math::RiceMath::Roots qw(count_real_roots);
+print count_real_roots( [ 1, -3, 0, 1 ] ), "\n";
+```
+
+```text
+3
+```
+
+The functions below take the same `$c` and raise the same errors.
+
+### `count_positive_roots`
+
+`count_positive_roots($c)`: the distinct positive real roots, as a whole number.
+
+### `count_negative_roots`
+
+`count_negative_roots($c)`: the distinct negative real roots, as a whole number.
+
+### `has_multiple_root`
+
+`has_multiple_root($c)`: 1 when the polynomial has a multiple root, else 0.
+
+### `sign_changes`
+
+`sign_changes($c)`: the number of sign changes of the coefficient list.
+
+### `root_bound`
+
+`root_bound($c)`: a number B (unit of x) so that every real root is in [-B, B].
+
+### `count_real_roots_rational`
+
+`count_real_roots_rational($num, $den)`: the distinct real roots of num/den, as a whole number.
+
+### `count_real_roots_in`
+
+`count_real_roots_in($c, [$an, $ad], [$bn, $bd])`: the distinct real roots in (a, b]. The ends a and b are fractions of integers.
+
+### `count_real_roots_in_rational`
+
+`count_real_roots_in_rational($num, $den, $a, $b)`: the same for num/den.
+
+### `isolate_real_roots`
+
+`isolate_real_roots($c)`: an array reference of `[lo, hi]` intervals, one per root, in increasing order. An interval is (lo, hi].
+
+### `refine_real_roots`
+
+`refine_real_roots($c, $intervals, $tolerance)`: an array reference of hash references with `root` and `width` (unit of x).
+
+### `real_roots`
+
+`real_roots($c)`: the same as `refine_real_roots` for all roots. The width is the bracket that holds the root.
+
+Not in Perl: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ### `default_options`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one value after that.
