@@ -1,4 +1,4 @@
-"""Check that each named [[bench]], [[test]] and [[example]] of Cargo.toml is in the crates.io package.
+"""Check that each named [[bench]], [[test]] and [[example]] is in the crates.io package.
 
 Standard library only (tomllib). Usage:
     python3 -I tools/check_package_files.py PACKED_LIST
