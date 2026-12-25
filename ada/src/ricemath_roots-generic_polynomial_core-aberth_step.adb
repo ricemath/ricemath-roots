@@ -12,7 +12,7 @@ begin
       end if;
    end loop;
    W := Div (Nk, Sub (One, Mul (Nk, S)));
-   if Is_Finite_C (W) then
+   if Is_Finite (W.Re) and then Is_Finite (W.Im) then
       Z (K) := Sub (Zk, W);
    else
       --  Not finite (a repeated point, or p' = 0): move a fixed step.

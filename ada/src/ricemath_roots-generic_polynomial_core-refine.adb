@@ -10,7 +10,7 @@ begin
       Nxt := Sub (Z, Ratio);
       Horner (C, False, Nxt, Pn, Dp, B);
       Horner (C, False, Z, Pz, Dp, B);
-      if Is_Finite_C (Nxt) and then Cabs (Pn) <= Cabs (Pz) then
+      if Is_Finite (Nxt.Re) and then Is_Finite (Nxt.Im) and then Cabs (Pn) <= Cabs (Pz) then
          Z := Nxt;
       end if;
    end loop;

@@ -10,7 +10,7 @@ is
 begin
    if Cabs (Z) <= 1.0 then
       Horner (C, False, Z, P, Dp, B);
-      if Is_Zero (P) then
+      if (P.Re = 0.0 and then P.Im = 0.0) then
          Ratio := (0.0, 0.0);
          Ok := True;
       else
@@ -20,7 +20,7 @@ begin
    else
       W := Div ((1.0, 0.0), Z);
       Horner (C, True, W, P, Dp, B);
-      if Is_Zero (P) then
+      if (P.Re = 0.0 and then P.Im = 0.0) then
          Ratio := (0.0, 0.0);
          Ok := True;
       else

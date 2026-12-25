@@ -34,12 +34,28 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    end record;
    --  Free floating inputs include NaN and infinities, as in Rust.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   Split_Factor : constant Real :=
-     Real'Scaling (1.0, (Real'Machine_Mantissa + 1) / 2) + 1.0;
-   function Is_Finite (X : Real) return Boolean;
+   function Is_Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+   function Add (A, B : Complex) return Complex
+   is ((A.Re + B.Re, A.Im + B.Im));
+   function Sub (A, B : Complex) return Complex
+   is ((A.Re - B.Re, A.Im - B.Im));
+   function Mul (A, B : Complex) return Complex;
+   function Div (A, D : Complex) return Complex;
    function Cabs (A : Complex) return Real;
+   function Conj (A : Complex) return Complex
+   is ((A.Re, -A.Im));
    function Fail (Reason : Invalid_Reason) return Outcome;
    function Fail (E : Error_Info) return Outcome;
+   function Hull_Index (T : Real; Limit : Natural) return Natural;
+   --  Value, derivative and error-bound sum of a polynomial at Z (Horner).
+   procedure Horner
+     (C   : Real_Array;
+      Rev : Boolean;
+      Z   : Complex;
+      P   : out Complex;
+      Dp  : out Complex;
+      B   : out Real);
    --  The Newton ratio p / p' and whether |p| is at or below the bound.
    procedure Newton_Ratio
      (C : Real_Array; Z : Complex; Ratio : out Complex; Ok : out Boolean);
@@ -47,6 +63,20 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    function Refine (C : Real_Array; Z0 : Complex) return Complex;
    --  Error of a product: P is the rounded product A * B.
    function Product_Error (A, B, P : Real) return Real;
+   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex);
+   procedure Snap_Real
+     (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array);
+   procedure Start_Values
+     (C    : Real_Array;
+      Z    : in out Complex_Array;
+      Lnv  : in out Real_Array;
+      Hull : in out Real_Array);
+   procedure Sweeps
+     (C        : Real_Array;
+      Z        : in out Complex_Array;
+      Flags    : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32;
+      Result   : out Outcome);
    function Valid_Polynomial (C : Real_Array) return Boolean;
    procedure Solve_Nonzero
      (C        : Real_Array;
@@ -54,4 +84,6 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
       Work     : in out Real_Array;
       Max_Iter : Interfaces.Unsigned_32;
       Result   : in out Outcome);
+   function Upper_Hull
+     (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
 end Ricemath_Roots.Generic_Polynomial_Core;
