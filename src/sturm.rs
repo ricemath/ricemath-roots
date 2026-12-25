@@ -618,7 +618,7 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
 ///
 /// # References
 ///
-/// Same method as [`crate::count_real_roots()`]; see its sources.
+/// Same method as [`crate::sturm::count_real_roots()`]; see its sources.
 ///
 pub fn count_real_roots_rational(num: &[i64], den: &[i64]) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
@@ -710,7 +710,7 @@ pub fn count_real_roots_in(
 ///
 /// # References
 ///
-/// Same method as [`crate::count_real_roots_in()`]; see its sources.
+/// Same method as [`crate::sturm::count_real_roots_in()`]; see its sources.
 ///
 pub fn count_real_roots_in_rational(
     num: &[i64],

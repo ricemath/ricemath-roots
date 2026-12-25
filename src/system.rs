@@ -569,7 +569,7 @@ where
 ///
 /// # References
 ///
-/// Same method as [`crate::solve_system()`]; see its sources.
+/// Same method as [`crate::system::solve_system()`]; see its sources.
 ///
 /// ```text
 /// - Gap: same method as solve_system, which has no read source
