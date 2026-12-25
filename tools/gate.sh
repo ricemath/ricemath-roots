@@ -581,6 +581,43 @@ else
   fail "cc is not installed; C library smoke test"
 fi
 
+step "C library: package folder with pkg-config and CMake files works after a move"
+PKG_A=target/capi/pkg-a; PKG_B=target/capi/pkg-b/moved
+rm -rf "$PKG_A" target/capi/pkg-b target/capi/pkg-cmake
+mkdir -p "$PKG_A/include" "$PKG_A/lib"
+cp capi/include/ricemath_roots.h "$PKG_A/include/"
+cp target/release/libricemath_roots_capi.a target/release/libricemath_roots_capi.so "$PKG_A/lib/"
+python3 -I tools/c_package_files.py "$PKG_A" --system linux
+test -f "$PKG_A/lib/pkgconfig/ricemath_roots.pc"
+test -f "$PKG_A/lib/cmake/ricemath_roots/ricemath_rootsConfig.cmake"
+test -f "$PKG_A/lib/cmake/ricemath_roots/ricemath_rootsConfigVersion.cmake"
+CAPI_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml | head -n 1)
+grep -qx "Version: $CAPI_VERSION" "$PKG_A/lib/pkgconfig/ricemath_roots.pc"
+grep -q "set(PACKAGE_VERSION \"$CAPI_VERSION\")" "$PKG_A/lib/cmake/ricemath_roots/ricemath_rootsConfigVersion.cmake"
+mkdir -p "$(dirname "$PKG_B")"; mv "$PKG_A" "$PKG_B"
+if command -v pkg-config >/dev/null 2>&1 && command -v cc >/dev/null 2>&1; then
+  PKG_CONFIG_PATH="$PKG_B/lib/pkgconfig" pkg-config --exists "ricemath_roots = $CAPI_VERSION"
+  # shellcheck disable=SC2046
+  cc -std=c99 -Wall -Wextra -Werror -pedantic capi/tests/smoke.c $(PKG_CONFIG_PATH="$PKG_B/lib/pkgconfig" pkg-config --cflags --libs ricemath_roots) -lm -o target/capi/smoke-pkg
+  LD_LIBRARY_PATH="$PKG_B/lib" target/capi/smoke-pkg
+else
+  echo "pkg-config is absent: checked the text of the .pc file only"
+  grep -q '^prefix=${pcfiledir}/../..$' "$PKG_B/lib/pkgconfig/ricemath_roots.pc"
+  grep -q '^Libs: -L${libdir} -lricemath_roots_capi$' "$PKG_B/lib/pkgconfig/ricemath_roots.pc"
+fi
+if command -v cmake >/dev/null 2>&1 && command -v cc >/dev/null 2>&1; then
+  mkdir -p target/capi/pkg-cmake
+  printf 'cmake_minimum_required(VERSION 3.16)\nproject(t C)\nfind_package(ricemath_roots %s REQUIRED)\nadd_executable(smoke_shared ${SRC})\ntarget_link_libraries(smoke_shared ricemath::roots m)\nadd_executable(smoke_static ${SRC})\ntarget_link_libraries(smoke_static ricemath::roots_static)\n' "$CAPI_VERSION" > target/capi/pkg-cmake/CMakeLists.txt
+  cmake -S target/capi/pkg-cmake -B target/capi/pkg-cmake/build -DSRC="$PWD/capi/tests/smoke.c" -Dricemath_roots_DIR="$PWD/$PKG_B/lib/cmake/ricemath_roots" > /dev/null
+  cmake --build target/capi/pkg-cmake/build > /dev/null
+  LD_LIBRARY_PATH="$PKG_B/lib" target/capi/pkg-cmake/build/smoke_shared
+  target/capi/pkg-cmake/build/smoke_static
+else
+  echo "cmake is absent: checked the text of the CMake files only"
+  grep -q 'ricemath::roots_static' "$PKG_B/lib/cmake/ricemath_roots/ricemath_rootsConfig.cmake"
+  grep -q 'CMAKE_CURRENT_LIST_DIR' "$PKG_B/lib/cmake/ricemath_roots/ricemath_rootsConfig.cmake"
+fi
+
 step "C library: header is valid C++11"
 if command -v c++ >/dev/null 2>&1; then
   printf '#include "ricemath_roots.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
