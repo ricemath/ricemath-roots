@@ -1,8 +1,8 @@
 {
   "name": "@ricemath/roots",
   "version": "0.2.0",
-  "description": "JavaScript wrapper of the ricemath-roots WebAssembly module: bracketed scalar root finders.",
-  "keywords": ["root-finding", "brent", "bisection", "numerics", "no-std", "webassembly", "wasm"],
+  "description": "JavaScript and WebAssembly root finding: the zero of a scalar function with bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton and Halley.",
+  "keywords": ["root-finding", "brent", "bisection", "numerics", "webassembly", "wasm"],
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
