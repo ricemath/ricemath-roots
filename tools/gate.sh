@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet
+            perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet
 
 step "crates.io package: file list and size"
 check_package
@@ -1149,6 +1149,21 @@ javac --release 22 -Xlint:all -Werror -cp target/java/ricemath-roots-gate.jar -d
 env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
+
+step "Kotlin: package over the Java classes, warnings as errors, header coverage, replay, errors and user page"
+have kotlinc
+KOTLIN_STDLIB="$(dirname "$(readlink -f "$(command -v kotlinc)")")/../lib/kotlin-stdlib.jar"
+[ -f "$KOTLIN_STDLIB" ] || fail "kotlin-stdlib.jar not found next to kotlinc"
+mkdir -p target/kotlin/classes
+kotlinc -Werror -jvm-target 22 -cp "target/java/classes:$KOTLIN_STDLIB" -d target/kotlin/classes \
+  kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt kotlin/src/test/kotlin/com/ricemath/roots/kotlin/*.kt \
+  kotlin/src/test/kotlin/com/ricemath/roots/*.kt
+for test in coverage errors "replay target/python/catalog_results.tsv" documentation; do
+  # shellcheck disable=SC2086
+  java --enable-native-access=ALL-UNNAMED \
+    -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
+    -cp "target/java/classes:target/kotlin/classes:$KOTLIN_STDLIB" com.ricemath.roots.kotlin.TestMainKt $test
+done
 
 step "PHP: php -l, header coverage, replay, loader, callbacks and user page (php/)"
 have php
