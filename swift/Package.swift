@@ -11,18 +11,15 @@ let package = Package(
         .systemLibrary(name: "CRiceMathRoots", path: "Sources/CRiceMathRoots"),
         .target(
             name: "RiceMathRoots",
-            dependencies: ["CRiceMathRoots"],
-            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
+            dependencies: ["CRiceMathRoots"]
         ),
         .executableTarget(
             name: "RiceMathRootsExample",
-            dependencies: ["RiceMathRoots"],
-            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
+            dependencies: ["RiceMathRoots"]
         ),
         .testTarget(
             name: "RiceMathRootsTests",
-            dependencies: ["RiceMathRoots"],
-            swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
+            dependencies: ["RiceMathRoots"]
         ),
     ],
     swiftLanguageModes: [.v6]

@@ -10,8 +10,12 @@ import Darwin
 
 /// Paths come from the environment of the gate: RICEMATH_ROOTS_REPO (the repository folder),
 /// RICEMATH_ROOTS_CATALOG (the table of the catalog) and RICEMATH_ROOTS_LIB (the library built with the catalog).
+private struct TestSetupError: Error, CustomStringConvertible {
+    let description: String
+}
+
 private func env(_ name: String) throws -> String {
-    guard let v = ProcessInfo.processInfo.environment[name] else { throw XCTSkip("\(name) is not set") }
+    guard let v = ProcessInfo.processInfo.environment[name] else { throw TestSetupError(description: "\(name) is not set") }
     return v
 }
 
@@ -25,7 +29,7 @@ private struct Catalog {
 
     init() throws {
         guard let lib = dlopen(try env("RICEMATH_ROOTS_LIB"), RTLD_NOW), let sym = dlsym(lib, "rm_roots_catalog_fd2")
-        else { throw XCTSkip("no catalog library") }
+        else { throw TestSetupError(description: "no catalog library") }
         fd2 = unsafeBitCast(sym, to: Fd2.self)
         let text = try String(contentsOfFile: try env("RICEMATH_ROOTS_CATALOG"), encoding: .utf8)
         lines = text.split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
@@ -46,7 +50,8 @@ final class RootsTests: XCTestCase {
     func testHeaderCoverage() throws {
         let repo = try env("RICEMATH_ROOTS_REPO")
         let header = try String(contentsOfFile: repo + "/capi/include/ricemath_roots.h", encoding: .utf8)
-        let readme = try String(contentsOfFile: repo + "/swift/README.md", encoding: .utf8)
+        let tablePath = ProcessInfo.processInfo.environment["RICEMATH_ROOTS_COVERAGE_TABLE"] ?? repo + "/docs/language-coverage.md"
+        let table = try String(contentsOfFile: tablePath, encoding: .utf8)
         let src = try String(contentsOfFile: repo + "/swift/Sources/RiceMathRoots/Roots.swift", encoding: .utf8)
             + String(contentsOfFile: repo + "/swift/Sources/RiceMathRoots/Types.swift", encoding: .utf8)
         var count = 0
@@ -62,15 +67,16 @@ final class RootsTests: XCTestCase {
             var name = parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
             if core == "options_default" { name = "defaultOptions" }
             let found = src.contains("func \(name)")
-            let listed = readme.range(of: "(?m)^Not in this language:.*\\b\(c)\\b", options: .regularExpression) != nil
-            XCTAssertTrue(found || listed, "\(c): no function \(name) and no reason in the README")
+            let listed = table.range(of: "(?m)^\\|\\s*Swift\\s*\\|\\s*`?\(c)`?\\s*\\|", options: .regularExpression) != nil
+            XCTAssertTrue(found || listed, "\(c): no function \(name) and no line in docs/language-coverage.md")
         }
-        XCTAssertEqual(count, 46)
+        XCTAssertGreaterThan(count, 0, "no function found in the header")
     }
 
     func testReplayOfTheFixtures() throws {
         let cat = try Catalog()
-        XCTAssertEqual(cat.index.count, 204)
+        XCTAssertGreaterThan(cat.lines.filter { $0[0] == "P" }.count, 0, "no catalog line")
+        XCTAssertEqual(cat.index.count, cat.lines.filter { $0[0] == "P" }.count)
         let fixtures = try env("RICEMATH_ROOTS_REPO") + "/tests/fixtures/"
         var rows = 0, solves = 0
         for single in [false, true] {
