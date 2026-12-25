@@ -6,7 +6,7 @@ Each work below has the functions that use it and what was read. A work with the
 
 Wikipedia contributors (n.d.). Aberth method.
 
-Checked: no (quoted by the task ROOTS-POLYNOMIAL-ROOTS-RS, read 2026-12-24).
+Checked: no (quoted by a planning task, read 2026-12-24).
 
 Read state: not read; only taken from another source.
 
