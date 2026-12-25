@@ -2,17 +2,19 @@
 """Systems of nonlinear equations over the C library (ctypes)."""
 
 import ctypes as ct
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from itertools import chain
 from numbers import Real
-from typing import Any
 
 from . import _native as native
-from ._solvers import _raise_status
+from ._solvers import InvalidInputError, _raise_status
 
 MAX_UNKNOWNS = 50
+MSG_EVALS = "max_evals must fit uint32_t"
+MSG_SCALE = "scale and step need n values"
+MSG_N = "n must be from 1 to 50"
 
 
 SystemStop = IntEnum("SystemStop", "RESIDUAL STEP NO_PROGRESS EVALUATION_LIMIT", start=1)
@@ -80,10 +82,10 @@ def _types(suffix: str) -> tuple[Any, Any, Any, Any]:
 TYPES = {suffix: _types(suffix) for suffix in ("", "_f32")}
 
 
-def _sig(fn: Any, args: list, res: Any) -> None:
+def _sig(fn: Callable, args: list, res: type | None) -> None:
     """Set the C signature of one library function."""
-    fn.argtypes = args
-    fn.restype = res
+    fn.argtypes = args  # type: ignore[attr-defined]
+    fn.restype = res  # type: ignore[attr-defined]
 
 
 def _declare() -> None:
@@ -134,11 +136,11 @@ def _floats(values: object, count: int) -> list[float] | None:
     return [float(v) for v in items]
 
 
-def _array(scalar: Any, values: Sequence[float]) -> Any:
+def _array(scalar: type, values: Sequence[float]) -> ct.Array:
     return (scalar * len(values))(*values)
 
 
-def _flatten(rows: Any, n: int) -> Any:
+def _flatten(rows: object, n: int) -> object:
     """Turn n rows of n values into one list; pass anything else through for the checker."""
     nested = isinstance(rows, (list, tuple)) and len(rows) == n
     if nested and all(isinstance(r, (list, tuple)) for r in rows):
@@ -146,30 +148,30 @@ def _flatten(rows: Any, n: int) -> Any:
     return rows
 
 
-def _c_options(suffix: str, options: SystemOptions, n: int) -> tuple[Any, list[Any]]:
+def _c_options(suffix: str, options: SystemOptions, n: int) -> tuple[ct.Structure, list[ct.Array]]:
     scalar, options_type = TYPES[suffix][0], TYPES[suffix][1]
     if options.max_evals != ct.c_uint32(options.max_evals).value:
-        raise native_invalid("max_evals must fit uint32_t")
+        raise native_invalid(MSG_EVALS)
     copts = options_type(options.f_tol, options.x_tol, options.max_evals)
     keep = []
     for field, given in (("scale", options.scale), ("step", options.step)):
         if given is None:
             continue
         if len(given) != n:
-            raise native_invalid("scale and step need n values")
+            raise native_invalid(MSG_SCALE)
         array = _array(scalar, list(given))
         keep.append(array)
         setattr(copts, field, ct.cast(array, ct.POINTER(scalar)))
     return copts, keep
 
 
-def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Any:
-    def callback(x: Any, out: Any, _ctx: Any) -> int:
+def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Callable:
+    def callback(x: Sequence[float], out: MutableSequence[float], _ctx: object) -> int:
         if failure:
             return 0
         try:
             values = _floats(call(tuple(x[i] for i in range(n))), rows)
-        except BaseException as error:  # pylint: disable=broad-exception-caught
+        except BaseException as error:  # noqa: BLE001 - must not cross the C call
             failure.append(error)
             return 0
         if values is None:
@@ -191,10 +193,8 @@ def _run(
     scalar, _options_type, result_type, _callback = TYPES[suffix]
     n = len(x0)
     if not 1 <= n <= MAX_UNKNOWNS:
-        raise native_invalid("n must be from 1 to 50")
-    copts, _keep = _c_options(
-        suffix, _defaults(suffix) if options is None else options, n
-    )
+        raise native_invalid(MSG_N)
+    copts, _keep = _c_options(suffix, _defaults(suffix) if options is None else options, n)
     failure: list[BaseException] = []
     x = _array(scalar, list(x0))
     fx = _array(scalar, [0.0] * n)
@@ -214,9 +214,7 @@ def _run(
     callbacks = [_make(suffix, f, n, n, failure)]
     name = "rm_roots_solve_system"
     if jac is not None:
-        callbacks.append(
-            _make(suffix, lambda p: _flatten(jac(p), n), n * n, n, failure)
-        )
+        callbacks.append(_make(suffix, lambda p: _flatten(jac(p), n), n * n, n, failure))
         name += "_with_jacobian"
     status = getattr(native.LIB, name + suffix)(*callbacks, *common)
     if failure:
@@ -236,8 +234,6 @@ def _run(
 
 def native_invalid(reason: str) -> Exception:
     """Return the invalid-input error with the given reason."""
-    from ._solvers import InvalidInputError
-
     return InvalidInputError(3, reason=reason)
 
 

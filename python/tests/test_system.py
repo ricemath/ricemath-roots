@@ -50,6 +50,11 @@ def test_f32_circle_hyperbola() -> None:
     assert _close(r.solve_system_f32(circle, x0).x, root, 1e-3)
 
 
+MSG_NONE = "no error"
+MSG_REFUSAL = "refusal not reported"
+MSG_LOST = "exception lost"
+
+
 def test_invalid_input_and_callback_errors() -> None:
     """Given a refused point, a bad n or a raising callback, then the error is raised."""
     for bad in ([], [0.0] * 51):
@@ -57,13 +62,13 @@ def test_invalid_input_and_callback_errors() -> None:
             r.solve_system(_rosenbrock, bad)
         except r.InvalidInputError:
             continue
-        raise AssertionError("no error")
+        raise AssertionError(MSG_NONE)
     try:
         r.solve_system(lambda _x: None, [1.0, 1.0])
     except r.InvalidInputError:
         pass
     else:
-        raise AssertionError("refusal not reported")
+        raise AssertionError(MSG_REFUSAL)
 
     def boom(_x: tuple[float, ...]) -> list[float]:
         raise ZeroDivisionError
@@ -73,7 +78,7 @@ def test_invalid_input_and_callback_errors() -> None:
     except ZeroDivisionError:
         pass
     else:
-        raise AssertionError("exception lost")
+        raise AssertionError(MSG_LOST)
 
 
 if __name__ == "__main__":

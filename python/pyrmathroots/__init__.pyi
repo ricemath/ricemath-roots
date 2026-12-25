@@ -4,6 +4,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import TypeAlias
+from ._system import SystemOptions as SystemOptions
+from ._system import SystemRoot as SystemRoot
+from ._system import SystemStop as SystemStop
+from ._system import default_system_options as default_system_options
+from ._system import default_system_options_f32 as default_system_options_f32
+from ._system import solve_system as solve_system
+from ._system import solve_system_f32 as solve_system_f32
+from ._system import solve_system_with_jacobian as solve_system_with_jacobian
+from ._system import solve_system_with_jacobian_f32 as solve_system_with_jacobian_f32
 
 Fn: TypeAlias = Callable[[float], float]
 FnD1: TypeAlias = Callable[[float], tuple[float, float]]
@@ -17,16 +26,6 @@ __all__ += ["expand_bracket_f32", "halley", "halley_f32", "itp"]
 __all__ += ["itp_f32", "newton", "newton_f32", "ridders"]
 __all__ += ["Bracket", "ridders_f32", "toms748", "toms748_f32"]
 __all__ += ["default_options", "default_options_f32"]
-
-from ._system import SystemOptions as SystemOptions
-from ._system import SystemRoot as SystemRoot
-from ._system import SystemStop as SystemStop
-from ._system import default_system_options as default_system_options
-from ._system import default_system_options_f32 as default_system_options_f32
-from ._system import solve_system as solve_system
-from ._system import solve_system_f32 as solve_system_f32
-from ._system import solve_system_with_jacobian as solve_system_with_jacobian
-from ._system import solve_system_with_jacobian_f32 as solve_system_with_jacobian_f32
 
 class LibraryNotFoundError(OSError): ...
 
