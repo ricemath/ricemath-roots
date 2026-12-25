@@ -46,6 +46,11 @@ private struct Catalog {
     }
 }
 
+/// The residuals of the Rosenbrock system (a function, not a closure value, so that the tests can share it).
+private func rosenbrockResiduals(_ x: [Double]) -> [Double] {
+    [10 * (x[1] - x[0] * x[0]), 1 - x[0]]
+}
+
 final class RootsTests: XCTestCase {
     func testHeaderCoverage() throws {
         let repo = try env("RICEMATH_ROOTS_REPO")
@@ -247,16 +252,19 @@ final class RootsTests: XCTestCase {
         let s32 = s0.map { Float($0) }
         let g: ([Float]) throws -> [Float] = { x in [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1] }
         let gj: ([Float]) throws -> [Float] = { x in [2 * x[0], 2 * x[1], x[1], x[0]] }
-        XCTAssertTrue(close(try solveSystem(g, s32).x, c64, 1e-3))
-        XCTAssertTrue(close(try solveSystemWithJacobian(g, gj, s32).x, c64, 1e-3))
+        let r32 = try solveSystem(g, s32)
+        let j32 = try solveSystemWithJacobian(g, gj, s32)
+        XCTAssertTrue(close(r32.x, c64, 1e-3))
+        XCTAssertTrue(close(j32.x, c64, 1e-3))
         let h: ([Double]) throws -> [Double] = { x in [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1] }
         let scaled = SystemOptions<Double>(fTol: o.fTol, xTol: o.xTol, maxEvals: o.maxEvals, scale: [1, 1], step: [1e-7, 1e-7])
-        XCTAssertTrue(close(try solveSystem(h, s0, options: scaled).x, c64, 1e-8))
+        let sc = try solveSystem(h, s0, options: scaled)
+        XCTAssertTrue(close(sc.x, c64, 1e-8))
     }
 
     func testSystemsErrors() throws {
         struct Boom: Error, Equatable {}
-        let f: ([Double]) throws -> [Double] = { x in [10 * (x[1] - x[0] * x[0]), 1 - x[0]] }
+        let f = rosenbrockResiduals
         // A start point with a wrong length: the error names the kind.
         for bad in [[Double](), [Double](repeating: 1, count: 51)] {
             XCTAssertThrowsError(try solveSystem(f, bad)) {
@@ -285,7 +293,9 @@ final class RootsTests: XCTestCase {
         XCTAssertThrowsError(try solveSystem({ (_: [Float]) -> [Float] in throw Boom() }, [1, 1] as [Float])) {
             XCTAssertEqual($0 as? Boom, Boom())
         }
-        XCTAssertTrue(close(try solveSystem(f, try column("rosenbrock", 2)).x, try column("rosenbrock", 4), 1e-9))
+        let again = try solveSystem(f, try column("rosenbrock", 2))
+        let want = try column("rosenbrock", 4)
+        XCTAssertTrue(close(again.x, want, 1e-9))
     }
 
     func testFourThreads() async throws {
