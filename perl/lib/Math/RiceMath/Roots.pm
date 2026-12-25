@@ -199,7 +199,7 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
-my @i64   = (qw(sint64) x 4);
+my @i64   = ( qw(sint64) x 4 );
 my %sturm = (
     count_real_roots             => [qw(opaque size_t opaque Detail)],
     count_positive_roots         => [qw(opaque size_t opaque Detail)],
@@ -208,11 +208,11 @@ my %sturm = (
     sign_changes                 => [qw(opaque size_t opaque Detail)],
     root_bound                   => [qw(opaque size_t opaque Detail)],
     count_real_roots_rational    => [qw(opaque size_t opaque size_t opaque Detail)],
-    count_real_roots_in          => [ qw(opaque size_t), @i64, qw(opaque Detail) ],
+    count_real_roots_in          => [ qw(opaque size_t),               @i64, qw(opaque Detail) ],
     count_real_roots_in_rational => [ qw(opaque size_t opaque size_t), @i64, qw(opaque Detail) ],
-    isolate_real_roots           => [qw(opaque size_t opaque size_t opaque Detail)],
-    refine_real_roots => [qw(opaque size_t opaque size_t double opaque size_t opaque Detail)],
-    real_roots        => [qw(opaque size_t opaque size_t opaque Detail)],
+    isolate_real_roots => [qw(opaque size_t opaque size_t opaque Detail)],
+    refine_real_roots  => [qw(opaque size_t opaque size_t double opaque size_t opaque Detail)],
+    real_roots         => [qw(opaque size_t opaque size_t opaque Detail)],
 );
 for my $name ( sort keys %sturm ) {
     $ffi->attach( [ "rm_roots_$name" => "n_$name" ], $sturm{$name} => 'sint32' );
@@ -402,8 +402,8 @@ sub _ints {
 
 sub _out {
     my ($size) = @_;
-    my $buf = "\0" x $size;
-    my ($ptr) = Math::RiceMath::Roots::FFI::buffer($buf);
+    my $buf    = "\0" x $size;
+    my ($ptr)  = Math::RiceMath::Roots::FFI::buffer($buf);
     return ( \$buf, $ptr );
 }
 
@@ -417,7 +417,7 @@ sub _sturm_call {
 
 sub _one {
     my ( $name, $format, $c ) = @_;
-    my ( $keep, $ptr, $n ) = _ints($c);
+    my ( $keep, $ptr,    $n ) = _ints($c);
     my ( $out, $optr ) = _out(8);
     _sturm_call( $name, $ptr, $n, $optr );
     return unpack $format, ${$out};
@@ -431,10 +431,10 @@ sub root_bound           { return _one( 'root_bound',           'd', $_[0] ); }
 sub has_multiple_root    { return _one( 'has_multiple_root',    'l', $_[0] ) ? 1 : 0; }
 
 sub count_real_roots_rational {
-    my ( $num, $den ) = @_;
+    my ( $num, $den )    = @_;
     my ( $k1, $p1, $n1 ) = _ints($num);
     my ( $k2, $p2, $n2 ) = _ints($den);
-    my ( $out, $optr ) = _out(8);
+    my ( $out, $optr )   = _out(8);
     _sturm_call( 'count_real_roots_rational', $p1, $n1, $p2, $n2, $optr );
     return unpack 'L', ${$out};
 }
@@ -447,7 +447,7 @@ sub _end {
 }
 
 sub count_real_roots_in {
-    my ( $c, $a, $b ) = @_;
+    my ( $c, $a, $b )      = @_;
     my ( $keep, $ptr, $n ) = _ints($c);
     my @ends = ( _end( $a, 'a' ), _end( $b, 'b' ) );
     my ( $out, $optr ) = _out(8);
@@ -457,8 +457,8 @@ sub count_real_roots_in {
 
 sub count_real_roots_in_rational {
     my ( $num, $den, $a, $b ) = @_;
-    my ( $k1, $p1, $n1 ) = _ints($num);
-    my ( $k2, $p2, $n2 ) = _ints($den);
+    my ( $k1, $p1, $n1 )      = _ints($num);
+    my ( $k2, $p2, $n2 )      = _ints($den);
     my @ends = ( _end( $a, 'a' ), _end( $b, 'b' ) );
     my ( $out, $optr ) = _out(8);
     _sturm_call( 'count_real_roots_in_rational', $p1, $n1, $p2, $n2, @ends, $optr );
@@ -468,8 +468,8 @@ sub count_real_roots_in_rational {
 sub isolate_real_roots {
     my ($c) = @_;
     my ( $keep, $ptr, $n ) = _ints($c);
-    my ( $pairs, $pptr ) = _out( 16 * 31 );
-    my ( $cnt,   $cptr ) = _out(8);
+    my ( $pairs, $pptr )   = _out( 16 * 31 );
+    my ( $cnt, $cptr )     = _out(8);
     _sturm_call( 'isolate_real_roots', $ptr, $n, $pptr, 31, $cptr );
     my @v = unpack 'd*', ${$pairs};
     return [ map { [ $v[ 2 * $_ ], $v[ 2 * $_ + 1 ] ] } 0 .. unpack( 'Q', ${$cnt} ) - 1 ];
@@ -482,13 +482,13 @@ sub _roots {
 }
 
 sub refine_real_roots {
-    my ( $c, $intervals, $tolerance ) = @_;
-    my ( $keep, $ptr, $n ) = _ints($c);
+    my ( $c,    $intervals, $tolerance ) = @_;
+    my ( $keep, $ptr,       $n )         = _ints($c);
     _invalid('intervals must be an array reference of [lo, hi] pairs')
         if ref $intervals ne 'ARRAY' || grep { ref $_ ne 'ARRAY' || @{$_} != 2 } @{$intervals};
-    my $m   = scalar @{$intervals};
-    my $cap = $m || 1;
-    my $in  = pack( 'd*', map { @{$_} } @{$intervals} ) . ( "\0" x 8 );
+    my $m       = scalar @{$intervals};
+    my $cap     = $m || 1;
+    my $in      = pack( 'd*', map { @{$_} } @{$intervals} ) . ( "\0" x 8 );
     my ($inptr) = Math::RiceMath::Roots::FFI::buffer($in);
     my ( $out, $optr ) = _out( 16 * $cap );
     my ( $cnt, $cptr ) = _out(8);
@@ -499,8 +499,8 @@ sub refine_real_roots {
 sub real_roots {
     my ($c) = @_;
     my ( $keep, $ptr, $n ) = _ints($c);
-    my ( $out, $optr ) = _out( 16 * 31 );
-    my ( $cnt, $cptr ) = _out(8);
+    my ( $out, $optr )     = _out( 16 * 31 );
+    my ( $cnt, $cptr )     = _out(8);
     _sturm_call( 'real_roots', $ptr, $n, $optr, 31, $cptr );
     return _roots( $out, unpack( 'Q', ${$cnt} ) );
 }
