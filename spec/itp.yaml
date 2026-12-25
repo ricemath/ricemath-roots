@@ -7,6 +7,7 @@ signature: "pub fn itp<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &O
 summary: "The ITP method with kappa1 = 0.2 / (b - a), kappa2 = 2, n0 = 1."
 citations:
   - source: "Oliveira, I. F. D. and Takahashi, R. H. C. (2020), the ITP method, ACM Trans. Math. Softw."
+    work: oliveira2020
     locator: "missing"
     read: via
     via: "the ricemath plan (domains/num-numerics-core.md and the seed brief); title, volume and doi missing; the paper was not read"

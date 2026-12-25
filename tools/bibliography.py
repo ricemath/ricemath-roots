@@ -234,7 +234,7 @@ class Register:
             for r in e.get("refs", []):
                 lines.append("- " + self.ref_text(r))
             if not e.get("refs"):
-                lines.append(f"- No outside source: {e['kind']} (the derivation is in the method page).")
+                lines.append(f"- No outside source: {e['kind']} (the {"definition" if e["kind"] == "definition" else "derivation"} is in the method page).")
             lines.append(f"- Method: `{e['method']}`.")
         if name in self.gaps:
             lines.append(f"- Gap: {self.gaps[name]}.")
@@ -292,7 +292,7 @@ class Register:
                 start -= 1
             for k in range(start, top):
                 if lines[k].strip() == "/// # References":
-                    del lines[k:top]
+                    del lines[(k - 1 if lines[k - 1].strip() == "///" else k):top]
                     break
             end = start
             while end < len(lines) and lines[end].strip().startswith("///"):

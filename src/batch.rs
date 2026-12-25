@@ -73,6 +73,11 @@ impl core::error::Error for BatchError {}
 ///
 /// [`bisect_batch()`] solves lanes by halving;
 /// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
+///
+/// # References
+///
+/// - No outside source: definition (the definition is in the method page).
+/// - Method: `docs/methods/batch.md#batch_kernel`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -125,6 +130,11 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
 /// quadratic interpolation with bisection for each lane; [`batch_kernel()`] identifies the kernel.
+///
+/// # References
+///
+/// - Same method as [`bisect`]; see its sources.
+/// - Note: The same halving rule on many intervals; the kernel is shared with chandrupatla_batch.
 pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
@@ -174,6 +184,11 @@ pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
 /// interval halving for each lane; [`batch_kernel()`] identifies the kernel.
+///
+/// # References
+///
+/// - Same method as [`chandrupatla`]; see its sources.
+/// - Gap: same method as chandrupatla, which has no read source.
 pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],

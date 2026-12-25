@@ -78,6 +78,11 @@ impl<T: Float> Options<T> {
     /// # See also
     ///
     /// [`Self::converged`] compares a bracket width; [`Self::validate`] checks option fields.
+    ///
+    /// # References
+    ///
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: `docs/methods/options.md#optionstolerance`.
     #[inline]
     pub fn tolerance(&self, x: T) -> T {
         self.xtol + self.rtol * x.abs()
@@ -110,6 +115,11 @@ impl<T: Float> Options<T> {
     /// # See also
     ///
     /// [`Self::tolerance`] computes the width threshold; [`Self::validate`] checks option fields.
+    ///
+    /// # References
+    ///
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: `docs/methods/options.md#optionsconverged`.
     #[inline]
     pub fn converged(&self, a: T, b: T, x: T) -> bool {
         (b - a).abs() <= self.tolerance(x)
@@ -148,6 +158,11 @@ impl<T: Float> Options<T> {
     /// # See also
     ///
     /// [`Self::tolerance`] computes the width threshold; [`Self::converged`] tests bracket width.
+    ///
+    /// # References
+    ///
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: `docs/methods/options.md#optionsvalidate`.
     pub fn validate(&self) -> Result<(), Error<T>> {
         let ok = |v: T| v.is_finite() && v >= T::ZERO;
         if !ok(self.xtol) {
