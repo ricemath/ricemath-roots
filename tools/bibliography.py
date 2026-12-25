@@ -122,13 +122,21 @@ class Register:
 
     def check(self) -> list[str]:
         """Return the faults of the register."""
-        f = self.faults
         for key, w in self.works.items():
             if w.get("kind") not in WORK_KINDS or not w.get("title") or not w.get("authors") \
                     or not w.get("checked"):
-                f.append(f"works.toml [{key}]: needs kind, authors, title, year, checked")
+                self.faults.append(f"works.toml [{key}]: needs kind, authors, title, year, checked")
         for name, e in self.entries.items():
             self.check_entry(name, e)
+        self.check_coverage()
+        self.check_gaps()
+        self.check_specs()
+        self.check_written()
+        return self.faults
+
+    def check_coverage(self) -> None:
+        """Each public function has an entry or a gap line."""
+        f = self.faults
         for name in self.fns:
             if self.entry(name) is None and name not in self.gaps:
                 f.append(f"{name}: no entry in functions.toml and not in missing-citations.txt;"
@@ -136,6 +144,10 @@ class Register:
             elif self.entry(name) is not None and not self.complete(name) and name not in self.gaps:
                 f.append(f"{name}: not complete and not in missing-citations.txt;"
                          f" add `{name}<TAB>reason` or finish the entry")
+
+    def check_gaps(self) -> None:
+        """The gap lists name real functions and only get shorter."""
+        f = self.faults
         for name in self.gaps:
             if self.complete(name):
                 f.append(f"{name}: complete but still in missing-citations.txt; remove the line")
@@ -147,9 +159,6 @@ class Register:
         for name in self.first:
             if not self.exists(name):
                 f.append(f"{name}: in first-gaps.txt but not a public name in src/")
-        self.check_specs()
-        self.check_written()
-        return f
 
     def exists(self, name: str) -> bool:
         """Say whether a register name is a public function of src/."""
@@ -174,14 +183,19 @@ class Register:
             f.append(f"{name}: method section {e.get('method', '(none)')} is missing;"
                      " write docs/methods/<module>.md#<heading>")
         for r in e.get("refs", []):
-            if r.get("work") not in self.works:
-                f.append(f"{name}: ref names no work in works.toml: {r.get('work')}")
-            if r.get("read") not in READS or r.get("role") not in ROLES:
-                f.append(f"{name}: ref needs read in {sorted(READS)} and role in {sorted(ROLES)}")
-            if r.get("read") == "via" and r.get("via") not in self.works:
-                f.append(f"{name}: ref with read via needs `via` = the key of the work that was read")
-            if r.get("read") in ("direct", "via") and not r.get("locator"):
-                f.append(f"{name}: a direct or via ref to {r.get('work')} needs a locator")
+            self.check_ref(name, r)
+
+    def check_ref(self, name: str, r: dict) -> None:
+        """Check one ref of an entry."""
+        f = self.faults
+        if r.get("work") not in self.works:
+            f.append(f"{name}: ref names no work in works.toml: {r.get('work')}")
+        if r.get("read") not in READS or r.get("role") not in ROLES:
+            f.append(f"{name}: ref needs read in {sorted(READS)} and role in {sorted(ROLES)}")
+        if r.get("read") == "via" and r.get("via") not in self.works:
+            f.append(f"{name}: ref with read via needs `via` = the key of the work that was read")
+        if r.get("read") in ("direct", "via") and not r.get("locator"):
+            f.append(f"{name}: a direct or via ref to {r.get('work')} needs a locator")
 
     def register_read(self, key: str) -> int:
         """Return the highest read rank of a work in the register."""
@@ -214,12 +228,12 @@ class Register:
 
     def ref_text(self, r: dict) -> str:
         """Return one plain line for a ref."""
-        w = self.works.get(r.get("work"))
+        w = self.works.get(r.get("work", ""))
         if w is None:
             return f"unknown work {r.get('work')}"
         state = {"direct": "read directly", "none": "not read"}.get(r["read"], "")
         if r["read"] == "via":
-            via = self.works.get(r.get("via"), {})
+            via = self.works.get(r.get("via", ""), {})
             state = f"not read; taken from {via.get('title', r.get('via'))}"
         first = w["authors"][0].split(",")[0]
         more = " and others" if len(w["authors"]) > 1 else ""
@@ -228,11 +242,10 @@ class Register:
 
     def rustdoc(self, name: str) -> list[str]:
         """Return the lines of the `# References` section of a function."""
-        e = self.entry(name)
+        e = self.entry(name) or {}
         lines = ["# References", ""]
         if e["kind"] == "same-as":
-            lines.append(f"Same method as [`crate::{e['of']}()`]; see its sources.")
-            lines.append("")
+            lines.extend((f"Same method as [`crate::{e['of']}()`]; see its sources.", ""))
         body = []
         if e["kind"] != "same-as":
             for r in e.get("refs", []):
@@ -261,10 +274,10 @@ class Register:
                     fields[b] = str(w[k])
             body = ",\n".join(f"  {k} = {{{v}}}" for k, v in fields.items() if v)
             bib.append(f"@{kind}{{{key},\n{body}\n}}\n")
-        page = ["# Bibliography", "",
-                "Each work below has the functions that use it and what was read. A work with the state"
-                ' "nobody read it" is not a source yet: its functions are in the gap list. This page is made by'
-                " `tools/bibliography.py --write`.", ""]
+        intro = ("Each work below has the functions that use it and what was read. A work with the state"
+                 ' "nobody read it" is not a source yet: its functions are in the gap list. This page is made by'
+                 " `tools/bibliography.py --write`.")
+        page = ["# Bibliography", "", intro, ""]
         for key, w in sorted(self.works.items()):
             page += [f"## {key}", "", f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
                      + "".join(f" {w[k]}." for k in ("container", "publisher") if w.get(k))
@@ -283,28 +296,11 @@ class Register:
     def edited(self) -> dict[Path, str]:
         """Return the new text of the files edited in place (rustdoc, functions.md, README.md)."""
         gen, stats = self.outputs()
-        out = dict(gen)
+        out = gen.copy()
         for name, (path, i) in sorted(self.fns.items(), key=lambda kv: (str(kv[1][0]), -kv[1][1])):
             if self.entry(name) is None:
                 continue
-            lines = out.get(path, path.read_text(encoding="utf-8")).split("\n")
-            ind = FN_RE.match(lines[i]).group(1)
-            top = i
-            while top > 0 and lines[top - 1].strip().startswith("#["):
-                top -= 1
-            start = top
-            while start > 0 and lines[start - 1].strip().startswith("///"):
-                start -= 1
-            for k in range(start, top):
-                if lines[k].strip() == "/// # References":
-                    del lines[(k - 1 if lines[k - 1].strip() == "///" else k):top]
-                    break
-            end = start
-            while end < len(lines) and lines[end].strip().startswith("///"):
-                end += 1
-            new = [f"{ind}///" ] + [f"{ind}/// {t}".rstrip() for t in self.rustdoc(name)]
-            lines[end:end] = new
-            out[path] = "\n".join(lines)
+            out[path] = self.with_refs(out.get(path, path.read_text(encoding="utf-8")), name, i)
         fp = self.root / "docs/pages/functions.md"
         if fp.exists():
             out[fp] = self.sources_lines(fp.read_text(encoding="utf-8"))
@@ -317,6 +313,27 @@ class Register:
             else:
                 self.faults.append(f"README.md: add the two lines {MARK[0]} and {MARK[1]}")
         return out
+
+    def with_refs(self, text: str, name: str, i: int) -> str:
+        """Return the file text with the `# References` doc part of the function at line i replaced."""
+        lines = text.split("\n")
+        m = FN_RE.match(lines[i])
+        ind = m.group(1) if m else ""
+        top = i
+        while top > 0 and lines[top - 1].strip().startswith("#["):
+            top -= 1
+        start = top
+        while start > 0 and lines[start - 1].strip().startswith("///"):
+            start -= 1
+        for k in range(start, top):
+            if lines[k].strip() == "/// # References":
+                del lines[(k - 1 if lines[k - 1].strip() == "///" else k):top]
+                break
+        end = start
+        while end < len(lines) and lines[end].strip().startswith("///"):
+            end += 1
+        lines[end:end] = [f"{ind}///"] + [f"{ind}/// {t}".rstrip() for t in self.rustdoc(name)]
+        return "\n".join(lines)
 
     def sources_lines(self, text: str) -> str:
         """Put a `**Sources:**` line at the end of each function section of functions.md."""
