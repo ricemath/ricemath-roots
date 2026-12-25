@@ -3,3 +3,4 @@
 - Gate run: fails at lint step (ruff baseline differs). Investigating.
 - 2026-12-25T20:56:10Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, docs/worker-notes/demand-24cc6f131ae8486c9c3f1b2cdad0d85c.md, tools/matlab/gen_mex.py.
 - 2026-12-25T20:57:11Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, docs/worker-notes/demand-24cc6f131ae8486c9c3f1b2cdad0d85c.md, tools/matlab/gen_mex.py.
+- 2026-12-25T20:58:11Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, docs/worker-notes/demand-24cc6f131ae8486c9c3f1b2cdad0d85c.md, tools/matlab/gen_mex.py.
