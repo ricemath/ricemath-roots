@@ -15,7 +15,7 @@ citations:
   - source: "Aberth method, Wikipedia article (the equations of the iteration)"
     locator: "missing"
     read: via
-    via: "task ROOTS-POLYNOMIAL-ROOTS-RS, which quotes the article read on 2026-12-24"
+    via: "the text that asked for this function, which quotes the article read on 2026-12-24"
   - source: "quadratic formula without cancellation, q = -(b + sign(b) sqrt(D)) / 2 (classical, no source text)"
     locator: "missing"
     read: none

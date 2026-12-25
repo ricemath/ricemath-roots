@@ -54,6 +54,10 @@
    written `missing`. The papers were not read for the seed: their citations are `read: via scipy` or
    `read: via` the plan.
 
+6. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in
+   `docs/methods/<module>.md`, or a gap line that is already in `docs/bibliography/first-gaps.txt`. Run
+   `python3 -I tools/bibliography.py --write`, then `--check` (in the gate). See `docs/bibliography/README.md`.
+
 ## 5. Quality rules
 
 1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.

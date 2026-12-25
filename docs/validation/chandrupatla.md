@@ -9,6 +9,7 @@ pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Opti
 ## Where this comes from
 
 - source: Chandrupatla, T. R. (1997), A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives, Advances in Engineering Software 28(3), 145-149
+- work: chandrupatla1997
 - locator: missing
 - read: via
 - via: scipy 1.16.3, references of scipy/optimize/_chandrupatla.py (doi 10.1016/s0965-9978(96)00051-8 as given there); the paper was not read

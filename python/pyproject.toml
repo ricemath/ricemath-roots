@@ -5,8 +5,8 @@ build-backend = "maturin"
 [project]
 name = "pyrmathroots"
 version = "0.2.0"
-description = "Find the input that makes a function give zero, with bracketing, Newton and Halley methods."
-keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "numerical analysis", "solver"]
+description = "Root finding in Python: the zero of a function (bracketing, Brent, Newton, Halley), quadratic, cubic and polynomial roots, and systems of equations."
+keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "polynomial roots", "quadratic equation", "cubic equation", "system of equations", "numerical analysis", "solver"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"

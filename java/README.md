@@ -1,6 +1,6 @@
 # Java roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function gives zero. Supply your function and an interval with a sign change.
 The library returns a root, the function value, an interval and evaluation counts.
@@ -8,7 +8,34 @@ It uses the C library through Java's Foreign Function and Memory API. It needs J
 
 ## Install
 
-Add one dependency. The jar holds the C library for each platform, so there is nothing else to install.
+Until then, build it from the source. Get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java). First build the C library from the root of this repository:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+```
+
+Compile the Java sources and make a jar:
+
+```sh
+mkdir -p classes
+javac --release 22 -d classes java/src/main/java/com/ricemath/roots/Roots.java
+jar --create --file ricemath-roots.jar -C classes .
+```
+
+Put `ricemath-roots.jar` on your class path. Set the system property `ricemath.roots.lib` to the C library file,
+and run Java with `--enable-native-access=ALL-UNNAMED`:
+
+```sh
+java -Dricemath.roots.lib=$PWD/target/release/libricemath_roots_capi.so \
+  --enable-native-access=ALL-UNNAMED -cp ricemath-roots.jar:. Example
+```
+
+The native file is `libricemath_roots_capi.so` on Linux,
+`libricemath_roots_capi.dylib` on macOS or `ricemath_roots_capi.dll` on Windows.
+Use a library built for the architecture of your Java runtime.
+There is no JNI, third-party Java package or runtime download.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -26,9 +53,7 @@ Gradle:
 implementation 'com.ricemath:ricemath-roots:0.1.2'
 ```
 
-Run Java with `--enable-native-access=ALL-UNNAMED`.
-
-Platforms in the jar, each as `native/<os>-<arch>/<file>`:
+The jar will hold the C library for each platform, as `native/<os>-<arch>/<file>`:
 
 - `linux-x86_64` and `linux-aarch64`
 - `macos-x86_64` and `macos-aarch64`
@@ -36,19 +61,6 @@ Platforms in the jar, each as `native/<os>-<arch>/<file>`:
 
 On another platform the loader fails with a message that names the platform and the
 property `ricemath.roots.lib`. Set that property to a C library that you built.
-
-To build from the sources instead, get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java)
-and the C library for your operating system. Compile the sources and put the classes on your class path:
-
-```sh
-mkdir -p classes
-javac --release 22 -d classes java/src/main/java/com/ricemath/roots/Roots.java
-```
-
-The native file is `libricemath_roots_capi.so` on Linux,
-`libricemath_roots_capi.dylib` on macOS or `ricemath_roots_capi.dll` on Windows.
-Use a library built for the architecture of your Java runtime.
-There is no JNI, third-party Java package or runtime download.
 
 The loader tries, in order, the file set by `-Dricemath.roots.lib`, the file set by
 `RICEMATH_ROOTS_LIB`, a resource at `/native/<os>-<arch>/` followed by the native file name in the jar,

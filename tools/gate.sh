@@ -55,7 +55,7 @@ import tempfile
 ALLOWED = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
            "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
            "CITATION.cff"}
-ALLOWED_DIRS = ("src/", "tests/", "examples/")
+ALLOWED_DIRS = ("src/", "tests/", "examples/", "benches/")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 
@@ -86,6 +86,10 @@ if size > LIMIT:
     die(f"archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
+  python3 -I tools/check_package_files.py "$list" \
+    || fail "crates.io package: a bench, test or example of Cargo.toml is not in the package"
+  python3 -I tools/check_package_files.py --self-test "$list" \
+    || fail "crates.io package: self-test of tools/check_package_files.py failed"
 }
 if [ "${1:-}" = --check-package ]; then
   check_package
@@ -406,6 +410,10 @@ step "User pages: function sections, plain words, Languages line, footer (standa
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "User text: no plan row, no task name, no task before a row name (standard-library check)"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
 # `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.
@@ -505,6 +513,8 @@ step "JavaScript lint v1"
 # Some repositories have no js/ directory; absent optional search roots are harmless.
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do have node && node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "source register: every public function has its sources and method, or a gap line (standard-library check)"
+python3 -I tools/bibliography.py --check
 step "every public function documents Usage, Examples, See also (and Errors) (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 step "Python: package name prefix is pyrmath"
@@ -1181,7 +1191,7 @@ have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
   || fail "PHP 8.2 or newer with the ffi extension is required"
 for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest InstallTest; do
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
     php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
 done

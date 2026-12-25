@@ -6,7 +6,7 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-BRACKET-EXPANSION`.
+//! The specification is in `spec/expand_bracket.yaml`.
 //!
 //! Signature to write:
 //!
@@ -65,6 +65,14 @@ use crate::{Bracket, Error, Float, Options};
 ///
 /// [`crate::bisect()`] refines a known bracket by halving;
 /// [`crate::brent()`] refines it with safeguarded interpolation.
+///
+/// # References
+///
+/// ```text
+/// - SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_bracket.py, signature and parameter text (behaviour reference) (read directly; see-also)
+/// - Method: docs/methods/bracket.md#expand_bracket
+/// - Note: The crate grows both ends about the midpoint by one factor; the scipy text is a behaviour reference, not the method.
+/// ```
 pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

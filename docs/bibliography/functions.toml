@@ -1,0 +1,216 @@
+# One table for each public function. See docs/bibliography/README.md for the form.
+# Functions that have no table here are in docs/missing-citations.txt.
+
+["brent"]
+kind = "textbook"
+method = "docs/methods/brent.md#brent"
+refs = [{ work = "brent1973", locator = "chapter 4, section 2, pages 48-51", read = "direct", role = "algorithm" }]
+note = "The crate has its own tolerance rule (xtol + rtol |x|, not Brent's 2 eps |b| + t), writes the interpolation as a Lagrange form with scaled ordinates, accepts a step with its own limit, and keeps steps for bisection near the iteration limit. Brent's book has none of these."
+
+["bisect"]
+kind = "derived"
+method = "docs/methods/bisect.md#bisect"
+refs = []
+
+["bisect_batch"]
+kind = "same-as"
+of = "bisect"
+note = "The same halving rule on many intervals; the kernel is shared with chandrupatla_batch."
+
+["chandrupatla_batch"]
+kind = "same-as"
+of = "chandrupatla"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+refs = []
+
+["expand_bracket"]
+kind = "definition"
+method = "docs/methods/bracket.md#expand_bracket"
+refs = [{ work = "scipy1_16_3", locator = "scipy/optimize/_bracket.py, signature and parameter text (behaviour reference)", read = "direct", role = "see-also" }]
+note = "The crate grows both ends about the midpoint by one factor; the scipy text is a behaviour reference, not the method."
+
+["chandrupatla"]
+kind = "algorithm"
+method = "docs/methods/chandrupatla.md#chandrupatla"
+refs = [{ work = "chandrupatla1997", locator = "missing", read = "via", via = "scipy1_16_3", role = "algorithm" }]
+note = "The paper was not read; the spec says it was taken from the references of scipy/optimize/_chandrupatla.py. The publication data were checked in the Crossref register on 2026-12-25."
+
+["attach_derivative"]
+kind = "derived"
+method = "docs/methods/implicit.md#attach_derivative"
+refs = []
+
+["itp"]
+kind = "algorithm"
+method = "docs/methods/itp.md#itp"
+refs = [{ work = "oliveira2020", locator = "missing", read = "via", via = "plan2026", role = "algorithm" }]
+note = "The paper was not read; title, volume and doi are not checked."
+
+["newton"]
+kind = "derived"
+method = "docs/methods/newton.md#newton"
+refs = [{ work = "scipy1_16_3", locator = "scipy/optimize/_zeros_py.py, function newton (behaviour reference)", read = "direct", role = "see-also" }]
+note = "The crate keeps a bracket and replaces a bad Newton point by the midpoint; the plain Newton step is only the candidate."
+
+["halley"]
+kind = "derived"
+method = "docs/methods/newton.md#halley"
+refs = [{ work = "scipy1_16_3", locator = "scipy/optimize/_zeros_py.py, function newton, Halley step (behaviour reference)", read = "direct", role = "see-also" }]
+note = "Same bracket safeguard as newton."
+
+["Options::tolerance"]
+kind = "definition"
+method = "docs/methods/options.md#optionstolerance"
+refs = []
+
+["Options::converged"]
+kind = "definition"
+method = "docs/methods/options.md#optionsconverged"
+refs = []
+
+["Options::validate"]
+kind = "definition"
+method = "docs/methods/options.md#optionsvalidate"
+refs = []
+
+["Complex::new"]
+kind = "definition"
+method = "docs/methods/polynomial.md#complexnew"
+refs = []
+
+["quadratic_roots"]
+kind = "derived"
+method = "docs/methods/polynomial.md#quadratic_roots"
+refs = []
+
+["cubic_roots"]
+kind = "algorithm"
+method = "docs/methods/polynomial.md#cubic_roots"
+refs = [{ work = "brent1973", locator = "chapter 4, section 2, pages 48-51", read = "direct", role = "see-also" }]
+note = "Brent's method finds the real root; the Cauchy bound, the Newton polish and the deflation have no source read and no derivation yet."
+
+["polynomial_roots"]
+kind = "algorithm"
+method = "docs/methods/polynomial.md#polynomial_roots"
+refs = [{ work = "aberth-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "algorithm" }]
+note = "The Aberth-Ehrlich step is from the article as quoted in the task text; the article was not read for this register. The start values from the upper hull of log |c_k| have no source."
+
+["polynomial_root_errors"]
+kind = "algorithm"
+method = "docs/methods/polynomial.md#polynomial_root_errors"
+refs = []
+note = "The bound n |p(z)/p'(z)| has no source read and no derivation yet."
+
+["polynomial_roots_work_len"]
+kind = "definition"
+method = "docs/methods/polynomial.md#polynomial_roots_work_len"
+refs = []
+
+["ridders"]
+kind = "derived"
+method = "docs/methods/ridders.md#ridders"
+refs = [{ work = "ridders1979", locator = "missing", read = "via", via = "scipy1_16_3", role = "see-also" }]
+note = "The paper was not read; the spec says it was taken from the references of scipy.optimize.ridder. The publication data were checked in the Crossref register on 2026-12-25. The formula is derived in full in the method page (exponential factor, then false position)."
+
+["toms748"]
+kind = "algorithm"
+method = "docs/methods/toms748.md#toms748"
+refs = [{ work = "alefeld1995", locator = "missing", read = "via", via = "scipy1_16_3", role = "algorithm" }]
+note = "The paper was not read; the spec says it was taken from the source list of scipy/optimize/_tstutils.py. The publication data were checked in the Crossref register on 2026-12-25. The steps in the method page are those of the code; no claim is made that they equal the paper in every detail."
+
+["solve_system"]
+kind = "algorithm"
+method = "docs/methods/system.md#solve_system"
+refs = [{ work = "plan2026", locator = "missing", read = "via", via = "plan2026", role = "algorithm" }]
+note = "Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the project's systems-of-equations method text; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked."
+
+["solve_system_with_jacobian"]
+kind = "same-as"
+of = "solve_system"
+note = "The same routine with the Jacobian of the caller instead of forward differences."
+
+["work_len"]
+kind = "definition"
+method = "docs/methods/system.md#work_len"
+refs = []
+
+["SystemRoot::x"]
+kind = "definition"
+method = "docs/methods/system.md#systemrootx"
+refs = []
+
+["SystemRoot::f"]
+kind = "definition"
+method = "docs/methods/system.md#systemrootf"
+refs = []
+
+["sturm_sequence"]
+kind = "derived"
+method = "docs/methods/sturm.md#sturm_sequence"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["square_free_part"]
+kind = "derived"
+method = "docs/methods/sturm.md#square_free_part"
+refs = []
+
+["has_multiple_root"]
+kind = "derived"
+method = "docs/methods/sturm.md#has_multiple_root"
+refs = []
+
+["count_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_real_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_real_roots_in"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_real_roots_in"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_positive_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_positive_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["count_negative_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#count_negative_roots"
+refs = [{ work = "sturm-wikipedia", locator = "missing", read = "via", via = "plan2026", role = "see-also" }]
+
+["sign_changes"]
+kind = "derived"
+method = "docs/methods/sturm.md#sign_changes"
+refs = []
+
+["root_bound"]
+kind = "derived"
+method = "docs/methods/sturm.md#root_bound"
+refs = []
+
+["isolate_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#isolate_real_roots"
+refs = []
+
+["refine_real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#refine_real_roots"
+refs = []
+
+["real_roots"]
+kind = "derived"
+method = "docs/methods/sturm.md#real_roots"
+refs = []
+
+["count_real_roots_rational"]
+kind = "same-as"
+of = "count_real_roots"
+
+["count_real_roots_in_rational"]
+kind = "same-as"
+of = "count_real_roots_in"

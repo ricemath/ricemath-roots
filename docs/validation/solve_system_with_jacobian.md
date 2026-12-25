@@ -8,10 +8,10 @@ pub fn solve_system_with_jacobian<T: Float, F: FnMut(&[T], &mut [T]) -> bool, G:
 
 ## Where this comes from
 
-- source: Powell's hybrid method: dogleg step with Broyden rank one updates (method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS)
+- source: Powell's hybrid method: dogleg step with Broyden rank one updates
 - locator: missing
 - read: via
-- via: the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS (this task is the way); no paper and no source code was read
+- via: the text that asked for this function; no paper and no source code was read
 - source: Householder QR with column pivoting (classical, no source text)
 - locator: missing
 - read: none

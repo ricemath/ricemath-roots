@@ -4,8 +4,8 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-CHANDRUPATLA-SOLVER`; tests in
-//! `tests/chandrupatla.rs` and specification in `spec/chandrupatla.yaml`.
+//! The specification is in `spec/chandrupatla.yaml` and the tests are in
+//! `tests/chandrupatla.rs`.
 //!
 //! Signature to write:
 //!
@@ -71,6 +71,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// [`crate::brent()`] uses a different interpolation safeguard;
 /// [`crate::batch::chandrupatla_batch()`] solves multiple brackets with a slice callback.
+///
+/// # References
+///
+/// ```text
+/// - Chandrupatla (1997), A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm)
+/// - Method: docs/methods/chandrupatla.md#chandrupatla
+/// - Gap: the paper was not read and has no locator; taken from scipy
+/// - Note: The paper was not read; the spec says it was taken from the references of scipy/optimize/_chandrupatla.py. The publication data were checked in the Crossref register on 2026-12-25.
+/// ```
 pub fn chandrupatla<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
