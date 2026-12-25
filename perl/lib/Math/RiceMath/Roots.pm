@@ -267,7 +267,7 @@ my %shapes = ( f => 1, d1 => 2, d2 => 3 );
 for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
     for my $suffix ( q{}, '_f32' ) {
         my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
-        no strict 'refs';  ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs wrappers.
+        no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs wrappers.
         *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
 }
