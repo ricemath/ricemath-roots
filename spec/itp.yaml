@@ -9,7 +9,7 @@ citations:
   - source: "Oliveira, I. F. D. and Takahashi, R. H. C. (2020), the ITP method, ACM Trans. Math. Softw."
     locator: "missing"
     read: via
-    via: "the ricemath plan (domains/num-numerics-core.md and the seed brief); title, volume and doi missing; the paper was not read"
+    via: "the text that asked for this function; title, volume and doi missing; the paper was not read"
 validation:
   - route: O
     what: "oracle root (mpmath, 60 digits), tests/fixtures/problems.tsv and problems_f32.tsv; |x - r| <= w + h + 2 ulp"

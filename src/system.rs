@@ -5,8 +5,8 @@
 //! and take their work memory from the caller: `work` has [`work_len`]`(n)` elements, `1 <= n <=`
 //! [`MAX_UNKNOWNS`]. All math goes through `libm` by the [`Float`] trait.
 //!
-//! Method (Powell's dogleg step with Broyden updates, written from the description in the task
-//! text; no other source code was read):
+//! Method (Powell's dogleg step with Broyden updates, written from the description of the method;
+//! no other source code was read):
 //!
 //! 1. The residual `F` and the Jacobian `J` (forward differences with step
 //!    `sqrt(epsilon) * max(|x_j|, scale_j)`, or the step of the caller, or the Jacobian of the
