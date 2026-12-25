@@ -207,7 +207,8 @@ fn prem(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         let shift = i - m;
         for j in 0..=i {
             let t = if j >= shift { mul(coef, at(b, j - shift))? } else { 0 };
-            put(&mut r, j, sub(mul(lc, at(&r, j))?, t)?);
+            let v = sub(mul(lc, at(&r, j))?, t)?;
+            put(&mut r, j, v);
         }
         put(&mut r, i, 0);
         primitive(&mut r)?;
@@ -237,7 +238,8 @@ fn exact_div(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         let f = top / lead;
         put(&mut q, i - m, f);
         for j in 0..=m {
-            put(&mut r, i - m + j, sub(at(&r, i - m + j), mul(f, at(b, j))?)?);
+            let v = sub(at(&r, i - m + j), mul(f, at(b, j))?)?;
+            put(&mut r, i - m + j, v);
         }
     }
     Ok(q)
@@ -273,10 +275,8 @@ fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
     if dg == 0 {
         return Ok((a, d, 0));
     }
-    if g[dg] < 0 {
-        for v in g.iter_mut() {
-            *v = -*v;
-        }
+    if at(&g, dg) < 0 {
+        negate(&mut g);
     }
     let mut q = exact_div(&a, &g)?;
     primitive(&mut q)?;
@@ -291,28 +291,31 @@ struct Seq {
 fn build(c: &SturmPoly) -> Res<Seq> {
     let (s, d, _) = sqfree(c)?;
     let mut seq = Seq {
-        p: [[0i128; LEN]; LEN],
+        p: [ZERO; LEN],
         len: 1,
     };
-    seq.p[0] = s;
-    if d == 0 {
-        return Ok(seq);
-    }
-    let mut d1 = derivative(&s, d)?;
-    primitive(&mut d1)?;
-    seq.p[1] = d1;
-    seq.len = 2;
-    while seq.len < LEN {
-        let r = prem(&seq.p[seq.len - 2], &seq.p[seq.len - 1])?;
-        if degree(&r).is_none() {
-            break;
-        }
-        let mut n = r;
-        for v in n.iter_mut() {
-            *v = -*v;
-        }
-        seq.p[seq.len] = n;
-        seq.len += 1;
+    let mut prev = ZERO;
+    let mut cur = s;
+    for (k, slot) in seq.p.iter_mut().enumerate() {
+        *slot = cur;
+        seq.len = k + 1;
+        let next = if k == 0 {
+            if d == 0 {
+                break;
+            }
+            let mut d1 = derivative(&s, d)?;
+            primitive(&mut d1)?;
+            d1
+        } else {
+            let mut n = prem(&prev, &cur)?;
+            if degree(&n).is_none() {
+                break;
+            }
+            negate(&mut n);
+            n
+        };
+        prev = cur;
+        cur = next;
     }
     Ok(seq)
 }
@@ -328,15 +331,15 @@ enum Pt {
 fn sign_at(p: &SturmPoly, x: Pt) -> Res<i32> {
     let d = degree(p).unwrap_or(0);
     Ok(match x {
-        Pt::PosInf => sign(p[d]),
-        Pt::NegInf => sign(p[d]) * if d % 2 == 0 { 1 } else { -1 },
+        Pt::PosInf => sign(at(p, d)),
+        Pt::NegInf => sign(at(p, d)) * if d % 2 == 0 { 1 } else { -1 },
         Pt::Rat(num, den) => {
             // Homogeneous Horner: sum c_k num^k den^(d-k).
-            let mut acc = p[d];
+            let mut acc = at(p, d);
             let mut qp = 1i128;
             for k in (0..d).rev() {
                 qp = mul(qp, den)?;
-                acc = add(mul(acc, num)?, mul(p[k], qp)?)?;
+                acc = add(mul(acc, num)?, mul(at(p, k), qp)?)?;
             }
             sign(acc)
         }
@@ -346,7 +349,7 @@ fn sign_at(p: &SturmPoly, x: Pt) -> Res<i32> {
 fn variations(seq: &Seq, x: Pt) -> Res<usize> {
     let mut last = 0;
     let mut v = 0;
-    for p in &seq.p[..seq.len] {
+    for p in seq.p.iter().take(seq.len) {
         let s = sign_at(p, x)?;
         if s == 0 {
             continue;
