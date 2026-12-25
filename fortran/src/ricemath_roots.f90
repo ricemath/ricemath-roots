@@ -52,6 +52,15 @@ module ricemath_roots
   public :: rm_roots_expand_bracket_detail
   public :: rm_roots_expand_bracket_detail_f32
   public :: rm_roots_status_name
+  public :: rm_roots_quadratic
+  public :: rm_roots_cubic
+  public :: rm_roots_polynomial
+  public :: rm_roots_polynomial_errors
+  public :: rm_roots_quadratic_f32
+  public :: rm_roots_cubic_f32
+  public :: rm_roots_polynomial_f32
+  public :: rm_roots_polynomial_errors_f32
+  public :: rm_roots_polynomial_work_len
   public :: rm_roots_version
 
   integer(c_int32_t), parameter :: RM_ROOTS_OK = 0, RM_ROOTS_NO_SIGN_CHANGE = 1
@@ -515,6 +524,83 @@ module ricemath_roots
     function rm_roots_version() bind(C, name="rm_roots_version") result(p)
       import
       type(c_ptr) :: p
+    end function
+    function rm_roots_quadratic(a, b, c, re, im, detail) bind(C, name="rm_roots_quadratic") result(status)
+      import
+      real(c_double), value :: a, b, c
+      real(c_double), intent(out) :: re(*), im(*)
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_cubic(a, b, c, d, re, im, detail) bind(C, name="rm_roots_cubic") result(status)
+      import
+      real(c_double), value :: a, b, c, d
+      real(c_double), intent(out) :: re(*), im(*)
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_polynomial(coefficients, count, re, im, work, work_len, max_iter, sweeps, detail) &
+      bind(C, name="rm_roots_polynomial") result(status)
+      import
+      real(c_double), intent(in) :: coefficients(*)
+      integer(c_size_t), value :: count
+      real(c_double), intent(out) :: re(*), im(*)
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_int32_t), value :: max_iter
+      integer(c_int32_t), intent(out) :: sweeps
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_polynomial_errors(coefficients, count, re, im, errors, detail) &
+      bind(C, name="rm_roots_polynomial_errors") result(status)
+      import
+      real(c_double), intent(in) :: coefficients(*), re(*), im(*)
+      integer(c_size_t), value :: count
+      real(c_double), intent(out) :: errors(*)
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_quadratic_f32(a, b, c, re, im, detail) bind(C, name="rm_roots_quadratic_f32") result(status)
+      import
+      real(c_float), value :: a, b, c
+      real(c_float), intent(out) :: re(*), im(*)
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_cubic_f32(a, b, c, d, re, im, detail) bind(C, name="rm_roots_cubic_f32") result(status)
+      import
+      real(c_float), value :: a, b, c, d
+      real(c_float), intent(out) :: re(*), im(*)
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_polynomial_f32(coefficients, count, re, im, work, work_len, max_iter, sweeps, detail) &
+      bind(C, name="rm_roots_polynomial_f32") result(status)
+      import
+      real(c_float), intent(in) :: coefficients(*)
+      integer(c_size_t), value :: count
+      real(c_float), intent(out) :: re(*), im(*)
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_int32_t), value :: max_iter
+      integer(c_int32_t), intent(out) :: sweeps
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_polynomial_errors_f32(coefficients, count, re, im, errors, detail) &
+      bind(C, name="rm_roots_polynomial_errors_f32") result(status)
+      import
+      real(c_float), intent(in) :: coefficients(*), re(*), im(*)
+      integer(c_size_t), value :: count
+      real(c_float), intent(out) :: errors(*)
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_polynomial_work_len(degree) bind(C, name="rm_roots_polynomial_work_len") result(n)
+      import
+      integer(c_size_t), value :: degree
+      integer(c_size_t) :: n
     end function
   end interface
 
