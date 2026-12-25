@@ -1,0 +1,5 @@
+- Plan: add /benches/** to Cargo.toml include; add tools/check_package_files.py (tomllib, self-test); call from tools/gate.sh; one CHANGELOG line.
+- Scope: no version/function change. Run only focused checks, not full gate.
+- refurb fix: problems() to list comp; ran package list + check + self-test
+- check + self-test verified on text list
+- last: committing refurb fix; ~5 min left

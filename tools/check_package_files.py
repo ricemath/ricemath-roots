@@ -40,11 +40,11 @@ def packed_set(text: str) -> set[str]:
 
 def problems(manifest_text: str, packed: set[str]) -> list[str]:
     """Return one message per target whose file is not in the packed list."""
-    result = []
-    for label, candidates in target_files(tomllib.loads(manifest_text)):
-        if not any(candidate in packed for candidate in candidates):
-            result.append(f"{label}: none of {', '.join(candidates)} is in the package")
-    return result
+    return [
+        f"{label}: none of {', '.join(candidates)} is in the package"
+        for label, candidates in target_files(tomllib.loads(manifest_text))
+        if not any(candidate in packed for candidate in candidates)
+    ]
 
 
 def self_test(packed_text: str) -> int:
