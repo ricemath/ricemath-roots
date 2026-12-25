@@ -20,7 +20,7 @@ def records(header: str) -> str:
     for name, body in re.findall(r"typedef struct (rm_roots_\w+) \{(.*?)\}", header, re.DOTALL):
         fields = re.findall(r"(double|float|uint32_t|int32_t|char) (\w+)(?:\[64\])?;", body)
         names = ", ".join(f'"{field}"' for _, field in fields)
-        storage = "" if "options" in name else "static "
+        storage = "" if ("options" in name or "_error" in name) else "static "
         output += [f"{storage}mxArray *copy_{name}(const {name} *value) {{",
                    f"    const char *names[] = {{{names}}};",
                    f"    mxArray *result = mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
