@@ -12,10 +12,6 @@ separate (Ricemath_Roots.Generic_Systems)
       Gg, Tt    : Real := 0.0;
    end record;
 
-   function Small_Stop (W : Workspace; O : System_Options) return System_Stop
-   is (if Max_Abs (W.Fv, W.N) <= Sqrt (Rmax (O.F_Tol, Eps))
-       then Step
-       else No_Progress);
 
    W      : Workspace;
    S      : Loop_State;
