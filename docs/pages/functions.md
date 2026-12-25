@@ -279,6 +279,467 @@ Use this function when you have no interval yet.
 
 **How it fits:** Give `lo` and `hi` to [brent](#brent), [bisect](#bisect) or another solver. For [newton](#newton) and [halley](#halley), also choose a start point `x0` inside the interval.
 
+## Find all roots of a polynomial
+
+These functions are in the Rust module `ricemath_roots::polynomial`. They find real and complex roots of a polynomial with real coefficients. Give the coefficients of `polynomial_roots` with the constant term first (ascending powers): `c[0] + c[1] x + ... + c[n] x^n`. `quadratic_roots` and `cubic_roots` use the usual names: `a x^2 + b x + c` and `a x^3 + b x^2 + c x + d`. Nothing is allocated: you give the output and work slices. They work for `f32` and `f64`.
+
+### quadratic_roots
+
+**In plain words:** Finds the two roots of `a x^2 + b x + c`, real or complex. Use it for degree 2.
+
+**Inputs:**
+- `a`, `b` and `c`: the coefficients. They are finite. `a` is not 0. The roots have the unit of `x`.
+
+**Result:** Two real parts `re` and two imaginary parts `im` (unit of `x`). Real roots come in ascending order. A complex pair has the positive imaginary part first.
+
+**It fails when:** a coefficient is not finite, `a` is 0, or `a` is so small against `b` and `c` that the root is beyond the float range.
+
+**Method:** `q = -(b + sign(b) sqrt(D)) / 2` with `D = b^2 - 4ac`. The roots are `q / a` and `c / q`, so no digits are lost by cancellation. `D` uses an exact product split, and a power of 2 scales the coefficients so `D` cannot overflow.
+
+**More detail:** The same method is in many textbooks on [numerical stability](https://en.wikipedia.org/wiki/Quadratic_equation#Numerical_calculation).
+
+**How it fits:** Use [cubic_roots](#cubic_roots) for degree 3 and [polynomial_roots](#polynomial_roots) for any degree.
+
+```rust
+use ricemath_roots::polynomial::quadratic_roots;
+let r = quadratic_roots(1.0_f64, -3.0, 2.0).unwrap();
+assert_eq!((r.re, r.im), ([1.0, 2.0], [0.0, 0.0]));
+```
+
+### cubic_roots
+
+**In plain words:** Finds the three roots of `a x^3 + b x^2 + c x + d`, real or complex. Use it for degree 3.
+
+**Inputs:**
+- `a`, `b`, `c` and `d`: the coefficients. They are finite. `a` is not 0.
+
+**Result:** Three real parts `re` and three imaginary parts `im` (unit of `x`). The real root comes first.
+
+**It fails when:** a coefficient is not finite, `a` is 0, or the coefficients are so large that a bound is beyond the float range.
+
+**Method:** It finds one real root in a bracket (`brent`), polishes it, divides the cubic by `(x - root)` and solves the quadratic that remains. A complex pair is refined against the whole cubic.
+
+**More detail:** The bracket is `[-R, R]` with `R = 1 + max |coefficient / a|` (the Cauchy bound), and the cubic changes sign there.
+
+**How it fits:** It calls [quadratic_roots](#quadratic_roots). Use [polynomial_roots](#polynomial_roots) for higher degrees.
+
+```rust
+use ricemath_roots::polynomial::cubic_roots;
+let r = cubic_roots(1.0_f64, -6.0, 11.0, -6.0).unwrap();
+let mut x = r.re;
+x.sort_by(f64::total_cmp);
+assert!((x[0] - 1.0).abs() < 1e-12 && (x[2] - 3.0).abs() < 1e-12);
+```
+
+### polynomial_roots
+
+**In plain words:** Finds all roots of a polynomial of any degree, real and complex, at the same time. Use it when the degree is 4 or more.
+
+**Inputs:**
+- `coefficients`: constant term first, at least 2 values, all finite. The last one is not 0.
+- `roots`: the output, exactly `coefficients.len() - 1` values (unit of `x`).
+- `work`: scratch memory with at least `polynomial_roots_work_len(degree)` values.
+- `options`: only `max_iter` is used (a count, at least 1).
+
+**Result:** The roots in `roots`, and the number of sweeps. Roots at 0 come last and are exact. Complex roots come as exact conjugate pairs.
+
+**It fails when:** the lengths are wrong, a coefficient is not finite, the last coefficient is 0, `max_iter` is 0, or a root has not stopped after `max_iter` sweeps.
+
+**Method:** Aberth-Ehrlich iteration. With `N_k = p(z_k) / p'(z_k)`, each root moves by `w_k = N_k / (1 - N_k * sum of 1 / (z_k - z_j))`. The start values lie on circles whose radii come from the upper convex hull of `(i, ln |c_i|)`. A root stops when `|p(z)|` is at or below `4 n eps` times the Horner sum of `|c_i| |z|^i`.
+
+**More detail:** A double root has about half of the digits. The source is the article [Aberth method](https://en.wikipedia.org/wiki/Aberth_method).
+
+**How it fits:** Use [polynomial_root_errors](#polynomial_root_errors) to see how far each root can be from the true root.
+
+```rust
+use ricemath_roots::Options;
+use ricemath_roots::polynomial::{Complex, polynomial_roots, polynomial_roots_work_len};
+let c = [2.0_f64, -3.0, 1.0]; // x^2 - 3x + 2
+let mut roots = [Complex::new(0.0, 0.0); 2];
+let mut work = [0.0; 9];
+assert_eq!(work.len(), polynomial_roots_work_len(2));
+polynomial_roots(&c, &mut roots, &mut work, &Options::default()).unwrap();
+let mut re = [roots[0].re, roots[1].re];
+re.sort_by(f64::total_cmp);
+assert!((re[0] - 1.0).abs() < 1e-14 && (re[1] - 2.0).abs() < 1e-14);
+```
+
+### polynomial_root_errors
+
+**In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `polynomial_roots`.
+
+**Inputs:**
+- `coefficients`: as for `polynomial_roots`.
+- `roots`: the roots to check (`coefficients.len() - 1` values).
+- `errors`: the output, the same length (unit of `x`).
+
+**Result:** `n |p(z) / p'(z)|` for each root. It is 0 when `p(z)` is exactly 0 and infinite when `p'(z)` is 0.
+
+**It fails when:** the lengths are wrong, a coefficient is not finite, or the last coefficient is 0.
+
+**Method:** The sum of `1 / (z - root_i)` is `p'(z) / p(z)`, so the nearest root is at most `n |p(z) / p'(z)|` away.
+
+**More detail:** The value is a bound for the true polynomial in exact arithmetic; the rounding of `p(z)` adds a small term.
+
+**How it fits:** It takes the output of [polynomial_roots](#polynomial_roots).
+
+```rust
+use ricemath_roots::polynomial::{Complex, polynomial_root_errors};
+let c = [2.0_f64, -3.0, 1.0];
+let roots = [Complex::new(1.0, 0.0), Complex::new(2.0 + 1e-9, 0.0)];
+let mut errors = [0.0; 2];
+polynomial_root_errors(&c, &roots, &mut errors).unwrap();
+assert_eq!(errors[0], 0.0);
+assert!(errors[1] > 1e-9 && errors[1] < 3e-9);
+```
+
+### polynomial_roots_work_len
+
+**In plain words:** Tells you how long the `work` slice of `polynomial_roots` must be.
+
+**Inputs:**
+- `degree`: the degree of the polynomial (a count, 1 or more).
+
+**Result:** `3 * (degree + 1)` values of the float type. It cannot fail.
+
+**It fails when:** never.
+
+**Method:** The start values need the logarithms of the coefficients, the hull indices and one flag for each root.
+
+**More detail:** The work is the only memory besides your own slices.
+
+**How it fits:** Make a slice of this length and give it to [polynomial_roots](#polynomial_roots).
+
+```rust
+assert_eq!(ricemath_roots::polynomial::polynomial_roots_work_len(4), 15);
+```
+
+## Count and isolate the real roots of an integer polynomial
+
+These functions are in the Rust module `ricemath_roots::sturm`. They give the exact number of distinct real roots of a polynomial with integer coefficients (`i64`, constant term first, degree at most 30) and one interval for each root, then refine each root. All work is in `i128` with checked operations: when a number does not fit, the error is `Overflow`, never a wrong count. Nothing is allocated. The coefficients have the unit of `p` divided by the unit of `x` to the power of the index; the roots and interval ends have the unit of `x`. Coefficients of type `f64` are not accepted yet.
+
+### square_free_part
+
+**In plain words:** Divides a polynomial by the gcd of itself and its derivative, so each root appears once.
+
+**Inputs:**
+- `c`: integer coefficients (`i64`), constant term first, degree 0 to 30, not all 0. `out`: at least `c.len()` `i128` values.
+
+**Result:** The primitive integer coefficients of the square-free part in `out`, and its degree. The sign of the leading coefficient is kept.
+
+**It fails when:** the polynomial is empty or zero, the degree is above 30, `out` is too short, or an `i128` operation overflows (`Overflow`).
+
+**Method:** pseudo-remainder chain of `c` and `c'` (each remainder divided by the gcd of its coefficients), then exact division.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::square_free_part;
+let mut out = [0i128; 4];
+let d = square_free_part(&[2, -3, 0, 1], &mut out).unwrap(); // (x-1)^2 (x+2)
+assert_eq!((d, &out[..3]), (2, &[-2, 1, 1][..]));
+```
+
+### has_multiple_root
+
+**In plain words:** Tells if a polynomial has a repeated root.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `true` when the gcd of `c` and `c'` has degree 1 or more.
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** the gcd chain of `square_free_part`.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::has_multiple_root;
+assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
+assert!(!has_multiple_root(&[-2, 0, 1]).unwrap());
+```
+
+### sturm_sequence
+
+**In plain words:** Builds the Sturm sequence of the square-free part of a polynomial.
+
+**Inputs:**
+- `c`: as for `square_free_part`. `seq_out`: 31 members of 31 `i128` values.
+
+**Result:** The number of members written to `seq_out` (`P0 = P`, `P1 = P'`, then minus the remainders, each divided by the positive gcd of its coefficients).
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** Sturm's theorem; remainders by pseudo-division with the sign of `lc^(n-m+1)` kept.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::sturm_sequence;
+let mut seq = [[0i128; 31]; 31];
+assert_eq!(sturm_sequence(&[-2, 0, 1], &mut seq).unwrap(), 3);
+```
+
+### count_real_roots
+
+**In plain words:** Counts the distinct real roots of a polynomial exactly.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `V(-infinity) - V(+infinity)`, the number of distinct real roots.
+
+**It fails when:** as for `square_free_part`. An overflow gives `Overflow`, never a wrong count.
+
+**Method:** Sturm's theorem on the square-free part.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots;
+assert_eq!(count_real_roots(&[1, -3, 0, 1]).unwrap(), 3);
+assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
+```
+
+### count_real_roots_rational
+
+**In plain words:** Counts the distinct real roots of a polynomial with rational coefficients.
+
+**Inputs:**
+- `num` and `den`: numerators and denominators (`i64`), same length, no denominator 0.
+
+**Result:** As `count_real_roots`, after multiplying by the lcm of the denominators.
+
+**It fails when:** as for `count_real_roots`, and a zero denominator or different lengths.
+
+**Method:** scaling by the lcm, then Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_rational;
+assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]).unwrap(), 2); // x^2 - 1/4
+```
+
+### count_real_roots_in
+
+**In plain words:** Counts the distinct real roots in a half-open interval `(a, b]`.
+
+**Inputs:**
+- `c`: as before. `a_num/a_den` and `b_num/b_den`: the ends (unit of `x`), `a < b`, denominators not 0.
+
+**Result:** `V(a) - V(b)`. The values at `p/q` are the exact integer sums of `c_k p^k q^(n-k)`.
+
+**It fails when:** as for `count_real_roots`, `a >= b`, or a zero denominator.
+
+**Method:** Sturm's theorem with exact signs at rational points.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_in;
+assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1); // sqrt 2 in (0, 2]
+```
+
+### count_real_roots_in_rational
+
+**In plain words:** Counts the distinct real roots in `(a, b]` for rational coefficients.
+
+**Inputs:**
+- As `count_real_roots_in` and `count_real_roots_rational`.
+
+**Result:** The count.
+
+**It fails when:** as for both.
+
+**Method:** as for both.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_in_rational;
+assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1).unwrap(), 1);
+```
+
+### count_positive_roots
+
+**In plain words:** Counts the distinct roots in `(0, +infinity)`.
+
+**Inputs:**
+- `c`: as before.
+
+**Result:** `V(0) - V(+infinity)`.
+
+**It fails when:** as for `count_real_roots`.
+
+**Method:** Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_positive_roots;
+assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
+```
+
+### count_negative_roots
+
+**In plain words:** Counts the distinct roots in `(-infinity, 0)`.
+
+**Inputs:**
+- `c`: as before.
+
+**Result:** The count; a root at 0 is not counted.
+
+**It fails when:** as for `count_real_roots`.
+
+**Method:** Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_negative_roots;
+assert_eq!(count_negative_roots(&[1, -3, 0, 1]).unwrap(), 1);
+```
+
+### sign_changes
+
+**In plain words:** Counts the sign changes of the coefficients (rule of Descartes).
+
+**Inputs:**
+- `c`: coefficients (`i64`), any length; zeros are dropped.
+
+**Result:** An upper bound of the number of positive roots (with multiplicity), with the same parity. It never fails.
+
+**It fails when:** never.
+
+**Method:** Descartes' rule of signs (from memory, not read).
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::sign_changes;
+assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
+```
+
+### root_bound
+
+**In plain words:** Gives a bound for the size of all roots.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `1 + max |c_k / c_n|` (unit of `x`): every root has `|x|` below it.
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** the Cauchy bound (from memory, not read).
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::root_bound;
+assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
+```
+
+### isolate_real_roots
+
+**In plain words:** Finds one interval for each distinct real root, in rising order.
+
+**Inputs:**
+- `c`: as before. `intervals_out`: at least as many pairs as there are roots (at most 30).
+
+**Result:** The number of roots. Each pair `(lo, hi)` is an interval `(lo, hi]` with one root; a root at a dyadic point that ends an interval is the point interval `(x, x)`.
+
+**It fails when:** as for `count_real_roots`, or `intervals_out` is too short. Close roots of a high degree can give `Overflow`.
+
+**Method:** start with `(-B, B]`, `B` the next power of two above `root_bound`; halve at dyadic points with exact counts.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::isolate_real_roots;
+let mut iv = [(0.0, 0.0); 2];
+assert_eq!(isolate_real_roots(&[-2, 0, 1], &mut iv).unwrap(), 2);
+assert!(iv[1].0 < 1.4142 && 1.4142 < iv[1].1);
+```
+
+### refine_real_roots
+
+**In plain words:** Refines isolating intervals to roots.
+
+**Inputs:**
+- `c`: as before. `intervals`: pairs from `isolate_real_roots`. `tolerance`: absolute width (unit of `x`), at least 0. `roots_out`: one `RefinedRoot` for each interval.
+
+**Result:** The number of roots; each has `root` and the reached `width`.
+
+**It fails when:** `roots_out` is too short, `tolerance` is NaN or negative, an interval has no sign change, or as for `square_free_part`.
+
+**Method:** Brent's method on the `f64` Horner value of the square-free part.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::{isolate_real_roots, refine_real_roots, RefinedRoot};
+let c = [-2i64, 0, 1];
+let mut iv = [(0.0, 0.0); 2];
+isolate_real_roots(&c, &mut iv).unwrap();
+let mut r = [RefinedRoot { root: 0.0, width: 0.0 }; 2];
+refine_real_roots(&c, &iv, 0.0, &mut r).unwrap();
+assert!((r[1].root - 2f64.sqrt()).abs() < 1e-15);
+```
+
+### real_roots
+
+**In plain words:** Finds all distinct real roots of an integer polynomial with a proof of their count.
+
+**Inputs:**
+- `c`: as before. `roots_out`: at least as many `RefinedRoot` as there are roots (at most 30).
+
+**Result:** The number of roots, in rising order, each with its width.
+
+**It fails when:** as for `isolate_real_roots` and `refine_real_roots`.
+
+**Method:** `isolate_real_roots`, then `refine_real_roots` with tolerance 0.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::{real_roots, RefinedRoot};
+let mut r = [RefinedRoot { root: 0.0, width: 0.0 }; 3];
+assert_eq!(real_roots(&[1, -3, 0, 1], &mut r).unwrap(), 3);
+assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
+```
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.
@@ -412,6 +873,88 @@ These functions solve many intervals in one call. Each interval gives the same b
 **More detail:** The batch functions can run on a scalar code path or on a [SIMD](https://en.wikipedia.org/wiki/SIMD) path. The name `x86-64-v3 avx2` stands for the [AVX2](https://en.wikipedia.org/wiki/Advanced_Vector_Extensions) instructions of x86-64 processors. The name `aarch64 neon` stands for the <abbr title="The vector instruction set of 64-bit Arm processors.">NEON</abbr> instructions of 64-bit Arm processors. The result does not change the numbers: each lane gives the same bits on every path. It only tells you which code ran.
 
 **How it fits:** It reports on [bisect_batch](#bisect_batch) and [chandrupatla_batch](#chandrupatla_batch). It does not take part in any solve.
+
+## Systems of equations
+
+These functions are in the module `ricemath_roots::system`, not at the crate root. They solve `n` equations with `n` unknowns, `1 <= n <= 50`. You give the work memory: a slice of `work_len(n)` numbers.
+
+### solve_system
+
+**In plain words:** Finds the point where several equations are all zero at the same time. Use it when you have a few unknowns and no formula for the slopes.
+
+**Inputs:**
+- `f`: your function. It takes the point `x` (unit U for each unknown) and fills the slice `out` with the `n` residuals (unit V). It returns `false` when the point is not allowed.
+- `x`: the first guess (unit U), `n` finite numbers. It receives the result.
+- `options`: `SystemOptions::default()` or your own: `f_tol` and `x_tol` (finite, at least 0), `max_evals` (at least 1), and optional `scale` and `step` (`n` finite numbers above 0).
+- `work`: `work_len(n)` numbers of memory.
+
+**Result:** The root (unit U), the residual there (unit V), the number of steps, the number of calls of `f`, an estimate of the condition of the Jacobian, and the reason that the search stopped: `Residual`, `Step`, `NoProgress` (the point may be a local minimum of the residual and no root) or `EvaluationLimit`.
+
+**It fails when:** `n` is 0 or above 50; `work` is too short; the start point is not finite or not allowed; an option is not valid; `f` returns NaN or an infinite value at the start or in a difference step.
+
+**Method:** Powell's dogleg step with Broyden updates, and a forward difference Jacobian solved by QR with column pivoting. Near a root where the Jacobian is singular, such as the Powell singular function, the search is slow.
+
+**More detail:** Each step is a mix of the Newton step and the steepest descent step, inside a trust radius that grows and shrinks with the success of the last step. A [Broyden update](https://en.wikipedia.org/wiki/Broyden%27s_method) saves calls of `f`. Example: `x^2 + y^2 = 4` and `x y = 1` from `(2, 0.5)` gives `x = 1.93185...` and `y = 0.51763...`.
+
+```rust
+use ricemath_roots::system::{solve_system, work_len, SystemOptions};
+let mut x = [2.0_f64, 0.5];
+let mut work = vec![0.0_f64; work_len(2)];
+let r = solve_system(
+    |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] * x[0] + x[1] * x[1] - 4.0;
+        out[1] = x[0] * x[1] - 1.0;
+        true
+    },
+    &mut x,
+    &SystemOptions::default(),
+    &mut work,
+)
+.unwrap();
+assert!(r.residual < 1e-9);
+```
+
+**How it fits:** Use [solve_system_with_jacobian](#solve_system_with_jacobian) when you can give the slopes. For one equation with one unknown use [brent](#brent) or [newton](#newton).
+
+### solve_system_with_jacobian
+
+**In plain words:** The same as solve_system, for the case that you can write the slopes of all equations.
+
+**Inputs:**
+- `f`, `x`, `options` and `work`: as for solve_system. `step` is not used.
+- `jac`: your function for the slopes. It takes the point `x` and fills the row-major `n * n` slice `out` with `out[i * n + j]` = the slope of equation `i` with respect to unknown `j` (unit V per U). It returns `false` when the point is not allowed.
+
+**Result:** The same as solve_system. The calls of `jac` are counted in `jacobian_evaluations`.
+
+**It fails when:** the cases of solve_system apply, or `jac` refuses a point, or it gives a NaN or infinite slope.
+
+**Method:** The same as solve_system, without difference steps.
+
+**More detail:** With an exact Jacobian a linear system needs one Newton step. The module `docs/expansion/systems-of-equations.md` of the repository has the signatures and the measured accuracy.
+
+```rust
+use ricemath_roots::system::{solve_system_with_jacobian, work_len, SystemOptions};
+let mut x = [1.0_f64, 1.0];
+let mut work = vec![0.0_f64; work_len(2)];
+let r = solve_system_with_jacobian(
+    |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] * x[0] + x[1] * x[1] - 4.0;
+        out[1] = x[0] * x[1] - 1.0;
+        true
+    },
+    |x: &[f64], out: &mut [f64]| {
+        out.copy_from_slice(&[2.0 * x[0], 2.0 * x[1], x[1], x[0]]);
+        true
+    },
+    &mut x,
+    &SystemOptions::default(),
+    &mut work,
+)
+.unwrap();
+assert!(r.residual < 1e-9);
+```
+
+**How it fits:** It saves the `n` calls of `f` for each difference Jacobian of [solve_system](#solve_system).
 
 ## Roots that depend on a parameter
 

@@ -1,0 +1,33 @@
+# Spec of the polynomial functions (one file for the module src/polynomial.rs); checked by tools/check_specs.py.
+name: polynomial
+module: polynomial
+status: implemented
+row: ROOTS-POLYNOMIAL-ROOTS-RS
+signature: "pub fn polynomial_roots<T: Float>(coefficients: &[T], roots: &mut [Complex<T>], work: &mut [T], options: &Options<T>) -> Result<u32, Error<T>>"
+summary: "All roots of a real polynomial (Aberth-Ehrlich); closed forms for degree 2 and 3; error bounds; work length."
+signatures:
+  - "pub fn quadratic_roots<T: Float>(a: T, b: T, c: T) -> Result<SmallRoots<T, 2>, Error<T>>"
+  - "pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>, Error<T>>"
+  - "pub fn polynomial_roots<T: Float>(coefficients: &[T], roots: &mut [Complex<T>], work: &mut [T], options: &Options<T>) -> Result<u32, Error<T>>"
+  - "pub fn polynomial_root_errors<T: Float>(coefficients: &[T], roots: &[Complex<T>], errors: &mut [T]) -> Result<(), Error<T>>"
+  - "pub const fn polynomial_roots_work_len(degree: usize) -> usize"
+citations:
+  - source: "Aberth method, Wikipedia article (the equations of the iteration)"
+    locator: "missing"
+    read: via
+    via: "task ROOTS-POLYNOMIAL-ROOTS-RS, which quotes the article read on 2026-12-24"
+  - source: "quadratic formula without cancellation, q = -(b + sign(b) sqrt(D)) / 2 (classical, no source text)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath polyroots at 60 digits on binary64 coefficients; tests/fixtures_polynomial/polynomial_roots.tsv from tools/oracle/gen_polynomial.py; tolerance from the condition number of each root"
+    test: tests/polynomial.rs
+  - route: X
+    what: "the generator multiplies the oracle roots back and compares the coefficients (1e-35 relative); the closed forms are compared with the oracle roots of the same rows"
+    test: tests/polynomial.rs
+  - route: P
+    what: "exact conjugate pairs, the same bits on a second run, the distance bound of polynomial_root_errors, one invalid input per limited argument"
+    test: tests/polynomial.rs
+evaluations: "sweeps of the iteration: at most max_iter; each sweep evaluates p and p' once for each root that has not stopped"
+types: [f32, f64]
