@@ -568,7 +568,21 @@ macro_rules! system_exports {
             detail: *mut RmRootsError<$t>,
         ) -> i32 {
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
-            unsafe { system_run(f, None, ctx, n, x, fx, options, work, work_len, out, detail) }
+            unsafe {
+                system_run(SystemCall {
+                    f,
+                    jac: None,
+                    ctx,
+                    n,
+                    x,
+                    fx,
+                    options,
+                    work,
+                    work_len,
+                    out,
+                    detail,
+                })
+            }
         }
         /// Like the function without a Jacobian, with the row-major n*n Jacobian
         /// from `jac` (`out[i*n+j] = dF_i/dx_j`).
@@ -593,7 +607,21 @@ macro_rules! system_exports {
                 return unsafe { with_detail(detail, |_| RM_ROOTS_NULL_POINTER) };
             }
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
-            unsafe { system_run(f, jac, ctx, n, x, fx, options, work, work_len, out, detail) }
+            unsafe {
+                system_run(SystemCall {
+                    f,
+                    jac,
+                    ctx,
+                    n,
+                    x,
+                    fx,
+                    options,
+                    work,
+                    work_len,
+                    out,
+                    detail,
+                })
+            }
         }
     };
 }
@@ -609,12 +637,8 @@ system_exports!(
     rm_roots_solve_system_f32,
     rm_roots_solve_system_with_jacobian_f32
 );
-// The caller guarantees valid pointers and callable callbacks, as for the exports.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "mirrors the C export argument list"
-)]
-unsafe fn system_run<T: Float>(
+/// The arguments of one system solver export.
+struct SystemCall<T: Float> {
     f: RmRootsSystemFn<T>,
     jac: RmRootsSystemFn<T>,
     ctx: *mut c_void,
@@ -626,7 +650,22 @@ unsafe fn system_run<T: Float>(
     work_len: u32,
     out: *mut RmRootsSystemResult<T>,
     detail: *mut RmRootsError<T>,
-) -> i32 {
+}
+// The caller guarantees valid pointers and callable callbacks, as for the exports.
+unsafe fn system_run<T: Float>(call: SystemCall<T>) -> i32 {
+    let SystemCall {
+        f,
+        jac,
+        ctx,
+        n,
+        x,
+        fx,
+        options,
+        work,
+        work_len,
+        out,
+        detail,
+    } = call;
     use ricemath_roots::system::{SystemOptions, solve_system, solve_system_with_jacobian};
     let body = |data: &mut RmRootsError<T>| {
         let Some(f) = f else {
