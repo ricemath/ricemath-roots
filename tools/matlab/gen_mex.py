@@ -71,7 +71,7 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
 def system(name: str, arguments: str) -> tuple[str, str]:
     """Generate the double-precision system adapter; the callbacks come from mex_core.c."""
     jacobian = "jac" in arguments
-    count = 6 if jacobian else 5
+    count = 7 if jacobian else 6  # name, handles, start vector and three options
     callbacks = ("rm_system_callback, rm_system_jacobian_callback" if jacobian
                  else "rm_system_callback, NULL")
     first = 3 if jacobian else 2

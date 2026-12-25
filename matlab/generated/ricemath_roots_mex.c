@@ -620,7 +620,7 @@ static void invoke_solve_system(int count, const mxArray **in, mxArray **out) {
     uint32_t n;
     uint32_t work_len;
     mxArray *x, *fx; double *work;
-    rm_require(count == 5, "Wrong system argument count");
+    rm_require(count == 6, "Wrong system argument count");
     rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
     rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]), "Expected real double start vector");
     n = (uint32_t)mxGetNumberOfElements(in[2]);
@@ -649,7 +649,7 @@ static void invoke_solve_system_with_jacobian(int count, const mxArray **in, mxA
     uint32_t n;
     uint32_t work_len;
     mxArray *x, *fx; double *work;
-    rm_require(count == 6, "Wrong system argument count");
+    rm_require(count == 7, "Wrong system argument count");
     rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
     rm_require(mxIsClass(in[2], "function_handle"), "Expected Jacobian handle");
     rm_require(mxIsDouble(in[3]) && !mxIsComplex(in[3]), "Expected real double start vector");
