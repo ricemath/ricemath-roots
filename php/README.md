@@ -296,6 +296,15 @@ less error data, so the PHP method of the same name uses the `_detail` entry:
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
 
+The PHP package has no system solver yet, so these C functions have no PHP call:
+
+- `rm_roots_solve_system`
+- `rm_roots_solve_system_f32`
+- `rm_roots_solve_system_with_jacobian`
+- `rm_roots_solve_system_with_jacobian_f32`
+- `rm_roots_system_options_default`
+- `rm_roots_system_options_default_f32`
+
 Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function, dual-number type or slice argument.
