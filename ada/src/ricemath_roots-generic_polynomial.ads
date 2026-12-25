@@ -1,4 +1,3 @@
-with Interfaces;
 with Ricemath_Roots.Generic_Polynomial_Core;
 with Ricemath_Roots.Generic_Roots;
 

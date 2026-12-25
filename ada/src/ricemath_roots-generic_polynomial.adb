@@ -2,7 +2,6 @@ package body Ricemath_Roots.Generic_Polynomial
   with SPARK_Mode => Off
 is
    use Core;
-   use type Interfaces.Unsigned_64;
 
    function Cubic_Roots (A, B, C, D : Real) return Outcome is separate;
 

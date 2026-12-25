@@ -1,6 +1,7 @@
 package body Ricemath_Roots.Generic_Polynomial_Core
   with SPARK_Mode => Off
 is
+   use type Interfaces.Unsigned_64;
    procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is separate;
 
