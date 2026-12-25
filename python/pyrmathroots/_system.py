@@ -2,6 +2,7 @@
 """Systems of nonlinear equations over the C library (ctypes)."""
 
 import ctypes as ct
+import logging
 from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
@@ -11,6 +12,7 @@ from numbers import Real
 from . import _native as native
 from ._solvers import InvalidInputError, _raise_status
 
+_LOG = logging.getLogger(__name__)
 MAX_UNKNOWNS = 50
 MSG_EVALS = "max_evals must fit uint32_t"
 MSG_SCALE = "scale and step need n values"
@@ -171,7 +173,8 @@ def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Call
             return 0
         try:
             values = _floats(call(tuple(x[i] for i in range(n))), rows)
-        except BaseException as error:  # noqa: BLE001 - must not cross the C call
+        except BaseException as error:
+            _LOG.debug("system callback failed; kept for the caller", exc_info=True)
             failure.append(error)
             return 0
         if values is None:
