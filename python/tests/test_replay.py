@@ -8,6 +8,7 @@ import os
 import struct
 import sys
 from pathlib import Path
+from typing import Any
 
 import pyrmathroots as r
 import pytest
@@ -115,6 +116,8 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
     if method in {"newton", "halley"}:
         args += (_number(problem[4]),)
     status, expected = int(fields[5 if expansion else 4]), fields[6 if expansion else 5 :]
+    # Root results and bracket results have different attributes; the request picks the branch.
+    result: Any
     try:
         if python:
             callback = _python_callback(problem, method)
