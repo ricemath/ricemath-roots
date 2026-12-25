@@ -108,7 +108,7 @@ func sysCall[T Float](f func(x, out []T) bool, x, out []T, evals *uint32) (evalK
 func sysDot[T Float](a, b []T) T {
 	var s T
 	for i := range a {
-		s += T(a[i]*b[i])
+		s += T(a[i] * b[i])
 	}
 	return s
 }
@@ -172,7 +172,7 @@ func factor[T Float](ws *sysWork[T], n int, perm []int) (singular bool, cond T) 
 		for j := k; j < n; j++ {
 			var s T
 			for i := k; i < n; i++ {
-				s += T(ws.qr[i*n+j]*ws.qr[i*n+j])
+				s += T(ws.qr[i*n+j] * ws.qr[i*n+j])
 			}
 			if s > bestSq {
 				bestSq, best = s, j
@@ -200,11 +200,11 @@ func factor[T Float](ws *sysWork[T], n int, perm []int) (singular bool, cond T) 
 		for j := k + 1; j < n; j++ {
 			var s T
 			for i := k; i < n; i++ {
-				s += T(ws.qr[i*n+k]*ws.qr[i*n+j])
+				s += T(ws.qr[i*n+k] * ws.qr[i*n+j])
 			}
 			s = T(s * ws.beta[k])
 			for i := k; i < n; i++ {
-				ws.qr[i*n+j] -= T(s*ws.qr[i*n+k])
+				ws.qr[i*n+j] -= T(s * ws.qr[i*n+k])
 			}
 		}
 	}
@@ -224,17 +224,17 @@ func newtonStep[T Float](ws *sysWork[T], n int, perm []int) {
 	for k := range n {
 		var s T
 		for i := k; i < n; i++ {
-			s += T(ws.qr[i*n+k]*ws.t[i])
+			s += T(ws.qr[i*n+k] * ws.t[i])
 		}
 		s = T(s * ws.beta[k])
 		for i := k; i < n; i++ {
-			ws.t[i] -= T(s*ws.qr[i*n+k])
+			ws.t[i] -= T(s * ws.qr[i*n+k])
 		}
 	}
 	for k := n - 1; k >= 0; k-- {
 		s := ws.t[k]
 		for j := k + 1; j < n; j++ {
-			s -= T(ws.qr[k*n+j]*ws.t[j])
+			s -= T(ws.qr[k*n+j] * ws.t[j])
 		}
 		ws.t[k] = s / ws.rd[k]
 	}
@@ -281,7 +281,7 @@ func dogleg[T Float](ws *sysWork[T], newton bool, d, gg, tt T) {
 	}
 	t = min(max(t, 0), 1)
 	for i := range ws.p {
-		ws.p[i] += T(t*ws.t[i])
+		ws.p[i] += T(t * ws.t[i])
 	}
 }
 
@@ -331,7 +331,7 @@ func scaledNorm[T Float](x, sc []T) T {
 	var s T
 	for i := range x {
 		q := x[i] / sc[i]
-		s += T(q*q)
+		s += T(q * q)
 	}
 	return sqrt(s)
 }
@@ -371,14 +371,14 @@ func direction[T Float](ws *sysWork[T], n int, perm []int) (singular bool, cond,
 	for j := range n {
 		var s T
 		for i := range n {
-			s += T(ws.jac[i*n+j]*ws.fv[i])
+			s += T(ws.jac[i*n+j] * ws.fv[i])
 		}
 		ws.g[j] = s
 	}
 	for i := range n {
 		var s T
 		for j := range n {
-			s += T(ws.jac[i*n+j]*ws.g[j])
+			s += T(ws.jac[i*n+j] * ws.g[j])
 		}
 		ws.jp[i] = s
 	}
@@ -397,7 +397,7 @@ func trial[T Float](f func(x, out []T) bool, x []T, ws *sysWork[T], fnorm2 T, c 
 	for i := range n {
 		var s T
 		for j := range n {
-			s += T(ws.jac[i*n+j]*ws.p[j])
+			s += T(ws.jac[i*n+j] * ws.p[j])
 		}
 		ws.t[i] = s
 	}
@@ -407,7 +407,7 @@ func trial[T Float](f func(x, out []T) bool, x []T, ws *sysWork[T], fnorm2 T, c 
 	var predNorm2 T
 	for i := range ws.fv {
 		q := ws.fv[i] + ws.t[i]
-		predNorm2 += T(q*q)
+		predNorm2 += T(q * q)
 	}
 	pred := fnorm2 - predNorm2
 	actual := fnorm2 - sysDot(ws.fnw, ws.fnw)
@@ -428,7 +428,7 @@ func accept[T Float](x []T, ws *sysWork[T]) {
 		for i := range n {
 			r := (ws.fnw[i] - ws.fv[i] - ws.t[i]) / pp
 			for j := range n {
-				ws.jac[i*n+j] += T(r*ws.p[j])
+				ws.jac[i*n+j] += T(r * ws.p[j])
 			}
 		}
 	}
