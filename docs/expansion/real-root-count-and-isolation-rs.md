@@ -69,8 +69,9 @@ modular method).
 
 ## Languages that have these functions now (task ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS)
 
+- Java (`java/`): the same 12 functions; `ErrorKind.OVERFLOW` for status 8.
 - C# (`csharp/`): the same 12 functions; `ErrorKind.Overflow` for status 8.
 - C library (`capi/`): all functions except `sturm_sequence` and `square_free_part` (128-bit results), with the status 8 `Overflow`.
 - Python (ctypes, both backends): the same 12 functions; `OverflowError` for status 8.
 - Fortran (`fortran/`, module `ricemath_roots`): the same 12 functions, direct `bind(C)` interfaces.
-- Not done yet: Java, Perl, MATLAB/Octave, R, COBOL. There is no `excel-xll/` folder.
+- Not done yet: Perl, MATLAB/Octave, R, COBOL. There is no `excel-xll/` folder.

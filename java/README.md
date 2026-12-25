@@ -263,6 +263,32 @@ Create a new options record to choose different tolerances.
 `statusName(ErrorKind kind)` calls `rm_roots_status_name` and returns its text name.
 It accepts an enum, including `OK`, and never exposes a numeric status.
 
+### Real root count and isolation
+
+**In plain words:** These methods count the real roots of a polynomial with whole-number coefficients and find each root.
+The coefficients are a `long[]`, constant term first, degree 30 at most. The input has no unit; the roots have the unit of x.
+
+**Call:** `Roots.countRealRoots(c)`, `countPositiveRoots(c)`, `countNegativeRoots(c)`, `signChanges(c)`,
+`hasMultipleRoot(c)`, `rootBound(c)`, `countRealRootsRational(num, den)`, `countRealRootsIn(c, aNum, aDen, bNum, bDen)`,
+`countRealRootsInRational(num, den, aNum, aDen, bNum, bDen)`, `isolateRealRoots(c)`, `refineRealRoots(c, intervals, tolerance)`
+and `realRoots(c)`. The counts return `int`. `isolateRealRoots` returns `Interval[]`; an interval is `(lo, hi]`.
+`refineRealRoots` and `realRoots` return `RefinedRoot[]` (`root`, `width`).
+
+**It fails when:** the input is not valid (an empty array or a degree above 30): `ErrorKind.INVALID_INPUT`.
+When the exact arithmetic overflows, the kind is `ErrorKind.OVERFLOW` (status 8). A count is never wrong.
+
+```java-snippet
+System.out.println(Roots.countRealRoots(new long[] {1, -3, 0, 1}));
+System.out.println(Roots.realRoots(new long[] {1, -3, 0, 1})[0].root());
+```
+
+Output (`SturmTest` checks the count 3 and the first root within 1e-9):
+
+```text-output
+3
+-1.8793852415718166
+```
+
 ### Detail methods
 
 `bisectDetail`, `brentDetail`, `toms748Detail`, `chandrupatlaDetail`, `itpDetail`,
@@ -276,9 +302,9 @@ Every function in the C header has a Java method. None is excluded.
 The `_f32` solver functions map to float overloads. The default-options functions
 use separate method names because Java cannot overload by return type.
 
-Not in this language: attach_derivative
+Not in this language: attach_derivative, sturm_sequence, square_free_part
 
-The C header has no `attach_derivative` function, dual-number type or slice argument.
+The C header has no `attach_derivative` function, dual-number type or slice argument. It has no `sturm_sequence` or `square_free_part` either: their results are 128-bit integers, which the C ABI does not carry.
 
 ## Release notes
 
