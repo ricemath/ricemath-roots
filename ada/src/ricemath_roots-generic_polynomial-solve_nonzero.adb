@@ -1,7 +1,10 @@
 separate (Ricemath_Roots.Generic_Polynomial)
 procedure Solve_Nonzero
-  (C : Real_Array; Roots : in out Complex_Array; Work : in out Real_Array;
-   Max_Iter : Interfaces.Unsigned_32; Result : in out Outcome)
+  (C        : Real_Array;
+   Roots    : in out Complex_Array;
+   Work     : in out Real_Array;
+   Max_Iter : Interfaces.Unsigned_32;
+   Result   : in out Outcome)
 is
    M  : constant Natural := C'Length - 1;
    W0 : constant Natural := Work'First;

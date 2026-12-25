@@ -57,8 +57,11 @@ is
       Result   : out Outcome);
    function Valid_Polynomial (C : Real_Array) return Boolean;
    procedure Solve_Nonzero
-     (C : Real_Array; Roots : in out Complex_Array; Work : in out Real_Array;
-      Max_Iter : Interfaces.Unsigned_32; Result : in out Outcome);
+     (C        : Real_Array;
+      Roots    : in out Complex_Array;
+      Work     : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32;
+      Result   : in out Outcome);
    function Upper_Hull
      (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
 
@@ -122,8 +125,12 @@ is
    is separate;
 
    procedure Solve_Nonzero
-     (C : Real_Array; Roots : in out Complex_Array; Work : in out Real_Array;
-      Max_Iter : Interfaces.Unsigned_32; Result : in out Outcome) is separate;
+     (C        : Real_Array;
+      Roots    : in out Complex_Array;
+      Work     : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32;
+      Result   : in out Outcome)
+   is separate;
 
    procedure Start_Values
      (C    : Real_Array;

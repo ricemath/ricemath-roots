@@ -6,8 +6,7 @@ procedure Start_Values
    Hull : in out Real_Array)
 is
    M                          : constant Natural := C'Length - 1;
-   Count                      : constant Natural :=
-     Upper_Hull (C, Lnv, Hull);
+   Count                      : constant Natural := Upper_Hull (C, Lnv, Hull);
    Offset                     : constant Real := 0.7;
    Pos                        : Natural := 0;
    K0, K1, U                  : Natural;
