@@ -7,3 +7,6 @@ Bracket expansion
  ricemath.roots.expand_bracket
 Options and version
  ricemath.roots.default_options ricemath.roots.version
+Polynomial roots
+ ricemath.roots.quadratic_roots ricemath.roots.cubic_roots ricemath.roots.polynomial_roots
+ ricemath.roots.polynomial_root_errors ricemath.roots.polynomial_roots_work_len
