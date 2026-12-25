@@ -8,7 +8,7 @@ It uses the C library through Java's Foreign Function and Memory API. It needs J
 
 ## Install
 
-Until then, build it from the source. First build the C library from the root of this repository:
+Until then, build it from the source. Get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java). First build the C library from the root of this repository:
 
 ```sh
 cargo build --release -p ricemath-roots-capi
