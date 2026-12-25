@@ -15,13 +15,7 @@ from ._solvers import _raise_status
 MAX_UNKNOWNS = 50
 
 
-class SystemStop(IntEnum):
-    """Why a system run ended without an error."""
-
-    RESIDUAL = 1
-    STEP = 2
-    NO_PROGRESS = 3
-    EVALUATION_LIMIT = 4
+SystemStop = IntEnum("SystemStop", "RESIDUAL STEP NO_PROGRESS EVALUATION_LIMIT", start=1)
 
 
 @dataclass(frozen=True)
@@ -88,8 +82,8 @@ TYPES = {suffix: _types(suffix) for suffix in ("", "_f32")}
 
 def _sig(fn: Any, args: list, res: Any) -> None:
     """Set the C signature of one library function."""
-    fn.argtypes = args
-    fn.restype = res
+    setattr(fn, "argtypes", args)  # noqa: B010
+    setattr(fn, "restype", res)  # noqa: B010
 
 
 def _declare() -> None:
@@ -158,8 +152,7 @@ def _c_options(suffix: str, options: SystemOptions, n: int) -> tuple[Any, list[A
         raise native_invalid("max_evals must fit uint32_t")
     copts = options_type(options.f_tol, options.x_tol, options.max_evals)
     keep = []
-    for field in ("scale", "step"):
-        given = getattr(options, field)
+    for field, given in (("scale", options.scale), ("step", options.step)):
         if given is None:
             continue
         if len(given) != n:
