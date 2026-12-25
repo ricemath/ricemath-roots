@@ -12,8 +12,6 @@ is
    function Sub (A, B : Complex) return Complex
    is ((A.Re - B.Re, A.Im - B.Im));
 
-   function Conj (A : Complex) return Complex
-   is ((A.Re, -A.Im));
    function Cabs (A : Complex) return Real is separate;
 
    function Div (A, D : Complex) return Complex is separate;
