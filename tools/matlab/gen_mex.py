@@ -68,6 +68,46 @@ def solver(name: str, arguments: str, suffix: str) -> tuple[str, str]:
     if shape == "expand":
         del code[4:6]
     return "\n".join(code), f'    {{"{name}", "{shape}", invoke_{name}{suffix}}},'
+def system(name: str, arguments: str) -> tuple[str, str]:
+    """Generate the double-precision system adapter; the callbacks come from mex_core.c."""
+    jacobian = "jac" in arguments
+    count = 6 if jacobian else 5
+    callbacks = ("rm_system_callback, rm_system_jacobian_callback" if jacobian
+                 else "rm_system_callback, NULL")
+    first = 3 if jacobian else 2
+    code = [f"static void invoke_{name}(int count, const mxArray **in, mxArray **out) {{",
+            f"    rm_system_context context = {{NULL, NULL, 0, 0}};",
+            "    rm_roots_system_result result = {0}; rm_roots_error detail;",
+            "    rm_roots_system_options options; int32_t status; uint32_t n, work_len;",
+            "    mxArray *x, *fx; double *work;",
+            f'    rm_require(count == {count}, "Wrong system argument count");',
+            '    rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");',
+            *(['    rm_require(mxIsClass(in[2], "function_handle"), "Expected Jacobian handle");']
+              if jacobian else []),
+            f'    rm_require(mxIsDouble(in[{first}]) && !mxIsComplex(in[{first}]), '
+            '"Expected real double start vector");',
+            f"    n = (uint32_t)mxGetNumberOfElements(in[{first}]);",
+            "    work_len = rm_roots_system_work_len(n);",
+            '    rm_require(work_len > 0, "System size must be 1 to 50");',
+            f"    options.f_tol = rm_scalar(in[{first + 1}]); options.x_tol = rm_scalar(in[{first + 2}]);",
+            f"    options.max_evals = rm_integer(in[{first + 3}]); options.scale = NULL; options.step = NULL;",
+            f"    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);",
+            f"    work = mxCalloc(work_len, sizeof(double));",
+            f"    memcpy(mxGetPr(x), mxGetPr(in[{first}]), n * sizeof(double));",
+            "    context.handle = mxDuplicateArray(in[1]);",
+            *(["    context.jacobian = mxDuplicateArray(in[2]);"] if jacobian else []),
+            "    context.size = n;",
+            f"    status = rm_roots_{name}({callbacks.split(', ')[0]}, " +
+            (f"{callbacks.split(', ')[1]}, " if jacobian else "") +
+            "&context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);",
+            "    mxFree(work); mxDestroyArray(context.handle);",
+            *(["    mxDestroyArray(context.jacobian);"] if jacobian else []),
+            "    out[0] = mxCreateString(rm_roots_status_name(status));",
+            "    out[1] = copy_rm_roots_system_result(&result);",
+            '    mxAddField(out[1], "x"); mxSetField(out[1], 0, "x", x);',
+            '    mxAddField(out[1], "fx"); mxSetField(out[1], 0, "fx", fx);',
+            "    out[2] = copy_rm_roots_error(&detail);\n}"]
+    return "\n".join(code), f'    {{"{name}", "system", invoke_{name}}},'
 def generate() -> str:
     """Produce deterministic C from the declared ABI."""
     header = (ROOT / "capi/include/ricemath_roots.h").read_text()
@@ -86,6 +126,14 @@ def generate() -> str:
             entries.append(entry)
         output += [f"const rm_entry rm_table{suffix}[] = {{", *entries,
                    "    {NULL, NULL, NULL}", "};"]
+    # Double-precision system solvers have their own table: their input layout differs.
+    entries = []
+    for name, arguments in re.findall(
+            r"int32_t rm_roots_(solve_system(?:_with_jacobian)?)\((.*?)\);", header, re.DOTALL):
+        body, entry = system(name, arguments)
+        output.append(body)
+        entries.append(entry)
+    output += ["const rm_entry rm_system_table[] = {", *entries, "    {NULL, NULL, NULL}", "};"]
     return "\n".join(output) + "\n"
 def main() -> int:
     """Write the gateway or compare it with the checked-in generation."""
