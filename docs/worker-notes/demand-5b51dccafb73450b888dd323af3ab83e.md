@@ -16,3 +16,4 @@ tidied Roots.pm; rerun gate
 - 2026-12-25T12:49:40Z launcher: no commit for 60 s; 1028 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, perl/lib/Math/RiceMath/Roots.pm.
 - 2026-12-25T12:50:41Z launcher: no commit for 60 s; 1088 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, perl/lib/Math/RiceMath/Roots.pm.
 - 2026-12-25T12:51:41Z launcher: no commit for 60 s; 1148 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, perl/lib/Math/RiceMath/Roots.pm.
+removed dup widen in Roots.java

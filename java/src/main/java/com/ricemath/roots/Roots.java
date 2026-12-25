@@ -1376,12 +1376,6 @@ public final class Roots {
         }
     }
 
-    private static double[] widen(float[] v) {
-        double[] r = new double[v.length];
-        for (int k = 0; k < v.length; k++) r[k] = v[k];
-        return r;
-    }
-
     /** Roots of a x^2 + b x + c. It throws RootsException when a is 0 or an input is not finite.
      *
      * @param a coefficient of x^2
