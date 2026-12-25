@@ -6,7 +6,7 @@ is
    --  Free floating inputs include NaN and infinities, as in Rust.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    use type Interfaces.Unsigned_32;
-   type Index_Array is array (Natural range <>) of Natural;
+   use type Interfaces.Unsigned_64;
    Split_Factor : constant Real :=
      Real'Scaling (1.0, (Real'Machine_Mantissa + 1) / 2) + 1.0;
    function Is_Finite (X : Real) return Boolean
@@ -269,8 +269,9 @@ is
       N     : constant Natural := Coefficients'Length - 1;
       Ratio : Complex;
       Done  : Boolean;
-      Inf   : constant Real := Real'Last * 2.0;
+      Inf   : Real := Real'Last;
    begin
+      Inf := Inf * 2.0;
       Errors := [others => 0.0];
       Result := (Ok, (others => <>), 0);
       if N = 0 or else Roots'Length /= N or else Errors'Length /= N then
@@ -335,36 +336,33 @@ is
       end loop;
       declare
          M  : constant Natural := N - S;
-         C  : constant Real_Array
-           (0 .. N - S + 0) := Coefficients (Coefficients'First + S ..
-                                             Coefficients'Last);
          W0 : constant Natural := Work'First;
+         R0 : constant Natural := Roots'First;
       begin
          for I in M .. N - 1 loop
-            Roots (Roots'First + I) := (0.0, 0.0);
+            Roots (R0 + I) := (0.0, 0.0);
          end loop;
          if M = 0 then
             return;
          end if;
          declare
-            Z : Complex_Array (0 .. M - 1) :=
-              Roots (Roots'First .. Roots'First + M - 1);
-            Lnv  : Real_Array (0 .. M) := Work (W0 .. W0 + M);
-            Hull : Real_Array (0 .. M) := Work (W0 + M + 1 .. W0 + 2 * M + 1);
-            Flags : Real_Array (0 .. M) :=
-              Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2);
+            C : Real_Array renames
+              Coefficients (Coefficients'First + S .. Coefficients'Last);
          begin
             if M = 1 then
-               Z (0) := (-C (0) / C (1), 0.0);
-            else
-               Start_Values (C, Z, Lnv, Hull);
-               Sweeps (C, Z, Flags, O.Max_Iter, Result);
-               if Result.Status = Ok then
-                  Snap_Real (C, Z, Flags);
-               end if;
+               Roots (R0) := (-C (C'First) / C (C'First + 1), 0.0);
+               return;
             end if;
+            Start_Values
+              (C, Roots (R0 .. R0 + M - 1), Work (W0 .. W0 + M),
+               Work (W0 + M + 1 .. W0 + 2 * M + 1));
+            Sweeps
+              (C, Roots (R0 .. R0 + M - 1),
+               Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2), O.Max_Iter, Result);
             if Result.Status = Ok then
-               Roots (Roots'First .. Roots'First + M - 1) := Z;
+               Snap_Real
+                 (C, Roots (R0 .. R0 + M - 1),
+                  Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2));
             end if;
          end;
       end;
@@ -447,26 +445,28 @@ is
       Flags : in out Real_Array)
    is
       Ratio, Rk, Rj, Base : Complex;
-      Ok    : Boolean;
+      Done  : Boolean;
       Best  : Integer;
       Best_Dist, Dist : Real;
+      Z0    : constant Natural := Z'First;
+      F0    : constant Natural := Flags'First;
    begin
-      for K in Z'Range loop
-         if Z (K).Im /= 0.0 then
-            Newton_Ratio (C, (Z (K).Re, 0.0), Ratio, Ok);
-            if Ok then
-               Z (K) := (Z (K).Re, 0.0);
+      for K in 0 .. Z'Length - 1 loop
+         if Z (Z0 + K).Im /= 0.0 then
+            Newton_Ratio (C, (Z (Z0 + K).Re, 0.0), Ratio, Done);
+            if Done then
+               Z (Z0 + K) := (Z (Z0 + K).Re, 0.0);
             end if;
          end if;
-         Flags (K) := 0.0;
+         Flags (F0 + K) := 0.0;
       end loop;
-      for K in Z'Range loop
-         if Z (K).Im > 0.0 and then Flags (K) = 0.0 then
+      for K in 0 .. Z'Length - 1 loop
+         if Z (Z0 + K).Im > 0.0 and then Flags (F0 + K) = 0.0 then
             Best := -1;
             Best_Dist := 0.0;
-            for J in Z'Range loop
-               if Z (J).Im < 0.0 and then Flags (J) = 0.0 then
-                  Dist := Cabs (Sub (Z (J), Conj (Z (K))));
+            for J in 0 .. Z'Length - 1 loop
+               if Z (Z0 + J).Im < 0.0 and then Flags (F0 + J) = 0.0 then
+                  Dist := Cabs (Sub (Z (Z0 + J), Conj (Z (Z0 + K))));
                   if Best < 0 or else Dist < Best_Dist then
                      Best := J;
                      Best_Dist := Dist;
@@ -474,14 +474,14 @@ is
                end if;
             end loop;
             if Best >= 0 then
-               Newton_Ratio (C, Z (K), Rk, Ok);
-               Newton_Ratio (C, Z (Best), Rj, Ok);
+               Newton_Ratio (C, Z (Z0 + K), Rk, Done);
+               Newton_Ratio (C, Z (Z0 + Best), Rj, Done);
                Base := (if Cabs (Rk) <= Cabs (Rj)
-                        then Z (K) else Conj (Z (Best)));
-               Z (K) := Base;
-               Z (Best) := Conj (Base);
-               Flags (K) := 1.0;
-               Flags (Best) := 1.0;
+                        then Z (Z0 + K) else Conj (Z (Z0 + Best)));
+               Z (Z0 + K) := Base;
+               Z (Z0 + Best) := Conj (Base);
+               Flags (F0 + K) := 1.0;
+               Flags (F0 + Best) := 1.0;
             end if;
          end if;
       end loop;
@@ -501,16 +501,16 @@ is
       Slope, R, Frac, Shift, Ang : Real;
    begin
       for H in 1 .. Count - 1 loop
-         K0 := Hull_Index (Hull (H - 1), C'Length);
-         K1 := Hull_Index (Hull (H), C'Length);
+         K0 := Hull_Index (Hull (Hull'First + H - 1), C'Length);
+         K1 := Hull_Index (Hull (Hull'First + H), C'Length);
          U := K1 - K0;
-         Slope := (Lnv (K0) - Lnv (K1)) / Real (U);
+         Slope := (Lnv (Lnv'First + K0) - Lnv (Lnv'First + K1)) / Real (U);
          R := Math.Exp (Slope);
          for J in 0 .. U - 1 loop
             Frac := Real (J) / Real (U);
             Shift := Real (K0) / Real (M);
             Ang := 2.0 * Ada.Numerics.Pi * (Frac + Shift * 0.5) + Offset;
-            Z (Pos) := (R * Math.Cos (Ang), R * Math.Sin (Ang));
+            Z (Z'First + Pos) := (R * Math.Cos (Ang), R * Math.Sin (Ang));
             Pos := Pos + 1;
          end loop;
       end loop;
@@ -524,7 +524,7 @@ is
       Result   : out Outcome)
    is
       Worst : Real;
-      All_Done, Ok : Boolean;
+      All_Done, Done : Boolean;
       Nk, P, Dp : Complex;
       B     : Real;
       Evals : Interfaces.Unsigned_64;
@@ -534,17 +534,17 @@ is
       for It in 0 .. Max_Iter loop
          All_Done := True;
          Worst := 0.0;
-         for K in Z'Range loop
-            if Flags (K) = 0.0 then
-               Newton_Ratio (C, Z (K), Nk, Ok);
-               if Ok then
-                  Flags (K) := 1.0;
+         for K in 0 .. Z'Length - 1 loop
+            if Flags (Flags'First + K) = 0.0 then
+               Newton_Ratio (C, Z (Z'First + K), Nk, Done);
+               if Done then
+                  Flags (Flags'First + K) := 1.0;
                else
                   All_Done := False;
-                  Horner (C, False, Z (K), P, Dp, B);
+                  Horner (C, False, Z (Z'First + K), P, Dp, B);
                   Worst := Real'Max (Worst, Cabs (P));
                   if It < Max_Iter then
-                     Aberth_Step (Z, K, Nk);
+                     Aberth_Step (Z, Z'First + K, Nk);
                   end if;
                end if;
             end if;
@@ -571,20 +571,20 @@ is
    begin
       for I in 0 .. C'Length - 1 loop
          if C (C'First + I) /= 0.0 then
-            Lnv (I) := Math.Log (abs C (C'First + I));
+            Lnv (Lnv'First + I) := Math.Log (abs C (C'First + I));
             while Count >= 2 loop
-               I0 := Hull_Index (Hull (Count - 2), C'Length);
-               I1 := Hull_Index (Hull (Count - 1), C'Length);
+               I0 := Hull_Index (Hull (Hull'First + Count - 2), C'Length);
+               I1 := Hull_Index (Hull (Hull'First + Count - 1), C'Length);
                X0 := Real (I0);
-               Y0 := Lnv (I0);
+               Y0 := Lnv (Lnv'First + I0);
                X1 := Real (I1);
-               Y1 := Lnv (I1);
+               Y1 := Lnv (Lnv'First + I1);
                X2 := Real (I);
-               Y2 := Lnv (I);
+               Y2 := Lnv (Lnv'First + I);
                exit when (X1 - X0) * (Y2 - Y0) - (Y1 - Y0) * (X2 - X0) < 0.0;
                Count := Count - 1;
             end loop;
-            Hull (Count) := Real (I);
+            Hull (Hull'First + Count) := Real (I);
             Count := Count + 1;
          end if;
       end loop;
