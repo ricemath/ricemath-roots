@@ -1,7 +1,6 @@
 //! Systems of nonlinear equations: reference roots from `tools/oracle/gen_systems.py` (mpmath,
 //! 50 digits, shares no code with the crate), invalid inputs, stop reasons.
 
-#![allow(clippy::cast_precision_loss, clippy::needless_pass_by_value, reason = "test indices are small")]
 use ricemath_roots::Error;
 use ricemath_roots::system::{
     MAX_UNKNOWNS, SystemOptions, SystemStop, solve_system, solve_system_with_jacobian, work_len,
@@ -74,12 +73,16 @@ fn powell(x: &[f64], out: &mut [f64]) -> bool {
 
 const N_BVP: usize = 10;
 
+fn idx(i: usize) -> f64 {
+    f64::from(u32::try_from(i).expect("small index"))
+}
+
 fn boundary(x: &[f64], out: &mut [f64]) -> bool {
-    let h = 1.0 / (N_BVP as f64 + 1.0);
+    let h = 1.0 / (idx(N_BVP) + 1.0);
     for i in 0..N_BVP {
         let left = if i == 0 { 0.0 } else { v(x, i - 1) };
         let right = if i + 1 == N_BVP { 0.0 } else { v(x, i + 1) };
-        let t = (i as f64 + 1.0) * h;
+        let t = (idx(i) + 1.0) * h;
         let w = v(x, i) + t + 1.0;
         set(
             out,
@@ -91,10 +94,10 @@ fn boundary(x: &[f64], out: &mut [f64]) -> bool {
 }
 
 fn boundary_jac(x: &[f64], out: &mut [f64]) -> bool {
-    let h = 1.0 / (N_BVP as f64 + 1.0);
+    let h = 1.0 / (idx(N_BVP) + 1.0);
     out.fill(0.0);
     for i in 0..N_BVP {
-        let t = (i as f64 + 1.0) * h;
+        let t = (idx(i) + 1.0) * h;
         let w = v(x, i) + t + 1.0;
         set(out, i * N_BVP + i, 2.0 + 1.5 * h * h * w * w);
         if i > 0 {
@@ -336,7 +339,7 @@ fn call_limit_is_reported() {
     assert!(r.evaluations <= 11);
 }
 
-fn bad<T: core::fmt::Debug>(r: Result<T, Error<f64>>) {
+fn bad<T: core::fmt::Debug>(r: &Result<T, Error<f64>>) {
     assert!(matches!(r, Err(Error::InvalidInput { .. })), "{r:?}");
 }
 
@@ -348,21 +351,21 @@ fn invalid_inputs_give_errors() {
         true
     };
     let o = SystemOptions::default();
-    bad(solve_system(id, &mut [], &o, &mut work(1)));
+    bad(&solve_system(id, &mut [], &o, &mut work(1)));
     let mut big = vec![1.0; MAX_UNKNOWNS + 1];
-    bad(solve_system(
+    bad(&solve_system(
         id,
         &mut big,
         &o,
         &mut vec![0.0; work_len(MAX_UNKNOWNS + 1)],
     ));
-    bad(solve_system(
+    bad(&solve_system(
         id,
         &mut [1.0, 1.0],
         &o,
         &mut vec![0.0; work_len(2) - 1],
     ));
-    bad(solve_system(id, &mut [f64::NAN], &o, &mut work(1)));
+    bad(&solve_system(id, &mut [f64::NAN], &o, &mut work(1)));
     for mutate in [
         |o: &mut SystemOptions<'_, f64>| o.f_tol = -1.0,
         |o: &mut SystemOptions<'_, f64>| o.x_tol = f64::NAN,
@@ -370,17 +373,17 @@ fn invalid_inputs_give_errors() {
     ] {
         let mut o = SystemOptions::default();
         mutate(&mut o);
-        bad(solve_system(id, &mut [1.0], &o, &mut work(1)));
+        bad(&solve_system(id, &mut [1.0], &o, &mut work(1)));
     }
     let mut o = SystemOptions::default();
     o.scale = Some(&[1.0, 1.0]);
-    bad(solve_system(id, &mut [1.0], &o, &mut work(1)));
+    bad(&solve_system(id, &mut [1.0], &o, &mut work(1)));
     o.scale = Some(&[0.0]);
-    bad(solve_system(id, &mut [1.0], &o, &mut work(1)));
+    bad(&solve_system(id, &mut [1.0], &o, &mut work(1)));
     let mut o = SystemOptions::default();
     o.step = Some(&[-1.0]);
-    bad(solve_system(id, &mut [1.0], &o, &mut work(1)));
-    bad(solve_system(
+    bad(&solve_system(id, &mut [1.0], &o, &mut work(1)));
+    bad(&solve_system(
         |_: &[f64], _: &mut [f64]| false,
         &mut [1.0],
         &SystemOptions::default(),
@@ -405,7 +408,7 @@ fn fifty_unknowns() {
     let r = solve_system(
         |x: &[f64], out: &mut [f64]| {
             for (i, (o, &xi)) in out.iter_mut().zip(x).enumerate() {
-                *o = xi * xi * xi - (i as f64 + 1.0);
+                *o = xi * xi * xi - (idx(i) + 1.0);
             }
             true
         },

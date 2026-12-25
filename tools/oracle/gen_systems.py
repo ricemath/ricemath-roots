@@ -76,8 +76,7 @@ def boundary10() -> tuple[str, list[float], list[float], list]:
 
     def fn(x):
         xs = [mp.mpf(0), *x, mp.mpf(0)]
-        t = lambda i: i * h  # noqa: E731
-        return [2 * xs[i] - xs[i - 1] - xs[i + 1] + h * h * (xs[i] + t(i) + 1) ** 3 / 2 for i in range(1, n + 1)]
+        return [2 * xs[i] - xs[i - 1] - xs[i + 1] + h * h * (xs[i] + i * h + 1) ** 3 / 2 for i in range(1, n + 1)]
 
     start = [float(i * h * (i * h - 1)) for i in range(1, n + 1)]
     return "boundary10", start, [], newton_root(fn, start)
@@ -103,8 +102,10 @@ def main() -> None:
     out = Path("tests/systems_data")
     out.mkdir(parents=True, exist_ok=True)
     lines = [
-        f"# generator: tools/oracle/gen_systems.py v{VERSION}; python {sys.version.split()[0]}; "
-        f"mpmath {mpmath.__version__}; date {args.date}; precision {DPS} digits",
+        (
+            f"# generator: tools/oracle/gen_systems.py v{VERSION}; python {sys.version.split()[0]}; "
+            f"mpmath {mpmath.__version__}; date {args.date}; precision {DPS} digits"
+        ),
         "name\tn\tx0\tdata\troot",
     ]
     for make in (linear, rosenbrock, powell_singular, boundary10, circle_hyperbola, no_root):
