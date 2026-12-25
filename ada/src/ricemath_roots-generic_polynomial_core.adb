@@ -21,6 +21,43 @@ is
    function Is_Finite_C (A : Complex) return Boolean
    is (Is_Finite (A.Re) and then Is_Finite (A.Im));
 
+   function Is_Finite_C (A : Complex) return Boolean;
+
+   function Mul (A, B : Complex) return Complex;
+
+   function Div (A, D : Complex) return Complex;
+
+   function Hull_Index (T : Real; Limit : Natural) return Natural;
+
+   procedure Horner
+     (C   : Real_Array;
+      Rev : Boolean;
+      Z   : Complex;
+      P   : out Complex;
+      Dp  : out Complex;
+      B   : out Real);
+
+   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex);
+
+   procedure Snap_Real
+     (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array);
+
+   procedure Start_Values
+     (C    : Real_Array;
+      Z    : in out Complex_Array;
+      Lnv  : in out Real_Array;
+      Hull : in out Real_Array);
+
+   procedure Sweeps
+     (C        : Real_Array;
+      Z        : in out Complex_Array;
+      Flags    : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32;
+      Result   : out Outcome);
+
+   function Upper_Hull
+     (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
+
    procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is separate;
 
