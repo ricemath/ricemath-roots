@@ -7,6 +7,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
 - The coverage tests of Kotlin, PHP, Swift and Visual Basic read the C header and `docs/language-coverage.md`; no Swift test skips, and `swift/Package.swift` has no `unsafeFlags`.
 
 - The system solvers are also in Go (`SolveSystem`), Ada (`Solve_System`) and JavaScript (`solveSystem`); the Excel add-in has none, and its page says why.

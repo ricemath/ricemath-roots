@@ -55,7 +55,7 @@ import tempfile
 ALLOWED = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
            "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
            "CITATION.cff"}
-ALLOWED_DIRS = ("src/", "tests/", "examples/")
+ALLOWED_DIRS = ("src/", "tests/", "examples/", "benches/")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 
@@ -86,6 +86,10 @@ if size > LIMIT:
     die(f"archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
+  python3 -I tools/check_package_files.py "$list" \
+    || fail "crates.io package: a bench, test or example of Cargo.toml is not in the package"
+  python3 -I tools/check_package_files.py --self-test "$list" \
+    || fail "crates.io package: self-test of tools/check_package_files.py failed"
 }
 if [ "${1:-}" = --check-package ]; then
   check_package
