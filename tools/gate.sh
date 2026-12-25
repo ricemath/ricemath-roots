@@ -907,6 +907,63 @@ else
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")
 fi
 
+step "Python: keep.rs lists every exported C function (tools/gen_keep.py --check)"
+python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is not current; run tools/gen_keep.py"
+
+step "Python: free-threaded feature compiles (cargo check, normal Python)"
+(cd python/pyo3 && cargo check --offline --locked $J --no-default-features --features free-threaded)
+
+step "Python: source package content, install without a C library, replay"
+if ! have maturin >/dev/null; then
+  fail "maturin is not installed; source package step"
+else
+  rm -rf target/sdist-out && mkdir -p target/sdist-out
+  (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" maturin sdist --out ../target/sdist-out)
+  python3 -I - target/sdist-out <<'PY' || fail "source package content is wrong"
+import sys
+import tarfile
+from pathlib import Path
+
+archives = list(Path(sys.argv[1]).glob("pyrmathroots-*.tar.gz"))
+assert len(archives) == 1, archives
+with tarfile.open(archives[0]) as tar:
+    names = [m.name.split("/", 1)[1] for m in tar.getmembers() if "/" in m.name]
+required = ["src/lib.rs", "capi/src/lib.rs", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
+            "Cargo.toml", "Cargo.lock", "python/pyo3/Cargo.lock", "capi/Cargo.toml",
+            "LICENSE-MIT", "LICENSE-APACHE"]
+missing = [name for name in required if name not in names]
+banned = [n for n in names if n.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if missing or banned:
+    sys.exit(f"missing {missing}, binary files {banned}")
+PY
+  bash tools/python/sdist_install_check.sh target/sdist-out target/python/catalog_results.tsv \
+    "$PWD/target/python/release/libricemath_roots_capi.so"
+fi
+
+step "wheels workflow: sdist and freethreaded jobs, artifacts named extra-, publish unchanged"
+python3 -I - <<'PY' || fail "wheels.yml: sdist or freethreaded job"
+import re
+from pathlib import Path
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+jobs = re.split(r"^  (?=[a-z]+:\n)", text.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+by_name = {job.split(":", 1)[0]: job for job in jobs if job.strip()}
+errors = []
+for name in ("sdist", "freethreaded"):
+    job = by_name.get(name)
+    if job is None:
+        errors.append(f"job {name} is missing")
+    elif not all(n.startswith("extra-") for n in re.findall(r"^\s+name: (\S+-\$\{\{.*|\S+)$", job.split("upload-artifact", 1)[-1], re.MULTILINE)[:1]):
+        errors.append(f"job {name}: artifact name must start with extra-")
+publish = by_name.get("publish", "")
+if not re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) or "pattern: wheels-*" not in publish:
+    errors.append("publish must keep needs: wheels and pattern: wheels-*")
+if "build" in by_name.get("sdist", "").lower() and "cp target" in by_name.get("sdist", ""):
+    errors.append("sdist must not copy a C library")
+if errors:
+    raise SystemExit("; ".join(errors))
+PY
+
 step "Python: example of docs/python.md, output as in the document"
 if command -v python3 >/dev/null 2>&1; then
   mkdir -p target/python
