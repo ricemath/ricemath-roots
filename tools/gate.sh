@@ -1105,6 +1105,20 @@ dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tes
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/libricemath_roots_capi.so"
 
+step "Visual Basic: VB.NET over the C# assembly (warnings as errors), header coverage, replay, example, VBA module from the header"
+have dotnet
+python3 -I tools/vb/gen_vba.py --check
+dotnet restore vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --configfile csharp/nuget.config
+dotnet restore vb/net/example/Example.vbproj --configfile csharp/nuget.config
+dotnet build vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --no-restore -c Release -warnaserror
+dotnet build vb/net/example/Example.vbproj --no-restore -c Release -warnaserror
+dotnet target/vb/bin/RiceMath.Roots.Vb.Tests/Release/net10.0/RiceMath.Roots.Vb.Tests.dll \
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h vb/README.md \
+  "$PWD/target/python/release/libricemath_roots_capi.so"
+RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+  dotnet target/vb/bin/Example/Release/net10.0/Example.dll > target/vb/example_output.txt
+python3 -I tools/vb/check_example.py vb/README.md vb/net/example/Program.vb target/vb/example_output.txt
+
 step "C#: pack for this platform, check the package fields, replay from the package alone"
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) CS_RID=linux-x64; CS_FILE=libricemath_roots_capi.so ;;

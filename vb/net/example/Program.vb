@@ -9,7 +9,7 @@ Module Example
         Try
             Roots.Brent(Function(x As Double) x * x + 1.0, -1.0, 1.0)
         Catch ex As RootsException
-            Console.WriteLine(ex.Kind)
+            Console.WriteLine(ex.Kind.ToString())
             Console.WriteLine(ex.Lo.ToString(CultureInfo.InvariantCulture) & " " & ex.Hi.ToString(CultureInfo.InvariantCulture))
         End Try
     End Sub
