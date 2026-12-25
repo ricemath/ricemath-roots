@@ -243,6 +243,134 @@ fn exact_div(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
     Ok(q)
 }
 
+/// The square-free part (primitive, sign of the leading coefficient kept) and its degree, and
+/// the degree of the gcd of `p` and `p'`.
+fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
+    let d = degree(p).ok_or(SturmError::InvalidInput {
+        reason: "zero polynomial",
+    })?;
+    let mut a = *p;
+    primitive(&mut a)?;
+    if d == 0 {
+        return Ok((a, 0, 0));
+    }
+    let mut b = derivative(&a, d)?;
+    primitive(&mut b)?;
+    let mut g;
+    // Euclid with pseudo-remainders: the last nonzero member is the gcd.
+    let mut x = a;
+    let mut y = b;
+    loop {
+        let r = prem(&x, &y)?;
+        if degree(&r).is_none() {
+            g = y;
+            break;
+        }
+        x = y;
+        y = r;
+    }
+    let dg = degree(&g).unwrap_or(0);
+    if dg == 0 {
+        return Ok((a, d, 0));
+    }
+    if g[dg] < 0 {
+        for v in g.iter_mut() {
+            *v = -*v;
+        }
+    }
+    let mut q = exact_div(&a, &g)?;
+    primitive(&mut q)?;
+    Ok((q, d - dg, dg))
+}
+
+struct Seq {
+    p: [SturmPoly; LEN],
+    len: usize,
+}
+
+fn build(c: &SturmPoly) -> Res<Seq> {
+    let (s, d, _) = sqfree(c)?;
+    let mut seq = Seq {
+        p: [[0i128; LEN]; LEN],
+        len: 1,
+    };
+    seq.p[0] = s;
+    if d == 0 {
+        return Ok(seq);
+    }
+    let mut d1 = derivative(&s, d)?;
+    primitive(&mut d1)?;
+    seq.p[1] = d1;
+    seq.len = 2;
+    while seq.len < LEN {
+        let r = prem(&seq.p[seq.len - 2], &seq.p[seq.len - 1])?;
+        if degree(&r).is_none() {
+            break;
+        }
+        let mut n = r;
+        for v in n.iter_mut() {
+            *v = -*v;
+        }
+        seq.p[seq.len] = n;
+        seq.len += 1;
+    }
+    Ok(seq)
+}
+
+#[derive(Clone, Copy)]
+enum Pt {
+    NegInf,
+    PosInf,
+    /// `p / q` with `q > 0`.
+    Rat(i128, i128),
+}
+
+fn sign_at(p: &SturmPoly, x: Pt) -> Res<i32> {
+    let d = degree(p).unwrap_or(0);
+    Ok(match x {
+        Pt::PosInf => sign(p[d]),
+        Pt::NegInf => sign(p[d]) * if d % 2 == 0 { 1 } else { -1 },
+        Pt::Rat(num, den) => {
+            // Homogeneous Horner: sum c_k num^k den^(d-k).
+            let mut acc = p[d];
+            let mut qp = 1i128;
+            for k in (0..d).rev() {
+                qp = mul(qp, den)?;
+                acc = add(mul(acc, num)?, mul(p[k], qp)?)?;
+            }
+            sign(acc)
+        }
+    })
+}
+
+fn variations(seq: &Seq, x: Pt) -> Res<usize> {
+    let mut last = 0;
+    let mut v = 0;
+    for p in &seq.p[..seq.len] {
+        let s = sign_at(p, x)?;
+        if s == 0 {
+            continue;
+        }
+        if last != 0 && s != last {
+            v += 1;
+        }
+        last = s;
+    }
+    Ok(v)
+}
+
+fn count_between(seq: &Seq, a: Pt, b: Pt) -> Res<usize> {
+    Ok(variations(seq, a)?.saturating_sub(variations(seq, b)?))
+}
+
+fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
+    if den == 0 {
+        return bad("zero denominator");
+    }
+    let (n, d) = (i128::from(num), i128::from(den));
+    Ok(if d < 0 { (-n, -d) } else { (n, d) })
+}
+
 /// The square-free part of `c` (the polynomial divided by the gcd of `c` and `c'`).
 ///
 /// `out` receives the primitive integer coefficients (constant term first, sign of the leading
