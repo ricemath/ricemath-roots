@@ -5,7 +5,8 @@
 //! an [`Error`]. Every solver takes the same [`Options`] (absolute and relative tolerance,
 //! iteration limit) and is generic over the sealed trait [`Float`].
 //!
-//! Solvers are available at the crate root and through their public modules.
+//! Solvers are available at the crate root and through their public modules. The polynomial
+//! functions are in the module [`polynomial`] only (`polynomial::polynomial_roots` and others).
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
@@ -58,10 +59,6 @@ pub use chandrupatla::chandrupatla;
 pub use implicit::attach_derivative;
 pub use itp::itp;
 pub use newton::{halley, newton};
-pub use polynomial::{
-    Complex, SmallRoots, cubic_roots, polynomial_root_errors, polynomial_roots,
-    polynomial_roots_work_len, quadratic_roots,
-};
 pub use ridders::ridders;
 pub use toms748::toms748;
 

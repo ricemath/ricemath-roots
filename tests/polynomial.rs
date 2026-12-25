@@ -1,10 +1,11 @@
 //! Roots of a polynomial: the module `polynomial` against the mpmath fixture
 //! `tests/fixtures_polynomial/polynomial_roots.tsv` (made by `tools/oracle/gen_polynomial.py`).
 
-use ricemath_roots::{
-    Complex, Error, Options, cubic_roots, polynomial_root_errors, polynomial_roots,
-    polynomial_roots_work_len, quadratic_roots,
+use ricemath_roots::polynomial::{
+    Complex, cubic_roots, polynomial_root_errors, polynomial_roots, polynomial_roots_work_len,
+    quadratic_roots,
 };
+use ricemath_roots::{Error, Options};
 
 struct Row {
     id: String,
@@ -96,7 +97,11 @@ fn roots_are_exact_conjugate_pairs_and_repeatable() {
         let down = got.iter().filter(|z| z.im < 0.0).count();
         assert_eq!(up, down, "{}", row.id);
         for z in got.iter().filter(|z| z.im > 0.0) {
-            assert!(got.iter().any(|w| w.re == z.re && w.im == -z.im), "{}", row.id);
+            assert!(
+                got.iter().any(|w| w.re == z.re && w.im == -z.im),
+                "{}",
+                row.id
+            );
         }
     }
 }
@@ -115,7 +120,9 @@ fn root_errors_bound_the_distance() {
                 .iter()
                 .map(|&(re, im)| (z.re - re).hypot(z.im - im))
                 .fold(f64::INFINITY, f64::min);
-            let slack = (0..row.roots.len()).map(|k| tolerance(row, k)).fold(0.0, f64::max);
+            let slack = (0..row.roots.len())
+                .map(|k| tolerance(row, k))
+                .fold(0.0, f64::max);
             assert!(nearest <= e + slack, "{}: {nearest:e} > {e:e}", row.id);
         }
     }
@@ -125,7 +132,10 @@ fn root_errors_bound_the_distance() {
 // the roots agree with the oracle.
 #[test]
 fn quadratic_and_cubic_match_the_oracle() {
-    for row in rows().iter().filter(|r| ["random.02", "random.03"].contains(&r.id.as_str())) {
+    for row in rows()
+        .iter()
+        .filter(|r| ["random.02", "random.03"].contains(&r.id.as_str()))
+    {
         let c = &row.coefficients;
         let got: Vec<Complex<f64>> = if c.len() == 3 {
             let q = quadratic_roots(c[2], c[1], c[0]).unwrap();
@@ -150,7 +160,11 @@ fn quadratic_has_no_cancellation_and_no_overflow() {
     let small = quadratic_roots(1.0_f64, 1.0, 1.0).unwrap();
     let scaled = quadratic_roots(big, big, big).unwrap();
     assert_eq!(small, scaled);
-    let tiny = quadratic_roots(2.0_f64.powi(-1000), 2.0_f64.powi(-1000), 2.0_f64.powi(-1000));
+    let tiny = quadratic_roots(
+        2.0_f64.powi(-1000),
+        2.0_f64.powi(-1000),
+        2.0_f64.powi(-1000),
+    );
     assert_eq!(small, tiny.unwrap());
     let f = quadratic_roots(1.0_f32, -3.0, 2.0).unwrap();
     assert_eq!((f.re, f.im), ([1.0, 2.0], [0.0, 0.0]));
@@ -177,14 +191,43 @@ fn invalid_inputs_give_errors() {
     let mut roots = [Complex::new(0.0, 0.0); 2];
     let mut work = [0.0; 9];
     assert!(invalid(polynomial_roots(&[1.0], &mut roots, &mut work, &o)));
-    assert!(invalid(polynomial_roots(&[1.0, 0.0, 0.0], &mut roots, &mut work, &o)));
-    assert!(invalid(polynomial_roots(&[1.0, f64::NAN, 1.0], &mut roots, &mut work, &o)));
-    assert!(invalid(polynomial_roots(&[1.0, 1.0, 1.0], &mut roots[..1], &mut work, &o)));
-    assert!(invalid(polynomial_roots(&[1.0, 1.0, 1.0], &mut roots, &mut work[..8], &o)));
+    assert!(invalid(polynomial_roots(
+        &[1.0, 0.0, 0.0],
+        &mut roots,
+        &mut work,
+        &o
+    )));
+    assert!(invalid(polynomial_roots(
+        &[1.0, f64::NAN, 1.0],
+        &mut roots,
+        &mut work,
+        &o
+    )));
+    assert!(invalid(polynomial_roots(
+        &[1.0, 1.0, 1.0],
+        &mut roots[..1],
+        &mut work,
+        &o
+    )));
+    assert!(invalid(polynomial_roots(
+        &[1.0, 1.0, 1.0],
+        &mut roots,
+        &mut work[..8],
+        &o
+    )));
     let none = with_max_iter(0);
-    assert!(invalid(polynomial_roots(&[1.0, 1.0, 1.0], &mut roots, &mut work, &none)));
+    assert!(invalid(polynomial_roots(
+        &[1.0, 1.0, 1.0],
+        &mut roots,
+        &mut work,
+        &none
+    )));
     let mut errors = [0.0; 1];
-    assert!(invalid(polynomial_root_errors(&[1.0, 1.0, 1.0], &roots, &mut errors)));
+    assert!(invalid(polynomial_root_errors(
+        &[1.0, 1.0, 1.0],
+        &roots,
+        &mut errors
+    )));
 }
 
 // Given 1 allowed sweep for a polynomial of degree 20, when it runs, then the iteration limit
@@ -204,7 +247,13 @@ fn iteration_limit_is_reported() {
 fn works_for_f32() {
     let mut roots = [Complex::new(0.0_f32, 0.0); 2];
     let mut work = [0.0_f32; 9];
-    polynomial_roots(&[2.0_f32, -3.0, 1.0], &mut roots, &mut work, &Options::default()).unwrap();
+    polynomial_roots(
+        &[2.0_f32, -3.0, 1.0],
+        &mut roots,
+        &mut work,
+        &Options::default(),
+    )
+    .unwrap();
     let mut re = [roots[0].re, roots[1].re];
     re.sort_by(f32::total_cmp);
     assert!((re[0] - 1.0).abs() < 1e-5 && (re[1] - 2.0).abs() < 1e-5);
@@ -224,7 +273,12 @@ fn accuracy_report() {
             .zip(&row.roots)
             .map(|(d, r)| d / r.0.hypot(r.1).max(f64::MIN_POSITIVE))
             .fold(0.0, f64::max);
-        let tol = (0..row.roots.len()).map(|k| tolerance(&row, k)).fold(0.0, f64::max);
-        eprintln!("{} worst relative distance {worst:e}, largest tolerance {tol:e}", row.id);
+        let tol = (0..row.roots.len())
+            .map(|k| tolerance(&row, k))
+            .fold(0.0, f64::max);
+        eprintln!(
+            "{} worst relative distance {worst:e}, largest tolerance {tol:e}",
+            row.id
+        );
     }
 }

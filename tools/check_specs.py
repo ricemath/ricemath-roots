@@ -109,14 +109,34 @@ def check_helper_spec(errors: list[str]) -> None:
         errors.append("spec/implicit.yaml: test file or citation read value missing")
 
 
+def check_polynomial_spec(errors: list[str]) -> None:
+    """Check spec/polynomial.yaml: one spec for the five public functions of src/polynomial.rs."""
+    text = (ROOT / "spec" / "polynomial.yaml").read_text(encoding="utf-8")
+    src = (ROOT / "src" / "polynomial.rs").read_text(encoding="utf-8")
+    for name in (
+        "quadratic_roots",
+        "cubic_roots",
+        "polynomial_roots",
+        "polynomial_root_errors",
+        "polynomial_roots_work_len",
+    ):
+        if f"pub fn {name}" not in src and f"pub const fn {name}" not in src:
+            errors.append(f"src/polynomial.rs: pub fn {name} missing")
+        if f"pub fn {name}" not in text and f"pub const fn {name}" not in text:
+            errors.append(f"spec/polynomial.yaml: signature of {name} missing")
+    if not (ROOT / "tests" / "polynomial.rs").is_file() or "read: via" not in text:
+        errors.append("spec/polynomial.yaml: test file or citation read value missing")
+
+
 def main() -> None:
     """Report inconsistent specs and exit with a failing status if any exist."""
     errors: list[str] = []
     fns = solver_functions(errors)
     seen = set()
     check_helper_spec(errors)
+    check_polynomial_spec(errors)
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
-        if spec.stem == "implicit":
+        if spec.stem in ("implicit", "polynomial"):
             continue
         name = check_spec(spec, fns, errors)
         if name is not None:

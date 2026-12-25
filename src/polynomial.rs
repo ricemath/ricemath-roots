@@ -95,7 +95,9 @@ fn put<T>(s: &mut [T], i: usize, v: T) {
 
 /// The index that a hull slot holds (the slot stores the index as a float).
 fn idx<T: Float>(t: T, limit: usize) -> usize {
-    (0..=limit).find(|&i| T::from_usize(i) >= t).unwrap_or(limit)
+    (0..=limit)
+        .find(|&i| T::from_usize(i) >= t)
+        .unwrap_or(limit)
 }
 
 fn bad<T>(reason: &'static str) -> Error<T> {
@@ -117,7 +119,7 @@ fn bad<T>(reason: &'static str) -> Error<T> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_roots::quadratic_roots;
+/// use ricemath_roots::polynomial::quadratic_roots;
 /// let r = quadratic_roots(1.0_f64, -3.0, 2.0).unwrap();
 /// assert_eq!((r.re, r.im), ([1.0, 2.0], [0.0, 0.0]));
 /// ```
@@ -187,7 +189,7 @@ pub fn quadratic_roots<T: Float>(a: T, b: T, c: T) -> Result<SmallRoots<T, 2>, E
 /// # Examples
 ///
 /// ```
-/// use ricemath_roots::cubic_roots;
+/// use ricemath_roots::polynomial::cubic_roots;
 /// let r = cubic_roots(1.0_f64, -6.0, 11.0, -6.0).unwrap();
 /// let mut x = r.re;
 /// x.sort_by(f64::total_cmp);
@@ -281,7 +283,7 @@ fn polish<T: Float>(mut x: T, b: T, c: T, d: T) -> T {
 /// # Examples
 ///
 /// ```
-/// assert_eq!(ricemath_roots::polynomial_roots_work_len(4), 15);
+/// assert_eq!(ricemath_roots::polynomial::polynomial_roots_work_len(4), 15);
 /// ```
 ///
 /// # How it fits
@@ -403,7 +405,10 @@ fn aberth_step<T: Float>(z: &mut [Complex<T>], k: usize, n_k: Complex<T>) {
     } else {
         // A step that is not finite (a repeated point, or p' = 0): move by a fixed small step.
         let step = T::EPSILON.sqrt() * (zk.abs() + T::ONE);
-        zk.add(Complex::new(T::from_f64(0.6) * step, T::from_f64(0.8) * step))
+        zk.add(Complex::new(
+            T::from_f64(0.6) * step,
+            T::from_f64(0.8) * step,
+        ))
     };
     put(z, k, next);
 }
@@ -466,7 +471,8 @@ fn snap_real<T: Float>(c: &[T], z: &mut [Complex<T>], flags: &mut [T]) {
 /// # Examples
 ///
 /// ```
-/// use ricemath_roots::{Complex, Options, polynomial_roots, polynomial_roots_work_len};
+/// use ricemath_roots::Options;
+/// use ricemath_roots::polynomial::{Complex, polynomial_roots, polynomial_roots_work_len};
 /// // x^2 - 3x + 2, constant term first.
 /// let c = [2.0_f64, -3.0, 1.0];
 /// let mut roots = [Complex::new(0.0, 0.0); 2];
@@ -515,7 +521,11 @@ pub fn polynomial_roots<T: Float>(
     }
     let (z, _) = roots.split_at_mut(m);
     if m == 1 {
-        put(z, 0, Complex::new(-at(c, 0, T::ZERO) / at(c, 1, T::ONE), T::ZERO));
+        put(
+            z,
+            0,
+            Complex::new(-at(c, 0, T::ZERO) / at(c, 1, T::ONE), T::ZERO),
+        );
         return Ok(0);
     }
     let (lnv, rest) = work.split_at_mut(m + 1);
@@ -581,7 +591,7 @@ fn sweeps<T: Float>(
 /// # Examples
 ///
 /// ```
-/// use ricemath_roots::{Complex, polynomial_root_errors};
+/// use ricemath_roots::polynomial::{Complex, polynomial_root_errors};
 /// let c = [2.0_f64, -3.0, 1.0];
 /// let roots = [Complex::new(1.0, 0.0), Complex::new(2.0 + 1e-9, 0.0)];
 /// let mut errors = [0.0; 2];
