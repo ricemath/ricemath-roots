@@ -33,7 +33,7 @@ def _check(status: int, err: ct.Structure) -> None:
     if status == 0:
         return
     if status == 8:
-        raise OverflowError("exact integer arithmetic overflowed")
+        raise OverflowError("exact integer arithmetic overflowed")  # noqa: EM101, TRY003
     reason = bytes(err.reason).split(b"\0", 1)[0].decode()  # type: ignore[attr-defined]
     if status == 3:
         raise InvalidInputError(status, reason=reason)
@@ -44,9 +44,9 @@ def _coeffs(c: Sequence[int]) -> tuple[ct.Array[ct.c_int64], int]:
     values = list(c)
     for v in values:
         if not isinstance(v, int) or isinstance(v, bool):
-            raise TypeError("coefficients must be int")
+            raise TypeError("coefficients must be int")  # noqa: EM101, TRY003
         if not -_I64 <= v < _I64:
-            raise OverflowError("coefficient does not fit in int64")
+            raise OverflowError("coefficient does not fit in int64")  # noqa: EM101, TRY003
     return (ct.c_int64 * max(len(values), 1))(*values), len(values)
 
 
@@ -121,7 +121,7 @@ def count_real_roots_in(c: Sequence[int], a: tuple[int, int], b: tuple[int, int]
     ends = [*a, *b]
     for v in ends:
         if not -_I64 <= v < _I64:
-            raise OverflowError("interval end does not fit in int64")
+            raise OverflowError("interval end does not fit in int64")  # noqa: EM101, TRY003
     out = ct.c_uint32(0)
     types = [_P64, ct.c_size_t, *[ct.c_int64] * 4, ct.POINTER(ct.c_uint32)]
     _call("count_real_roots_in", types, arr, n, *ends, ct.byref(out))
@@ -137,7 +137,7 @@ def count_real_roots_in_rational(
     ends = [*a, *b]
     for v in ends:
         if not -_I64 <= v < _I64:
-            raise OverflowError("interval end does not fit in int64")
+            raise OverflowError("interval end does not fit in int64")  # noqa: EM101, TRY003
     out = ct.c_uint32(0)
     types = [_P64, ct.c_size_t, _P64, ct.c_size_t, *[ct.c_int64] * 4, ct.POINTER(ct.c_uint32)]
     _call("count_real_roots_in_rational", types, x, xn, y, yn, *ends, ct.byref(out))
@@ -163,8 +163,16 @@ def refine_real_roots(
     flat = (ct.c_double * max(2 * m, 1))(*[v for pair in intervals for v in pair])
     out = (_Refined * _CAP)()
     count = ct.c_size_t(0)
-    types = [_P64, ct.c_size_t, ct.POINTER(ct.c_double), ct.c_size_t, ct.c_double,
-             ct.POINTER(_Refined), ct.c_size_t, ct.POINTER(ct.c_size_t)]
+    types = [
+        _P64,
+        ct.c_size_t,
+        ct.POINTER(ct.c_double),
+        ct.c_size_t,
+        ct.c_double,
+        ct.POINTER(_Refined),
+        ct.c_size_t,
+        ct.POINTER(ct.c_size_t),
+    ]
     _call("refine_real_roots", types, arr, n, flat, m, tolerance, out, _CAP, ct.byref(count))
     return [(out[i].root, out[i].width) for i in range(count.value)]
 

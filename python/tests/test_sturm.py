@@ -1,7 +1,8 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Replay tests/fixtures_sturm/sturm.tsv (read in place) through the ctypes functions."""
 
+from collections.abc import Iterator
+from contextlib import suppress
 from pathlib import Path
 
 import pyrmathroots as r
@@ -10,7 +11,7 @@ import pytest
 TSV = Path(__file__).resolve().parents[2] / "tests" / "fixtures_sturm" / "sturm.tsv"
 
 
-def _rows():
+def _rows() -> Iterator[tuple]:
     lines = [x for x in TSV.read_text().splitlines() if not x.startswith("#")][1:]
     for line in lines:
         f = line.split("\t")
@@ -19,10 +20,12 @@ def _rows():
             ends, n = part.split(":")
             (an, ad), (bn, bd) = (e.split("/") for e in ends.split(","))
             ivs.append(((int(an), int(ad)), (int(bn), int(bd)), int(n)))
-        yield f[0], [int(x) for x in f[2].split(",")], int(f[3]), [float(x) for x in f[4].split(";") if x], ivs
+        roots = [float(x) for x in f[4].split(";") if x]
+        yield f[0], [int(x) for x in f[2].split(",")], int(f[3]), roots, ivs
 
 
-def test_replay_counts_and_roots():
+def test_replay_counts_and_roots() -> None:
+    """Replay the reference rows: exact counts or Overflow, roots within tolerance."""
     exact = 0
     for name, c, count, roots, ivs in _rows():
         try:
@@ -31,10 +34,8 @@ def test_replay_counts_and_roots():
         except OverflowError:
             pass
         for a, b, n in ivs:
-            try:
+            with suppress(OverflowError):
                 assert r.count_real_roots_in(c, a, b) == n, name
-            except OverflowError:
-                pass
         try:
             got = r.real_roots(c)
         except OverflowError:
@@ -45,7 +46,8 @@ def test_replay_counts_and_roots():
     assert exact >= 80
 
 
-def test_hand_cases():
+def test_hand_cases() -> None:
+    """Check each function on small polynomials."""
     assert r.count_real_roots([1, -3, 0, 1]) == 3
     assert r.count_real_roots_in([-2, 0, 1], (0, 1), (2, 1)) == 1
     assert r.has_multiple_root([2, -3, 0, 1]) is True
@@ -60,7 +62,8 @@ def test_hand_cases():
     assert abs(refined[0][0] + 1.879385241571817) < 1e-9
 
 
-def test_invalid_input():
+def test_invalid_input() -> None:
+    """Check the documented errors."""
     with pytest.raises(r.InvalidInputError):
         r.count_real_roots([1] * 33)
     with pytest.raises(OverflowError):
