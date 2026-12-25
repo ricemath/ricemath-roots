@@ -1,6 +1,7 @@
-//! Systems of nonlinear equations: reference roots from tools/oracle/gen_systems.py (mpmath,
+//! Systems of nonlinear equations: reference roots from `tools/oracle/gen_systems.py` (mpmath,
 //! 50 digits, shares no code with the crate), invalid inputs, stop reasons.
 
+#![allow(clippy::cast_precision_loss, clippy::needless_pass_by_value, reason = "test indices are small")]
 use ricemath_roots::Error;
 use ricemath_roots::system::{
     MAX_UNKNOWNS, SystemOptions, SystemStop, solve_system, solve_system_with_jacobian, work_len,
@@ -258,7 +259,7 @@ fn two_equations_analytic_and_difference_agree() {
 #[test]
 fn system_without_a_root_ends_with_no_progress() {
     let c = case("no_root");
-    assert!(c.root.is_empty());
+    assert_eq!(c.root.len(), 0);
     let mut x = c.x0.clone();
     let r = solve_system(
         |x: &[f64], out: &mut [f64]| {
