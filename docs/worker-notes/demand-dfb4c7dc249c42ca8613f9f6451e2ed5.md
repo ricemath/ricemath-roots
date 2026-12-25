@@ -22,3 +22,4 @@ gate fails: Ada body line 13 too long + Metrics_LSLOC exempt pragma; owner says 
 split body into 21 subunits via script; next: remove exempt pragmas, fix improper returns, run gprbuild+gnatcheck+gnatformat
 committed split; gnatcheck still LSLOC 124 on parent; moving Default_Options, Solve_System* to subunits, dropping fwd decls
 LSLOC parent 100: nesting stubs (Check,Direction>Factor>Pivot/Reflect,Newton_Step,Dogleg>Segment,Accept_Step,Set_Scales into Solve subunit tree)
+style needs spec before each stub + alphabetical order; restructuring tree: Solve{Check,Eval,Finish,Round{Direction{Factor{Pivot,Reflect},Newton_Step},Refresh{Column},Steps{Accept_Step,Dogleg{Segment},Trial}},Set_Scales}
