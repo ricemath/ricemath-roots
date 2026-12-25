@@ -43,7 +43,7 @@ Calculates the Sturm sequence of the square-free part of `c`. Unit: none. The co
 
 Valid range and errors: `InvalidInput` for an empty or zero `c`, degree above 30; `Overflow`.
 
-Derivation of the property that the counts use (Sturm's theorem). Let `S` be square-free of degree
+Derivation: the property that the counts use (Sturm's theorem). Let `S` be square-free of degree
 `d >= 1` and let `P0, ..., Pm` be the sequence of step 3. By Lemma 1, `P(i-1) = Q(i) P(i) - c(i) P(i+1)` with
 `c(i) > 0` and `Q(i)` a polynomial (the primitive step divides by a positive number, which changes
 `c(i)` but keeps it positive).

@@ -1,5 +1,5 @@
 # One table for each public function. See docs/bibliography/README.md for the form.
-# Functions that have no table here are in docs/missing-citations.txt (reason "next part").
+# Functions that have no table here are in docs/missing-citations.txt.
 
 ["brent"]
 kind = "textbook"

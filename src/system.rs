@@ -84,6 +84,13 @@ pub const MAX_UNKNOWNS: usize = 50;
 /// # See also
 ///
 /// [`solve_system`], [`solve_system_with_jacobian`].
+///
+/// # References
+///
+/// ```text
+/// - No outside source: definition (the definition is in the method page).
+/// - Method: docs/methods/system.md#work_len
+/// ```
 #[must_use]
 pub const fn work_len(n: usize) -> usize {
     2 * n * n + 11 * n
@@ -170,6 +177,13 @@ impl<T: Float> SystemRoot<T> {
     /// # See also
     ///
     /// [`SystemRoot::f`].
+    ///
+    /// # References
+    ///
+    /// ```text
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: docs/methods/system.md#systemrootx
+    /// ```
     #[must_use]
     pub fn x(&self) -> &[T] {
         self.x.get(..self.n).unwrap_or(&[])
@@ -187,6 +201,13 @@ impl<T: Float> SystemRoot<T> {
     /// # See also
     ///
     /// [`SystemRoot::x`].
+    ///
+    /// # References
+    ///
+    /// ```text
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: docs/methods/system.md#systemrootf
+    /// ```
     #[must_use]
     pub fn f(&self) -> &[T] {
         self.f.get(..self.n).unwrap_or(&[])
@@ -480,6 +501,15 @@ fn dogleg<T: Float>(ws: &mut Ws<'_, T>, newton: bool, d: T, gg: T, tt: T) {
 /// .unwrap();
 /// assert!((r.x()[0] - 2.0).abs() < 1e-9 && (r.x()[1] - 1.0).abs() < 1e-9);
 /// ```
+///
+/// # References
+///
+/// ```text
+/// - ricemath-roots project (2026), Plan and task texts of the project (domains/num-numerics-core.md and the seed brief) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
+/// - Method: docs/methods/system.md#solve_system
+/// - Gap: Powell's hybrid method and Householder QR were not read; the method text of the task is the only source
+/// - Note: Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked.
+/// ```
 pub fn solve_system<T, F>(
     mut f: F,
     x: &mut [T],
@@ -535,6 +565,15 @@ where
 /// )
 /// .unwrap();
 /// assert!(r.residual < 1e-10);
+/// ```
+///
+/// # References
+///
+/// Same method as [`crate::solve_system()`]; see its sources.
+///
+/// ```text
+/// - Gap: same method as solve_system, which has no read source
+/// - Note: The same routine with the Jacobian of the caller instead of forward differences.
 /// ```
 pub fn solve_system_with_jacobian<T, F, G>(
     mut f: F,

@@ -410,6 +410,13 @@ fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
 /// # See also
 ///
 /// [`has_multiple_root`] tests for a repeated root.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#square_free_part
+/// ```
 pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError> {
     let p = load_i64(c)?;
     if out.len() < c.len() {
@@ -453,6 +460,13 @@ pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError
 /// # See also
 ///
 /// [`square_free_part`] gives the polynomial without repeated roots.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#has_multiple_root
+/// ```
 pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
     let p = load_i64(c)?;
     Ok(sqfree(&p)?.2 >= 1)
@@ -490,6 +504,13 @@ pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
 /// # See also
 ///
 /// [`count_real_roots`] uses the sequence.
+///
+/// # References
+///
+/// ```text
+/// - Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also)
+/// - Method: docs/methods/sturm.md#sturm_sequence
+/// ```
 pub fn sturm_sequence(c: &[i64], seq_out: &mut [SturmPoly; LEN]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     *seq_out = seq.p;
@@ -529,6 +550,13 @@ fn count_all(c: &SturmPoly) -> Res<usize> {
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// ```text
+/// - Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also)
+/// - Method: docs/methods/sturm.md#count_real_roots
+/// ```
 pub fn count_real_roots(c: &[i64]) -> Result<usize, SturmError> {
     count_all(&load_i64(c)?)
 }
@@ -587,6 +615,11 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// Same method as [`crate::count_real_roots()`]; see its sources.
+///
 pub fn count_real_roots_rational(num: &[i64], den: &[i64]) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
     count_all(&load(v.get(..n).unwrap_or(&[]))?)
@@ -630,6 +663,13 @@ fn count_in_seq(c: &SturmPoly, an: i64, ad: i64, bn: i64, bd: i64) -> Res<usize>
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// ```text
+/// - Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also)
+/// - Method: docs/methods/sturm.md#count_real_roots_in
+/// ```
 pub fn count_real_roots_in(
     c: &[i64],
     a_num: i64,
@@ -667,6 +707,11 @@ pub fn count_real_roots_in(
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// Same method as [`crate::count_real_roots_in()`]; see its sources.
+///
 pub fn count_real_roots_in_rational(
     num: &[i64],
     den: &[i64],
@@ -711,6 +756,13 @@ pub fn count_real_roots_in_rational(
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// ```text
+/// - Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also)
+/// - Method: docs/methods/sturm.md#count_positive_roots
+/// ```
 pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     count_between(&seq, Pt::Rat(0, 1), Pt::PosInf)
@@ -742,6 +794,13 @@ pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError> {
 /// # See also
 ///
 /// [`count_real_roots`] counts and [`real_roots`] finds the roots.
+///
+/// # References
+///
+/// ```text
+/// - Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also)
+/// - Method: docs/methods/sturm.md#count_negative_roots
+/// ```
 pub fn count_negative_roots(c: &[i64]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     let upto_zero = count_between(&seq, Pt::NegInf, Pt::Rat(0, 1))?;
@@ -772,6 +831,13 @@ pub fn count_negative_roots(c: &[i64]) -> Result<usize, SturmError> {
 /// # See also
 ///
 /// [`count_positive_roots`] gives the exact count.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#sign_changes
+/// ```
 #[must_use]
 pub fn sign_changes(c: &[i64]) -> usize {
     let mut last = 0i32;
@@ -817,6 +883,13 @@ pub fn sign_changes(c: &[i64]) -> usize {
 /// # See also
 ///
 /// [`isolate_real_roots`] uses this bound.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#root_bound
+/// ```
 pub fn root_bound(c: &[i64]) -> Result<f64, SturmError> {
     let p = load_i64(c)?;
     let d = degree(&p).unwrap_or(0);
@@ -912,6 +985,13 @@ impl Iso<'_> {
 /// # See also
 ///
 /// [`refine_real_roots`] finishes the work; [`real_roots`] does both.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#isolate_real_roots
+/// ```
 pub fn isolate_real_roots(
     c: &[i64],
     intervals_out: &mut [(f64, f64)],
@@ -986,6 +1066,13 @@ fn horner(c: &[f64], x: f64) -> f64 {
 /// # See also
 ///
 /// [`isolate_real_roots`] makes the intervals; [`real_roots`] does both.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#refine_real_roots
+/// ```
 pub fn refine_real_roots(
     c: &[i64],
     intervals: &[(f64, f64)],
@@ -1101,6 +1188,13 @@ pub fn refine_real_roots(
 /// # See also
 ///
 /// [`isolate_real_roots`] and [`refine_real_roots`] are the two steps.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/sturm.md#real_roots
+/// ```
 pub fn real_roots(c: &[i64], roots_out: &mut [RefinedRoot]) -> Result<usize, SturmError> {
     let mut iv = [(0.0f64, 0.0f64); MAX_DEGREE];
     let n = isolate_real_roots(c, &mut iv)?;
