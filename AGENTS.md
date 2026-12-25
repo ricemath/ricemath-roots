@@ -78,6 +78,8 @@
 
 12. The Java package `java/` binds the C library with the final Java 22 Foreign Function and Memory API, no JNI and no third-party dependency. Java rows edit `java/`, `tools/gate.sh`, and the user pages and page checker for the document row; add at most 30 new files. Compile with `--release 22 -Xlint:all -Werror`, run plain Java main tests with `--enable-native-access=ALL-UNNAMED`, and run `javadoc -Xdoclint:all` without warnings. A missing Java tool fails the gate; do not download or skip it.
 
+13. The Kotlin package `kotlin/` (`com.ricemath.roots.kotlin`) wraps the Java classes of `java/` and does no calculation. It is for the desktop and server JVM (Java 22 or later), not Android. Kotlin rows edit `kotlin/`, `tools/gate.sh`, and the user pages and page checker for the document row; add at most 30 new files. Compile with `kotlinc -Werror`, run the plain test programs (`TestMainKt`) with `--enable-native-access=ALL-UNNAMED`. A missing `kotlinc` fails the gate; do not download or skip it.
+
 ## 6. Where things are
 
 | Path | Content |
