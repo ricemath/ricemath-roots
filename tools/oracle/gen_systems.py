@@ -35,10 +35,23 @@ def fmt_roots(values: list) -> str:
     return ";".join(mp.nstr(v, 40, min_fixed=-50, max_fixed=50) for v in values)
 
 
+def newton_root(fn, x0: list[float]) -> list:
+    """Newton's method at DPS digits with the mpmath numeric Jacobian; `fn` takes a list."""
+    x = mp.matrix([mp.mpf(v) for v in x0])
+    for _ in range(200):
+        fx = mp.matrix(fn(list(x)))
+        step = mp.lu_solve(mp.jacobian(lambda *a: fn(list(a)), list(x)), -fx)
+        x += step
+        if mp.norm(step) < mp.mpf(10) ** (-DPS + 8):
+            return [x[i] for i in range(len(x0))]
+    msg = "Newton did not converge"
+    raise ValueError(msg)
+
+
 def linear() -> tuple[str, list[float], list[float], list]:
     """A x = b with A_ij = 1/(i+j+2) (+4 on the diagonal) and b_i = i + 1, n = 4."""
     n = 4
-    a = [[mp.mpf(4 if i == j else 0) + mp.mpf(1) / (i + j + 2) for j in range(n)] for i in range(n)]
+    a = [[mp.mpf(float(mp.mpf(4 if i == j else 0) + mp.mpf(1) / (i + j + 2))) for j in range(n)] for i in range(n)]
     b = [mp.mpf(i + 1) for i in range(n)]
     root = mp.lu_solve(mp.matrix(a), mp.matrix(b))
     data = [float(a[i][j]) for i in range(n) for j in range(n)] + [float(v) for v in b]
@@ -47,8 +60,8 @@ def linear() -> tuple[str, list[float], list[float], list]:
 
 def rosenbrock() -> tuple[str, list[float], list[float], list]:
     """F = (10 (x2 - x1^2), 1 - x1) from (-1.2, 1)."""
-    root = mp.findroot([lambda x, y: 10 * (y - x * x), lambda x, y: 1 - x], (mp.mpf("-1.2"), mp.mpf(1)))
-    return "rosenbrock", [-1.2, 1.0], [], [root[0], root[1]]
+    root = newton_root(lambda v: [10 * (v[1] - v[0] ** 2), 1 - v[0]], [-1.2, 1.0])
+    return "rosenbrock", [-1.2, 1.0], [], root
 
 
 def powell_singular() -> tuple[str, list[float], list[float], list]:
@@ -61,20 +74,19 @@ def boundary10() -> tuple[str, list[float], list[float], list]:
     n = 10
     h = mp.mpf(1) / (n + 1)
 
-    def fn(*x):
+    def fn(x):
         xs = [mp.mpf(0), *x, mp.mpf(0)]
         t = lambda i: i * h  # noqa: E731
         return [2 * xs[i] - xs[i - 1] - xs[i + 1] + h * h * (xs[i] + t(i) + 1) ** 3 / 2 for i in range(1, n + 1)]
 
     start = [float(i * h * (i * h - 1)) for i in range(1, n + 1)]
-    root = mp.findroot(fn, tuple(mp.mpf(v) for v in start))
-    return "boundary10", start, [], [root[i] for i in range(n)]
+    return "boundary10", start, [], newton_root(fn, start)
 
 
 def circle_hyperbola() -> tuple[str, list[float], list[float], list]:
     """x^2 + y^2 = 4 and x y = 1 from (2, 0.5)."""
-    root = mp.findroot([lambda x, y: x * x + y * y - 4, lambda x, y: x * y - 1], (mp.mpf(2), mp.mpf("0.5")))
-    return "circle_hyperbola", [2.0, 0.5], [], [root[0], root[1]]
+    root = newton_root(lambda v: [v[0] ** 2 + v[1] ** 2 - 4, v[0] * v[1] - 1], [2.0, 0.5])
+    return "circle_hyperbola", [2.0, 0.5], [], root
 
 
 def no_root() -> tuple[str, list[float], list[float], list]:
