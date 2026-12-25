@@ -18,7 +18,7 @@ def _failing_cases() -> list:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_public_errors_caught_by_roots_error(suffix: str) -> None:
-    """Given failing inputs, when public bisect raises, then RootsError and the subclass catch it."""
+    """Given failing inputs, when bisect raises, then RootsError and the subclass catch it."""
     solve = getattr(r, "bisect" + suffix)
     for callback, lo, hi, kind in _failing_cases():
         with pytest.raises(r.RootsError) as caught:
@@ -30,7 +30,7 @@ def test_public_errors_caught_by_roots_error(suffix: str) -> None:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_expand_bracket_error_caught_by_roots_error(suffix: str) -> None:
-    """Given a function with no sign change, when expand_bracket runs out of steps, then RootsError catches it."""
+    """Given no sign change, when expand_bracket runs out of steps, then RootsError catches it."""
     solve = getattr(r, "expand_bracket" + suffix)
     with pytest.raises(r.RootsError) as caught:
         solve(lambda _x: 1.0, -1.0, 1.0, 2.0, 1)
