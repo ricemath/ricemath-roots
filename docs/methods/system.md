@@ -33,7 +33,9 @@ Jacobian. The code does (the helper functions are in the same file):
 3. The trust radius starts at `d = 100 max(|x/sc|, 1)` (the norm of the scaled point). Each pass first stops
    with `Residual` when `max|F_i| <= f_tol`.
 4. When `J` is needed: `fd_jacobian` makes it by forward differences, column `j` with the step
-   `sqrt(eps) max(|x_j|, sc_j)` (or the `step` option) and `n` calls of `f`; if the calls would pass
+   `sqrt(eps) max(|x_j|, sc_j)` (or the `step` option) and `n` calls of `f`. Column `j` is `(F(x + h e_j) - F(x))/h` times `sc_j`, so `J`
+   is the Jacobian for the scaled unknowns `x_j/sc_j` (a Jacobian of the caller is multiplied the same way,
+   column by column). If the calls would pass
    `max_evals` the run stops with `EvaluationLimit`. A step that `f` refuses is tried in the other direction;
    both refused is `InvalidInput`.
 5. `direction`: Householder QR with column pivoting of a copy of `J` (`factor`); when `J` is not singular the
