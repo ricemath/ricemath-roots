@@ -97,3 +97,51 @@ public func statusName(_ status: Int32) -> String {
 public func version() -> String {
     String(cString: rm_roots_version())
 }
+
+/// Why a system run ended without an error.
+public enum SystemStop: Int32, Sendable, Equatable {
+    /// The largest residual is at or below `fTol`.
+    case residual = 1
+    /// The step is at or below `xTol` and the residual is small.
+    case step = 2
+    /// No progress: a local minimum of the residual, perhaps no root.
+    case noProgress = 3
+    /// The limit of function calls was reached.
+    case evaluationLimit = 4
+}
+
+/// Settings of a system solver. `scale` and `step` are nil or hold one value above 0 for each unknown.
+public struct SystemOptions<T: RootsFloat>: Sendable, Equatable {
+    /// Residual tolerance (unit of the residuals).
+    public var fTol: T
+    /// Step tolerance (unit of x).
+    public var xTol: T
+    /// Most calls of the function.
+    public var maxEvals: UInt32
+    public var scale: [T]?
+    public var step: [T]?
+
+    public init(fTol: T, xTol: T, maxEvals: UInt32, scale: [T]? = nil, step: [T]? = nil) {
+        self.fTol = fTol
+        self.xTol = xTol
+        self.maxEvals = maxEvals
+        self.scale = scale
+        self.step = step
+    }
+}
+
+/// The result of a system solver that found a root.
+public struct SystemRoot<T: RootsFloat>: Sendable, Equatable {
+    /// The root.
+    public var x: [T]
+    /// The residuals at the root.
+    public var f: [T]
+    public var stop: SystemStop
+    /// The largest residual.
+    public var residual: T
+    /// Condition estimate of the Jacobian.
+    public var condition: T
+    public var iterations: UInt32
+    public var evaluations: UInt32
+    public var jacobianEvaluations: UInt32
+}

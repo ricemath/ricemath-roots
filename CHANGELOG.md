@@ -9,11 +9,13 @@ Changes after the last release:
 
 - The C library and Python (ctypes) have the real root count and isolation functions of `ricemath_roots::sturm` (`rm_roots_count_real_roots`, `rm_roots_real_roots` and others; new status 8 `RM_ROOTS_OVERFLOW`).
 - The real root count and isolation functions are also in Java, C#, Perl, Fortran, MATLAB and Octave, R and COBOL (`roots_count_real_roots` in R; none for `sturm_sequence` and `square_free_part`).
+- The polynomial roots (`quadratic_roots`, `cubic_roots`, `polynomial_roots`, `polynomial_root_errors`, `polynomial_roots_work_len`) are now in Go, Ada, JavaScript and WebAssembly and the Excel add-in.
 - The source rule of the owner (2026-12-25) is in `AGENTS.md`, section 1: only public academic papers, government publications and open source works with a licence that fits MIT OR Apache-2.0; no paid standard. No result changed.
 - The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
 - The coverage tests of Kotlin, PHP, Swift and Visual Basic read the C header and `docs/language-coverage.md`; no Swift test skips, and `swift/Package.swift` has no `unsafeFlags`.
 
 - The system solvers are also in Kotlin (`solveSystem`, `solveSystemWithJacobian`, `systemWorkLen`, `systemOptionsDefault`, `F32` twins) and in Visual Basic (through the C# methods; the VBA module declares the C functions). C# has a public `Roots.SystemWorkLen`.
+- The system solvers are also in PHP (`Roots::solveSystem`, `solveSystemWithJacobian`, `systemWorkLen`, `systemOptionsDefault`, `F32` twins) and in Swift (`solveSystem`, `solveSystemWithJacobian`, `systemWorkLen`, `systemOptionsDefault(for:)`, for `Double` and `Float`). Their lines are removed from `docs/language-coverage.md`.
 - The system solvers are also in Go (`SolveSystem`), Ada (`Solve_System`) and JavaScript (`solveSystem`); the Excel add-in has none, and its page says why.
 - The system solvers are in the C library (`rm_roots_solve_system`, `rm_roots_solve_system_with_jacobian`, `_f32` twins), in Python (ctypes), in C#, in Fortran, in Java, in Perl and in R.
 - Python: the wheels workflow builds a source package and wheels for free-threaded Python 3.14t (artifacts named `extra-*`, not published); the `ctypes` layer can load the C exports from the pyo3 module file.

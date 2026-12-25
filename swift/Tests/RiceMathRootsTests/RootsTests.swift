@@ -46,6 +46,11 @@ private struct Catalog {
     }
 }
 
+/// The residuals of the Rosenbrock system (a function, not a closure value, so that the tests can share it).
+private func rosenbrockResiduals(_ x: [Double]) -> [Double] {
+    [10 * (x[1] - x[0] * x[0]), 1 - x[0]]
+}
+
 final class RootsTests: XCTestCase {
     func testHeaderCoverage() throws {
         let repo = try env("RICEMATH_ROOTS_REPO")
@@ -210,6 +215,86 @@ final class RootsTests: XCTestCase {
         XCTAssertThrowsError(try newton({ (_: Double) -> (Double, Double) in throw Boom() }, 0, 1, 0.5))
         XCTAssertThrowsError(try halley({ (_: Float) -> (Float, Float, Float) in throw Boom() }, 0, 1, 0.5))
         XCTAssertEqual(try brent({ (x: Double) in x - 0.25 }, 0, 1).root, 0.25)
+    }
+
+    /// One column of the reference file of the systems that the Java tests use.
+    private func column(_ name: String, _ col: Int) throws -> [Double] {
+        let text = try String(contentsOfFile: try env("RICEMATH_ROOTS_REPO") + "/tests/systems_data/systems.tsv", encoding: .utf8)
+        for line in text.split(separator: "\n") {
+            let c = line.split(separator: "\t", omittingEmptySubsequences: false)
+            if c[0] == name { return c[col].split(separator: ";").map { Double($0)! } }
+        }
+        throw TestSetupError(description: "reference \(name) is missing")
+    }
+
+    private func close<T: RootsFloat>(_ a: [T], _ b: [Double], _ tol: Double) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { abs(Double($0) - $1) < tol }
+    }
+
+    func testSystemsReplayOfTheReferenceFile() throws {
+        XCTAssertEqual(systemWorkLen(2), 30)
+        XCTAssertEqual(systemWorkLen(0), 0)
+        XCTAssertEqual(systemWorkLen(51), 0)
+        let o: SystemOptions<Double> = systemOptionsDefault()
+        XCTAssertGreaterThan(o.maxEvals, 0)
+        XCTAssertGreaterThan(o.fTol, 0)
+        XCTAssertNil(o.scale)
+        XCTAssertGreaterThan(Double(systemOptionsDefault(for: Float.self).fTol), o.fTol)
+        let start = try column("rosenbrock", 2), root = try column("rosenbrock", 4)
+        let f: ([Double]) throws -> [Double] = { x in [10 * (x[1] - x[0] * x[0]), 1 - x[0]] }
+        let jac: ([Double]) throws -> [Double] = { x in [-20 * x[0], 10, -1, 0] }
+        let plain = try solveSystem(f, start, options: o)
+        let with = try solveSystemWithJacobian(f, jac, start, options: o)
+        XCTAssertTrue(close(plain.x, root, 1e-9))
+        XCTAssertTrue(close(with.x, root, 1e-9))
+        XCTAssertGreaterThan(with.jacobianEvaluations, 0)
+        let c64 = try column("circle_hyperbola", 4), s0 = try column("circle_hyperbola", 2)
+        let s32 = s0.map { Float($0) }
+        let g: ([Float]) throws -> [Float] = { x in [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1] }
+        let gj: ([Float]) throws -> [Float] = { x in [2 * x[0], 2 * x[1], x[1], x[0]] }
+        let r32 = try solveSystem(g, s32)
+        let j32 = try solveSystemWithJacobian(g, gj, s32)
+        XCTAssertTrue(close(r32.x, c64, 1e-3))
+        XCTAssertTrue(close(j32.x, c64, 1e-3))
+        let h: ([Double]) throws -> [Double] = { x in [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1] }
+        let scaled = SystemOptions<Double>(fTol: o.fTol, xTol: o.xTol, maxEvals: o.maxEvals, scale: [1, 1], step: [1e-7, 1e-7])
+        let sc = try solveSystem(h, s0, options: scaled)
+        XCTAssertTrue(close(sc.x, c64, 1e-8))
+    }
+
+    func testSystemsErrors() throws {
+        struct Boom: Error, Equatable {}
+        // A start point with a wrong length: the error names the kind.
+        for bad in [[Double](), [Double](repeating: 1, count: 51)] {
+            XCTAssertThrowsError(try solveSystem(rosenbrockResiduals, bad)) {
+                guard case .invalidInput? = $0 as? RootsError else { return XCTFail("kind") }
+                XCTAssertEqual(($0 as? RootsError)?.kind, "invalid_input")
+            }
+        }
+        // A result of the wrong length refuses the point.
+        XCTAssertThrowsError(try solveSystem({ (_: [Double]) in [0.0] }, [1, 1])) {
+            guard case .invalidInput? = $0 as? RootsError else { return XCTFail("kind") }
+        }
+        // Scale of the wrong length.
+        let o = SystemOptions<Double>(fTol: 1e-10, xTol: 1e-10, maxEvals: 100, scale: [1])
+        XCTAssertThrowsError(try solveSystem(rosenbrockResiduals, [1, 1], options: o)) {
+            guard case .invalidInput? = $0 as? RootsError else { return XCTFail("kind") }
+        }
+        // An error in the callback stops the solve and reaches the caller; the process goes on.
+        var calls = 0
+        XCTAssertThrowsError(try solveSystem({ (_: [Double]) -> [Double] in calls += 1; throw Boom() }, [1, 1])) {
+            XCTAssertEqual($0 as? Boom, Boom())
+        }
+        XCTAssertEqual(calls, 1)
+        XCTAssertThrowsError(try solveSystemWithJacobian(rosenbrockResiduals, { (_: [Double]) -> [Double] in throw Boom() }, [-1.2, 1])) {
+            XCTAssertEqual($0 as? Boom, Boom())
+        }
+        XCTAssertThrowsError(try solveSystem({ (_: [Float]) -> [Float] in throw Boom() }, [1, 1] as [Float])) {
+            XCTAssertEqual($0 as? Boom, Boom())
+        }
+        let again = try solveSystem(rosenbrockResiduals, try column("rosenbrock", 2))
+        let want = try column("rosenbrock", 4)
+        XCTAssertTrue(close(again.x, want, 1e-9))
     }
 
     func testFourThreads() async throws {

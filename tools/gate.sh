@@ -698,6 +698,7 @@ else
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
   node --test wasm/tests/readme.mjs
   RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/system.mjs
+  RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/polynomial.mjs
   RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/typescript/consumer.mjs
 fi
 
@@ -1191,7 +1192,7 @@ have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
   || fail "PHP 8.2 or newer with the ffi extension is required"
 for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest InstallTest; do
+for test in CoverageTest BindingTest SystemTest ReplayTest LoaderTest DocumentationTest InstallTest; do
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
     php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
 done
