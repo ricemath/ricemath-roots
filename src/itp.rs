@@ -4,7 +4,7 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-ITP-SOLVER`; tests in `tests/itp.rs`, spec in `spec/itp.yaml`.
+//! The specification is in `spec/itp.yaml` and the tests are in `tests/itp.rs`.
 //!
 //! Signature to write:
 //!
@@ -15,7 +15,7 @@
 //! Citations:
 //!
 //! - Oliveira, I. F. D. and Takahashi, R. H. C. (2020), ACM Trans. Math. Softw. (title, volume
-//!   and doi: missing; read: via the ricemath plan, the paper was not read).
+//!   and doi: missing; read: via the text that asked for this function, the paper was not read).
 //! - Parameters fixed in this crate: kappa1 = 0.2 / (b - a) of the start bracket, kappa2 = 2,
 //!   n0 = 1; epsilon = xtol / 2 (so `n_half` = ceil(log2((b - a) / xtol))), or EPSILON * max(|a|,
 //!   |b|) / 2 when xtol is 0. The run stops with the rule of `Options`.
@@ -69,6 +69,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::brent()`] uses safeguarded interpolation.
+///
+/// # References
+///
+/// ```text
+/// - Oliveira and others (2020), The ITP method (title as given in spec/itp.yaml; volume, pages and doi not checked) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
+/// - Method: docs/methods/itp.md#itp
+/// - Gap: the paper was not read and has no locator; title, volume and doi not checked
+/// - Note: The paper was not read; title, volume and doi are not checked.
+/// ```
 pub fn itp<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

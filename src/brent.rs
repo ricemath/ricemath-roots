@@ -3,8 +3,8 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-BRENT-SOLVER`; validated by `tests/brent.rs`
-//! and `spec/brent.yaml`.
+//! The specification is in `spec/brent.yaml` and the tests are in
+//! `tests/brent.rs`.
 //!
 //! Signature to write:
 //!
@@ -70,6 +70,14 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::toms748()`] uses higher-order interpolation.
+///
+/// # References
+///
+/// ```text
+/// - Brent (1973), Algorithms for Minimization Without Derivatives, chapter 4, section 2, pages 48-51 (read directly; algorithm)
+/// - Method: docs/methods/brent.md#brent
+/// - Note: The crate has its own tolerance rule (xtol + rtol |x|, not Brent's 2 eps |b| + t), writes the interpolation as a Lagrange form with scaled ordinates, accepts a step with its own limit, and keeps steps for bisection near the iteration limit. Brent's book has none of these.
+/// ```
 pub fn brent<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
