@@ -73,6 +73,14 @@ package body Test_Systems with SPARK_Mode => Off is
       return M;
    end Max_Err;
 
+   function Infinity return Long_Float;
+   function Infinity return Long_Float is
+      Big : Long_Float := Long_Float'Last;
+   begin
+      Big := Big * 2.0;
+      return Big;
+   end Infinity;
+
    procedure Circle (X : Vector; Fx : out Vector; Allowed : out Boolean);
    procedure Circle (X : Vector; Fx : out Vector; Allowed : out Boolean) is
    begin
@@ -252,7 +260,7 @@ package body Test_Systems with SPARK_Mode => Off is
       begin
          Reject (Solve_Circle (Empty), Bad_Count);
          Reject (Solve_Circle (Big), Bad_Count);
-         Reject (Solve_Circle ([1.0, Long_Float'Last * 2.0]), Bad_Start);
+         Reject (Solve_Circle ([1.0, Infinity]), Bad_Start);
          Bad.F_Tol := -1.0;
          Reject (Solve_Circle ([2.0, 0.5], Bad), Bad_Tolerance);
          Bad := Default_Options;
