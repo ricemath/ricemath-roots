@@ -274,6 +274,43 @@ package body Test_Polynomial with SPARK_Mode => Off is
       Ada.Text_IO.Close (File);
       return Result;
    end Read;
+   --  Given docs/ada.md, Then it holds the example code and its printed output.
+   procedure Doc_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Doc_Example (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package Real_IO is new Ada.Text_IO.Float_IO (Long_Float);
+      C    : constant P.Real_Array := [5.0, 2.0, 1.0];
+      Z    : P.Complex_Array (0 .. 1);
+      Work : P.Real_Array (0 .. P.Polynomial_Roots_Work_Len (2) - 1);
+      R    : P.Outcome;
+      File : Ada.Text_IO.File_Type;
+      Code, First, Second : Boolean := False;
+      Line_Re, Line_Im : String (1 .. 12);
+   begin
+      P.Polynomial_Roots (C, Z, Work, Result => R);
+      Assert (R.Status = Ok, "example runs");
+      Real_IO.Put (Line_Re, Z (0).Re, Aft => 6, Exp => 0);
+      Real_IO.Put (Line_Im, Z (0).Im, Aft => 6, Exp => 0);
+      Assert (Ada.Strings.Fixed.Trim (Line_Re, Ada.Strings.Both) & " "
+              & Ada.Strings.Fixed.Trim (Line_Im, Ada.Strings.Both)
+              = "-1.000000 2.000000", "first root prints as the document");
+      Real_IO.Put (Line_Im, Z (1).Im, Aft => 6, Exp => 0);
+      Assert (Ada.Strings.Fixed.Trim (Line_Im, Ada.Strings.Both)
+              = "-2.000000", "second root prints as the document");
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "../docs/ada.md");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            Code := Code or else Line = "P.Polynomial_Roots (C, Z, Work, Result => R);";
+            First := First or else Line = "-1.000000 2.000000";
+            Second := Second or else Line = "-1.000000 -2.000000";
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Code and then First and then Second,
+              "docs/ada.md holds the example");
+   end Doc_Example;
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
@@ -281,6 +318,7 @@ package body Test_Polynomial with SPARK_Mode => Off is
       Register_Routine (T, Check_Small'Access, "quadratic and cubic");
       Register_Routine (T, Check_Invalid'Access, "invalid input and limit");
       Register_Routine (T, Check_Errors'Access, "root error bounds");
+      Register_Routine (T, Doc_Example'Access, "polynomial example in docs/ada.md");
    end Register_Tests;
    function Tab_Field (Line : String; Index : Natural) return String is
       First : Positive := Line'First;

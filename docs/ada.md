@@ -77,6 +77,11 @@ Each solver is generic over your function. To use local state, declare a nested 
 | [`Newton`](#newton) | Uses the slope | `Newton (A, B, X0, O)` |
 | [`Halley`](#halley) | Uses the slope and the slope of the slope | `Halley (A, B, X0, O)` |
 | [`Expand_Bracket`](#expand_bracket) | Looks for an interval with a sign change | `Expand_Bracket (A, B, Factor, Max_Steps)` |
+| [`Quadratic_Roots`](#quadratic_roots) | The two roots of a quadratic, real or complex | `Quadratic_Roots (A, B, C)` |
+| [`Cubic_Roots`](#cubic_roots) | The three roots of a cubic, real or complex | `Cubic_Roots (A, B, C, D)` |
+| [`Polynomial_Roots`](#polynomial_roots) | All roots of a polynomial of any degree | `Polynomial_Roots (C, Z, Work, O, R)` |
+| [`Polynomial_Root_Errors`](#polynomial_root_errors) | A bound for the distance of each root to the true root | `Polynomial_Root_Errors (C, Z, E, R)` |
+| [`Polynomial_Roots_Work_Len`](#polynomial_roots_work_len) | The length of the work array | `Polynomial_Roots_Work_Len (Degree)` |
 | [`Default_Options`](#default_options) | The standard settings | `Default_Options` |
 | [`Solve_System`](#solve_system) | Root of a system of n equations | `Solve (X0, O)` |
 | [`Solve_System_With_Jacobian`](#solve_system_with_jacobian) | The same, with your Jacobian | `Solve (X0, O)` |
@@ -219,6 +224,76 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 - **Errors:** A record, as for `Bisect`. `Invalid_Input`: `Factor` is not finite or not greater than 1, or an end is not finite or overflows. `Non_Finite_Value`: `F` returned NaN or infinity. `No_Sign_Change`: no zero and no sign change appeared within `Max_Steps`; use a larger `Factor` or `Max_Steps`.
 - **Example:** The Quick start program widens an interval and prints `expanded [-0.25000000000, 1.75000000000] evaluations 6`.
 - **Method:** Widening about a fixed centre: each step multiplies the width by `Factor`.
+
+### `Quadratic_Roots`
+
+- **In plain words:** Gives the two roots of `A x^2 + B x + C`, with no loss of digits by cancellation. It is in the package `Ricemath_Roots.Generic_Polynomial`. The instances are `Long_Float_Polynomial` and `Float_Polynomial`.
+- **Call:** `R : constant Outcome := Quadratic_Roots (1.0, -3.0, 2.0);`
+- **Inputs:** `A`, `B`, `C` (type `Real`, unit of the equation). `A` is the leading coefficient. All are finite and `A` is not 0.
+- **Result:** An `Outcome`. When `Status = Ok`, select `Small`: a `Small_Roots` with `Count` (2) and the arrays `Re` and `Im` (indexes 0 to 2; unit U). Real roots come in ascending order. A complex pair has the positive imaginary part first.
+- **Errors:** `Invalid_Input` when an input is not finite or `A` is 0. Exceptions are not used.
+- **Example:** `Quadratic_Roots (1.0, -3.0, 2.0)` has the roots 1 and 2.
+- **Method:** The stable quadratic formula.
+
+### `Cubic_Roots`
+
+- **In plain words:** Gives the three roots of `A x^3 + B x^2 + C x + D`.
+- **Call:** `R : constant Outcome := Cubic_Roots (1.0, 0.0, 0.0, -1.0);`
+- **Inputs:** `A`, `B`, `C`, `D` (type `Real`). `A` is the leading coefficient and is not 0. All are finite.
+- **Result:** As for `Quadratic_Roots`, with `Count` = 3. The real root is first.
+- **Errors:** `Invalid_Input`, or an error of `Brent` (for example `Iteration_Limit`).
+- **Example:** `Cubic_Roots (1.0, 0.0, 0.0, -1.0)` has the real root 1 and a complex pair.
+- **Method:** A real root by `Brent`, then the quadratic that is left.
+
+### `Polynomial_Roots`
+
+- **In plain words:** Finds all roots of a polynomial of any degree, real or complex. Use it when the degree is above 3.
+- **Call:** `P.Polynomial_Roots (C, Z, Work, Result => R);` and with your options `P.Polynomial_Roots (C, Z, Work, O, R);`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `Coefficients` | `Real_Array` | none | The coefficients, constant term first (ascending powers) | At least 2 values, all finite, the last one not 0 |
+  | `Roots` | `Complex_Array` (`in out`) | U | Receives the roots (`Re`, `Im`) | Exactly `Coefficients'Length - 1` elements |
+  | `Work` | `Real_Array` (`in out`) | none | Work memory | At least `Polynomial_Roots_Work_Len (Degree)` elements |
+  | `O` | `Options` | none | Only `Max_Iter` is read | Valid options |
+
+- **Result:** `Result` is an `Outcome`. When `Status = Ok`, `Sweeps` is the number of sweeps and `Roots` holds the roots. Roots at 0 come last.
+- **Errors:** `Invalid_Input` (a wrong length, a value that is not finite, a leading coefficient of 0, bad options) and `Iteration_Limit` (a root did not stop within `Max_Iter` sweeps). Exceptions are not used.
+- **Example:** The roots of `x^2 + 2x + 5`, constant term first:
+
+```ada
+P.Polynomial_Roots (C, Z, Work, Result => R);
+```
+
+  `C` is `[5.0, 2.0, 1.0]`. The real and imaginary parts of the two roots are printed by the test that checks this page:
+
+```text
+-1.000000 2.000000
+-1.000000 -2.000000
+```
+
+- **Method:** Aberth-Ehrlich iteration with start values from the Newton polygon.
+
+### `Polynomial_Root_Errors`
+
+- **In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `Polynomial_Roots`.
+- **Call:** `P.Polynomial_Root_Errors (C, Z, E, R);`
+- **Inputs:** `Coefficients` as above, `Roots` (the output of `Polynomial_Roots`), `Errors` (`out`, one value per root).
+- **Result:** `Errors (I)` is a bound in the unit U for root I.
+- **Errors:** `Invalid_Input` for a wrong length or bad coefficients.
+- **Example:** Call it with the `C` and `Z` of the example above.
+- **Method:** The bound `n |p / p'|` at each root.
+
+### `Polynomial_Roots_Work_Len`
+
+- **In plain words:** Tells you how long the `Work` array must be.
+- **Call:** `Polynomial_Roots_Work_Len (Degree)`
+- **Inputs:** `Degree` (at least 1).
+- **Result:** `3 * (Degree + 1)`.
+- **Errors:** None.
+- **Example:** `Polynomial_Roots_Work_Len (2)` is 9.
+- **Method:** It returns a fixed formula.
 
 ### `Default_Options`
 
