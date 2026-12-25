@@ -1,0 +1,58 @@
+# Spec of the real-root functions (one file for the module src/sturm.rs); checked by tools/check_specs.py.
+name: sturm
+module: sturm
+status: implemented
+row: ROOTS-VALIDATION-REPORT-HAS-EVERY-FUNCTION
+signature: "pub fn count_real_roots(c: &[i64]) -> Result<usize, SturmError>"
+summary: "Exact count of the distinct real roots of an integer polynomial (Sturm sequence), isolation and refinement of the roots."
+formula: "V(a) - V(b), where V(x) is the number of sign changes of the Sturm sequence P, P', -rem(P, P'), ... at x; the roots are counted without multiplicity in the half-open interval (a, b]."
+range: "degree 0 to 30 (MAX_DEGREE); coefficients are i64, constant term first; a count is exact or the error Overflow, never another number."
+functions:
+  - count_negative_roots
+  - count_positive_roots
+  - count_real_roots
+  - count_real_roots_in
+  - count_real_roots_in_rational
+  - count_real_roots_rational
+  - has_multiple_root
+  - isolate_real_roots
+  - real_roots
+  - refine_real_roots
+  - root_bound
+  - sign_changes
+  - square_free_part
+  - sturm_sequence
+signatures:
+  - "pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError>"
+  - "pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError>"
+  - "pub fn sturm_sequence(c: &[i64], seq_out: &mut [SturmPoly; LEN]) -> Result<usize, SturmError>"
+  - "pub fn count_real_roots(c: &[i64]) -> Result<usize, SturmError>"
+  - "pub fn count_real_roots_rational(num: &[i64], den: &[i64]) -> Result<usize, SturmError>"
+  - "pub fn count_real_roots_in(c: &[i64], a_num: i64, a_den: i64, b_num: i64, b_den: i64) -> Result<usize, SturmError>"
+  - "pub fn count_real_roots_in_rational(num: &[i64], den: &[i64], a_num: i64, a_den: i64, b_num: i64, b_den: i64) -> Result<usize, SturmError>"
+  - "pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError>"
+  - "pub fn count_negative_roots(c: &[i64]) -> Result<usize, SturmError>"
+  - "pub fn sign_changes(c: &[i64]) -> usize"
+  - "pub fn root_bound(c: &[i64]) -> Result<f64, SturmError>"
+  - "pub fn isolate_real_roots(c: &[i64], intervals_out: &mut [(f64, f64)]) -> Result<usize, SturmError>"
+  - "pub fn refine_real_roots(c: &[i64], intervals: &[(f64, f64)], tolerance: f64, roots_out: &mut [RefinedRoot]) -> Result<usize, SturmError>"
+  - "pub fn real_roots(c: &[i64], roots_out: &mut [RefinedRoot]) -> Result<usize, SturmError>"
+citations:
+  - source: "Sturm sequence and the count of the real roots of a polynomial (classical method, no source text)"
+    locator: "missing"
+    read: none
+  - source: "Descartes rule of signs and a bound on the size of the roots (classical method, no source text)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact counts from the factors of each polynomial; tests/fixtures_sturm/sturm.tsv from tools/oracle/gen_sturm.py (Python integers and fractions, no code of the crate)"
+    test: tests/sturm.rs
+  - route: X
+    what: "the roots of the fixture (30 digits) lie inside the isolating intervals, and real_roots is within 4 ulp of them for well-separated roots"
+    test: tests/sturm.rs
+  - route: P
+    what: "hand cases, the values at infinity, the bound of Descartes on the positive roots, invalid inputs"
+    test: tests/sturm.rs
+evaluations: "0 function evaluations; integer arithmetic in i128, and the error Overflow when a value does not fit"
+types: [f64]
