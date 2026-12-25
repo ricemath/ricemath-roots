@@ -8,11 +8,13 @@ import os
 import struct
 import sys
 from pathlib import Path
+from typing import Any
 
 import pyrmathroots as r
 import pytest
 from pyrmathroots import _native as native
-from pyrmathroots._solvers import Bracket, _run_native
+from pyrmathroots._solvers import RootsError as SolverRootsError
+from pyrmathroots._solvers import _run_native
 from test_bisect import _check
 
 
@@ -114,6 +116,8 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
     if method in {"newton", "halley"}:
         args += (_number(problem[4]),)
     status, expected = int(fields[5 if expansion else 4]), fields[6 if expansion else 5 :]
+    # Root results and bracket results have different attributes; the request picks the branch.
+    result: Any
     try:
         if python:
             callback = _python_callback(problem, method)
@@ -130,15 +134,18 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
         keys = ("lo", "hi", "f_lo", "f_hi") if expansion else ("root", "value", "lo", "hi")
         actual += [_bits(getattr(result, key), precision) for key in keys]
         actual += (
+            # Branch on the request, not isinstance: the compiled module has its own Bracket class.
             [str(result.evaluations)]
-            if isinstance(result, Bracket)
+            if expansion
             else [
                 str(result.iterations),
                 str(result.evaluations),
                 str(int(result.stop)),
             ]
         )
-    except r.RootsError as error:
+    # An installed wheel has two RootsError class trees: the compiled module's, and the one of
+    # _solvers, which _run_native raises. Both must be caught; no other class is caught here.
+    except (r.RootsError, SolverRootsError) as error:
         actual = [str(error.status)]
         if error.status == LIMIT_STATUS and not expansion:
             detail = vars(error)
