@@ -1,9 +1,6 @@
 separate (Ricemath_Roots.Generic_Systems.Solve)
 procedure Eval
-  (W    : in out Workspace;
-   Pt   : Vector;
-   Res  : out Vector;
-   Kind : out Eval_Kind)
+  (W : in out Workspace; Pt : Vector; Res : out Vector; Kind : out Eval_Kind)
 is
    Allowed : Boolean;
 begin

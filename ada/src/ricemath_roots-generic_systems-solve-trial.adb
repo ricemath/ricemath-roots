@@ -1,6 +1,5 @@
 separate (Ricemath_Roots.Generic_Systems.Solve)
-procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real)
-is
+procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real) is
    N                        : constant Natural := W.N;
    Pt                       : Vector (1 .. N);
    Res                      : Vector (1 .. N);

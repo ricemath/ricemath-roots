@@ -1,16 +1,11 @@
 separate (Ricemath_Roots.Generic_Systems.Solve)
 procedure Column
-  (W    : in out Workspace;
-   O    : System_Options;
-   J    : Positive;
-   Done : out Boolean)
+  (W : in out Workspace; O : System_Options; J : Positive; Done : out Boolean)
 is
    N    : constant Natural := W.N;
    Xj   : constant Real := W.X (J);
    H0   : constant Real :=
-     (if O.Has_Step
-      then O.Step (J)
-      else Sqrt (Eps) * Rmax (abs Xj, W.Sc (J)));
+     (if O.Has_Step then O.Step (J) else Sqrt (Eps) * Rmax (abs Xj, W.Sc (J)));
    H    : Real;
    Pt   : Vector (1 .. N);
    Res  : Vector (1 .. N);
@@ -27,8 +22,7 @@ begin
       Eval (W, Pt, Res, Kind);
       if Kind = Good then
          for I in 1 .. N loop
-            W.Jac ((I - 1) * N + J) :=
-              (Res (I) - W.Fv (I)) / H * W.Sc (J);
+            W.Jac ((I - 1) * N + J) := (Res (I) - W.Fv (I)) / H * W.Sc (J);
          end loop;
          Done := True;
       elsif Kind = Not_Finite then
