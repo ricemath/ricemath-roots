@@ -600,9 +600,9 @@ macro_rules! polynomial_exports {
                         let result =
                             ricemath_roots::polynomial::polynomial_roots(c, &mut roots, work, &o);
                         // Partial roots are written for the iteration limit as well.
-                        for (k, z) in roots.iter().enumerate() {
-                            re[k] = z.re;
-                            im[k] = z.im;
+                        for ((z, r), i) in roots.iter().zip(re.iter_mut()).zip(im.iter_mut()) {
+                            *r = z.re;
+                            *i = z.im;
                         }
                         let s = result?;
                         if !sweeps.is_null() {
