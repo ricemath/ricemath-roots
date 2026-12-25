@@ -119,6 +119,11 @@ It fails when: the values at the ends have the same sign and neither is 0; an in
 **COBOL:** `CALL "rm_roots_expand_bracket"`, also `_f32` and `_detail`.
 Not in this language: attach_derivative
 
+### Polynomial roots
+**In plain words:** Finds all roots of a polynomial with real coefficients, real and complex. Use it for degree 2 or more.
+
+**COBOL:** `CALL "rm_roots_quadratic"` (`a b c` by value, then `re` and `im` tables of 2 `COMP-2`, then `RM-ERROR`), `CALL "rm_roots_cubic"` (`a b c d`, tables of 3), `CALL "rm_roots_polynomial"` (coefficients with the constant term first, the count as `BINARY-DOUBLE UNSIGNED` by value, `re`, `im`, the work table, its length, `max_iter`, `sweeps` and `RM-ERROR`), `CALL "rm_roots_polynomial_errors"` (coefficients, count, `re`, `im`, the table of bounds, `RM-ERROR`) and `CALL "rm_roots_polynomial_work_len"` (the degree by value, the length returned). All but the last also have an `_f32` form with `COMP-1` data. A bad input gives status 3 (`RM-ROOTS-INVALID-INPUT`) and a text in `RM-ERR-REASON`; a null pointer gives status 5. Units: the unit of the roots is the unit of `x`. The test `test/polynomial.cob` replays `tests/fixtures_polynomial/polynomial_roots.tsv` with the tolerance of the Rust test, and `CALL "rm_roots_polynomial_work_len" USING BY VALUE 4` returns 15.
+
 ## Release notes
 
 ### COBOL 0.1.0
