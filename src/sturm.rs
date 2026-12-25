@@ -380,6 +380,13 @@ fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
 /// coefficient kept); it must hold `c.len()` entries. Returns the degree of the square-free
 /// part. Errors: empty or zero polynomial, degree above 30, `out` too short, `Overflow`.
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::square_free_part;
 /// let mut out = [0i128; 4];
@@ -404,6 +411,13 @@ pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError
 /// True when `c` has a root of multiplicity 2 or more (the gcd of `c` and `c'` has degree 1
 /// or more). Errors as [`square_free_part`].
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::has_multiple_root;
 /// assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
@@ -418,6 +432,13 @@ pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
 /// division only, so the signs are those of the sequence). `seq_out` has 31 members of 31
 /// coefficients; the function writes the first `count` of them and returns `count`.
 /// Errors as [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::sturm_sequence;
@@ -439,6 +460,13 @@ fn count_all(c: &SturmPoly) -> Res<usize> {
 
 /// The number of distinct real roots of `c`, `V(-infinity) - V(+infinity)`.
 /// Errors as [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::count_real_roots;
@@ -464,18 +492,26 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
             return bad("zero denominator");
         }
         let d = i128::from(d).abs();
-        let g = gcd_u(l.unsigned_abs(), d.unsigned_abs()) as i128;
+        let g = i128::try_from(gcd_u(l.unsigned_abs(), d.unsigned_abs()))
+            .map_err(|_| SturmError::Overflow)?;
         l = mul(l / g, d)?;
     }
-    let mut out = [0i128; LEN];
-    for i in 0..num.len() {
-        out[i] = mul(i128::from(num[i]), l / i128::from(den[i]))?;
+    let mut out = ZERO;
+    for ((o, &n), &d) in out.iter_mut().zip(num).zip(den) {
+        *o = mul(i128::from(n), l / i128::from(d))?;
     }
     Ok((out, num.len()))
 }
 
 /// [`count_real_roots`] for the coefficients `num[i] / den[i]`.
 /// Errors: also a zero denominator or different lengths.
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::count_real_roots_rational;
@@ -484,7 +520,7 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
 /// ```
 pub fn count_real_roots_rational(num: &[i64], den: &[i64]) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
-    count_all(&load(&v[..n])?)
+    count_all(&load(v.get(..n).unwrap_or(&[]))?)
 }
 
 fn count_in_seq(c: &SturmPoly, an: i64, ad: i64, bn: i64, bd: i64) -> Res<usize> {
@@ -500,6 +536,13 @@ fn count_in_seq(c: &SturmPoly, an: i64, ad: i64, bn: i64, bd: i64) -> Res<usize>
 /// The number of distinct real roots of `c` in the half-open interval `(a, b]` with
 /// `a = a_num / a_den` and `b = b_num / b_den`. Errors: `a >= b`, a zero denominator, and
 /// those of [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::count_real_roots_in;
@@ -517,6 +560,13 @@ pub fn count_real_roots_in(
 
 /// [`count_real_roots_in`] for the coefficients `num[i] / den[i]`.
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::count_real_roots_in_rational;
 /// // x^2 - 1/4 has the root 1/2 in (0, 1]
@@ -531,10 +581,17 @@ pub fn count_real_roots_in_rational(
     b_den: i64,
 ) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
-    count_in_seq(&load(&v[..n])?, a_num, a_den, b_num, b_den)
+    count_in_seq(&load(v.get(..n).unwrap_or(&[]))?, a_num, a_den, b_num, b_den)
 }
 
 /// The number of distinct real roots in `(0, +infinity)`. Errors as [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::count_positive_roots;
@@ -546,6 +603,13 @@ pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError> {
 }
 
 /// The number of distinct real roots in `(-infinity, 0)`. Errors as [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::count_negative_roots;
@@ -587,6 +651,13 @@ pub fn sign_changes(c: &[i64]) -> usize {
 /// the unit of `x`. Errors: empty polynomial or zero leading coefficient (after dropping
 /// leading zeros, a zero polynomial), degree above 30.
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::root_bound;
 /// assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
@@ -594,10 +665,10 @@ pub fn sign_changes(c: &[i64]) -> usize {
 pub fn root_bound(c: &[i64]) -> Result<f64, SturmError> {
     let p = load_i64(c)?;
     let d = degree(&p).unwrap_or(0);
-    let lead = p[d].unsigned_abs() as f64;
+    let lead = to_f64(at(&p, d).abs());
     let mut m = 0.0f64;
-    for &x in &p[..d] {
-        let r = x.unsigned_abs() as f64 / lead;
+    for &x in p.iter().take(d) {
+        let r = to_f64(x.abs()) / lead;
         if r > m {
             m = r;
         }
@@ -610,7 +681,7 @@ fn pow2(s: u32) -> f64 {
 }
 
 fn dyadic(p: i128, s: u32) -> f64 {
-    p as f64 / pow2(s)
+    to_f64(p) / pow2(s)
 }
 
 struct Iso<'a> {
@@ -632,9 +703,11 @@ impl Iso<'_> {
             return Ok(());
         }
         if k == 1 {
-            let at_hi = sign_at(&self.seq.p[0], Self::point(hi, s)?)? == 0;
+            let at_hi = sign_at(self.seq.p.first().unwrap_or(&ZERO), Self::point(hi, s)?)? == 0;
             let h = dyadic(hi, s);
-            self.out[self.n] = if at_hi { (h, h) } else { (dyadic(lo, s), h) };
+            if let Some(o) = self.out.get_mut(self.n) {
+                *o = if at_hi { (h, h) } else { (dyadic(lo, s), h) };
+            }
             self.n += 1;
             return Ok(());
         }
@@ -657,6 +730,13 @@ impl Iso<'_> {
 /// `intervals_out` too short, `Overflow` (the dyadic points need `x^n` in `i128`: close roots
 /// of a high degree overflow).
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::isolate_real_roots;
 /// let mut iv = [(0.0, 0.0); 4];
@@ -675,7 +755,7 @@ pub fn isolate_real_roots(
     }
     let seq = build(&p)?;
     let mut b = 1i128;
-    while (b as f64) <= bound {
+    while to_f64(b) <= bound {
         b *= 2;
     }
     let total = count_between(&seq, Pt::NegInf, Pt::PosInf)?;
@@ -691,6 +771,11 @@ pub fn isolate_real_roots(
     Ok(iso.n)
 }
 
+/// True for 0.0 and -0.0.
+fn is_zero(x: f64) -> bool {
+    x.to_bits() << 1 == 0
+}
+
 fn horner(c: &[f64], x: f64) -> f64 {
     c.iter().rev().fold(0.0, |acc, &k| acc * x + k)
 }
@@ -703,6 +788,13 @@ fn horner(c: &[f64], x: f64) -> f64 {
 /// 2 machine epsilons. `roots_out` receives, for each interval, the root and the reached width.
 /// Returns the number of roots. Errors: `roots_out` too short, a `tolerance` that is NaN or
 /// negative, an interval without a root, and those of [`square_free_part`].
+///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_roots::sturm::{isolate_real_roots, refine_real_roots, RefinedRoot};
@@ -727,34 +819,35 @@ pub fn refine_real_roots(
         return bad("tolerance is NaN or negative");
     }
     let (s, d, _) = sqfree(&p)?;
-    let mut f = [0.0f64; LEN];
-    for i in 0..=d {
-        f[i] = s[i] as f64;
+    let mut fa = [0.0f64; LEN];
+    for (o, &v) in fa.iter_mut().zip(s.iter()) {
+        *o = to_f64(v);
     }
-    let f = &f[..=d];
-    let mut options = Options::<f64>::default();
-    options.xtol = tolerance;
-    options.rtol = 2.0 * f64::EPSILON;
-    options.max_iter = 200;
+    let f = fa.get(..=d).unwrap_or(&[]);
+    let options = Options {
+        xtol: tolerance,
+        rtol: 2.0 * f64::EPSILON,
+        max_iter: 200,
+    };
     for (out, &(mut lo, mut hi)) in roots_out.iter_mut().zip(intervals) {
-        if !(lo <= hi) {
+        if lo.is_nan() || hi.is_nan() || lo > hi {
             return bad("interval with lo > hi");
         }
         let mut fhi = horner(f, hi);
-        if lo == hi || fhi == 0.0 {
+        if is_zero(hi - lo) || is_zero(fhi) {
             *out = RefinedRoot {
                 root: hi,
                 width: 0.0,
             };
             continue;
         }
-        if horner(f, lo) == 0.0 {
+        if is_zero(horner(f, lo)) {
             // The root at `lo` belongs to the neighbour interval: move `lo` inward.
             let mut found = None;
             for _ in 0..200 {
-                let m = 0.5 * (lo + hi);
+                let m = lo.midpoint(hi);
                 let fm = horner(f, m);
-                if fm == 0.0 {
+                if is_zero(fm) {
                     found = Some(m);
                     break;
                 }
@@ -801,6 +894,13 @@ pub fn refine_real_roots(
 /// the number of roots (at most 30). Returns the number of roots, in rising order. Errors as
 /// both steps.
 ///
+/// # Errors
+///
+/// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
+/// when an `i128` operation overflows.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::{real_roots, RefinedRoot};
 /// let mut r = [RefinedRoot { root: 0.0, width: 0.0 }; 3];
@@ -813,5 +913,5 @@ pub fn real_roots(c: &[i64], roots_out: &mut [RefinedRoot]) -> Result<usize, Stu
     if roots_out.len() < n {
         return bad("roots_out too short");
     }
-    refine_real_roots(c, &iv[..n], 0.0, roots_out)
+    refine_real_roots(c, iv.get(..n).unwrap_or(&[]), 0.0, roots_out)
 }
