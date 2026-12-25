@@ -20,3 +20,4 @@ Plan: run gate, find failures from merge (Ada gnatcheck subunits), fix. Fri Dec 
 - 2026-12-25T12:26:15Z launcher: no commit for 60 s; 1182 s elapsed. Files changed so far: docs/worker-notes/demand-dfb4c7dc249c42ca8613f9f6451e2ed5.md.
 gate fails: Ada body line 13 too long + Metrics_LSLOC exempt pragma; owner says split into subunits, no exemption
 split body into 21 subunits via script; next: remove exempt pragmas, fix improper returns, run gprbuild+gnatcheck+gnatformat
+committed split; gnatcheck still LSLOC 124 on parent; moving Default_Options, Solve_System* to subunits, dropping fwd decls

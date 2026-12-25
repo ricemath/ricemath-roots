@@ -26,11 +26,22 @@ is
       Bad_X, Bad_Value     : Real := 0.0;
    end record;
 
-   function Is_Finite (X : Real) return Boolean;
-   function Rmax (A, B : Real) return Real;
-   function Rmin (A, B : Real) return Real;
+   function Is_Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+   function Rmax (A, B : Real) return Real
+   is (if A /= A or else B > A then B else A);
+   function Rmin (A, B : Real) return Real
+   is (if A /= A or else B < A then B else A);
+   function Sqrt (X : Real) return Real
+   is (if X /= X then X else Math.Sqrt (X));
+   function Update_Radius (D, Ratio, Pnorm : Real) return Real
+   is (if Ratio < 0.25
+       then Pnorm * 0.25
+       elsif Ratio > 0.75 and then Pnorm >= 0.8 * D
+       then 2.0 * D
+       else D);
+
    function Infinity return Real is separate;
-   function Sqrt (X : Real) return Real;
    function Dot (A, B : Vector; N : Natural) return Real is separate;
    function Max_Abs (A : Vector; N : Natural) return Real is separate;
    function Scaled_Norm (W : Workspace) return Real is separate;
@@ -58,30 +69,7 @@ is
       Tt       : out Real)
    is separate;
    procedure Accept_Step (W : in out Workspace) is separate;
-   function Update_Radius (D, Ratio, Pnorm : Real) return Real;
    procedure Set_Scales (W : in out Workspace; O : System_Options) is separate;
-   function Default_Options return System_Options
-   is (F_Tol     => Rmax (1.0E-10, 32.0 * Eps),
-       X_Tol     => 8.0 * Eps,
-       Max_Evals => 10_000,
-       Has_Scale => False,
-       Has_Step  => False,
-       Scale     => [others => 1.0],
-       Step      => [others => 1.0]);
-   function Is_Finite (X : Real) return Boolean
-   is (X >= -Real'Last and then X <= Real'Last);
-   function Rmax (A, B : Real) return Real
-   is (if A /= A or else B > A then B else A);
-   function Rmin (A, B : Real) return Real
-   is (if A /= A or else B < A then B else A);
-   function Sqrt (X : Real) return Real
-   is (if X /= X then X else Math.Sqrt (X));
-   function Update_Radius (D, Ratio, Pnorm : Real) return Real
-   is (if Ratio < 0.25
-       then Pnorm * 0.25
-       elsif Ratio > 0.75 and then Pnorm >= 0.8 * D
-       then 2.0 * D
-       else D);
 
    generic
       with procedure F (X : Vector; Fx : out Vector; Allowed : out Boolean);
@@ -92,25 +80,11 @@ is
    function Solve (X0 : Vector; O : System_Options) return System_Outcome
    is separate;
 
+   function Default_Options return System_Options is separate;
    function Solve_System
      (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
-   is
-      procedure No_Jac (X : Vector; Jx : out Vector; Allowed : out Boolean);
-      procedure No_Jac (X : Vector; Jx : out Vector; Allowed : out Boolean) is
-      begin
-         Jx := [others => 0.0];
-         Allowed := X'Length > 0;
-      end No_Jac;
-      function Run is new Solve (F, No_Jac, False);
-   begin
-      return Run (X0, O);
-   end Solve_System;
-
+   is separate;
    function Solve_System_With_Jacobian
      (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
-   is
-      function Run is new Solve (F, Jac, True);
-   begin
-      return Run (X0, O);
-   end Solve_System_With_Jacobian;
+   is separate;
 end Ricemath_Roots.Generic_Systems;
