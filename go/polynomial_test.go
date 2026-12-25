@@ -268,6 +268,7 @@ func ExamplePolynomialRoots() {
 		fmt.Printf("%.6f %+.6fi\n", r.Re, r.Im)
 	}
 	// docs:end
+
 	// Output:
 	// 1.0 2.0
 	// -1.000000 +2.000000i
