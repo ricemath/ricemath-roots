@@ -1,6 +1,6 @@
 # ricemath-roots, for MATLAB and Octave
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it.
 
@@ -98,6 +98,8 @@ brent: status=1 (no_sign_change) f(lo)=2 f(hi)=2
 | [`expand_bracket`](#expand_bracket) | Looks for an interval with a sign change | `b = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)` |
 | [`default_options`](#default_options) | The standard settings | `o = ricemath.roots.default_options()` |
 | [`version`](#version) | The version of the core library | `v = ricemath.roots.version()` |
+
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists and the generated gateway has the result records; the MATLAB functions are not written yet.
 
 Not in this language: attach_derivative
 
@@ -265,6 +267,55 @@ disp(ricemath.roots.count_real_roots([1 -3 0 1]))
 ```
 
 Not in MATLAB and Octave: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+### `quadratic_roots`
+
+- **In plain words:** Finds both roots of a quadratic, real or complex.
+- **Call:** `z = ricemath.roots.quadratic_roots(a, b, c)`. Give `single` numbers for single precision.
+- **Inputs:** Three real scalars of one class: the coefficients of `a x^2 + b x + c`. `a` is not 0. The unit of the roots is the unit of `x`.
+- **Result:** A 1x2 complex row of the same class.
+- **Errors:** The call throws `ricemath:roots:invalid_input` when `a` is 0 or a value is not finite. The message holds the reason.
+- **Example:** `z = ricemath.roots.quadratic_roots(1, 0, 1)` gives `z = [0 + 1i, 0 - 1i]` up to the order, so `sort(imag(z))` is `[-1 1]`.
+- **Method:** The closed form, with care against cancellation.
+
+### `cubic_roots`
+
+- **In plain words:** Finds all three roots of a cubic, real or complex.
+- **Call:** `z = ricemath.roots.cubic_roots(a, b, c, d)`.
+- **Inputs:** Four real scalars of one class: the coefficients of `a x^3 + b x^2 + c x + d`. `a` is not 0.
+- **Result:** A 1x3 complex row of the same class.
+- **Errors:** `ricemath:roots:invalid_input` when `a` is 0 or a value is not finite.
+- **Example:** `z = ricemath.roots.cubic_roots(1, 0, 0, -1)` gives the cube roots of 1; `max(real(z))` is 1.
+- **Method:** A closed form with a Newton step to polish the roots.
+
+### `polynomial_roots`
+
+- **In plain words:** Finds all roots of a polynomial of any degree, real and complex, at the same time.
+- **Call:** `[z, sweeps] = ricemath.roots.polynomial_roots(c)` or `ricemath.roots.polynomial_roots(c, max_iter)`.
+- **Inputs:** `c`, a real vector with the constant term first (at least 2 values, the last is not 0). `max_iter`, a whole number of at least 1 (default 100).
+- **Result:** A complex row of `numel(c) - 1` roots, and the number of sweeps.
+- **Errors:** `ricemath:roots:invalid_input` for a NaN or infinite coefficient or a 0 leading coefficient; `ricemath:roots:iteration_limit` when `max_iter` sweeps are not enough.
+- **Example:** `z = ricemath.roots.polynomial_roots([-2 0 1])` gives `sort(real(z))` = `[-1.4142 1.4142]`.
+- **Method:** The Aberth-Ehrlich iteration.
+
+### `polynomial_root_errors`
+
+- **In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `polynomial_roots`.
+- **Call:** `b = ricemath.roots.polynomial_root_errors(c, z)`.
+- **Inputs:** `c` as for `polynomial_roots`, and `z`, a vector of `numel(c) - 1` roots of the same class.
+- **Result:** A real row with one bound for each root.
+- **Errors:** `ricemath:roots:invalid_input` when the counts do not match or a value is not finite.
+- **Example:** `b = ricemath.roots.polynomial_root_errors([-2 0 1], ricemath.roots.polynomial_roots([-2 0 1]))` gives two small positive numbers.
+- **Method:** A bound from the value of the polynomial and the product of the distances to the other roots.
+
+### `polynomial_roots_work_len`
+
+- **In plain words:** Tells how much work memory the C library needs for a degree. The MATLAB functions allocate it for you; the function is here for completeness.
+- **Call:** `n = ricemath.roots.polynomial_roots_work_len(degree)`.
+- **Inputs:** `degree`, a whole number of at least 0.
+- **Result:** A number of elements.
+- **Errors:** `ricemath:roots:invalid_input` when `degree` is not a whole number.
+- **Example:** `ricemath.roots.polynomial_roots_work_len(4)` gives 15.
+- **Method:** A fixed formula.
 
 ### `default_options`
 

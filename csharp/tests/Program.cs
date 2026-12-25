@@ -95,13 +95,14 @@ Run("header coverage", () =>
         }
 
         string name = string.Concat(core.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
-        if (single && core == "options_default")
+        bool optionsDefault = core.EndsWith("options_default", StringComparison.Ordinal);
+        if (single && optionsDefault)
         {
             name += "F32";
         }
 
         bool found = methods.Any(x => x.Name == name
-            && (!single || core == "options_default"
+            && (!single || optionsDefault
                 || x.GetParameters().Any(p => p.ParameterType == typeof(float) || p.ParameterType.ToString().Contains("Single"))));
         bool listed = Regex.IsMatch(readme, @"^Not in C#:.*\b" + c + @"\b", RegexOptions.Multiline);
         Check(found || listed, $"{c} has no method {name} and no reason in the README");
@@ -420,6 +421,95 @@ Run("loader message names the variable and the file", () =>
     p.WaitForExit();
     Check(p.ExitCode == 0, "probe exit " + p.ExitCode);
     Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains("libricemath_roots_capi", StringComparison.Ordinal), "message: " + output);
+});
+
+Run("polynomial roots replay and invalid input", () =>
+{
+    string path = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures_polynomial", "polynomial_roots.tsv");
+    var lines = File.ReadAllLines(path).Where(l => !l.StartsWith('#')).Skip(1).Where(l => l.Length > 0).ToArray();
+    Check(lines.Length > 10, "polynomial fixture rows " + lines.Length);
+    foreach (string line in lines)
+    {
+        string[] f = line.Split('\t');
+        double[] c = f[3].Split(',').Select(Parse).ToArray();
+        var want = f[4].Split(';').Select(x => x.Split(':')).Select(x => new System.Numerics.Complex(Parse(x[0]), Parse(x[1]))).ToArray();
+        double[] kappa = f[5].Split(';').Select(Parse).ToArray();
+        int[] mult = f[6].Split(';').Select(int.Parse).ToArray();
+        var got = Roots.Polynomial(c).ToList();
+        int n = c.Length - 1;
+        for (int k = 0; k < want.Length; k++)
+        {
+            double tol = 16.0 * Math.Pow(4.0 * n * 2.220446049250313e-16 * kappa[k], 1.0 / mult[k])
+                + 4.0 * 2.220446049250313e-16 * want[k].Magnitude;
+            int best = 0;
+            for (int j = 1; j < got.Count; j++)
+            {
+                if ((got[j] - want[k]).Magnitude < (got[best] - want[k]).Magnitude)
+                {
+                    best = j;
+                }
+            }
+
+            Check((got[best] - want[k]).Magnitude <= tol, $"{f[0]} root {k}");
+            got.RemoveAt(best);
+        }
+    }
+
+    var q = Roots.Quadratic(1.0, -3.0, 2.0).Select(z => z.Real).OrderBy(x => x).ToArray();
+    Check(Math.Abs(q[0] - 1) < 1e-12 && Math.Abs(q[1] - 2) < 1e-12, "quadratic");
+    Check(Roots.Cubic(1.0, -6.0, 11.0, -6.0).Length == 3, "cubic");
+    var r = Roots.Polynomial([-2.0, 0.0, 1.0]);
+    Check(Roots.PolynomialErrors([-2.0, 0.0, 1.0], r).All(x => x >= 0), "errors");
+    var rf = Roots.Polynomial([-2.0f, 0.0f, 1.0f]);
+    Check(rf.Length == 2 && Roots.PolynomialErrors([-2.0f, 0.0f, 1.0f], rf).Length == 2, "f32");
+    Check(Roots.PolynomialWorkLen(2) > 0, "work len");
+    Assert.Throws<RootsException>(() => Roots.Quadratic(0.0, 1.0, 1.0));
+    Assert.Throws<RootsException>(() => Roots.Polynomial([double.NaN, 1.0]));
+});
+
+Run("systems of equations", () =>
+{
+    string tsv = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(headerPath))!, "..", "..", "tests", "systems_data", "systems.tsv");
+    double[] Col(string name, int col) =>
+        File.ReadLines(tsv).Select(l => l.Split('\t')).First(c => c[0] == name)[col]
+            .Split(';', StringSplitOptions.RemoveEmptyEntries).Select(t => double.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+
+    bool Rosen(ReadOnlySpan<double> x, Span<double> o)
+    {
+        o[0] = 10 * (x[1] - x[0] * x[0]);
+        o[1] = 1 - x[0];
+        return true;
+    }
+
+    bool RosenJac(ReadOnlySpan<double> x, Span<double> o)
+    {
+        o[0] = -20 * x[0];
+        o[1] = 10;
+        o[2] = -1;
+        o[3] = 0;
+        return true;
+    }
+
+    var root = Col("rosenbrock", 4);
+    var start = Col("rosenbrock", 2);
+    var plain = Roots.SolveSystem(Rosen, start);
+    var withJac = Roots.SolveSystemWithJacobian(Rosen, RosenJac, start);
+    Check(plain.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9), "rosenbrock root");
+    Check(withJac.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9) && withJac.JacobianEvaluations > 0, "rosenbrock jacobian root");
+    var c64 = Col("circle_hyperbola", 4);
+    var c32 = Roots.SolveSystem(
+        (x, o) =>
+        {
+            o[0] = x[0] * x[0] + x[1] * x[1] - 4f;
+            o[1] = x[0] * x[1] - 1f;
+            return true;
+        },
+        Col("circle_hyperbola", 2).Select(v => (float)v).ToArray());
+    Check(c32.X.Zip(c64).All(p => Math.Abs(p.First - p.Second) < 1e-3), "circle f32 root");
+    var refused = Assert.Throws<RootsException>(() => Roots.SolveSystem((_, _) => false, [1.0, 1.0]));
+    Check(refused.Kind == ErrorKind.InvalidInput, "refused point kind " + refused.Kind);
+    Check(Assert.Throws<RootsException>(() => Roots.SolveSystem(Rosen, [])).Kind == ErrorKind.InvalidInput, "n = 0");
+    Assert.Throws<ArithmeticException>(() => Roots.SolveSystem((_, _) => throw new ArithmeticException("callback"), [1.0, 1.0]));
 });
 
 Console.WriteLine(failures == 0 ? "C# tests passed" : $"C# tests failed: {failures}");

@@ -17,6 +17,12 @@ int64_t *rm_int64_array(const mxArray *value, size_t *length);
 mxArray *rm_pairs(const double *first, const double *second, size_t rows);
 mxArray *copy_rm_roots_options(const rm_roots_options *value);
 mxArray *copy_rm_roots_options_f32(const rm_roots_options_f32 *value);
+mxArray *copy_rm_roots_error(const rm_roots_error *value);
+mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value);
+mxArray *copy_rm_roots_system_options(const rm_roots_system_options *value);
+mxArray *copy_rm_roots_system_options_f32(const rm_roots_system_options_f32 *value);
+mxArray *copy_rm_roots_system_result(const rm_roots_system_result *value);
+mxArray *copy_rm_roots_system_result_f32(const rm_roots_system_result_f32 *value);
 #define RM_DECLARE(S, T) \
 T rm_callback##S(T x, void *ctx); \
 void rm_callback_d1##S(T x, void *ctx, T *value, T *d1); \

@@ -1,6 +1,6 @@
 # @ricemath/roots, for JavaScript and TypeScript
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
@@ -446,6 +446,55 @@ console.log(c.lo, c.hi, c.fLo, c.fHi, c.evaluations);
 ```
 
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
+
+### `solveSystem`
+
+- **In plain words:** Finds the root of a small system of nonlinear equations: n equations in n unknowns, with n from 1 to 50. Use it when you have no formula for the Jacobian.
+
+- **Call:** `roots.solveSystem(f, x0, options?)`. Only double precision exists here, because JavaScript numbers are doubles. `roots.systemWorkLen(n)` gives the work memory that the module keeps for n unknowns (`2 n^2 + 11 n`, or 0 for n outside 1 to 50), and `roots.systemDefaults()` gives the default settings.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[]) => number[] \| null \| false` | unknowns in, equations out | Your function. It returns the n residuals. `null` or `false` means the point is not allowed. | The values must be finite at the start point. |
+| `x0` | `number[]` | unknowns | The start point. | 1 to 50 finite numbers. |
+| `options` | `{ fTol?, xTol?, maxEvals?, scale?, step? }` | `fTol`: equations; `xTol`: unknowns; `maxEvals`: count | The settings. A missing field uses `systemDefaults()`. | `fTol` and `xTol` are finite and at least 0. `maxEvals` is at least 1. `scale` and `step` have n finite values above 0. |
+
+- **Result:** A `SystemRoot` object with these fields: `x` (numbers: the root estimate); `f` (numbers: the residuals there); `stop` (string: `residual`, `step`, `no_progress` or `evaluation_limit`); `residual` (the largest absolute residual); `condition` (the condition estimate of the Jacobian); `iterations`, `evaluations`, `jacobianEvaluations` (integers: the steps, and the calls of your functions). The result `no_progress` means that the point may be a local minimum and no root.
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `invalid_input`: n is not from 1 to 50, a start value or an option is not valid, your function refuses the start point, or it refuses both difference steps. Correct the input.
+  - `non_finite_value`: your function returned NaN or infinity at the start point or in a difference step. Correct the function.
+  - An exception that your function throws ends the run, and the same exception comes out of `solveSystem` after the module call has returned. It never crosses the module call. Do not start another system solve inside your function.
+- **Example:**
+
+```js
+const circle = x => [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1];
+const r = roots.solveSystem(circle, [2, 0.5]);
+console.log(r.x[0].toPrecision(12), r.x[1].toPrecision(12), r.stop);
+// => 1.93185165258 0.517638090205 residual
+```
+
+- **Method:** Powell's dogleg method with Broyden updates and a forward difference Jacobian.
+
+### `solveSystemWithJacobian`
+
+- **In plain words:** The same as `solveSystem`, and you give the Jacobian. Use it when the Jacobian is easy to write: it needs fewer calls of `f`.
+
+- **Call:** `roots.solveSystemWithJacobian(f, jac, x0, options?)`.
+- **Inputs:** The inputs of `solveSystem`, and `jac`: `(x: number[]) => number[] | null | false`. It returns the row-major n by n Jacobian: entry `i * n + j` is the derivative of equation i by unknown j. `options.step` is not used.
+- **Result:** The same as `solveSystem`. The calls of `jac` are in `jacobianEvaluations`.
+- **Errors:** The errors of `solveSystem`. Also `invalid_input` when `jac` refuses the point or returns a value that is not finite.
+- **Example:**
+
+```js
+const circle = x => [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1];
+const jac = x => [2 * x[0], 2 * x[1], x[1], x[0]];
+const r = roots.solveSystemWithJacobian(circle, jac, [2, 0.5]);
+console.log(r.x[0].toPrecision(12), r.x[1].toPrecision(12), r.stop, r.jacobianEvaluations > 0);
+// => 1.93185165258 0.517638090205 residual true
+```
+
+- **Method:** The method of `solveSystem` with your Jacobian.
 
 ## Errors
 

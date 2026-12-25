@@ -16,6 +16,7 @@ The `go/` directory holds `roots`, a pure Go port of every solver of the Rust cr
 | 7 | `Newton`, `Halley` and `ExpandBracket` | done |
 | 8 | This document, the checked example and the README line | done |
 | 9 | cgo package | done |
+| 10 | `SolveSystem` and `SolveSystemWithJacobian` | done |
 
 ## Use
 
@@ -42,6 +43,8 @@ go get ricemath.com/roots@latest
 | `newton` | `Newton` |
 | `halley` | `Halley` |
 | `expand_bracket` | `ExpandBracket` |
+| `system::solve_system`, `system::solve_system_with_jacobian` | `SolveSystem`, `SolveSystemWithJacobian` |
+| `SystemOptions`, `SystemRoot`, `SystemStop` | `SystemOptions[T]`, `SystemRoot[T]`, `SystemStop` |
 | `Options`, `Options::default()` | `Options[T]`, `DefaultOptions[T]()` |
 | `Root` | `Root[T]` |
 | `Bracket` | `Bracket[T]` |
@@ -124,6 +127,41 @@ counted true
 true
 f(3) = 7, f(4) = 14
 no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
+```
+
+## Systems of equations
+
+`SolveSystem` and `SolveSystemWithJacobian` find the root of n equations in n unknowns, with n from 1 to 50.
+They are ports of `ricemath_roots::system`. `MaxUnknowns` is 50. `WorkLen(n)` gives `2 n^2 + 11 n`; the Go code allocates
+its own work memory, so you do not need it. `SystemOptions[T]` has `FTol`, `XTol`, `MaxEvals`, `Scale` and `Step`;
+`DefaultSystemOptions[T]()` gives the defaults of the Rust crate. The result is a `SystemRoot[T]` with `X`, `F`, `Stop`,
+`Residual`, `Iterations`, `Evaluations`, `JacobianEvaluations` and `Condition`. `Stop` is `SystemResidual`, `SystemStep`,
+`SystemNoProgress` or `SystemEvaluationLimit`. Your function `f(x, out []T) bool` fills `out` and returns `false` for a
+point that is not allowed. The errors are `ErrInvalidInput` and `ErrNonFiniteValue`, as for the other solvers. The package is pure Go, so a
+callback never crosses a C call. A panic in your callback is yours: the package does not catch it.
+
+The example is the marked part of `go/system_test.go`. `go test` keeps it equal to this document.
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystem(f, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
 ```
 
 ## cgo package

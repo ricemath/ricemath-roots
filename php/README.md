@@ -1,6 +1,6 @@
 # PHP roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function gives zero. Supply your function and an interval with a sign change.
 The library returns a root, the function value, an interval and evaluation counts.
@@ -8,11 +8,28 @@ It uses the C library through the PHP FFI extension. It needs PHP 8.2 or newer w
 
 ## Install
 
-Install the package with Composer. It has one requirement, the PHP extension `ext-ffi`, and no other package:
+Build the C library first, from a checkout of the repository:
 
 ```sh
-composer require ricemath/roots
+cargo build --release -p ricemath-roots-capi
 ```
+
+Then add the `php/` folder of the checkout to your project with a Composer path repository. In your
+`composer.json`, put the path to that folder in `url`:
+
+```json
+{
+    "repositories": [
+        { "type": "path", "url": "/path/to/ricemath-roots/php" }
+    ],
+    "require": {
+        "ricemath/roots": "*"
+    }
+}
+```
+
+Then run `composer install`. The package has one requirement, the PHP extension `ext-ffi`, and no other
+package. A package in the Composer registry comes with a later release; until then use the path repository.
 
 The package does not hold the C library. Put the C library for your operating system where the
 loader can find it. The file is `libricemath_roots_capi.so` on Linux, `libricemath_roots_capi.dylib`
@@ -271,27 +288,21 @@ It returns `unknown` for a code that the C library does not know.
 ## C header coverage
 
 Every solver method calls the `_detail` entry of the C library, so that every failure has its error data.
-The C functions below have no call of their own. Each does the same as its `_detail` entry and gives
-less error data, so the PHP method of the same name uses the `_detail` entry:
+Some C functions have no call of their own: the PHP method of the same name uses the `_detail` entry. The table in
+[docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
 
-- `rm_roots_bisect`
-- `rm_roots_bisect_f32`
-- `rm_roots_brent`
-- `rm_roots_brent_f32`
-- `rm_roots_toms748`
-- `rm_roots_toms748_f32`
-- `rm_roots_chandrupatla`
-- `rm_roots_chandrupatla_f32`
-- `rm_roots_itp`
-- `rm_roots_itp_f32`
-- `rm_roots_ridders`
-- `rm_roots_ridders_f32`
-- `rm_roots_newton`
-- `rm_roots_newton_f32`
-- `rm_roots_halley`
-- `rm_roots_halley_f32`
-- `rm_roots_expand_bracket`
-- `rm_roots_expand_bracket_f32`
+The roots of a polynomial are not in this language yet: the PHP page covers the scalar solvers only.
+Use the Java package of this repository for these functions:
+
+- `rm_roots_quadratic`
+- `rm_roots_quadratic_f32`
+- `rm_roots_cubic`
+- `rm_roots_cubic_f32`
+- `rm_roots_polynomial`
+- `rm_roots_polynomial_f32`
+- `rm_roots_polynomial_errors`
+- `rm_roots_polynomial_errors_f32`
+- `rm_roots_polynomial_work_len`
 
 The PHP binding does not offer the real root count and isolation functions yet, so these C functions have no PHP call.
 Use the C or C# binding for them:

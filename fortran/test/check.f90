@@ -22,6 +22,8 @@ program check
   call brackets_f32()
   call no_sign_change()
   call other_errors()
+  call polynomial_fixture()
+  call polynomial_invalid()
   call version_and_names()
   print '(a,i0,a,i0,a)', 'fortran checks: ', checked, ' run, ', failures, ' failed'
   if (failures > 0) error stop 1
@@ -357,6 +359,107 @@ contains
                                             2.0_sp, 0, br32, d32)
     call expect(st == RM_ROOTS_NO_SIGN_CHANGE .and. d32%status == st, &
                 'expand_bracket_detail_f32 no sign change')
+  end subroutine
+
+  ! Splits seg at sep and reads each part as a real.
+  subroutine parse_list(seg, sep, vals)
+    character(len=*), intent(in) :: seg
+    character(len=1), intent(in) :: sep
+    real(dp), allocatable, intent(out) :: vals(:)
+    integer :: i, start, k
+    allocate (vals(count([(seg(i:i) == sep, i=1, len(seg))]) + 1))
+    start = 1
+    k = 0
+    do i = 1, len(seg) + 1
+      if (i > len(seg) .or. i <= len(seg) .and. seg(min(i, len(seg)):min(i, len(seg))) == sep) then
+        k = k + 1
+        read (seg(start:i - 1), *) vals(k)
+        start = i + 1
+      end if
+    end do
+  end subroutine
+
+  ! Replays tests/fixtures_polynomial/polynomial_roots.tsv with the tolerance of tests/polynomial.rs.
+  subroutine polynomial_fixture()
+    character(len=12000) :: line
+    integer :: unit, ios, tabs(6), i, k, j, n, nt, best
+    real(dp), allocatable :: c(:), rt(:), kap(:), mu(:), re(:), im(:), work(:), err(:)
+    real(dp) :: d, dbest, tol, eps
+    logical, allocatable :: used(:)
+    integer(c_int32_t) :: status, sweeps
+    type(rm_roots_error) :: detail
+    eps = epsilon(1.0_dp)
+    open (newunit=unit, file='../tests/fixtures_polynomial/polynomial_roots.tsv', status='old', action='read')
+    nt = 0
+    do
+      read (unit, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (line(1:1) == '#') cycle
+      nt = nt + 1
+      if (nt == 1) cycle
+      nt = nt + 0
+      k = 0
+      do i = 1, len_trim(line)
+        if (line(i:i) == char(9)) then
+          k = k + 1
+          if (k <= 6) tabs(k) = i
+        end if
+      end do
+      call parse_list(line(tabs(3) + 1:tabs(4) - 1), ',', c)
+      call parse_list(translate(line(tabs(4) + 1:tabs(5) - 1)), ';', rt)
+      call parse_list(line(tabs(5) + 1:tabs(6) - 1), ';', kap)
+      call parse_list(line(tabs(6) + 1:len_trim(line)), ';', mu)
+      n = size(c) - 1
+      allocate (re(n), im(n), err(n), used(n))
+      allocate (work(rm_roots_polynomial_work_len(int(n, c_size_t))))
+      status = rm_roots_polynomial(c, int(n + 1, c_size_t), re, im, work, int(size(work), c_size_t), &
+                                   100_c_int32_t, sweeps, detail)
+      call expect(status == RM_ROOTS_OK, 'polynomial status ' // trim(line(1:tabs(1) - 1)))
+      used = .false.
+      do k = 1, n
+        dbest = huge(1.0_dp)
+        best = 1
+        do j = 1, n
+          if (used(j)) cycle
+          d = hypot(re(j) - rt(2*k - 1), im(j) - rt(2*k))
+          if (d < dbest) then
+            dbest = d
+            best = j
+          end if
+        end do
+        used(best) = .true.
+        tol = 16.0_dp*(4.0_dp*n*eps*kap(k))**(1.0_dp/mu(k)) + 4.0_dp*eps*hypot(rt(2*k - 1), rt(2*k))
+        call expect(dbest <= tol, 'polynomial root ' // trim(line(1:tabs(1) - 1)))
+      end do
+      status = rm_roots_polynomial_errors(c, int(n + 1, c_size_t), re, im, err, detail)
+      call expect(status == RM_ROOTS_OK .and. all(err >= 0.0_dp), 'polynomial errors ' // trim(line(1:tabs(1) - 1)))
+      deallocate (re, im, err, used, work)
+    end do
+    close (unit)
+    call expect(nt > 1, 'polynomial fixture rows replayed')
+  end subroutine
+
+  ! Colons of a root list become semicolons.
+  function translate(s) result(t)
+    character(len=*), intent(in) :: s
+    character(len=len(s)) :: t
+    integer :: i
+    t = s
+    do i = 1, len(s)
+      if (t(i:i) == ':') t(i:i) = ';'
+    end do
+  end function
+
+  subroutine polynomial_invalid()
+    real(dp) :: re(3), im(3), work(16)
+    type(rm_roots_error) :: detail
+    integer(c_int32_t) :: status, sweeps
+    status = rm_roots_quadratic(0.0_dp, 1.0_dp, 1.0_dp, re, im, detail)
+    call expect(status == RM_ROOTS_INVALID_INPUT, 'quadratic with a = 0 is invalid input')
+    call expect(detail%reason(1) /= c_null_char, 'quadratic error has a reason')
+    status = rm_roots_polynomial([1.0_dp, ieee_value(1.0_dp, ieee_quiet_nan), 1.0_dp], 3_c_size_t, re, im, &
+                                 work, 16_c_size_t, 100_c_int32_t, sweeps, detail)
+    call expect(status == RM_ROOTS_INVALID_INPUT, 'NaN coefficient is invalid input')
   end subroutine
 
   subroutine other_errors()

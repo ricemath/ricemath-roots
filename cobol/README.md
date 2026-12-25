@@ -1,6 +1,6 @@
 # ricemath-roots for COBOL
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function crosses zero, from a COBOL program. You give an interval with a sign change, and the library returns the root. It works over the C library of this project and needs GnuCOBOL 3 or later.
 
@@ -117,6 +117,8 @@ It fails when: the values at the ends have the same sign and neither is 0; an in
 **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
 
 **COBOL:** `CALL "rm_roots_expand_bracket"`, also `_f32` and `_detail`.
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists; the COBOL copybook and call are not written yet.
+
 Not in this language: attach_derivative
 
 ## Real root count and isolation
@@ -131,6 +133,10 @@ Coefficients are an array of 64-bit integers (`PIC S9(18) COMP-5`, constant term
 Pass the arrays and results `BY REFERENCE` and the lengths and interval ends `BY VALUE`. The test replays the reference file of the Sturm tests and checks one invalid input.
 
 Not in COBOL: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+### Polynomial roots
+**In plain words:** Finds all roots of a polynomial with real coefficients, real and complex. Use it for degree 2 or more.
+
+**COBOL:** `CALL "rm_roots_quadratic"` (`a b c` by value, then `re` and `im` tables of 2 `COMP-2`, then `RM-ERROR`), `CALL "rm_roots_cubic"` (`a b c d`, tables of 3), `CALL "rm_roots_polynomial"` (coefficients with the constant term first, the count as `BINARY-DOUBLE UNSIGNED` by value, `re`, `im`, the work table, its length, `max_iter`, `sweeps` and `RM-ERROR`), `CALL "rm_roots_polynomial_errors"` (coefficients, count, `re`, `im`, the table of bounds, `RM-ERROR`) and `CALL "rm_roots_polynomial_work_len"` (the degree by value, the length returned). All but the last also have an `_f32` form with `COMP-1` data. A bad input gives status 3 (`RM-ROOTS-INVALID-INPUT`) and a text in `RM-ERR-REASON`; a null pointer gives status 5. Units: the unit of the roots is the unit of `x`. The test `test/polynomial.cob` replays the polynomial reference file of `tests/` with the tolerance of the Rust test, and `CALL "rm_roots_polynomial_work_len" USING BY VALUE 4` returns 15.
 
 ## Release notes
 

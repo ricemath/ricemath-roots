@@ -7,23 +7,28 @@ require __DIR__ . '/bootstrap.php';
 
 use RiceMath\Roots\Roots;
 
-$header = file_get_contents(__DIR__ . '/../../capi/include/ricemath_roots.h');
+$headerPath = getenv('RICEMATH_ROOTS_HEADER') ?: __DIR__ . '/../../capi/include/ricemath_roots.h';
+$tablePath = getenv('RICEMATH_ROOTS_COVERAGE_TABLE') ?: __DIR__ . '/../../docs/language-coverage.md';
+$header = file_get_contents($headerPath);
 preg_match_all('/^(?:int32_t|const char \*)\s*(rm_roots_\w+)\(/m', (string) $header, $m);
 $declared = array_values(array_unique($m[1]));
 sort($declared);
+<<<<<<< HEAD
 check(count($declared) === 52, 'header function count is ' . count($declared));
+=======
+check(count($declared) > 0, 'no function found in the header');
+preg_match_all('/^\|\s*PHP\s*\|\s*`?(rm_roots_\w+)`?\s*\|/m', (string) file_get_contents($tablePath), $t);
+$tabled = $t[1];
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 $called = Roots::nativeFunctions();
-$page = (string) file_get_contents(__DIR__ . '/../README.md');
-$section = explode('## C header coverage', $page)[1] ?? '';
-check($section !== '', 'the page has no C header coverage section');
 
 $named = 0;
 foreach ($declared as $name) {
     if (in_array($name, $called, true)) {
         continue;
     }
-    check(str_contains($section, '`' . $name . '`'), "$name has no call and no reason on the page");
+    check(in_array($name, $tabled, true), "$name has no call and no line in docs/language-coverage.md");
     $named++;
 }
 foreach ($called as $name) {
@@ -36,4 +41,4 @@ foreach (['optionsDefault', 'optionsDefaultF32', 'statusName', 'version', 'expan
 foreach (['bisect', 'brent', 'toms748', 'chandrupatla', 'itp', 'ridders', 'newton', 'halley'] as $method) {
     check(method_exists(Roots::class, $method) && method_exists(Roots::class, $method . 'F32'), "method $method is missing");
 }
-echo 'PHP coverage: ' . count($called) . ' header functions called, ' . $named . " named on the page\n";
+echo 'PHP coverage: ' . count($called) . ' header functions called, ' . $named . " in the table\n";

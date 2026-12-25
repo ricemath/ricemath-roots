@@ -19,8 +19,17 @@ SCALAR = {
     "int32_t": "ByVal {n} As Long",
     "uint32_t": "ByVal {n} As Long",
     "void *": "ByVal {n} As LongPtr",
+<<<<<<< HEAD
     "int64_t": "ByVal {n} As LongLong",
     "size_t": "ByVal {n} As LongPtr",
+=======
+    "size_t": "ByVal {n} As LongPtr",
+    "double *": "ByVal {n} As LongPtr",
+    "const double *": "ByVal {n} As LongPtr",
+    "float *": "ByVal {n} As LongPtr",
+    "const float *": "ByVal {n} As LongPtr",
+    "uint32_t *": "ByVal {n} As LongPtr",
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 }
 # Caller buffers of the real root functions cross as raw pointers.
 BUFFERS = {"size_t", "int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined"}
@@ -34,6 +43,10 @@ STRUCTS = {
     "rm_roots_error": "RmError",
     "rm_roots_error_f32": "RmErrorF32",
 }
+
+
+# The VBA module has no system solver yet: the struct types of these calls have no VBA form.
+NOT_IN_VBA = re.compile(r"rm_roots_(solve_system\w*|system_options_default\w*)")
 
 
 def fail(message: str) -> NoReturn:
@@ -76,7 +89,8 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
                         mm.group(2),
                     )
                 )
-        out.append((m.group(2), m.group(1).strip(), params))
+        if not NOT_IN_VBA.fullmatch(m.group(2)):
+            out.append((m.group(2), m.group(1).strip(), params))
     return out
 
 

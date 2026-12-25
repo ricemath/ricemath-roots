@@ -9,9 +9,15 @@ Changes after the last release:
 
 - The C library and Python (ctypes) have the real root count and isolation functions of `ricemath_roots::sturm` (`rm_roots_count_real_roots`, `rm_roots_real_roots` and others; new status 8 `RM_ROOTS_OVERFLOW`).
 - The real root count and isolation functions are also in Java, C#, Perl, Fortran, MATLAB and Octave, R and COBOL (`roots_count_real_roots` in R; none for `sturm_sequence` and `square_free_part`).
+- The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
+- The coverage tests of Kotlin, PHP, Swift and Visual Basic read the C header and `docs/language-coverage.md`; no Swift test skips, and `swift/Package.swift` has no `unsafeFlags`.
+
+- The system solvers are also in Go (`SolveSystem`), Ada (`Solve_System`) and JavaScript (`solveSystem`); the Excel add-in has none, and its page says why.
+- The system solvers are in the C library (`rm_roots_solve_system`, `rm_roots_solve_system_with_jacobian`, `_f32` twins), in Python (ctypes), in C#, in Fortran, in Java, in Perl and in R.
 - Python: the wheels workflow builds a source package and wheels for free-threaded Python 3.14t (artifacts named `extra-*`, not published); the `ctypes` layer can load the C exports from the pyo3 module file.
 - New module `ricemath_roots::sturm`: exact count of the distinct real roots of an integer polynomial (Sturm sequences), isolating intervals and refinement (`count_real_roots`, `count_real_roots_in`, `isolate_real_roots`, `real_roots` and others); `i128` checked arithmetic, error `Overflow`, no allocation.
 - New module `ricemath_roots::polynomial`: all roots of a real polynomial (Aberth-Ehrlich), `quadratic_roots`, `cubic_roots`, `polynomial_root_errors` and `polynomial_roots_work_len`; no allocation.
+- Polynomial roots over the C library (`rm_roots_quadratic`, `rm_roots_cubic`, `rm_roots_polynomial`, `rm_roots_polynomial_errors`, `rm_roots_polynomial_work_len`) in C, C#, Java, Python, Perl, Fortran, MATLAB and Octave, R and COBOL.
 - New module `ricemath_roots::system`: `solve_system` and `solve_system_with_jacobian` find roots of 1 to 50 nonlinear equations (Powell dogleg with Broyden updates, no allocation).
 - Each C archive has `lib/pkgconfig/ricemath_roots.pc` and a CMake package (`ricemath::roots`, `ricemath::roots_static`), so `pkg-config` and `find_package` give the flags. The archive folder can be moved.
 - The NuGet package `RiceMath.Roots` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so a .NET user adds one package and installs no C library. The workflow `nuget.yml` builds it; only a `v*` tag publishes.

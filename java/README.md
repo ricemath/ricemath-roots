@@ -1,6 +1,6 @@
 # Java roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function gives zero. Supply your function and an interval with a sign change.
 The library returns a root, the function value, an interval and evaluation counts.
@@ -8,7 +8,34 @@ It uses the C library through Java's Foreign Function and Memory API. It needs J
 
 ## Install
 
-Add one dependency. The jar holds the C library for each platform, so there is nothing else to install.
+Until then, build it from the source. Get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java). First build the C library from the root of this repository:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+```
+
+Compile the Java sources and make a jar:
+
+```sh
+mkdir -p classes
+javac --release 22 -d classes java/src/main/java/com/ricemath/roots/Roots.java
+jar --create --file ricemath-roots.jar -C classes .
+```
+
+Put `ricemath-roots.jar` on your class path. Set the system property `ricemath.roots.lib` to the C library file,
+and run Java with `--enable-native-access=ALL-UNNAMED`:
+
+```sh
+java -Dricemath.roots.lib=$PWD/target/release/libricemath_roots_capi.so \
+  --enable-native-access=ALL-UNNAMED -cp ricemath-roots.jar:. Example
+```
+
+The native file is `libricemath_roots_capi.so` on Linux,
+`libricemath_roots_capi.dylib` on macOS or `ricemath_roots_capi.dll` on Windows.
+Use a library built for the architecture of your Java runtime.
+There is no JNI, third-party Java package or runtime download.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -26,9 +53,7 @@ Gradle:
 implementation 'com.ricemath:ricemath-roots:0.1.2'
 ```
 
-Run Java with `--enable-native-access=ALL-UNNAMED`.
-
-Platforms in the jar, each as `native/<os>-<arch>/<file>`:
+The jar will hold the C library for each platform, as `native/<os>-<arch>/<file>`:
 
 - `linux-x86_64` and `linux-aarch64`
 - `macos-x86_64` and `macos-aarch64`
@@ -36,19 +61,6 @@ Platforms in the jar, each as `native/<os>-<arch>/<file>`:
 
 On another platform the loader fails with a message that names the platform and the
 property `ricemath.roots.lib`. Set that property to a C library that you built.
-
-To build from the sources instead, get the [Java sources](https://github.com/ricemath/ricemath-roots/tree/main/java)
-and the C library for your operating system. Compile the sources and put the classes on your class path:
-
-```sh
-mkdir -p classes
-javac --release 22 -d classes java/src/main/java/com/ricemath/roots/Roots.java
-```
-
-The native file is `libricemath_roots_capi.so` on Linux,
-`libricemath_roots_capi.dylib` on macOS or `ricemath_roots_capi.dll` on Windows.
-Use a library built for the architecture of your Java runtime.
-There is no JNI, third-party Java package or runtime download.
 
 The loader tries, in order, the file set by `-Dricemath.roots.lib`, the file set by
 `RICEMATH_ROOTS_LIB`, a resource at `/native/<os>-<arch>/` followed by the native file name in the jar,
@@ -289,6 +301,64 @@ Output (`SturmTest` checks the count 3 and the first root within 1e-9):
 -1.8793852415718166
 ```
 
+### quadratic
+
+**In plain words:** Finds both roots of `a x^2 + b x + c`, real or complex. Use `quadratic(double a, double b, double c)`. The `float` overload takes float values.
+
+**Inputs:** `a`, `b` and `c` are finite numbers with no unit; `a` is not 0.
+
+**Result:** An array of 2 `Roots.Complex` (or `ComplexF32`) records with `re` and `im`.
+
+**It fails when:** `a` is 0 or an input is not finite. The method throws `RootsException` with kind `INVALID_INPUT`.
+
+### cubic
+
+**In plain words:** Finds the 3 roots of `a x^3 + b x^2 + c x + d`, real or complex. Use `cubic(a, b, c, d)`.
+
+**Inputs:** `a`, `b`, `c` and `d` are finite numbers with no unit; `a` is not 0.
+
+**Result:** An array of 3 complex records.
+
+**It fails when:** `a` is 0 or an input is not finite.
+
+### polynomial
+
+**In plain words:** Finds all roots of a polynomial of any degree, real and complex. Use `polynomial(double[] coefficients, long maxIter)`. The `float[]` overload takes float values.
+
+**Inputs:** `coefficients` holds the constant term first, at least 2 finite values, and the last one is not 0. `maxIter` is the largest number of sweeps (a count, 1 or more; 100 is the default).
+
+**Result:** An array of `coefficients.length - 1` complex records. Conjugate roots come as exact pairs.
+
+**It fails when:** an input is not valid (kind `INVALID_INPUT`), or `maxIter` sweeps are not enough (kind `ITERATION_LIMIT`; the best partial estimate is not returned in Java).
+
+### polynomialErrors
+
+**In plain words:** Gives, for each root, a bound of its distance to the nearest true root. Use it after `polynomial`: `polynomialErrors(coefficients, roots)`.
+
+**Inputs:** The same coefficients and the roots from `polynomial`.
+
+**Result:** An array with one bound per root, in the unit of the roots.
+
+**It fails when:** an input is not finite or the lengths do not fit.
+
+### polynomialWorkLen
+
+`polynomialWorkLen(long degree)` returns the length of the work buffer that the C function needs. The Java methods allocate it for you.
+
+Example of `polynomial`:
+
+```java
+Roots.Complex[] r = Roots.polynomial(new double[] {-2.0, 0.0, 1.0}, 100);
+double lo = Math.min(r[0].re(), r[1].re()), hi = Math.max(r[0].re(), r[1].re());
+System.out.printf("%.6f %.6f%n", lo, hi);
+```
+
+Output:
+
+```text
+-1.414214 1.414214
+```
+
 ### Detail methods
 
 `bisectDetail`, `brentDetail`, `toms748Detail`, `chandrupatlaDetail`, `itpDetail`,
@@ -296,9 +366,44 @@ Output (`SturmTest` checks the count 3 and the first root within 1e-9):
 same arguments and results as their corresponding methods. Each has both precisions.
 Both spellings use the C `_detail` entry points so every failure includes error data.
 
+## Systems of equations
+
+`solveSystem(f, x0, options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
+`solveSystemWithJacobian(f, jac, x0, options)` does the same with your own Jacobian.
+Both have a float overload (`SystemFunctionF32`, `float[]`, `SystemOptionsF32`).
+`systemOptionsDefault()` and `systemOptionsDefaultF32()` give the default options.
+`systemWorkLen(n)` gives the size of the C work buffer (the binding allocates it for you).
+
+- Input: a function `(x, out) -> boolean`, a start point `x0` in your units, options
+  (`fTol` for the residual, `xTol` for the step, `maxEvals`, and null or n values of `scale` and `step`).
+- The function writes n residuals to `out` (for the Jacobian, n*n values row by row,
+  `out[i*n+j]` = dF_i/dx_j). It returns `false` when the point is not allowed.
+- Result: `SystemRoot` with the root `x`, the residual `f` there, `stop` (`RESIDUAL`, `STEP`,
+  `NO_PROGRESS` or `EVALUATION_LIMIT`), `residual`, `condition` and the counters.
+- Errors: `RootsException` with kind `INVALID_INPUT` for n outside 1 to 50, a refused point or a bad option,
+  and `NON_FINITE_VALUE` for a NaN residual at the start. An exception in your function is kept and
+  thrown again after the C call returns; it never crosses the C call.
+
+```java
+import com.ricemath.roots.Roots;
+public class SystemExample {
+    public static void main(String[] args) {
+        var r = Roots.solveSystem((x, out) -> { out[0] = 10 * (x[1] - x[0] * x[0]); out[1] = 1 - x[0]; return true; },
+                new double[] {-1.2, 1.0}, Roots.systemOptionsDefault());
+        System.out.printf("%.6f %.6f%n", r.x()[0], r.x()[1]);
+    }
+}
+```
+
+Output:
+
+```text
+1.000000 1.000000
+```
+
 ## C header coverage
 
-Every function in the C header has a Java method. None is excluded.
+Every function in the C header has a Java method.
 The `_f32` solver functions map to float overloads. The default-options functions
 use separate method names because Java cannot overload by return type.
 

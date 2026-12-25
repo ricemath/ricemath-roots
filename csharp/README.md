@@ -1,6 +1,6 @@
 # C# and .NET roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function gives zero. Supply your function and an interval with a sign change.
 The library returns a root, the function value, an interval and evaluation counts.
@@ -8,12 +8,36 @@ It calls the C library from C#, F# and Visual Basic through source-generated P/I
 
 ## Install
 
+Until then, build it from the source. First build the C library from the root of this repository:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+```
+
+Build the C# project, then add a reference to it from your project:
+
+```sh
+dotnet build csharp/src/RiceMath.Roots.csproj
+dotnet add reference csharp/src/RiceMath.Roots.csproj
+```
+
+Set the environment variable `RICEMATH_ROOTS_LIB` to the C library file:
+
+```sh
+export RICEMATH_ROOTS_LIB=$PWD/target/release/libricemath_roots_capi.so
+```
+
+The native file is `libricemath_roots_capi.so` on Linux, `libricemath_roots_capi.dylib` on macOS
+or `ricemath_roots_capi.dll` on Windows. Use a library built for the architecture of your runtime.
+
+When the package is on NuGet, this command installs it:
+
 ```sh
 dotnet add package RiceMath.Roots
 ```
 
-The package holds the C library; you install nothing else. It has no package dependency. The
-library is in `runtimes/<rid>/native/` for these platforms:
+The package will hold the C library; you will install nothing else. It has no package dependency.
+The library will be in `runtimes/<rid>/native/` for these platforms:
 
 - `linux-x64`
 - `linux-arm64`
@@ -23,15 +47,6 @@ library is in `runtimes/<rid>/native/` for these platforms:
 
 `win-arm64` is not built: no workflow of this repository builds the C library for Windows on Arm.
 On that platform build the C library yourself and set `RICEMATH_ROOTS_LIB`.
-
-To work from the sources instead, add a project reference and supply the C library:
-
-```sh
-dotnet add reference csharp/src/RiceMath.Roots.csproj
-```
-
-The native file is `libricemath_roots_capi.so` on Linux, `libricemath_roots_capi.dylib` on macOS
-or `ricemath_roots_capi.dll` on Windows. Use a library built for the architecture of your runtime.
 
 The loader tries, in order, the file that the environment variable `RICEMATH_ROOTS_LIB` names,
 the library in `runtimes/<rid>/native/` next to your program, and the system search.
@@ -267,6 +282,17 @@ Not in C#: rm_roots_sturm_sequence, rm_roots_square_free_part. The C library doe
 
 The C `_detail` functions fill the error detail. The methods above call them, so every failure
 carries the fields of the C error detail. No separate method is needed.
+
+### SolveSystem
+
+`Roots.SolveSystem(f, x0, options)` finds `x` with `F(x) = 0` for `n` equations in `n` unknowns (1 to 50). The function `f(x, output)` reads `x`, writes the `n` residuals to `output` and returns `true`. It returns `false` to refuse a point. The result `SystemRoot` has `X`, `F`, `Stop`, `Residual`, `Condition`, `Iterations`, `Evaluations` and `JacobianEvaluations`. `Roots.SolveSystemWithJacobian(f, jac, x0, options)` also takes `jac`, which writes the `n * n` slopes by row. The overloads with `float` use f32. `Roots.SystemOptionsDefault()` gives the default `SystemOptions`. A refused point, a bad `n` or a bad option throws `RootsException` with kind `InvalidInput`. An exception in your function is kept and thrown again after the C call returns.
+
+```csharp
+var r = Roots.SolveSystem(
+    (x, o) => { o[0] = x[0] * x[0] + x[1] * x[1] - 4; o[1] = x[0] * x[1] - 1; return true; },
+    [2.0, 0.5]);
+Console.WriteLine($"{r.X[0]:F6} {r.X[1]:F6}");
+```
 
 ## C header coverage
 

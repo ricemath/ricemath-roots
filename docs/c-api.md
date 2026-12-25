@@ -1,6 +1,6 @@
 # ricemath-roots, for C
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
@@ -911,7 +911,50 @@ f32: lo=-15.5 hi=16.5 f_lo=-25.5 f_hi=6.5 evaluations=12
 
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
 
+### solve_system (`rm_roots_solve_system`)
+
+- **What it does:** Finds `x` with `F(x) = 0` for `n` equations in `n` unknowns (`n` from 1 to 50). The library finds the slopes by small steps. `rm_roots_solve_system_f32` uses `float`.
+- **Plain call:** `rm_roots_solve_system(f, ctx, n, x, fx, &options, work, work_len, &result, &detail)`.
+- **Inputs:** `f` reads `n` values at `x` (unit U of each unknown), writes `n` residuals (unit V of each equation), and returns 1. It returns 0 to refuse a point. `x` holds the start point and gets the root. `fx` gets the `n` residuals and can be null. `work` has `rm_roots_system_work_len(n)` numbers. `options.scale` and `options.step` are null or hold `n` values above 0. Write the defaults with `rm_roots_system_options_default` and change the fields.
+- **Result:** Status 0 writes `result`: `residual` (largest absolute residual), `condition`, `iterations`, `evaluations`, `jacobian_evaluations`, and `stop` (1 residual, 2 step, 3 no progress, 4 call limit).
+- **Errors:** Status 2: a residual is NaN or infinite. Status 3: `n` is not from 1 to 50, `work_len` is short, an option is not valid, or `f` refused the point. Status 5: a pointer or `f` is null. The error from your callback must not leave the callback: catch it and return 0.
+- **With slopes:** `rm_roots_solve_system_with_jacobian(f, jac, ctx, ...)` and `rm_roots_solve_system_with_jacobian_f32` take `jac`, which writes the `n * n` slopes by row (`out[i * n + j]` is the slope of equation `i` with respect to unknown `j`).
+- **Example:**
+
+```c
+#include "ricemath_roots.h"
+#include <stdio.h>
+
+static int circle(const double *x, double *out, void *ctx) {
+    (void)ctx;
+    out[0] = x[0] * x[0] + x[1] * x[1] - 4.0;
+    out[1] = x[0] * x[1] - 1.0;
+    return 1;
+}
+
+int main(void) {
+    rm_roots_system_options o;
+    rm_roots_system_result r;
+    rm_roots_error e;
+    double x[2] = {2.0, 0.5};
+    double work[30];
+    rm_roots_system_options_default(&o);
+    if (rm_roots_solve_system(circle, NULL, 2, x, NULL, &o, work, 30, &r, &e) == RM_ROOTS_OK) {
+        printf("x=%.6f y=%.6f stop=%d\n", x[0], x[1], (int)r.stop);
+    }
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+x=1.931852 y=0.517638 stop=1
+```
+
 ### Helper functions
+
+- `uint32_t rm_roots_system_work_len(uint32_t n);` returns `2 n^2 + 11 n`, or 0 when `n` is not from 1 to 50.
 
 - `int32_t rm_roots_options_default(rm_roots_options *out);` writes the default settings. `rm_roots_options_default_f32` does the same for `rm_roots_options_f32`. `out` must not be null (status 5).
 - `const char *rm_roots_status_name(int32_t status);` returns the name of a status, such as `"no_sign_change"`, or `"unknown"`. The text is static. Do not free it.

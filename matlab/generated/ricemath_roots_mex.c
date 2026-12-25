@@ -78,7 +78,7 @@ static mxArray *copy_rm_roots_bracket_f32(const rm_roots_bracket_f32 *value) {
     mxSetFieldByNumber(result, 0, 4, rm_number((double)value->evaluations, mxUINT32_CLASS));
     return result;
 }
-static mxArray *copy_rm_roots_error(const rm_roots_error *value) {
+mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -91,7 +91,7 @@ static mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
     return result;
 }
-static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
+mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -102,6 +102,44 @@ static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     mxSetFieldByNumber(result, 0, 5, rm_number((double)value->f_lo, mxSINGLE_CLASS));
     mxSetFieldByNumber(result, 0, 6, rm_number((double)value->f_hi, mxSINGLE_CLASS));
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
+    return result;
+}
+mxArray *copy_rm_roots_system_options(const rm_roots_system_options *value) {
+    const char *names[] = {"f_tol", "x_tol", "max_evals"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 3, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->f_tol, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->x_tol, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->max_evals, mxUINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_options_f32(const rm_roots_system_options_f32 *value) {
+    const char *names[] = {"f_tol", "x_tol", "max_evals"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 3, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->f_tol, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->x_tol, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->max_evals, mxUINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_result(const rm_roots_system_result *value) {
+    const char *names[] = {"residual", "condition", "iterations", "evaluations", "jacobian_evaluations", "stop"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->residual, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->condition, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->iterations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 3, rm_number((double)value->evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 4, rm_number((double)value->jacobian_evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 5, rm_number((double)value->stop, mxINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_result_f32(const rm_roots_system_result_f32 *value) {
+    const char *names[] = {"residual", "condition", "iterations", "evaluations", "jacobian_evaluations", "stop"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->residual, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->condition, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->iterations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 3, rm_number((double)value->evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 4, rm_number((double)value->jacobian_evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 5, rm_number((double)value->stop, mxINT32_CLASS));
     return result;
 }
 static void invoke_bisect(int count, const mxArray **in, mxArray **out) {

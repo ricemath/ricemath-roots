@@ -118,6 +118,7 @@ Private Declare PtrSafe Function rm_roots_halley_detail Lib "ricemath_roots_capi
 Private Declare PtrSafe Function rm_roots_halley_detail_f32 Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal ctx As LongPtr, ByVal a As Single, ByVal b As Single, ByVal x0 As Single, ByRef options As RmOptionsF32, ByRef out As RmResultF32, ByRef detail As RmErrorF32) As Long
 Private Declare PtrSafe Function rm_roots_expand_bracket_detail Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal ctx As LongPtr, ByVal a As Double, ByVal b As Double, ByVal factor As Double, ByVal max_steps As Long, ByRef out As RmBracket, ByRef detail As RmError) As Long
 Private Declare PtrSafe Function rm_roots_expand_bracket_detail_f32 Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal ctx As LongPtr, ByVal a As Single, ByVal b As Single, ByVal factor As Single, ByVal max_steps As Long, ByRef out As RmBracketF32, ByRef detail As RmErrorF32) As Long
+<<<<<<< HEAD
 Private Declare PtrSafe Function rm_roots_count_real_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal out As LongPtr, ByRef detail As RmError) As Long
 Private Declare PtrSafe Function rm_roots_count_positive_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal out As LongPtr, ByRef detail As RmError) As Long
 Private Declare PtrSafe Function rm_roots_count_negative_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal out As LongPtr, ByRef detail As RmError) As Long
@@ -130,6 +131,16 @@ Private Declare PtrSafe Function rm_roots_count_real_roots_in_rational Lib "rice
 Private Declare PtrSafe Function rm_roots_isolate_real_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal pairs As LongPtr, ByVal cap As LongPtr, ByVal count As LongPtr, ByRef detail As RmError) As Long
 Private Declare PtrSafe Function rm_roots_refine_real_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal pairs As LongPtr, ByVal m As LongPtr, ByVal tolerance As Double, ByVal out As LongPtr, ByVal cap As LongPtr, ByVal count As LongPtr, ByRef detail As RmError) As Long
 Private Declare PtrSafe Function rm_roots_real_roots Lib "ricemath_roots_capi.dll" (ByVal c As LongPtr, ByVal n As LongPtr, ByVal out As LongPtr, ByVal cap As LongPtr, ByVal count As LongPtr, ByRef detail As RmError) As Long
+=======
+Private Declare PtrSafe Function rm_roots_quadratic Lib "ricemath_roots_capi.dll" (ByVal a As Double, ByVal b As Double, ByVal c As Double, ByVal re As LongPtr, ByVal im As LongPtr, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_cubic Lib "ricemath_roots_capi.dll" (ByVal a As Double, ByVal b As Double, ByVal c As Double, ByVal d As Double, ByVal re As LongPtr, ByVal im As LongPtr, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_polynomial Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal work As LongPtr, ByVal work_len As LongPtr, ByVal max_iter As Long, ByVal sweeps As LongPtr, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_polynomial_errors Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal errors As LongPtr, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_quadratic_f32 Lib "ricemath_roots_capi.dll" (ByVal a As Single, ByVal b As Single, ByVal c As Single, ByVal re As LongPtr, ByVal im As LongPtr, ByRef detail As RmErrorF32) As Long
+Private Declare PtrSafe Function rm_roots_cubic_f32 Lib "ricemath_roots_capi.dll" (ByVal a As Single, ByVal b As Single, ByVal c As Single, ByVal d As Single, ByVal re As LongPtr, ByVal im As LongPtr, ByRef detail As RmErrorF32) As Long
+Private Declare PtrSafe Function rm_roots_polynomial_f32 Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal work As LongPtr, ByVal work_len As LongPtr, ByVal max_iter As Long, ByVal sweeps As LongPtr, ByRef detail As RmErrorF32) As Long
+Private Declare PtrSafe Function rm_roots_polynomial_errors_f32 Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal errors As LongPtr, ByRef detail As RmErrorF32) As Long
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 Private Declare PtrSafe Function rm_roots_status_name Lib "ricemath_roots_capi.dll" (ByVal status As Long) As LongPtr
 Private Declare PtrSafe Function rm_roots_version Lib "ricemath_roots_capi.dll" () As LongPtr
 

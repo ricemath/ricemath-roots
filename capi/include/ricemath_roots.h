@@ -25,6 +25,7 @@
  */
 #ifndef RICEMATH_ROOTS_H
 #define RICEMATH_ROOTS_H
+#include <stddef.h>
 #include <stdint.h>
 #include <stddef.h>
 #ifdef __cplusplus
@@ -181,6 +182,7 @@ int32_t rm_roots_expand_bracket_detail(rm_roots_fn f, void *ctx, double a, doubl
     double factor, uint32_t max_steps, rm_roots_bracket *out, rm_roots_error *detail);
 int32_t rm_roots_expand_bracket_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
     float factor, uint32_t max_steps, rm_roots_bracket_f32 *out, rm_roots_error_f32 *detail);
+<<<<<<< HEAD
 
 /* Real root count and isolation. Coefficients are an int64_t array with its length n,
  * constant term first, degree at most 30. Every function takes a nullable detail (see
@@ -211,6 +213,80 @@ int32_t rm_roots_real_roots(const int64_t *c, size_t n, rm_roots_refined *out, s
     size_t *count, rm_roots_error *detail);
 /* Not exported: sturm_sequence and square_free_part (results are 128-bit integers, which the
  * C ABI does not carry). */
+=======
+/* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
+int32_t rm_roots_quadratic(double a, double b, double c, double *re, double *im, rm_roots_error *detail);
+/* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_cubic(double a, double b, double c, double d, double *re, double *im, rm_roots_error *detail);
+/* All roots of the polynomial of count coefficients, constant term first. re, im: count-1
+ * elements. work: work_len >= rm_roots_polynomial_work_len(count-1). max_iter >= 1 (100 is the default).
+ * sweeps may be null. Status 4 writes the partial roots. Statuses: 0, 3-7. */
+int32_t rm_roots_polynomial(const double *coefficients, size_t count, double *re, double *im,
+    double *work, size_t work_len, uint32_t max_iter, uint32_t *sweeps, rm_roots_error *detail);
+/* Distance bound of each given root (re, im: count-1 elements) into errors. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_polynomial_errors(const double *coefficients, size_t count, const double *re,
+    const double *im, double *errors, rm_roots_error *detail);
+/* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
+int32_t rm_roots_quadratic_f32(float a, float b, float c, float *re, float *im, rm_roots_error_f32 *detail);
+/* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_cubic_f32(float a, float b, float c, float d, float *re, float *im, rm_roots_error_f32 *detail);
+/* All roots of the polynomial of count coefficients, constant term first. re, im: count-1
+ * elements. work: work_len >= rm_roots_polynomial_work_len(count-1). max_iter >= 1 (100 is the default).
+ * sweeps may be null. Status 4 writes the partial roots. Statuses: 0, 3-7. */
+int32_t rm_roots_polynomial_f32(const float *coefficients, size_t count, float *re, float *im,
+    float *work, size_t work_len, uint32_t max_iter, uint32_t *sweeps, rm_roots_error_f32 *detail);
+/* Distance bound of each given root (re, im: count-1 elements) into errors. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_polynomial_errors_f32(const float *coefficients, size_t count, const float *re,
+    const float *im, float *errors, rm_roots_error_f32 *detail);
+/* Work buffer length in elements for a polynomial of the given degree. */
+size_t rm_roots_polynomial_work_len(size_t degree);
+/* Systems of n equations in n unknowns (n from 1 to 50).
+ * A system callback reads n values at x, writes n residuals (or the row-major
+ * n*n Jacobian, out[i*n+j] = dF_i/dx_j) at out, and returns nonzero; it returns 0
+ * when the point is not allowed (status 3). The solver writes the root into the
+ * caller's x buffer and the residuals into fx (may be null). work holds
+ * rm_roots_system_work_len(n) values. scale and step in the options are null or
+ * hold n values above 0. Status 0 writes *out; stop is 1 residual, 2 step,
+ * 3 no progress, 4 evaluation limit. A non-null detail is written for every status.
+ * The callback must not unwind or longjmp out of the library. */
+#define RM_ROOTS_MAX_UNKNOWNS 50
+typedef int32_t (*rm_roots_system_fn)(const double *x, double *out, void *ctx);
+typedef int32_t (*rm_roots_system_fn_f32)(const float *x, float *out, void *ctx);
+typedef struct rm_roots_system_options {
+    double f_tol; double x_tol; uint32_t max_evals; const double *scale; const double *step;
+} rm_roots_system_options;
+typedef struct rm_roots_system_options_f32 {
+    float f_tol; float x_tol; uint32_t max_evals; const float *scale; const float *step;
+} rm_roots_system_options_f32;
+typedef struct rm_roots_system_result {
+    double residual; double condition;
+    uint32_t iterations; uint32_t evaluations; uint32_t jacobian_evaluations; int32_t stop;
+} rm_roots_system_result;
+typedef struct rm_roots_system_result_f32 {
+    float residual; float condition;
+    uint32_t iterations; uint32_t evaluations; uint32_t jacobian_evaluations; int32_t stop;
+} rm_roots_system_result_f32;
+/* Work buffer length 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
+uint32_t rm_roots_system_work_len(uint32_t n);
+/* Writes default system options. Statuses: 0, 5. */
+int32_t rm_roots_system_options_default(rm_roots_system_options *out);
+int32_t rm_roots_system_options_default_f32(rm_roots_system_options_f32 *out);
+/* Solves F(x) = 0 with a difference Jacobian. Statuses: 0, 2, 3, 5, 6, 7. */
+int32_t rm_roots_solve_system(rm_roots_system_fn f, void *ctx, uint32_t n, double *x,
+    double *fx, const rm_roots_system_options *options, double *work, uint32_t work_len,
+    rm_roots_system_result *out, rm_roots_error *detail);
+int32_t rm_roots_solve_system_f32(rm_roots_system_fn_f32 f, void *ctx, uint32_t n, float *x,
+    float *fx, const rm_roots_system_options_f32 *options, float *work, uint32_t work_len,
+    rm_roots_system_result_f32 *out, rm_roots_error_f32 *detail);
+/* Solves F(x) = 0 with the Jacobian of the caller. Statuses: 0, 2, 3, 5, 6, 7. */
+int32_t rm_roots_solve_system_with_jacobian(rm_roots_system_fn f, rm_roots_system_fn jac,
+    void *ctx, uint32_t n, double *x, double *fx, const rm_roots_system_options *options,
+    double *work, uint32_t work_len, rm_roots_system_result *out, rm_roots_error *detail);
+int32_t rm_roots_solve_system_with_jacobian_f32(rm_roots_system_fn_f32 f,
+    rm_roots_system_fn_f32 jac, void *ctx, uint32_t n, float *x, float *fx,
+    const rm_roots_system_options_f32 *options, float *work, uint32_t work_len,
+    rm_roots_system_result_f32 *out, rm_roots_error_f32 *detail);
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 /* Returns the static status name, or "unknown" for an unrecognized code. */
 const char *rm_roots_status_name(int32_t status);
 /* Returns the static, nonempty core version string. */

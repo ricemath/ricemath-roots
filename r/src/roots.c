@@ -92,6 +92,61 @@ SEXP rm_r_solve(SEXP kind, SEXP k, SEXP f, SEXP p, SEXP opts, SEXP single)
     UNPROTECT(2);
     return out;
 }
+/* Polynomial functions. op: 0 quadratic, 1 cubic, 2 polynomial, 3 root errors. Buffers are
+ * doubles in R and converted for the float library. No R call runs inside the library. */
+#define POLY(T, S) \
+static int poly##S(int op, const double *x, size_t cnt, double *re, double *im, double *out, \
+                   uint32_t it, uint32_t *sw, char *why) \
+{ \
+    size_t n = cnt > 0 ? cnt - 1 : 0, m = op == 0 ? 2 : op == 1 ? 3 : n, wl = rm_roots_polynomial_work_len(n); \
+    T *c = (T *)R_alloc(cnt + 1, sizeof(T)), *r = (T *)R_alloc(m + 1, sizeof(T)); \
+    T *i = (T *)R_alloc(m + 1, sizeof(T)), *w = (T *)R_alloc(wl + 1, sizeof(T)); \
+    T *e = (T *)R_alloc(m + 1, sizeof(T)); \
+    rm_roots_error##S d; int st = 6; \
+    memset(&d, 0, sizeof d); \
+    for (size_t k = 0; k < cnt; k++) c[k] = (T)x[k]; \
+    if (op == 3) for (size_t k = 0; k < n; k++) { r[k] = (T)re[k]; i[k] = (T)im[k]; } \
+    if (op == 0) st = rm_roots_quadratic##S(c[2], c[1], c[0], r, i, &d); \
+    else if (op == 1) st = rm_roots_cubic##S(c[3], c[2], c[1], c[0], r, i, &d); \
+    else if (op == 2) st = rm_roots_polynomial##S(c, cnt, r, i, w, wl, it, sw, &d); \
+    else st = rm_roots_polynomial_errors##S(c, cnt, r, i, e, &d); \
+    if (st == 0 || st == 4) \
+        for (size_t k = 0; k < m; k++) { \
+            if (op == 3) out[k] = e[k]; else { re[k] = r[k]; im[k] = i[k]; } \
+        } \
+    strncpy(why, d.reason, 63); why[63] = 0; \
+    return st; \
+}
+POLY(double, )
+POLY(float, _f32)
+/* Returns list(status, re, im or errors, reason, sweeps). The coefficient count is checked in R. */
+SEXP rm_r_poly(SEXP op, SEXP coef, SEXP re, SEXP im, SEXP single, SEXP max_iter)
+{
+    int o = Rf_asInteger(op);
+    size_t cnt = (size_t)XLENGTH(coef), n = cnt > 0 ? cnt - 1 : 0;
+    size_t m = o == 0 ? 2 : o == 1 ? 3 : n;
+    SEXP rr = PROTECT(Rf_allocVector(REALSXP, m)), ii = PROTECT(Rf_allocVector(REALSXP, m));
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, m)), res = PROTECT(Rf_allocVector(VECSXP, 5));
+    char why[64];
+    uint32_t sweeps = 0;
+    for (size_t k = 0; k < m; k++) {
+        REAL(rr)[k] = o == 3 ? REAL(re)[k] : NAN;
+        REAL(ii)[k] = o == 3 ? REAL(im)[k] : NAN;
+        REAL(out)[k] = NAN;
+    }
+    uint32_t it = (uint32_t)Rf_asInteger(max_iter);
+    int st = Rf_asLogical(single) == 1
+        ? poly_f32(o, REAL(coef), cnt, REAL(rr), REAL(ii), REAL(out), it, &sweeps, why)
+        : poly(o, REAL(coef), cnt, REAL(rr), REAL(ii), REAL(out), it, &sweeps, why);
+    SET_VECTOR_ELT(res, 0, Rf_ScalarInteger(st));
+    SET_VECTOR_ELT(res, 1, rr);
+    SET_VECTOR_ELT(res, 2, o == 3 ? out : ii);
+    SET_VECTOR_ELT(res, 3, Rf_mkString(why));
+    SET_VECTOR_ELT(res, 4, Rf_ScalarInteger((int)sweeps));
+    UNPROTECT(4);
+    return res;
+}
+SEXP rm_r_poly_work_len(SEXP degree) { return Rf_ScalarReal((double)rm_roots_polynomial_work_len((size_t)Rf_asInteger(degree))); }
 /* Options vector: c(xtol, rtol, max_iter). */
 SEXP rm_r_options_default(SEXP single)
 {
@@ -107,6 +162,111 @@ SEXP rm_r_options_default(SEXP single)
     UNPROTECT(1);
     return out;
 }
+/* Systems of equations. The callback gets the n numbers of x and returns n numbers (or n*n for the
+ * Jacobian). An R error, a wrong length or a non-finite refusal (NULL) returns 0, which the library
+ * reports as a refused point; the R error never unwinds through the library. */
+typedef struct { SEXP fn; SEXP jac; int n; int failed; int single; } sys_ctx;
+typedef struct { sys_ctx *c; SEXP fn; const double *x; double *out; int len; int ok; } sys_call;
+static void do_sys(void *p)
+{
+    sys_call *a = (sys_call *)p;
+    SEXP arg = PROTECT(Rf_allocVector(REALSXP, a->c->n));
+    memcpy(REAL(arg), a->x, sizeof(double) * (size_t)a->c->n);
+    SEXP call = PROTECT(Rf_lang2(a->fn, arg));
+    SEXP res = PROTECT(Rf_eval(call, R_GlobalEnv));
+    if (res != R_NilValue) {
+        SEXP num = PROTECT(Rf_coerceVector(res, REALSXP));
+        if (XLENGTH(num) == a->len) {
+            memcpy(a->out, REAL(num), sizeof(double) * (size_t)a->len);
+            a->ok = 1;
+        } else a->c->failed = 1;
+        UNPROTECT(1);
+    }
+    UNPROTECT(3);
+}
+static int sys_run(sys_ctx *c, SEXP fn, const double *x, double *out, int len)
+{
+    sys_call a = {c, fn, x, out, len, 0};
+    if (c->failed) return 0;
+    if (!R_ToplevelExec(do_sys, &a)) { c->failed = 1; return 0; }
+    return a.ok;
+}
+#define SYSGEN(T, S) \
+static int sf##S(const T *x, T *out, void *v) \
+{ sys_ctx *c = (sys_ctx *)v; double xs[50], os[50]; int ok; \
+  for (int i = 0; i < c->n; i++) xs[i] = x[i]; \
+  ok = sys_run(c, c->fn, xs, os, c->n); \
+  if (ok) for (int i = 0; i < c->n; i++) out[i] = (T)os[i]; \
+  return ok; } \
+static int sj##S(const T *x, T *out, void *v) \
+{ sys_ctx *c = (sys_ctx *)v; double xs[50], os[2500]; int ok; \
+  for (int i = 0; i < c->n; i++) xs[i] = x[i]; \
+  ok = sys_run(c, c->jac, xs, os, c->n * c->n); \
+  if (ok) for (int i = 0; i < c->n * c->n; i++) out[i] = (T)os[i]; \
+  return ok; } \
+static int ssolve##S(sys_ctx *c, int n, const double *x0, const double *op, SEXP scale, SEXP step, \
+                     double *o, const char **why) \
+{ \
+    T x[50], fx[50], sc[50], st[50]; T *work; \
+    rm_roots_system_options##S opt; rm_roots_system_result##S r; rm_roots_error##S e; int status; \
+    uint32_t wl = rm_roots_system_work_len((uint32_t)n); \
+    work = (T *)R_alloc(wl ? wl : 1, sizeof(T)); \
+    memset(&r, 0, sizeof r); memset(&e, 0, sizeof e); memset(fx, 0, sizeof fx); \
+    for (int i = 0; i < n; i++) x[i] = (T)x0[i]; \
+    opt.f_tol = (T)op[0]; opt.x_tol = (T)op[1]; opt.max_evals = (uint32_t)op[2]; \
+    opt.scale = NULL; opt.step = NULL; \
+    if (scale != R_NilValue && XLENGTH(scale) == n) { \
+        for (int i = 0; i < n; i++) sc[i] = (T)REAL(scale)[i]; opt.scale = sc; } \
+    if (step != R_NilValue && XLENGTH(step) == n) { \
+        for (int i = 0; i < n; i++) st[i] = (T)REAL(step)[i]; opt.step = st; } \
+    if (c->jac != R_NilValue) \
+        status = rm_roots_solve_system_with_jacobian##S(sf##S, sj##S, c, (uint32_t)n, x, fx, &opt, \
+                                                        work, wl, &r, &e); \
+    else status = rm_roots_solve_system##S(sf##S, c, (uint32_t)n, x, fx, &opt, work, wl, &r, &e); \
+    for (int i = 0; i < n; i++) { o[i] = x[i]; o[n + i] = fx[i]; } \
+    o[2 * n] = r.residual; o[2 * n + 1] = r.condition; o[2 * n + 2] = r.iterations; \
+    o[2 * n + 3] = r.evaluations; o[2 * n + 4] = r.jacobian_evaluations; o[2 * n + 5] = r.stop; \
+    *why = e.reason; \
+    return status; \
+}
+SYSGEN(double, )
+SYSGEN(float, _f32)
+/* Returns list(status, numbers (2n + 6), reason, callback_failed). */
+SEXP rm_r_solve_system(SEXP f, SEXP jac, SEXP x0, SEXP opts, SEXP scale, SEXP step, SEXP single)
+{
+    int n = (int)XLENGTH(x0);
+    sys_ctx c = {f, jac, n, 0, Rf_asLogical(single) == 1};
+    const char *why = "";
+    SEXP num = PROTECT(Rf_allocVector(REALSXP, 2 * (R_xlen_t)n + 6));
+    int st;
+    for (R_xlen_t i = 0; i < XLENGTH(num); i++) REAL(num)[i] = NAN;
+    if (n < 1 || n > RM_ROOTS_MAX_UNKNOWNS) st = 3;
+    else st = c.single ? ssolve_f32(&c, n, REAL(x0), REAL(opts), scale, step, REAL(num), &why)
+                       : ssolve(&c, n, REAL(x0), REAL(opts), scale, step, REAL(num), &why);
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 4));
+    SET_VECTOR_ELT(out, 0, Rf_ScalarInteger(st));
+    SET_VECTOR_ELT(out, 1, num);
+    SET_VECTOR_ELT(out, 2, Rf_mkString(why));
+    SET_VECTOR_ELT(out, 3, Rf_ScalarLogical(c.failed));
+    UNPROTECT(2);
+    return out;
+}
+/* Options vector: c(f_tol, x_tol, max_evals). */
+SEXP rm_r_system_options_default(SEXP single)
+{
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, 3));
+    rm_roots_system_options o;
+    rm_roots_system_options_f32 s;
+    int one = Rf_asLogical(single) == 1;
+    if ((one ? rm_roots_system_options_default_f32(&s) : rm_roots_system_options_default(&o)) != 0)
+        Rf_error("system_options_default failed");
+    REAL(out)[0] = one ? s.f_tol : o.f_tol;
+    REAL(out)[1] = one ? s.x_tol : o.x_tol;
+    REAL(out)[2] = one ? s.max_evals : o.max_evals;
+    UNPROTECT(1);
+    return out;
+}
+SEXP rm_r_system_work_len(SEXP n) { return Rf_ScalarInteger((int)rm_roots_system_work_len((uint32_t)Rf_asInteger(n))); }
 SEXP rm_r_status_name(SEXP status) { return Rf_mkString(rm_roots_status_name(Rf_asInteger(status))); }
 SEXP rm_r_version(void) { return Rf_mkString(rm_roots_version()); }
 /* Real root count and isolation. Integers arrive as doubles and must be whole and in the int64
@@ -180,7 +340,12 @@ SEXP rm_r_sturm(SEXP op, SEXP c, SEXP den, SEXP ends, SEXP tol, SEXP pairs)
 static const R_CallMethodDef call_methods[] = {
     {"rm_r_sturm", (DL_FUNC)&rm_r_sturm, 6},
     {"rm_r_options_default", (DL_FUNC)&rm_r_options_default, 1},
+    {"rm_r_poly", (DL_FUNC)&rm_r_poly, 6},
+    {"rm_r_poly_work_len", (DL_FUNC)&rm_r_poly_work_len, 1},
     {"rm_r_solve", (DL_FUNC)&rm_r_solve, 6},
+    {"rm_r_solve_system", (DL_FUNC)&rm_r_solve_system, 7},
+    {"rm_r_system_options_default", (DL_FUNC)&rm_r_system_options_default, 1},
+    {"rm_r_system_work_len", (DL_FUNC)&rm_r_system_work_len, 1},
     {"rm_r_status_name", (DL_FUNC)&rm_r_status_name, 1},
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
     {NULL, NULL, 0}

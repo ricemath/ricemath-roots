@@ -72,6 +72,8 @@ returning `[value, d1]` and `[value, d1, d2]`, respectively. Missing `xtol`, `rt
 and `maxIter` fields use `defaults()`. f32 arguments and callback outputs round to f32.
 `maxIter` and `maxSteps` must be integers from 0 through 4294967295.
 
+The object that `load` returns also has `solveSystem`, `solveSystemWithJacobian`, `systemWorkLen` and `systemDefaults`. They solve n equations in n unknowns (n from 1 to 50), in double precision only. An exception in your callback ends the run and comes out of the call after the module call has returned. Inputs, results and errors are in [wasm/js/README.md](../wasm/js/README.md). `wasm/tests/system.mjs` replays the reference file `tests/systems_data/systems.tsv` and tests invalid input.
+
 A solver returns `{ root, value, lo, hi, iterations, evaluations, stop }`, where
 `stop` is `none`, `exact_zero`, `tolerance`, or `no_progress`.
 `expandBracket(f, a, b, factor, maxSteps)` returns `{ lo, hi, fLo, fHi, evaluations }`.

@@ -9,7 +9,12 @@ Fn: TypeAlias = Callable[[float], float]
 FnD1: TypeAlias = Callable[[float], tuple[float, float]]
 FnD2: TypeAlias = Callable[[float], tuple[float, float, float]]
 
-__all__ = ["InvalidInputError", "IterationLimitError", "LibraryNotFoundError", "NoSignChangeError"]
+__all__ = [
+    "InvalidInputError",
+    "IterationLimitError",
+    "LibraryNotFoundError",
+    "NoSignChangeError",
+]
 __all__ += ["NonFiniteValueError", "Options", "Root", "RootsError"]
 __all__ += ["Stop", "bisect", "bisect_f32", "brent"]
 __all__ += ["brent_f32", "chandrupatla", "chandrupatla_f32", "expand_bracket"]
@@ -115,6 +120,7 @@ def expand_bracket_f32(
     factor: float = 2.0,
     max_steps: int = 60,
 ) -> Bracket: ...
+<<<<<<< HEAD
 def count_real_roots(c: Sequence[int]) -> int: ...
 def count_positive_roots(c: Sequence[int]) -> int: ...
 def count_negative_roots(c: Sequence[int]) -> int: ...
@@ -131,3 +137,51 @@ def refine_real_roots(
     c: Sequence[int], intervals: Sequence[tuple[float, float]], tolerance: float
 ) -> list[tuple[float, float]]: ...
 def real_roots(c: Sequence[int]) -> list[tuple[float, float]]: ...
+=======
+
+class SystemStop(IntEnum):
+    RESIDUAL = 1
+    STEP = 2
+    NO_PROGRESS = 3
+    EVALUATION_LIMIT = 4
+
+@dataclass(frozen=True)
+class SystemOptions:
+    f_tol: float
+    x_tol: float
+    max_evals: int
+    scale: Sequence[float] | None = None
+    step: Sequence[float] | None = None
+
+@dataclass(frozen=True)
+class SystemRoot:
+    x: tuple[float, ...]
+    f: tuple[float, ...]
+    stop: SystemStop
+    residual: float
+    iterations: int
+    evaluations: int
+    jacobian_evaluations: int
+    condition: float
+
+def default_system_options() -> SystemOptions: ...
+def default_system_options_f32() -> SystemOptions: ...
+def solve_system(
+    f: Callable, x0: Sequence[float], options: SystemOptions | None = None
+) -> SystemRoot: ...
+def solve_system_f32(
+    f: Callable, x0: Sequence[float], options: SystemOptions | None = None
+) -> SystemRoot: ...
+def solve_system_with_jacobian(
+    f: Callable,
+    jac: Callable,
+    x0: Sequence[float],
+    options: SystemOptions | None = None,
+) -> SystemRoot: ...
+def solve_system_with_jacobian_f32(
+    f: Callable,
+    jac: Callable,
+    x0: Sequence[float],
+    options: SystemOptions | None = None,
+) -> SystemRoot: ...
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9

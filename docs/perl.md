@@ -1,6 +1,6 @@
 # Math::RiceMath::Roots, for Perl
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. This page is for Perl. The same functions exist in other languages: use the Languages line above.
 
@@ -94,10 +94,12 @@ Each function has its own section below. Click a name in the table to go there.
 | [`expand_bracket`](#expand_bracket) | Looks for an interval with a sign change when you only know a place to start. |
 | [`default_options`](#default_options) | Gives you the standard settings. |
 
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists; the Perl binding is not written yet.
+
 Not in this language: attach_derivative, bisect_batch, chandrupatla_batch, batch_kernel, Options::tolerance, Options::converged, Options::validate.
 The Perl module has no batch functions, no function that gives the derivative of a root, and no separate settings object. The settings are a plain hash.
 
-Every function has a twin with the suffix `_f32` for single precision: `bisect_f32`, `brent_f32`, `toms748_f32`, `chandrupatla_f32`, `itp_f32`, `ridders_f32`, `newton_f32`, `halley_f32`, `expand_bracket_f32` and `default_options_f32`. A twin takes the same arguments and gives the same result keys. Its inputs, options and callback results are rounded to single precision.
+Every function has a twin with the suffix `_f32` for single precision: `bisect_f32`, `brent_f32`, `toms748_f32`, `chandrupatla_f32`, `itp_f32`, `ridders_f32`, `newton_f32`, `halley_f32`, `expand_bracket_f32`, `quadratic_roots_f32`, `cubic_roots_f32`, `polynomial_roots_f32`, `polynomial_root_errors_f32` and `default_options_f32`. A twin takes the same arguments and gives the same result keys. Its inputs, options and callback results are rounded to single precision.
 
 A callback is a code reference. A scalar callback returns the function value. The callback of `newton` returns `($value, $d1)`. The callback of `halley` returns `($value, $d1, $d2)`. Each call counts as one evaluation. Pass `%opt` as key/value pairs, for example `max_iter => 200`.
 
@@ -551,6 +553,131 @@ The functions below take the same `$c` and raise the same errors.
 `real_roots($c)`: the same as `refine_real_roots` for all roots. The width is the bracket that holds the root.
 
 Not in Perl: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+### `quadratic_roots`
+
+- **In plain words:** Finds both roots of a quadratic, real or complex.
+- **Call:** `quadratic_roots($a, $b, $c)`
+  Single precision: `quadratic_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `$a`, `$b`, `$c`: numbers. They are the coefficients of `a x^2 + b x + c`. `$a` is not 0.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(quadratic_roots);
+
+my $r = quadratic_roots( 1, 0, 1 );
+printf "%.1f\n", $_->[1] for sort { $a->[1] <=> $b->[1] } @{$r};
+```
+
+```text
+-1.0
+1.0
+```
+
+### `cubic_roots`
+
+- **In plain words:** Finds all three roots of a cubic, real or complex.
+- **Call:** `cubic_roots($a, $b, $c, $d)`
+  Single precision: `cubic_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `$a`, `$b`, `$c`, `$d`: numbers. They are the coefficients of `a x^3 + b x^2 + c x + d`. `$a` is not 0.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(cubic_roots);
+
+my $r = cubic_roots( 1, -6, 11, -6 );
+printf "%.6f\n", $_->[0] for sort { $a->[0] <=> $b->[0] } @{$r};
+```
+
+```text
+1.000000
+2.000000
+3.000000
+```
+
+### `polynomial_roots`
+
+- **In plain words:** Finds all roots of a polynomial of any degree, real and complex. The work memory is handled for you.
+- **Call:** `polynomial_roots(\@coefficients, $max_iter)`
+  Single precision: `polynomial_roots_f32(...)`. It takes the same arguments.
+- **Inputs:** `\@coefficients`: array reference of numbers, constant term first, at least 2 values, the last not 0. `$max_iter`: optional, default 100.
+- **Result:** An array reference of `[re, im]` pairs, one for each root. Unit: the unit of the variable. Roots of the conjugate pairs have exactly opposite `im`.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots);
+
+my $r = polynomial_roots( [ -2, 0, 1 ] );
+printf "%.6f\n", $_->[0] for sort { $a->[0] <=> $b->[0] } @{$r};
+```
+
+```text
+-1.414214
+1.414214
+```
+
+### `polynomial_root_errors`
+
+- **In plain words:** Gives a bound for the distance of each root to the nearest true root.
+- **Call:** `polynomial_root_errors(\@coefficients, \@roots)`
+  Single precision: `polynomial_root_errors_f32(...)`.
+- **Inputs:** `\@coefficients` as for `polynomial_roots`. `\@roots`: array reference of `[re, im]`, one for each degree.
+- **Result:** An array reference of numbers: a distance bound for each root.
+- **Errors:**
+  - `Math::RiceMath::Roots::Error::InvalidInput` (fields: `reason`). Cause: the leading coefficient is 0, a value is not finite, or too few coefficients. Correct it: Correct the argument that `reason` names.
+  - `Math::RiceMath::Roots::Error::IterationLimit` (only `polynomial_roots`). Cause: `max_iter` sweeps were not enough. Correct it: Raise `max_iter`.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots polynomial_root_errors);
+
+my @c = ( -2, 0, 1 );
+my $e = polynomial_root_errors( \@c, polynomial_roots( \@c ) );
+printf "%d bounds\n", scalar @{$e};
+```
+
+```text
+2 bounds
+```
+
+### `polynomial_roots_work_len`
+
+- **In plain words:** Tells you the work memory size that the C function needs. `polynomial_roots` uses it for you.
+- **Call:** `polynomial_roots_work_len($degree)`. It has no `_f32` twin: the count is in elements.
+- **Inputs:** `$degree`: integer, 1 or more.
+- **Result:** An integer: the number of elements.
+- **Errors:** None.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Roots qw(polynomial_roots_work_len);
+
+print polynomial_roots_work_len(4), "\n";
+```
+
+```text
+15
+```
 
 ### `default_options`
 
@@ -578,6 +705,63 @@ printf "%.10g %.10g %d\n", @{$s}{qw(xtol rtol max_iter)};
 ```text
 2e-12 8.881784197e-16 100
 1.999999992e-12 4.768371582e-07 100
+```
+
+## Systems of equations
+
+`solve_system($f, \@x0, %options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
+`solve_system_with_jacobian($f, $jac, \@x0, %options)` does the same with your own Jacobian.
+Single precision twins: `solve_system_f32` and `solve_system_with_jacobian_f32`.
+
+- Inputs: `$f` takes an array reference of n numbers and returns an array reference of n residuals.
+  `$jac` returns n*n numbers, row by row (`dF_i/dx_j` at index `i*n+j`). A callback that returns `undef`
+  refuses the point. Options: `f_tol`, `x_tol`, `max_evals`, and `scale` and `step` (array references of n numbers above 0).
+- Result: a hash reference with `x`, `f` (the residuals at `x`), `stop` (`residual`, `step`, `no_progress`
+  or `evaluation_limit`), `residual`, `condition`, `iterations`, `evaluations` and `jacobian_evaluations`.
+- Errors: `Math::RiceMath::Roots::Error::InvalidInput` for n outside 1 to 50, a refused point or a bad option.
+  A `die` in your callback is kept and thrown again after the C call returns; it never crosses the C call.
+
+### `solve_system`
+
+Finds the root of a system with a difference Jacobian. Twin: `solve_system_f32`.
+
+### `solve_system_f32`
+
+Single precision form of `solve_system`.
+
+### `solve_system_with_jacobian`
+
+Finds the root of a system with your own Jacobian. Twin: `solve_system_with_jacobian_f32`.
+
+### `solve_system_with_jacobian_f32`
+
+Single precision form of `solve_system_with_jacobian`.
+
+### `system_default_options`
+
+Returns the default `f_tol`, `x_tol` and `max_evals`. Twin: `system_default_options_f32`.
+
+### `system_default_options_f32`
+
+Single precision form of `system_default_options`.
+
+### `system_work_len`
+
+`system_work_len($n)` returns `2 n^2 + 11 n` for n from 1 to 50, or 0 for other n. The binding allocates the C work buffer for you.
+
+Example:
+
+```perl
+use Math::RiceMath::Roots qw(solve_system);
+my $r = solve_system(
+    sub { my ($x) = @_; return [ 10 * ( $x->[1] - $x->[0]**2 ), 1 - $x->[0] ]; },
+    [ -1.2, 1.0 ] );
+printf "root %.6f %.6f\n", @{ $r->{x} };
+```
+
+<!-- systems example output -->
+```text
+root 1.000000 1.000000
 ```
 
 ## Errors
@@ -619,6 +803,7 @@ Newest first. Only changes that a Perl user can see are here. [The full CHANGELO
 
 ### Unreleased
 
+- New: `quadratic_roots`, `cubic_roots`, `polynomial_roots`, `polynomial_root_errors` and `polynomial_roots_work_len` (all roots of a polynomial, real or complex).
 - The C library gives the details of an error. The Perl module uses them for the fields of the error objects.
 
 ### Perl 0.2.0
@@ -704,6 +889,11 @@ C names in the third column select the matching precision.
 | `newton` | `newton_f32` | `rm_roots_newton_detail` / `rm_roots_newton_detail_f32` | `$f, $a, $b, $x0, %opt` | root hash reference |
 | `halley` | `halley_f32` | `rm_roots_halley_detail` / `rm_roots_halley_detail_f32` | `$f, $a, $b, $x0, %opt` | root hash reference |
 | `expand_bracket` | `expand_bracket_f32` | `rm_roots_expand_bracket_detail` / `rm_roots_expand_bracket_detail_f32` | `$f, $a, $b, factor => 2, max_steps => 60` | bracket hash reference |
+| `quadratic_roots` | `quadratic_roots_f32` | `rm_roots_quadratic` / `rm_roots_quadratic_f32` | `$a, $b, $c` | array reference of `[re, im]` |
+| `cubic_roots` | `cubic_roots_f32` | `rm_roots_cubic` / `rm_roots_cubic_f32` | `$a, $b, $c, $d` | array reference of `[re, im]` |
+| `polynomial_roots` | `polynomial_roots_f32` | `rm_roots_polynomial` / `rm_roots_polynomial_f32` | `\@coefficients, $max_iter` | array reference of `[re, im]` |
+| `polynomial_root_errors` | `polynomial_root_errors_f32` | `rm_roots_polynomial_errors` / `rm_roots_polynomial_errors_f32` | `\@coefficients, \@roots` | array reference of bounds |
+| `polynomial_roots_work_len` | none | `rm_roots_polynomial_work_len` | `$degree` | integer |
 | `default_options` | `default_options_f32` | `rm_roots_options_default` / `rm_roots_options_default_f32` | none | options hash reference |
 
 A scalar callback is a code reference returning the function value. Newton's

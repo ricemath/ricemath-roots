@@ -18,3 +18,8 @@ main = "check.f90"
 name = "sturm"
 source-dir = "test"
 main = "sturm.f90"
+
+[[test]]
+name = "system_check"
+source-dir = "test"
+main = "system_check.f90"

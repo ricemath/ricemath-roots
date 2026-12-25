@@ -68,6 +68,16 @@ PYTHONPATH=python RICEMATH_ROOTS_LIB=/path/to/libricemath_roots_capi.so python3 
 The package uses only the standard library. Developer tests use pytest and
 source checks use ruff; neither is needed to call a solver.
 
+## Systems of equations
+
+`solve_system(f, x0, options=None)` finds `x` with `F(x) = 0` for `n` equations in `n` unknowns (1 to 50). `f(x)` takes a tuple of `n` numbers and returns `n` residuals, or `None` to refuse the point. `solve_system_with_jacobian(f, jac, x0, options=None)` also takes `jac(x)`, which returns `n` rows of `n` slopes. The `_f32` twins use f32. `default_system_options()` gives `SystemOptions(f_tol, x_tol, max_evals, scale, step)`. The result is `SystemRoot` with `x`, `f`, `stop`, `residual`, `iterations`, `evaluations`, `jacobian_evaluations` and `condition`. A refused point, a bad `n` or a bad option raises `InvalidInputError`. A NaN or infinite residual raises `NonFiniteValueError`. An exception in your callback is kept and raised again after the C call returns; it never crosses the C call. These functions use ctypes also when the compiled module (pyo3) is active, because the compiled module does not have them yet.
+
+```python
+import pyrmathroots as r
+root = r.solve_system(lambda x: [x[0] ** 2 + x[1] ** 2 - 4, x[0] * x[1] - 1], [2.0, 0.5])
+print(round(root.x[0], 6), round(root.x[1], 6))
+```
+
 ## API
 
 Import as `import pyrmathroots as r`. Unsuffixed functions use f64. Their

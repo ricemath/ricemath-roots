@@ -10,6 +10,13 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - With derivatives: `roots_newton` (f returns `c(value, d1)`) and `roots_halley`
   (f returns `c(value, d1, d2)`). Give a start value `x0`.
 - `roots_expand_bracket` grows a bracket until it has a sign change.
+- Polynomials: `roots_quadratic(a, b, c)`, `roots_cubic(a, b, c, d)`,
+  `roots_polynomial(coefficients, max_iter = 100)` (constant term first),
+  `roots_polynomial_errors(coefficients, re, im)` and `roots_polynomial_work_len(degree)`.
+  Each gives a list with `re` and `im` (the roots) and `status`; `roots_polynomial_errors` also
+  gives `errors`. Example: `roots_polynomial(c(-2, 0, 1))$re` is `1.414214` and `-1.414214`.
+  An invalid input, such as `roots_quadratic(0, 1, 1)`, raises a `ricemath_roots_error`,
+  or with `on_error = "status"` it returns the list with `status` 3.
 - Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
   `single = TRUE` for 32 bit arithmetic.
 
@@ -26,6 +33,13 @@ The functions take whole-number coefficients (constant term first, degree 30 at 
 - `roots_refine_real_roots(c, intervals, tolerance)` and `roots_real_roots(c)`: a matrix with columns `root` and `width`.
 
 Not in R: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+- Systems of n equations in n unknowns (n from 1 to 50): `roots_solve_system(f, x0)` and
+  `roots_solve_system_with_jacobian(f, jac, x0)`. `f(x)` returns the n residuals; `jac(x)` returns the n*n
+  Jacobian row by row. Options `f_tol`, `x_tol`, `max_evals`, `scale`, `step`; `single = TRUE` gives 32 bit
+  arithmetic (the `_f32` twin). The result is a list with `x`, `f`, `stop`, `residual`, `condition` and the
+  counters. An R error in `f` or a wrong count of numbers is a refused point (status 3, class
+  `ricemath_roots_error`); it never crosses the C call. Helpers: `roots_system_options_default`,
+  `roots_system_work_len`.
 
 ## Errors
 

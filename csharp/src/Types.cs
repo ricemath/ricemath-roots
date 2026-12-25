@@ -118,3 +118,6 @@ public sealed class RootsException : Exception
         return string.Create(c, $"{kind}: x={x}, value={value}, lo={lo}, hi={hi}, fLo={fLo}, fHi={fHi}, reason=\"{reason}\"");
     }
 }
+
+/// <summary>A complex number with single precision parts (a root from the f32 functions).</summary>
+public readonly record struct ComplexF32(float Re, float Im);

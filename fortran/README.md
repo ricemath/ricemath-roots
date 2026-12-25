@@ -30,6 +30,29 @@ returns a `real(c_double)`. Pass it with `c_funloc`. Example:
     st = rm_roots_brent(c_funloc(my_f), c_null_ptr, 0.0_c_double, 2.0_c_double, opt, res)
     if (st /= RM_ROOTS_OK) print *, rm_status_name(st)
 
+## Polynomial roots
+
+These functions find all roots of a polynomial with real coefficients, real or complex. Give the
+coefficients with the constant term first. The roots come back as two arrays, `re` and `im`, of
+`count - 1` values. Each function has an `_f32` twin. Plain call:
+
+    n = 2_c_size_t                          ! degree
+    allocate (work(rm_roots_polynomial_work_len(n)))
+    st = rm_roots_polynomial([-2.0_c_double, 0.0_c_double, 1.0_c_double], 3_c_size_t, re, im, &
+                             work, size(work, kind=c_size_t), 100_c_int32_t, sweeps, detail)
+
+- `rm_roots_quadratic(a, b, c, re, im, detail)`: roots of `a x^2 + b x + c`; `re` and `im` have 2 values.
+- `rm_roots_cubic(a, b, c, d, re, im, detail)`: roots of `a x^3 + b x^2 + c x + d`; 3 values.
+- `rm_roots_polynomial(coefficients, count, re, im, work, work_len, max_iter, sweeps, detail)`: all
+  roots; `work` has at least `rm_roots_polynomial_work_len(count - 1)` values.
+- `rm_roots_polynomial_errors(coefficients, count, re, im, errors, detail)`: a distance bound for
+  each root.
+- `rm_roots_polynomial_work_len(degree)`: the length of `work`.
+
+A zero leading coefficient or a value that is not finite gives `RM_ROOTS_INVALID_INPUT`, and `detail`
+holds the reason. The limit gives `RM_ROOTS_ITERATION_LIMIT`. The test replays
+`../tests/fixtures_polynomial/polynomial_roots.tsv` with the tolerance of the Rust test.
+
 ## Errors
 
 A bad bracket does not stop the program. The call returns a status, for example

@@ -55,7 +55,7 @@ import tempfile
 ALLOWED = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
            "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
            "CITATION.cff"}
-ALLOWED_DIRS = ("src/", "tests/", "examples/")
+ALLOWED_DIRS = ("src/", "tests/", "examples/", "benches/")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 
@@ -86,6 +86,10 @@ if size > LIMIT:
     die(f"archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
+  python3 -I tools/check_package_files.py "$list" \
+    || fail "crates.io package: a bench, test or example of Cargo.toml is not in the package"
+  python3 -I tools/check_package_files.py --self-test "$list" \
+    || fail "crates.io package: self-test of tools/check_package_files.py failed"
 }
 if [ "${1:-}" = --check-package ]; then
   check_package
@@ -687,6 +691,7 @@ else
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
   node --test wasm/tests/readme.mjs
+  RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/system.mjs
   RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/typescript/consumer.mjs
 fi
 
@@ -1136,7 +1141,11 @@ javac --release 22 -Xlint:all -Werror -d target/java/classes \
   java/src/main/java/com/ricemath/roots/*.java java/src/test/java/com/ricemath/roots/*.java
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc \
   java/src/main/java/com/ricemath/roots/*.java
+<<<<<<< HEAD
 for test in CoverageTest BindingTest ReplayTest SturmTest LoaderTest DocumentationTest; do
+=======
+for test in CoverageTest PolynomialTest BindingTest ReplayTest LoaderTest DocumentationTest SystemTest; do
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
   java --enable-native-access=ALL-UNNAMED \
     -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
     -cp target/java/classes "com.ricemath.roots.$test" target/python/catalog_results.tsv
@@ -1180,7 +1189,7 @@ have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
   || fail "PHP 8.2 or newer with the ffi extension is required"
 for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest InstallTest; do
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
     php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
 done
@@ -1305,9 +1314,20 @@ cargo build --offline --locked $J --release -p ricemath-roots-capi --features ca
 cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
 SW_LIB="$PWD/target/python/release"
 SW_FLAGS=(--package-path swift --scratch-path "$PWD/target/swift" -Xlinker "-L$SW_LIB" -Xlinker -rpath -Xlinker "$SW_LIB")
+SW_WARN=(-Xswiftc -warnings-as-errors)
 RICEMATH_ROOTS_REPO="$PWD" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" \
-  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}"
-nice -n 10 swift run "${SW_FLAGS[@]}" RiceMathRootsExample > target/swift/example.out
+  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}" "${SW_WARN[@]}" 2>&1 | tee target/swift/test.out
+# A skipped test or a run with no executed test is a failure: the gate may not be green with no Swift test run.
+python3 -I - target/swift/test.out <<'PY2'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+if re.search(r"\bskipped\b", text, re.IGNORECASE):
+    sys.exit("ERROR: the Swift tests have a skipped test")
+m = re.findall(r"Executed (\d+) tests?", text)
+if not m or int(m[-1]) == 0:
+    sys.exit("ERROR: the Swift tests executed no test")
+PY2
+nice -n 10 swift run "${SW_FLAGS[@]}" "${SW_WARN[@]}" RiceMathRootsExample > target/swift/example.out
 python3 -I - target/swift/example.out <<'PY'
 # The Swift block and the text block of the example in swift/README.md must equal the example program and its output.
 import re

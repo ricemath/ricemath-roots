@@ -1,6 +1,6 @@
 # Visual Basic roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md)
 
 Find where a function gives zero. Supply your function and an interval with a sign change.
 The library returns a root, the function value, an interval and evaluation counts.
@@ -12,18 +12,28 @@ The source folder is [vb/](https://github.com/ricemath/ricemath-roots/tree/main/
 
 ### VB.NET
 
+Build the C library first, from a checkout of the repository:
+
 ```sh
-dotnet add package RiceMath.Roots
+cargo build --release -p ricemath-roots-capi
 ```
 
-The package holds the C library for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`,
-`osx-arm64` and `win-x64`. You install nothing else. It needs .NET 10 or newer. VB.NET calls the
-methods of the C# package as they are; there is no second wrapper. The page of the
+Then add a project reference to `csharp/src/RiceMath.Roots.csproj` of the checkout to your VB.NET
+project file:
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="/path/to/ricemath-roots/csharp/src/RiceMath.Roots.csproj" />
+</ItemGroup>
+```
+
+Set `RICEMATH_ROOTS_LIB` to the built C library, for example `target/release/libricemath_roots_capi.so`
+in the checkout. It needs .NET 10 or newer. VB.NET calls the methods of the C# package as they are;
+there is no second wrapper. The page of the
 [C# package](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) tells more
 about the loader and `RICEMATH_ROOTS_LIB`.
 
-To work from the sources, add a project reference to `csharp/src/RiceMath.Roots.csproj` and set
-`RICEMATH_ROOTS_LIB` to a C library that fits your runtime.
+A package in the NuGet registry comes with a later release; until then use the project reference.
 
 ### VBA
 
@@ -251,7 +261,7 @@ carries the fields of the C error detail. No separate method is needed.
 
 ## VBA functions
 
-`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 40 functions of the C header. The
+`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 47 functions of the C header. The
 small public functions are `RootsBisect`, `RootsBrent`, `RootsToms748`, `RootsChandrupatla`,
 `RootsItp`, `RootsRidders`, `RootsNewton`, `RootsHalley`, `RootsExpandBracket`, `RootsOptionsDefault`,
 `RootsVersion`, `RootsStatusName` and `RootsErrorText`. They use the default options and Double.
@@ -278,6 +288,10 @@ overloads. `rm_roots_options_default_f32` is `OptionsDefaultF32`. `_detail` func
 the methods, so no separate method is needed in VB.NET.
 
 Not in this language: attach_derivative
+
+The functions for systems of equations are not in this language yet; [docs/language-coverage.md](../docs/language-coverage.md) lists each missing C function.
+
+The systems of equations are not in this language yet: the page covers the scalar solvers only.
 
 The C header has no `attach_derivative` function.
 

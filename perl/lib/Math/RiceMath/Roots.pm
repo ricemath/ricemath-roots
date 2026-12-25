@@ -132,7 +132,7 @@ FFI::Platypus->VERSION('2.00');
 require FFI::Platypus::Record;
 require FFI::Platypus::Buffer;
 require FFI::Platypus::Memory;
-FFI::Platypus::Buffer->import('scalar_to_buffer');
+FFI::Platypus::Buffer->import(qw(scalar_to_buffer buffer_to_scalar));
 FFI::Platypus::Memory->import('memcpy');
 my $ffi    = FFI::Platypus->new( api => 2, lib => $library );
 my $layout = \&FFI::Platypus::Record::record_layout_1;
@@ -199,6 +199,7 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
+<<<<<<< HEAD
 my @i64   = ( qw(sint64) x 4 );
 my %sturm = (
     count_real_roots             => [qw(opaque size_t opaque Detail)],
@@ -218,6 +219,49 @@ for my $name ( sort keys %sturm ) {
     $ffi->attach( [ "rm_roots_$name" => "n_$name" ], $sturm{$name} => 'sint32' );
 }
 sub buffer { return scalar_to_buffer( $_[0] ); }
+=======
+for my $suffix ( '', '_f32' ) {
+    my $number = $suffix ? 'float'    : 'double';
+    my $detail = $suffix ? 'Detail32' : 'Detail';
+    $ffi->type( "record(Math::RiceMath::Roots::FFI::$detail)*" => "PolyDetail$suffix" );
+    $ffi->attach( [ "rm_roots_quadratic$suffix" => "quadratic$suffix" ],
+        [ $number, $number, $number, 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32' );
+    $ffi->attach(
+        [ "rm_roots_cubic$suffix" => "cubic$suffix" ],
+        [ $number, $number, $number, $number, 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32'
+    );
+    $ffi->attach(
+        [ "rm_roots_polynomial$suffix" => "polynomial$suffix" ],
+        [   'opaque', 'size_t', 'opaque', 'opaque',
+            'opaque', 'size_t', 'uint32', 'opaque',
+            "PolyDetail$suffix"
+        ] => 'sint32'
+    );
+    $ffi->attach(
+        [ "rm_roots_polynomial_errors$suffix" => "polynomial_errors$suffix" ],
+        [ 'opaque', 'size_t', 'opaque', 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32'
+    );
+}
+$ffi->attach( [ rm_roots_polynomial_work_len => 'polynomial_work_len' ], ['size_t'] => 'size_t' );
+$ffi->type( '(opaque,opaque,opaque)->sint32' => 'SystemCallback' );
+$ffi->attach( [ rm_roots_system_work_len => 'system_work_len' ], ['uint32'] => 'uint32' );
+for my $suffix ( '', '_f32' ) {
+    $ffi->attach( [ "rm_roots_system_options_default$suffix" => "system_defaults$suffix" ],
+        ['opaque'] => 'sint32' );
+    my @tail = (
+        'opaque', 'uint32', 'opaque', 'opaque', 'opaque', 'opaque',
+        'uint32', 'opaque', "Detail$suffix"
+    );
+    $ffi->attach(
+        [ "rm_roots_solve_system$suffix" => "solve_system$suffix" ],
+        [ 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
+    );
+    $ffi->attach(
+        [ "rm_roots_solve_system_with_jacobian$suffix" => "solve_system_jac$suffix" ],
+        [ 'SystemCallback', 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
+    );
+}
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
@@ -230,7 +274,22 @@ sub store {
     return;
 }
 
+sub load_numbers {
+    my ( $ptr, $format, $count ) = @_;
+    my $size = $format eq 'f' ? 4 : 8;
+    return unpack "$format$count", buffer_to_scalar( $ptr, $size * $count );
+}
+
+sub store_numbers {
+    my ( $ptr, $format, @values ) = @_;
+    my $buf = pack $format . scalar(@values), @values;
+    my ( $src, $size ) = scalar_to_buffer($buf);
+    memcpy( $ptr, $src, $size );
+    return;
+}
+
 package Math::RiceMath::Roots;
+FFI::Platypus::Buffer->import('scalar_to_buffer');
 use strict;
 use warnings;
 use Exporter     qw(import);
@@ -242,9 +301,17 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32
+<<<<<<< HEAD
     count_real_roots count_positive_roots count_negative_roots has_multiple_root
     sign_changes root_bound count_real_roots_rational count_real_roots_in
     count_real_roots_in_rational isolate_real_roots refine_real_roots real_roots);
+=======
+    quadratic_roots quadratic_roots_f32 cubic_roots cubic_roots_f32
+    polynomial_roots polynomial_roots_f32 polynomial_root_errors polynomial_root_errors_f32
+    polynomial_roots_work_len
+    system_work_len system_default_options system_default_options_f32
+    solve_system solve_system_f32 solve_system_with_jacobian solve_system_with_jacobian_f32);
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
@@ -266,10 +333,100 @@ my %shapes = ( f => 1, d1 => 2, d2 => 3 );
 for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
     for my $suffix ( q{}, '_f32' ) {
         my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs the public wrappers.
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs wrappers.
         *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
 }
+
+# Polynomial roots: caller buffers are packed strings; no Perl code runs inside the C call.
+sub _poly_pack {
+    my ( $suffix, $values ) = @_;
+    croak "Expected an array reference\n" if ref $values ne 'ARRAY';
+    for my $v ( @{$values} ) {
+        croak "Expected a number\n" if !defined $v || !looks_like_number($v);
+    }
+    return pack( ( $suffix ? 'f' : 'd' ) . '*', @{$values} );
+}
+
+sub _poly_pair {
+    my ( $suffix, $re, $im ) = @_;
+    my $format = ( $suffix ? 'f' : 'd' ) . '*';
+    my @re     = unpack $format, $re;
+    my @im     = unpack $format, $im;
+    return [ map { [ $re[$_], $im[$_] ] } 0 .. $#re ];
+}
+
+sub _poly_detail { return "Math::RiceMath::Roots::FFI::Detail" . ( $_[0] ? '32' : q{} ); }
+
+sub _poly_small {
+    my ( $suffix, $name, $size, @args ) = @_;
+    my $format = ( $suffix ? 'f' : 'd' ) . '*';
+    my $re     = pack $format, (0) x $size;
+    my $im     = pack $format, (0) x $size;
+    my ( $rp, undef ) = scalar_to_buffer($re);
+    my ( $ip, undef ) = scalar_to_buffer($im);
+    my $detail = _poly_detail($suffix)->new;
+    my $status = Math::RiceMath::Roots::FFI->can("$name$suffix")->( @args, $rp, $ip, $detail );
+    _finish( $status, {}, $detail, undef );
+    return _poly_pair( $suffix, $re, $im );
+}
+
+sub _quadratic          { my ( $s, @a ) = @_; return _poly_small( $s, 'quadratic', 2, @a ); }
+sub _cubic              { my ( $s, @a ) = @_; return _poly_small( $s, 'cubic', 3, @a ); }
+sub quadratic_roots     { return _quadratic( q{},    @_ ); }
+sub quadratic_roots_f32 { return _quadratic( '_f32', @_ ); }
+sub cubic_roots         { return _cubic( q{},    @_ ); }
+sub cubic_roots_f32     { return _cubic( '_f32', @_ ); }
+
+sub polynomial_roots_work_len { return Math::RiceMath::Roots::FFI::polynomial_work_len( $_[0] ); }
+
+sub _polynomial {
+    my ( $suffix, $c, $max_iter ) = @_;
+    my $coef = _poly_pack( $suffix, $c );
+    my $n    = @{$c} - 1;
+    croak "Need at least two coefficients\n" if $n < 1;
+    my $size = $suffix ? 4 : 8;
+    my $re   = "\0" x ( $size * $n );
+    my $im   = "\0" x ( $size * $n );
+    my $work = "\0" x ( $size * polynomial_roots_work_len($n) );
+    my ( $cp, undef ) = scalar_to_buffer($coef);
+    my ( $rp, undef ) = scalar_to_buffer($re);
+    my ( $ip, undef ) = scalar_to_buffer($im);
+    my ( $wp, $wl )   = scalar_to_buffer($work);
+    my $detail = _poly_detail($suffix)->new;
+    my $status = Math::RiceMath::Roots::FFI->can("polynomial$suffix")
+        ->( $cp, scalar @{$c}, $rp, $ip, $wp, $wl / $size, $max_iter // 100, undef, $detail );
+    _finish( $status, {}, $detail, undef );
+    return _poly_pair( $suffix, $re, $im );
+}
+sub polynomial_roots     { return _polynomial( q{},    @_ ); }
+sub polynomial_roots_f32 { return _polynomial( '_f32', @_ ); }
+
+sub _polynomial_errors {
+    my ( $suffix, $c, $roots ) = @_;
+    my $coef = _poly_pack( $suffix, $c );
+    croak "Expected an array reference\n" if ref $roots ne 'ARRAY';
+    for my $z ( @{$roots} ) {
+        croak "Each root must be [re, im]\n" if ref $z ne 'ARRAY' || @{$z} != 2;
+    }
+    my $re   = _poly_pack( $suffix, [ map { $_->[0] } @{$roots} ] );
+    my $im   = _poly_pack( $suffix, [ map { $_->[1] } @{$roots} ] );
+    my $size = $suffix ? 4 : 8;
+    my $err  = "\0" x ( $size * @{$roots} );
+    my ( $cp, undef ) = scalar_to_buffer($coef);
+    my ( $rp, undef ) = scalar_to_buffer($re);
+    my ( $ip, undef ) = scalar_to_buffer($im);
+    my ( $ep, undef ) = scalar_to_buffer($err);
+    croak "Need one root for each degree\n" if @{$roots} != @{$c} - 1;
+    my $detail = _poly_detail($suffix)->new;
+    my $status = Math::RiceMath::Roots::FFI->can("polynomial_errors$suffix")
+        ->( $cp, scalar @{$c}, $rp, $ip, $ep, $detail );
+    _finish( $status, {}, $detail, undef );
+    return [ unpack( ( $suffix ? 'f' : 'd' ) . '*', $err ) ];
+}
+sub polynomial_root_errors     { return _polynomial_errors( q{},    @_ ); }
+sub polynomial_root_errors_f32 { return _polynomial_errors( '_f32', @_ ); }
+
 sub expand_bracket     { return _expand( q{},    @_ ); }
 sub expand_bracket_f32 { return _expand( '_f32', @_ ); }
 
@@ -376,6 +533,7 @@ sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::P
     return \%result;
 }
 
+<<<<<<< HEAD
 sub _invalid {
     my ($reason) = @_;
     my $name = Math::RiceMath::Roots::FFI::status_name(3);
@@ -504,6 +662,115 @@ sub real_roots {
     _sturm_call( 'real_roots', $ptr, $n, $optr, 31, $cptr );
     return _roots( $out, unpack( 'Q', ${$cnt} ) );
 }
+=======
+sub system_work_len { return Math::RiceMath::Roots::FFI::system_work_len( $_[0] ); }
+
+# Options record: f_tol, x_tol, max_evals, then the scale and step pointers (64-bit pointers).
+sub _system_pack {
+    my ( $suffix, $opt, $n, $keep ) = @_;
+    my $format = $suffix ? 'f' : 'd';
+    my %o      = %{$opt};
+    for my $key ( keys %o ) {
+        croak "Unknown option: $key\n" if $key !~ /\A(?:f_tol|x_tol|max_evals|scale|step)\z/x;
+    }
+    my @pointer;
+    for my $key (qw(scale step)) {
+        if ( !defined $o{$key} ) { push @pointer, 0; next; }
+        croak "Option $key needs $n numbers\n" if @{ $o{$key} } != $n;
+        my $buf = pack "$format$n", @{ $o{$key} };
+        push @{$keep}, $buf;
+        push @pointer, ( Math::RiceMath::Roots::FFI::scalar_to_buffer($buf) )[0];
+    }
+    my $d = _system_defaults($suffix);
+    $o{$_} //= $d->{$_} for qw(f_tol x_tol max_evals);
+    return pack "$format$format L x![J] J J", @o{qw(f_tol x_tol max_evals)}, @pointer;
+}
+
+sub _system_defaults {
+    my ($suffix) = @_;
+    my $format   = $suffix ? 'f' : 'd';
+    my $buf      = "\0" x 40;
+    my ($ptr)    = Math::RiceMath::Roots::FFI::scalar_to_buffer($buf);
+    my $status   = Math::RiceMath::Roots::FFI->can("system_defaults$suffix")->($ptr);
+    croak "System default options failed\n" if $status;
+    my @v = unpack "$format$format L", $buf;
+    return { f_tol => $v[0], x_tol => $v[1], max_evals => $v[2] };
+}
+sub system_default_options     { return _system_defaults(q{}); }
+sub system_default_options_f32 { return _system_defaults('_f32'); }
+
+sub _system_closure {
+    my ( $suffix, $n, $count, $f, $state ) = @_;
+    my $format = $suffix ? 'f' : 'd';
+    return Math::RiceMath::Roots::FFI::closure(
+        sub {
+            my ( $xp, $op ) = @_;
+            return 0 if $state->{failed};
+            my $ok = eval {
+                my @x = Math::RiceMath::Roots::FFI::load_numbers( $xp, $format, $n );
+                my $v = $f->( \@x );
+                return 0 if !defined $v;
+                croak "Callback returned a wrong count of numbers; expected $count\n"
+                    if ref $v ne 'ARRAY' || @{$v} != $count;
+                croak "Callback returned a non-numeric value\n"
+                    if grep { !looks_like_number($_) } @{$v};
+                Math::RiceMath::Roots::FFI::store_numbers( $op, $format, @{$v} );
+                1;
+            };
+            if ( !defined $ok ) {
+                ( $state->{exception}, $state->{failed} ) = ( $@, 1 );
+                return 0;
+            }
+            return $ok;
+        }
+    );
+}
+
+sub _solve_system {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner for four public functions.
+    my ( $suffix, $f, $jac, $x0, %opt ) = @_;
+    croak "Start point must be an array reference\n" if ref $x0 ne 'ARRAY';
+    my $n      = scalar @{$x0};
+    my $format = $suffix ? 'f' : 'd';
+    my $size   = $suffix ? 4   : 8;
+    my @keep;
+    my $options = _system_pack( $suffix, \%opt, $n, \@keep );
+    my $x       = pack "$format$n", @{$x0};
+    my $fx      = "\0" x ( $size * ( $n || 1 ) );
+    my $work_n  = Math::RiceMath::Roots::FFI::system_work_len($n);
+    my $work    = "\0" x ( $size * ( $work_n || 1 ) );
+    my $out     = "\0" x 32;
+    my $detail
+        = (
+        $suffix ? 'Math::RiceMath::Roots::FFI::Detail32' : 'Math::RiceMath::Roots::FFI::Detail' )
+        ->new;
+    my $state     = {};
+    my @callbacks = ( _system_closure( $suffix, $n, $n, $f, $state ) );
+    push @callbacks, _system_closure( $suffix, $n, $n * $n, $jac, $state ) if $jac;
+    my ( $xp, $fxp, $op, $wp, $rp )
+        = map { ( Math::RiceMath::Roots::FFI::scalar_to_buffer($_) )[0] } $x, $fx, $options, $work,
+        $out;
+    my $name   = $jac ? 'solve_system_jac' : 'solve_system';
+    my $status = Math::RiceMath::Roots::FFI->can("$name$suffix")
+        ->( @callbacks, undef, $n, $xp, $fxp, $op, $wp, $work_n, $rp, $detail );
+    _finish( $status, $state, $detail, undef );
+    my ( $residual, $condition, $iterations, $evaluations, $jacobian_evaluations, $stop )
+        = unpack( ( $suffix ? 'ff' : 'dd' ) . ' L L L l', $out );
+    return {
+        x                    => [ unpack "$format$n", $x ],
+        f                    => [ unpack "$format$n", $fx ],
+        stop                 => (qw(none residual step no_progress evaluation_limit))[$stop],
+        residual             => $residual,
+        condition            => $condition,
+        iterations           => $iterations,
+        evaluations          => $evaluations,
+        jacobian_evaluations => $jacobian_evaluations,
+    };
+}
+sub solve_system                   { return _solve_system( q{},    $_[0], undef, @_[ 1 .. $#_ ] ); }
+sub solve_system_f32               { return _solve_system( '_f32', $_[0], undef, @_[ 1 .. $#_ ] ); }
+sub solve_system_with_jacobian     { return _solve_system( q{},    @_ ); }
+sub solve_system_with_jacobian_f32 { return _solve_system( '_f32', @_ ); }
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 sub _expand {
     my ( $suffix, $f, $a, $b, %opt ) = @_;
@@ -757,6 +1024,42 @@ It throws C<NoSignChange> when no sign change appears within C<max_steps> steps.
 The single-precision twin of L</expand_bracket>.
 Call: C<expand_bracket_f32($f, $a, $b, %opt)>.
 
+=head2 solve_system
+
+    my $r = solve_system( sub { my ($x) = @_; return [ ... ] }, \@x0, f_tol => 1e-10 );
+
+Finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50). The callback gets an
+array reference of n numbers and returns an array reference of n residuals, or C<undef> to refuse
+the point. Options: C<f_tol>, C<x_tol>, C<max_evals>, C<scale>, C<step>. Returns a hash reference
+with C<x>, C<f>, C<stop>, C<residual>, C<condition>, C<iterations>, C<evaluations> and
+C<jacobian_evaluations>. Dies with C<InvalidInput> for a bad n, a refused point or a bad option.
+
+=head2 solve_system_f32
+
+Single precision form of C<solve_system>.
+
+=head2 solve_system_with_jacobian
+
+    my $r = solve_system_with_jacobian( $f, $jac, \@x0 );
+
+Like C<solve_system>, with a Jacobian callback that returns n*n numbers row by row.
+
+=head2 solve_system_with_jacobian_f32
+
+Single precision form of C<solve_system_with_jacobian>.
+
+=head2 system_default_options
+
+Returns the default C<f_tol>, C<x_tol> and C<max_evals> as a hash reference.
+
+=head2 system_default_options_f32
+
+Single precision form of C<system_default_options>.
+
+=head2 system_work_len
+
+Returns C<2 n^2 + 11 n> for n from 1 to 50, or 0 for other n.
+
 =head2 default_options
 
 Gives you the standard settings as a new hash reference.
@@ -776,6 +1079,7 @@ Call: C<default_options_f32()>.
 The values are rounded to single precision.
 C<rtol> is 4 times the single-precision epsilon.
 
+<<<<<<< HEAD
 =head2 count_real_roots
 
 Counts the distinct real roots of a polynomial with whole-number coefficients, exactly.
@@ -840,6 +1144,67 @@ It returns an array reference of hash references with the keys C<root> and C<wid
  printf "%.9f\n", real_roots( [ 1, -3, 0, 1 ] )->[0]{root};
 
  # -1.879385242
+=======
+=head2 quadratic_roots
+
+Finds both roots of C<a*x^2 + b*x + c>, real or complex.
+Call: C<quadratic_roots($a, $b, $c)>.
+The inputs are finite numbers.
+C<$a> must not be 0.
+It returns an array reference of two C<[re, im]> pairs.
+It throws C<InvalidInput> with a C<reason> for a zero leading coefficient or a non-finite input.
+
+ my $r = quadratic_roots( 1, 0, 1 );    # roots i and -i
+
+=head2 quadratic_roots_f32
+
+The single-precision twin of L</quadratic_roots>.
+
+=head2 cubic_roots
+
+Finds the three roots of C<a*x^3 + b*x^2 + c*x + d>, real or complex.
+Call: C<cubic_roots($a, $b, $c, $d)>.
+It returns an array reference of three C<[re, im]> pairs.
+Errors are as for L</quadratic_roots>.
+
+=head2 cubic_roots_f32
+
+The single-precision twin of L</cubic_roots>.
+
+=head2 polynomial_roots
+
+Finds all roots of a polynomial of any degree, real and complex.
+Call: C<polynomial_roots($coefficients, $max_iter)>.
+C<$coefficients> is an array reference with the constant term first.
+It needs at least two values, all finite, and the last must not be 0.
+C<$max_iter> is optional (default 100).
+It returns an array reference of C<[re, im]> pairs, one for each degree.
+It throws C<InvalidInput> for bad input and C<IterationLimit> when the iteration does not converge.
+
+ my $r = polynomial_roots( [ 1, -3, 2 ] );    # roots 1 and 2
+
+=head2 polynomial_roots_f32
+
+The single-precision twin of L</polynomial_roots>.
+
+=head2 polynomial_root_errors
+
+Gives a bound for the distance from each given root to the nearest true root.
+Call: C<polynomial_root_errors($coefficients, $roots)>.
+C<$roots> is the result of L</polynomial_roots>.
+It needs one root for each degree.
+It returns an array reference of numbers.
+
+=head2 polynomial_root_errors_f32
+
+The single-precision twin of L</polynomial_root_errors>.
+
+=head2 polynomial_roots_work_len
+
+Gives the number of scratch values that the C library needs for a polynomial of a given degree.
+Call: C<polynomial_roots_work_len($degree)>.
+It returns a whole number.
+>>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 =head1 ERRORS
 
