@@ -67,7 +67,7 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # References
 ///
 /// ```text
-/// - No outside source: definition (the definition is in the method page).
+/// - No outside source: derived (the derivation is in the method page).
 /// - Method: docs/methods/bisect.md#bisect
 /// ```
 pub fn bisect<T: Float, F: FnMut(T) -> T>(

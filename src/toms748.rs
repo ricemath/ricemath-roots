@@ -127,6 +127,15 @@ fn quadratic<T: Float>(a: Point<T>, b: Point<T>, d: Point<T>, steps: u32) -> T {
 /// # See also
 ///
 /// [`crate::brent()`] combines secant and quadratic steps; [`crate::bisect()`] always halves.
+///
+/// # References
+///
+/// ```text
+/// - Alefeld and others (1995), Algorithm 748: enclosing zeros of continuous functions (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm)
+/// - Method: docs/methods/toms748.md#toms748
+/// - Gap: the paper (Alefeld, Potra and Shi 1995) was not read and has no locator; taken from scipy
+/// - Note: The paper was not read; the spec says it was taken from the source list of scipy/optimize/_tstutils.py. The publication data were checked in the Crossref register on 2026-12-25. The steps in the method page are those of the code; no claim is made that they equal the paper in every detail.
+/// ```
 pub fn toms748<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
