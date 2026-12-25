@@ -350,6 +350,51 @@ Run("loader message names the variable and the file", () =>
     Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains("libricemath_roots_capi", StringComparison.Ordinal), "message: " + output);
 });
 
+Run("systems of equations", () =>
+{
+    string tsv = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(headerPath))!, "..", "..", "tests", "systems_data", "systems.tsv");
+    double[] Col(string name, int col) =>
+        File.ReadLines(tsv).Select(l => l.Split('\t')).First(c => c[0] == name)[col]
+            .Split(';', StringSplitOptions.RemoveEmptyEntries).Select(t => double.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+
+    bool Rosen(ReadOnlySpan<double> x, Span<double> o)
+    {
+        o[0] = 10 * (x[1] - x[0] * x[0]);
+        o[1] = 1 - x[0];
+        return true;
+    }
+
+    bool RosenJac(ReadOnlySpan<double> x, Span<double> o)
+    {
+        o[0] = -20 * x[0];
+        o[1] = 10;
+        o[2] = -1;
+        o[3] = 0;
+        return true;
+    }
+
+    var root = Col("rosenbrock", 4);
+    var start = Col("rosenbrock", 2);
+    var plain = Systems.SolveSystem(Rosen, start);
+    var withJac = Systems.SolveSystemWithJacobian(Rosen, RosenJac, start);
+    Check(plain.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9), "rosenbrock root");
+    Check(withJac.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9) && withJac.JacobianEvaluations > 0, "rosenbrock jacobian root");
+    var c64 = Col("circle_hyperbola", 4);
+    var c32 = Systems.SolveSystemF32(
+        (x, o) =>
+        {
+            o[0] = x[0] * x[0] + x[1] * x[1] - 4f;
+            o[1] = x[0] * x[1] - 1f;
+            return true;
+        },
+        Col("circle_hyperbola", 2).Select(v => (float)v).ToArray());
+    Check(c32.X.Zip(c64).All(p => Math.Abs(p.First - p.Second) < 1e-3), "circle f32 root");
+    var refused = Assert.Throws<RootsException>(() => Systems.SolveSystem((_, _) => false, [1.0, 1.0]));
+    Check(refused.Kind == ErrorKind.InvalidInput, "refused point kind " + refused.Kind);
+    Check(Assert.Throws<RootsException>(() => Systems.SolveSystem(Rosen, [])).Kind == ErrorKind.InvalidInput, "n = 0");
+    Assert.Throws<ArithmeticException>(() => Systems.SolveSystem((_, _) => throw new ArithmeticException("callback"), [1.0, 1.0]));
+});
+
 Console.WriteLine(failures == 0 ? "C# tests passed" : $"C# tests failed: {failures}");
 return failures == 0 ? 0 : 1;
 

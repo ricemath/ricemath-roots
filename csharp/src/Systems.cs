@@ -125,7 +125,6 @@ public static unsafe class Systems
         public readonly Delegate F = f;
         public readonly Delegate? Jac = jac;
         public Exception? Failure;
-        public T[]? Unused;
     }
 
     private static Context<T> Target<T>(void* ctx) => (Context<T>)GCHandle.FromIntPtr((IntPtr)ctx).Target!;
