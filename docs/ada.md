@@ -78,6 +78,8 @@ Each solver is generic over your function. To use local state, declare a nested 
 | [`Halley`](#halley) | Uses the slope and the slope of the slope | `Halley (A, B, X0, O)` |
 | [`Expand_Bracket`](#expand_bracket) | Looks for an interval with a sign change | `Expand_Bracket (A, B, Factor, Max_Steps)` |
 | [`Default_Options`](#default_options) | The standard settings | `Default_Options` |
+| [`Solve_System`](#solve_system) | Root of a system of n equations | `Solve (X0, O)` |
+| [`Solve_System_With_Jacobian`](#solve_system_with_jacobian) | The same, with your Jacobian | `Solve (X0, O)` |
 
 Not in this language: attach_derivative
 
@@ -227,6 +229,47 @@ The settings are the record `Options`, with the fields `Xtol`, `Rtol` and `Max_I
 - **Errors:** None.
 - **Example:** `O.Max_Iter := 200;` and then `Brent (0.0, 2.0, O)`.
 - **Method:** It returns fixed values.
+
+### `Solve_System`
+
+- **In plain words:** Finds the point where n equations are all zero at the same time. Use it when you have a few unknowns and no formula for the slopes. It is in the package `Ricemath_Roots.Generic_Systems`. The instances are `Long_Float_Systems` and `Float_Systems`.
+
+- **Call:** `function Solve is new S.Solve_System (F);` and then `Solve (X0, O)`. `F` is a procedure `F (X : Vector; Fx : out Vector; Allowed : out Boolean)`. `O` is a `System_Options` and defaults to `Default_Options`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `F` | generic formal procedure | unknowns in, equations out | Fills the n residuals `Fx`. It sets `Allowed` to false for a point that is not allowed | The residuals at the start point are finite |
+  | `X0` | `Vector` | unknowns | The start point | 1 to 50 finite values (`Max_Unknowns`) |
+  | `O` | `System_Options` | `F_Tol`: equations; `X_Tol`: unknowns | `F_Tol`, `X_Tol`, `Max_Evals`, and `Scale` and `Step` when `Has_Scale` or `Has_Step` is true | `F_Tol` and `X_Tol` are finite and at least 0; `Max_Evals` at least 1; `Scale` and `Step` have n finite values above 0 |
+
+- **Result:** A `System_Outcome`. When `Status = Ok`, select `Root`: a `System_Root` with `Stop` (`Residual`, `Step`, `No_Progress` or `Evaluation_Limit`), `Residual` (the largest absolute residual), `Condition` (the condition estimate of the Jacobian), `Iterations`, `Evaluations`, `Jacobian_Evaluations`, `N` and the arrays `X` and `F` (the first `N` entries are the root and the residuals there). `No_Progress` means that the point may be a local minimum and no root. `Work_Len (N)` gives `2 n^2 + 11 n`; the Ada code keeps its work memory on the stack, so you do not need it.
+- **Errors:** `Invalid_Input` with a `Reason` of type `System_Reason` (`Text (Reason)` gives the words): the number of unknowns is not 1 to 50, the start point or an option is not valid, or `F` refuses the start point or a difference step. `Non_Finite_Value`: `F` returned NaN or infinity at the start point or in a difference step; the fields `X` and `Value` say where. Exceptions are not used.
+- **Example:** The circle and the hyperbola, from the point (2, 0.5):
+
+```ada
+function Solve_Circle is new S.Solve_System (Circle);
+R : constant S.System_Outcome :=
+Solve_Circle ([2.0, 0.5]);
+```
+
+  The root is 1.93185165 and 0.51763809. The output of the test that checks this page is:
+
+```text
+x 1.93185165 y 0.51763809 stop RESIDUAL
+```
+
+- **Method:** Powell's dogleg method with Broyden updates and a forward difference Jacobian.
+
+### `Solve_System_With_Jacobian`
+
+- **In plain words:** The same as `Solve_System`, and you give the Jacobian. Use it when the Jacobian is easy to write: it needs fewer calls of `F`.
+- **Call:** `function Solve is new S.Solve_System_With_Jacobian (F, Jac);` and then `Solve (X0, O)`. `Jac` is a procedure `Jac (X : Vector; Jx : out Vector; Allowed : out Boolean)` that fills the row-major n by n Jacobian: `Jx ((I - 1) * N + J)` is the derivative of equation I by unknown J.
+- **Inputs:** The same as `Solve_System`. `O.Step` is not used.
+- **Result:** The same as `Solve_System`. The calls of `Jac` are in `Jacobian_Evaluations`.
+- **Errors:** The same as `Solve_System`. `Invalid_Input` with `Jacobian_Refused` or `Jacobian_Not_Finite` when `Jac` refuses a point or gives a value that is not finite.
+- **Example:** `Solve_Circle_Jac ([2.0, 0.5])` finds the same root with fewer calls of `F`.
+- **Method:** The method of `Solve_System` with your Jacobian.
 
 ## Errors
 

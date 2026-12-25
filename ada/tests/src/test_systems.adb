@@ -281,6 +281,35 @@ package body Test_Systems with SPARK_Mode => Off is
       Assert (Work_Len (2) = 30, "work length");
    end Check_All;
 
+   --  Given docs/ada.md, Then it shows the printed output of the example.
+   procedure Doc_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Doc_Example (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package Real_IO is new Ada.Text_IO.Float_IO (Long_Float);
+      Mark : constant String := "x 1.93185165 y 0.51763809 stop RESIDUAL";
+      File : Ada.Text_IO.File_Type;
+      Found, Code : Boolean := False;
+      R : constant System_Outcome := Solve_Circle ([2.0, 0.5]);
+      Line_X, Line_Y : String (1 .. 12);
+   begin
+      Assert (R.Status = Ok and then R.Root.Stop = Residual, "example runs");
+      Real_IO.Put (Line_X, R.Root.X (1), Aft => 8, Exp => 0);
+      Real_IO.Put (Line_Y, R.Root.X (2), Aft => 8, Exp => 0);
+      Assert ("x " & Line_X (3 .. 12) & " y " & Line_Y (3 .. 12)
+              & " stop RESIDUAL" = Mark, "the example prints the document");
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "../docs/ada.md");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            Found := Found or else Line = Mark;
+            Code := Code or else Line = "Solve_Circle ([2.0, 0.5]);";
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Found and then Code, "docs/ada.md holds the example");
+   end Doc_Example;
+
    overriding function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -290,5 +319,7 @@ package body Test_Systems with SPARK_Mode => Off is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Check_All'Access, "systems of equations");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Doc_Example'Access, "systems example in docs/ada.md");
    end Register_Tests;
 end Test_Systems;
