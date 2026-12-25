@@ -1,6 +1,8 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: solve_system_with_jacobian
 module: system
+kind: helper
+export: solve_system_with_jacobian
 status: implemented
 row: ROOTS-SYSTEMS-OF-EQUATIONS-RS
 signature: "pub fn solve_system_with_jacobian<T: Float, F: FnMut(&[T], &mut [T]) -> bool, G: FnMut(&[T], &mut [T]) -> bool>(f: F, jac: G, x: &mut [T], options: &SystemOptions<T>, work: &mut [T]) -> Result<SystemRoot<T>, Error<T>>"

@@ -1,6 +1,8 @@
 # Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
 name: solve_system
 module: system
+kind: helper
+export: solve_system
 status: implemented
 row: ROOTS-SYSTEMS-OF-EQUATIONS-RS
 signature: "pub fn solve_system<T: Float, F: FnMut(&[T], &mut [T]) -> bool>(f: F, x: &mut [T], options: &SystemOptions<T>, work: &mut [T]) -> Result<SystemRoot<T>, Error<T>>"
