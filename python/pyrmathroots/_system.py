@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from itertools import chain
 from numbers import Real
+from typing import Any
 
 from . import _native as native
 from ._solvers import InvalidInputError, _Capture, _raise_status
@@ -86,8 +87,8 @@ TYPES = {suffix: _types(suffix) for suffix in ("", "_f32")}
 
 def _sig(fn: Callable, args: list, res: type | None) -> None:
     """Set the C signature of one library function."""
-    fn.argtypes = args  # type: ignore[attr-defined]
-    fn.restype = res  # type: ignore[attr-defined]
+    for name, value in (("argtypes", args), ("restype", res)):
+        setattr(fn, name, value)
 
 
 def _declare() -> None:
@@ -138,15 +139,15 @@ def _floats(values: object, count: int) -> list[float] | None:
     return [float(v) for v in items]
 
 
-def _array(scalar: type, values: Sequence[float]) -> ct.Array:
+def _array(scalar: Any, values: Sequence[float]) -> ct.Array:
     return (scalar * len(values))(*values)
 
 
 def _flatten(rows: object, n: int) -> object:
     """Turn n rows of n values into one list; pass anything else through for the checker."""
-    nested = isinstance(rows, (list, tuple)) and len(rows) == n
-    if nested and all(isinstance(r, (list, tuple)) for r in rows):
-        return list(chain.from_iterable(rows))
+    if isinstance(rows, (list, tuple)) and len(rows) == n:
+        if all(isinstance(r, (list, tuple)) for r in rows):
+            return list(chain.from_iterable(rows))
     return rows
 
 
