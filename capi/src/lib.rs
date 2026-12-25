@@ -568,11 +568,7 @@ macro_rules! system_exports {
             detail: *mut RmRootsError<$t>,
         ) -> i32 {
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
-            unsafe {
-                system_run(
-                    f, None, ctx, n, x, fx, options, work, work_len, out, detail,
-                )
-            }
+            unsafe { system_run(f, None, ctx, n, x, fx, options, work, work_len, out, detail) }
         }
         /// Like the function without a Jacobian, with the row-major n*n Jacobian
         /// from `jac` (out[i*n+j] = dF_i/dx_j).
@@ -597,11 +593,7 @@ macro_rules! system_exports {
                 return unsafe { with_detail(detail, |_| RM_ROOTS_NULL_POINTER) };
             }
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
-            unsafe {
-                system_run(
-                    f, jac, ctx, n, x, fx, options, work, work_len, out, detail,
-                )
-            }
+            unsafe { system_run(f, jac, ctx, n, x, fx, options, work, work_len, out, detail) }
         }
     };
 }
@@ -641,7 +633,12 @@ unsafe fn system_run<T: Float>(
             return RM_ROOTS_NULL_POINTER;
         }
         if !(1..=RM_ROOTS_MAX_UNKNOWNS).contains(&n) {
-            return error_detail(data, Error::InvalidInput { reason: "n outside 1 to 50" });
+            return error_detail(
+                data,
+                Error::InvalidInput {
+                    reason: "n outside 1 to 50",
+                },
+            );
         }
         let len = n as usize;
         // SAFETY: non-null options points to an initialized, aligned caller value.

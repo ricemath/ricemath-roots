@@ -6,12 +6,18 @@ use ricemath_roots_capi::*;
 const DATA: &str = include_str!("../../tests/systems_data/systems.tsv");
 
 fn floats(s: &str) -> Vec<f64> {
-    s.split(';').filter(|t| !t.is_empty()).map(|t| t.parse().expect("float")).collect()
+    s.split(';')
+        .filter(|t| !t.is_empty())
+        .map(|t| t.parse().expect("float"))
+        .collect()
 }
 
 /// The start point, the data and the root of a named case.
 fn case(name: &str) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let line = DATA.lines().find(|l| l.split('\t').next() == Some(name)).expect("case");
+    let line = DATA
+        .lines()
+        .find(|l| l.split('\t').next() == Some(name))
+        .expect("case");
     let c: Vec<&str> = line.split('\t').collect();
     (floats(c[2]), floats(c[3]), floats(c[4]))
 }
@@ -88,19 +94,38 @@ fn rosenbrock_matches_reference() {
         let status = unsafe {
             if jac {
                 rm_roots_solve_system_with_jacobian(
-                    Some(rosenbrock), Some(rosenbrock_jac), null_mut(), 2, x.as_mut_ptr(),
-                    fx.as_mut_ptr(), &raw const o, work.as_mut_ptr(), u32::try_from(work.len()).unwrap(),
-                    &raw mut res, err.as_mut_ptr(),
+                    Some(rosenbrock),
+                    Some(rosenbrock_jac),
+                    null_mut(),
+                    2,
+                    x.as_mut_ptr(),
+                    fx.as_mut_ptr(),
+                    &raw const o,
+                    work.as_mut_ptr(),
+                    u32::try_from(work.len()).unwrap(),
+                    &raw mut res,
+                    err.as_mut_ptr(),
                 )
             } else {
                 rm_roots_solve_system(
-                    Some(rosenbrock), null_mut(), 2, x.as_mut_ptr(), fx.as_mut_ptr(), &raw const o,
-                    work.as_mut_ptr(), u32::try_from(work.len()).unwrap(), &raw mut res, err.as_mut_ptr(),
+                    Some(rosenbrock),
+                    null_mut(),
+                    2,
+                    x.as_mut_ptr(),
+                    fx.as_mut_ptr(),
+                    &raw const o,
+                    work.as_mut_ptr(),
+                    u32::try_from(work.len()).unwrap(),
+                    &raw mut res,
+                    err.as_mut_ptr(),
                 )
             }
         };
         assert_eq!(status, 0);
-        assert!(x.iter().zip(&root).all(|(a, b)| (a - b).abs() < 1e-9), "{x:?}");
+        assert!(
+            x.iter().zip(&root).all(|(a, b)| (a - b).abs() < 1e-9),
+            "{x:?}"
+        );
         assert!(res.stop == 1 || res.stop == 2);
         assert_eq!(res.jacobian_evaluations > 0, jac);
     }
@@ -119,8 +144,16 @@ fn invalid_input_is_status_three() {
         // SAFETY: all pointers are valid for the sizes given.
         let status = unsafe {
             rm_roots_solve_system(
-                Some(f), null_mut(), n, x.as_mut_ptr(), null_mut(), &raw const o,
-                work.as_mut_ptr(), 30, &raw mut res, err.as_mut_ptr(),
+                Some(f),
+                null_mut(),
+                n,
+                x.as_mut_ptr(),
+                null_mut(),
+                &raw const o,
+                work.as_mut_ptr(),
+                30,
+                &raw mut res,
+                err.as_mut_ptr(),
             )
         };
         assert_eq!(status, 3);
@@ -131,8 +164,16 @@ fn invalid_input_is_status_three() {
     // SAFETY: the null callback is rejected before any use.
     let s = unsafe {
         rm_roots_solve_system(
-            None, null_mut(), 2, x.as_mut_ptr(), null_mut(), &raw const o,
-            work.as_mut_ptr(), 30, &raw mut res, null_mut(),
+            None,
+            null_mut(),
+            2,
+            x.as_mut_ptr(),
+            null_mut(),
+            &raw const o,
+            work.as_mut_ptr(),
+            30,
+            &raw mut res,
+            null_mut(),
         )
     };
     assert_eq!(s, 5);
@@ -143,20 +184,40 @@ fn invalid_input_is_status_three() {
 fn f32_circle_hyperbola() {
     let (x0, _, root) = case("circle_hyperbola");
     let mut o = RmRootsSystemOptions::<f32> {
-        f_tol: 0.0, x_tol: 0.0, max_evals: 0, scale: null(), step: null(),
+        f_tol: 0.0,
+        x_tol: 0.0,
+        max_evals: 0,
+        scale: null(),
+        step: null(),
     };
     // SAFETY: o is a valid writable options value.
-    assert_eq!(unsafe { rm_roots_system_options_default_f32(&raw mut o) }, 0);
+    assert_eq!(
+        unsafe { rm_roots_system_options_default_f32(&raw mut o) },
+        0
+    );
     let mut x: Vec<f32> = x0.iter().map(|&v| v as f32).collect();
     let mut work = vec![0.0_f32; 30];
     let mut res = RmRootsSystemResult::<f32>::default();
     // SAFETY: all pointers are valid for n = 2.
     let status = unsafe {
         rm_roots_solve_system_f32(
-            Some(circle_f32), null_mut(), 2, x.as_mut_ptr(), null_mut(), &raw const o,
-            work.as_mut_ptr(), 30, &raw mut res, null_mut(),
+            Some(circle_f32),
+            null_mut(),
+            2,
+            x.as_mut_ptr(),
+            null_mut(),
+            &raw const o,
+            work.as_mut_ptr(),
+            30,
+            &raw mut res,
+            null_mut(),
         )
     };
     assert_eq!(status, 0);
-    assert!(x.iter().zip(&root).all(|(a, b)| (f64::from(*a) - b).abs() < 1e-3), "{x:?}");
+    assert!(
+        x.iter()
+            .zip(&root)
+            .all(|(a, b)| (f64::from(*a) - b).abs() < 1e-3),
+        "{x:?}"
+    );
 }
