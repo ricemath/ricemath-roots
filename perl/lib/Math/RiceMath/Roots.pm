@@ -237,8 +237,8 @@ for my $suffix ( '', '_f32' ) {
         [ 'SystemCallback', 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
     );
 }
-$ffi->attach( [ rm_roots_status_name         => 'status_name' ],         ['sint32'] => 'string' );
-$ffi->attach( [ rm_roots_version             => 'version' ],             []         => 'string' );
+$ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
+$ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
 
 sub store {
