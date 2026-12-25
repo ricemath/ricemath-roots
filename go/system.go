@@ -14,26 +14,26 @@ type SystemStop int
 
 // The values of SystemStop.
 const (
-	// StopResidual: max|F_i| <= FTol.
-	StopResidual SystemStop = iota
-	// StopStep: the step is at or below XTol and max|F_i| is small.
-	StopStep
-	// StopNoProgress: the point may be a local minimum of |F| and no root.
-	StopNoProgress
-	// StopEvaluationLimit: the limit of calls of f was reached.
-	StopEvaluationLimit
+	// SystemResidual: max|F_i| <= FTol.
+	SystemResidual SystemStop = iota
+	// SystemStep: the step is at or below XTol and max|F_i| is small.
+	SystemStep
+	// SystemNoProgress: the point may be a local minimum of |F| and no root.
+	SystemNoProgress
+	// SystemEvaluationLimit: the limit of calls of f was reached.
+	SystemEvaluationLimit
 )
 
 // String gives the name of the stop reason.
 func (s SystemStop) String() string {
 	switch s {
-	case StopResidual:
+	case SystemResidual:
 		return "Residual"
-	case StopStep:
+	case SystemStep:
 		return "Step"
-	case StopNoProgress:
+	case SystemNoProgress:
 		return "NoProgress"
-	case StopEvaluationLimit:
+	case SystemEvaluationLimit:
 		return "EvaluationLimit"
 	}
 	return "unknown"
@@ -501,14 +501,14 @@ func solveSystem[T Float](f, jac func(x, out []T) bool, x []T, o SystemOptions[T
 	var stop SystemStop
 	noProgressOrStep := func() SystemStop {
 		if sysMaxAbs(ws.fv) <= smallF {
-			return StopStep
+			return SystemStep
 		}
-		return StopNoProgress
+		return SystemNoProgress
 	}
 outer:
 	for {
 		if sysMaxAbs(ws.fv) <= o.FTol {
-			stop = StopResidual
+			stop = SystemResidual
 			break
 		}
 		if needJac {
@@ -517,7 +517,7 @@ outer:
 				return SystemRoot[T]{}, err
 			}
 			if !ok {
-				stop = StopEvaluationLimit
+				stop = SystemEvaluationLimit
 				break
 			}
 			updates, rejects = 0, 0
@@ -525,14 +525,14 @@ outer:
 		singular, cn, gg, tt := direction(ws, n, perm)
 		cond = cn
 		if math.IsNaN(float64(gg)) || gg <= 0 {
-			stop = StopNoProgress
+			stop = SystemNoProgress
 			break
 		}
 		for {
 			dogleg(ws, !singular, d, gg, tt)
 			pnorm := sqrt(sysDot(ws.p, ws.p))
 			if c.evals >= o.MaxEvals {
-				stop = StopEvaluationLimit
+				stop = SystemEvaluationLimit
 				break outer
 			}
 			ratio := trial(f, x, ws, fnorm2, &c)
@@ -545,7 +545,7 @@ outer:
 				rejects = 0
 				fmax := sysMaxAbs(ws.fv)
 				if fmax <= o.FTol {
-					stop = StopResidual
+					stop = SystemResidual
 					break outer
 				}
 				if pnorm <= T(o.XTol*max(scaledNorm(x, ws.sc), 1)) {
