@@ -234,7 +234,7 @@ class Register:
             for r in e.get("refs", []):
                 lines.append("- " + self.ref_text(r))
             if not e.get("refs"):
-                lines.append(f"- No outside source: {e['kind']} (the {"definition" if e["kind"] == "definition" else "derivation"} is in the method page).")
+                lines.append(f"- No outside source: {e['kind']} (the {'definition' if e['kind'] == 'definition' else 'derivation'} is in the method page).")
             lines.append(f"- Method: `{e['method']}`.")
         if name in self.gaps:
             lines.append(f"- Gap: {self.gaps[name]}.")
