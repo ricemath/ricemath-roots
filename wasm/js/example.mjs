@@ -15,3 +15,7 @@ try {
   if (!(error instanceof RootsError)) throw error;
   console.log(`bisect: status=${error.status} code=${error.code}`);
 }
+const quadratic = roots.quadraticRoots(1, -3, 2);
+console.log(`quadratic: re=${quadratic.re.join(' ')} im=${quadratic.im.join(' ')}`);
+const poly = roots.polynomialRoots([5, 2, 1]);
+console.log(`polynomial: re=${poly.re.map(v => v.toFixed(6)).join(' ')} im=${poly.im.map(v => v.toFixed(6)).join(' ')}`);

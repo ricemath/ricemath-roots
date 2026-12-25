@@ -19,12 +19,19 @@
  * @property {(f: FnD2, a: number, b: number, x0: number, options?: Options) => Root} halley
  * @property {(f: Fn, a: number, b: number, factor: number, maxSteps: number) => Bracket} expandBracket
  */
+/** @typedef {{re: number[], im: number[]}} PolynomialRoots Roots as real and imaginary parts. */
+/** @typedef {{re: number[], im: number[], sweeps: number}} PolynomialResult */
 /** @typedef {(x: number[]) => ArrayLike<number> | null | false} SystemFn */
 /** @typedef {{fTol?: number, xTol?: number, maxEvals?: number, scale?: ArrayLike<number>,
  * step?: ArrayLike<number>}} SystemOptions */
 /** @typedef {{x: number[], f: number[], stop: string, residual: number, condition: number,
  * iterations: number, evaluations: number, jacobianEvaluations: number}} SystemRoot */
 /** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers,
+ * quadraticRoots: (a: number, b: number, c: number) => PolynomialRoots,
+ * cubicRoots: (a: number, b: number, c: number, d: number) => PolynomialRoots,
+ * polynomialRoots: (coefficients: ArrayLike<number>, options?: {maxIter?: number}) => PolynomialResult,
+ * polynomialRootErrors: (coefficients: ArrayLike<number>, re: ArrayLike<number>, im: ArrayLike<number>) => number[],
+ * polynomialRootsWorkLen: (degree: number) => number,
  * systemWorkLen: (n: number) => number,
  * systemDefaults: () => {fTol: number, xTol: number, maxEvals: number},
  * solveSystem: (f: SystemFn, x0: ArrayLike<number>, options?: SystemOptions) => SystemRoot,
@@ -313,7 +320,64 @@ export async function load(source, options = {}) {
     maxEvals: /** @type {() => number} */ (
       /** @type {unknown} */ (exports.rm_roots_wasm_system_default_max_evals))(),
   });
+  /** @param {string} name @returns {AbiFunction} */
+  const poly = (name) => /** @type {AbiFunction} */ (
+    /** @type {unknown} */ (exports[`rm_roots_wasm_${name}`]));
+  const polyView = (/** @type {number} */ i, /** @type {number} */ count) =>
+    new Float64Array(exports.memory.buffer, poly('poly_ptr')(i) >>> 0, count);
+  const polyRead = (/** @type {number} */ count) =>
+    ({ re: Array.from(polyView(1, count)), im: Array.from(polyView(2, count)) });
+  /** Throws RootsError for a status other than OK; status 4 carries the partial roots. */
+  const polyCheck = (/** @type {number} */ status, /** @type {number} */ count) => {
+    if (status === STATUS.OK) return;
+    const partial = status === STATUS.ITERATION_LIMIT ? polyRead(count) : null;
+    throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)),
+      /** @type {Root | null} */ (/** @type {unknown} */ (partial)));
+  };
+  const maxDegree = () => poly('poly_max_degree')();
+  const checkList = (/** @type {ArrayLike<number>} */ list, /** @type {number} */ least) => {
+    if (list === null || list === undefined || !Number.isInteger(list.length)
+      || list.length < least || list.length > maxDegree() + 1) throw invalid();
+  };
+  /** @param {ArrayLike<number>} list */
+  const putList = (list) => polyView(0, list.length).set(Array.from(list, Number));
+  /** @param {ArrayLike<number>} coefficients @param {{maxIter?: number}} [options] */
+  const polynomialRoots = (coefficients, options = {}) => {
+    checkList(coefficients, 2);
+    const maxIter = options.maxIter ?? 100;
+    checkCount(maxIter);
+    putList(coefficients);
+    const n = coefficients.length - 1;
+    polyCheck(poly('polynomial_roots')(coefficients.length, maxIter), n);
+    const sweeps = new Uint32Array(exports.memory.buffer, poly('poly_ptr')(4) >>> 0, 1)[0];
+    return { ...polyRead(n), sweeps };
+  };
+  /** @param {ArrayLike<number>} coefficients @param {ArrayLike<number>} re @param {ArrayLike<number>} im */
+  const polynomialRootErrors = (coefficients, re, im) => {
+    checkList(coefficients, 2);
+    const n = coefficients.length - 1;
+    if (re.length !== n || im.length !== n) throw invalid();
+    putList(coefficients);
+    polyView(1, n).set(Array.from(re, Number));
+    polyView(2, n).set(Array.from(im, Number));
+    polyCheck(poly('polynomial_errors')(coefficients.length), n);
+    return Array.from(polyView(3, n));
+  };
   return { version: text(exports.rm_roots_wasm_version()), exports,
+    quadraticRoots: (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => {
+      polyCheck(poly('quadratic')(a, b, c), 2);
+      return polyRead(2);
+    },
+    cubicRoots: (/** @type {number} */ a, /** @type {number} */ b,
+      /** @type {number} */ c, /** @type {number} */ d) => {
+      polyCheck(poly('cubic')(a, b, c, d), 3);
+      return polyRead(3);
+    },
+    polynomialRoots, polynomialRootErrors,
+    polynomialRootsWorkLen: (/** @type {number} */ degree) => {
+      if (!Number.isInteger(degree) || degree < 1 || degree > 4294967294) throw invalid();
+      return poly('polynomial_work_len')(degree);
+    },
     f64: solvers(false), f32: solvers(true),
     systemWorkLen: (/** @type {number} */ n) => /** @type {(n: number) => number} */ (
       /** @type {unknown} */ (exports.rm_roots_wasm_system_work_len))(n),

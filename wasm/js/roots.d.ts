@@ -65,11 +65,30 @@ export interface SystemRoot {
   evaluations: number;
   jacobianEvaluations: number;
 }
+/** Roots as real parts and imaginary parts; a complex pair has the positive imaginary part first. */
+export interface PolynomialRoots {
+  re: number[];
+  im: number[];
+}
+export interface PolynomialResult extends PolynomialRoots {
+  /** The number of sweeps of the iteration. */
+  sweeps: number;
+}
 export interface Roots {
   version: string;
   exports: WebAssembly.Exports;
   f64: Solvers;
   f32: Solvers;
+  /** Roots of a x^2 + b x + c (a is not 0). */
+  quadraticRoots(a: number, b: number, c: number): PolynomialRoots;
+  /** Roots of a x^3 + b x^2 + c x + d (a is not 0); the real root is first. */
+  cubicRoots(a: number, b: number, c: number, d: number): PolynomialRoots;
+  /** All roots of the polynomial; the constant term is first; 2 to 129 coefficients. */
+  polynomialRoots(coefficients: ArrayLike<number>, options?: { maxIter?: number }): PolynomialResult;
+  /** For each root, the bound n |p(z) / p'(z)| of the distance to the nearest true root. */
+  polynomialRootErrors(coefficients: ArrayLike<number>, re: ArrayLike<number>, im: ArrayLike<number>): number[];
+  /** Length of the work memory for a polynomial of the degree: 3 (degree + 1). */
+  polynomialRootsWorkLen(degree: number): number;
   /** Length of the work memory for n unknowns: 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
   systemWorkLen(n: number): number;
   systemDefaults(): Required<Pick<SystemOptions, 'fTol' | 'xTol' | 'maxEvals'>>;
@@ -81,8 +100,8 @@ export declare class RootsError extends Error {
   name: 'RootsError';
   status: number;
   code: string;
-  partial: Root | null;
-  constructor(status: number, code: string, partial?: Root | null);
+  partial: Root | PolynomialRoots | null;
+  constructor(status: number, code: string, partial?: Root | PolynomialRoots | null);
 }
 /** File name of the module packaged next to roots.js. */
 export declare const WASM_FILE: 'roots.wasm';

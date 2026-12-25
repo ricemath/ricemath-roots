@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { load } from "../../wasm/js/roots.js";
 import type { Fn, Root } from "../../wasm/js/roots.d.ts";
 import { call, engine, setEngine } from "../src/engine.ts";
+import { polynomialRoots, quadraticRoots } from "../src/functions.ts";
 
 const path = process.argv[2];
 if (path === undefined) {
@@ -29,4 +30,15 @@ for (const [formula, run] of rows) {
     cell = e instanceof Error ? e.message : String(e);
   }
   console.log(`${formula} | ${cell}`);
+}
+
+const spills: [string, () => number[][]][] = [
+  ["=ROOTS.QUADRATIC_ROOTS(1, -3, 2)", () => quadraticRoots(1, -3, 2)],
+  ["=ROOTS.POLYNOMIAL_ROOTS(A1:C1)", () => polynomialRoots([[5, 2, 1]])],
+];
+for (const [formula, run] of spills) {
+  const text = run()
+    .map((row) => row.map((v) => v.toFixed(6)).join(" "))
+    .join("; ");
+  console.log(`${formula} | ${text}`);
 }

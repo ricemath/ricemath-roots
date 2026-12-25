@@ -49,3 +49,7 @@ A root of multiplicity 2 has about half of the digits; a root of multiplicity `m
 ## Languages over the C library (status)
 
 The C library exports `rm_roots_quadratic`, `rm_roots_cubic`, `rm_roots_polynomial`, `rm_roots_polynomial_errors` and `rm_roots_polynomial_work_len` (with `_f32` twins, except the work length). These languages have the functions now: C, C#, Java, Python (ctypes), Perl, Fortran, MATLAB and Octave, R and COBOL. There is no `excel-xll/` folder in this repository, so there is no XLL binding.
+
+## Native ports and the Excel add-in (status)
+
+These languages have the functions now: Go (`go/polynomial.go`, a port of the Rust code), Ada (`Ricemath_Roots.Generic_Polynomial`, a port of the Rust code), JavaScript and WebAssembly (`wasm/`) and the Excel add-in (`excel/`, over the wasm wrapper). Each one covers all five functions and no others. Each test replays the common reference rows of `tests/fixtures_polynomial/` with the tolerance of the Rust test and tests invalid input.

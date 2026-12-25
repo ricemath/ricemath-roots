@@ -1,6 +1,13 @@
 import { load } from "../../wasm/js/roots.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import type { ExcelErrorCode } from "./engine.ts";
+import {
+  cubicRoots,
+  polynomialRootErrors,
+  polynomialRoots,
+  polynomialRootsWorkLen,
+  quadraticRoots,
+} from "./functions.ts";
 
 declare const Office: { onReady(callback: () => void): void };
 declare const CustomFunctions: {
@@ -12,7 +19,13 @@ declare const CustomFunctions: {
 type CustomFunction = (...args: never[]) => unknown;
 
 /** Every function id of functions.json, with its implementation. */
-export const FUNCTION_MAP: Readonly<Record<string, CustomFunction>> = {};
+export const FUNCTION_MAP: Readonly<Record<string, CustomFunction>> = {
+  QUADRATIC_ROOTS: quadraticRoots,
+  CUBIC_ROOTS: cubicRoots,
+  POLYNOMIAL_ROOTS: polynomialRoots,
+  POLYNOMIAL_ROOT_ERRORS: polynomialRootErrors,
+  POLYNOMIAL_ROOTS_WORK_LEN: polynomialRootsWorkLen,
+};
 
 const CODES: Readonly<Record<ExcelErrorCode, "invalidNumber" | "notAvailable" | "invalidValue">> = {
   "#NUM!": "invalidNumber",

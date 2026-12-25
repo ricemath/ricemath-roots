@@ -1171,6 +1171,8 @@ The [validation report](https://github.com/ricemath/ricemath-roots/blob/main/doc
 It covers 204 `f64` problems and 193 `f32` problems for each solver that needs no derivative, and for expansion with bisection.
 Newton and Halley each use 157 `f64` problems and 147 `f32` problems that have derivatives.
 
+The report has 25 functions with reference data. The other 16 are the polynomial, real-root and system functions. They use the rows of their own reference files, in `f64` only. Functions with no reference rows are not in the report.
+
 - Check 1 compares the root with a 60-digit bisection in the mpmath library.
 - Check 2 compares the root with SciPy 1.16.3 `brentq` and `toms748`, on the functions of SciPy.
 - Check 3 tests the returned bracket, the function value, the stop rule and the limit on calls.
