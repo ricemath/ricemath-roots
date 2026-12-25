@@ -6,11 +6,21 @@ Each work below has the functions that use it and what was read. A work with the
 
 Wikipedia contributors (n.d.). Aberth method.
 
-Checked: no (quoted by the task ROOTS-POLYNOMIAL-ROOTS-RS, read 2026-12-24).
+Checked: no (quoted by a planning task, read 2026-12-24).
 
 Read state: not read; only taken from another source.
 
 Used by: `polynomial_roots`.
+
+## alefeld1995
+
+Alefeld, G. E.; Potra, F. A.; Shi, Y. (1995). Algorithm 748: enclosing zeros of continuous functions. ACM Transactions on Mathematical Software. doi 10.1145/210089.210111.
+
+Checked: Crossref register, 2026-12-25 (publication data only; the paper was not read).
+
+Read state: not read; only taken from another source.
+
+Used by: `toms748`.
 
 ## brent1973
 
@@ -48,9 +58,9 @@ ricemath-roots project (2026). Plan and task texts of the project (domains/num-n
 
 Checked: no.
 
-Read state: nobody read it.
+Read state: not read; only taken from another source.
 
-Used by: no function.
+Used by: `solve_system`.
 
 ## ridders1979
 
@@ -71,3 +81,13 @@ Checked: no (the source text was read for behaviour; see PROVENANCE.md).
 Read state: read directly by the authors of the code.
 
 Used by: `expand_bracket`, `halley`, `newton`.
+
+## sturm-wikipedia
+
+Wikipedia contributors (n.d.). Sturm's theorem.
+
+Checked: no (read on 2026-12-24 for the statement only, via the project's real-root-count and isolation method text; every result is proved in docs/methods/sturm.md).
+
+Read state: not read; only taken from another source.
+
+Used by: `count_negative_roots`, `count_positive_roots`, `count_real_roots`, `count_real_roots_in`, `sturm_sequence`.

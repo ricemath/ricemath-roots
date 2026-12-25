@@ -114,7 +114,7 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [brent](#brent) when you want fewer calls of `f`. Use [bisect_batch](#bisect_batch) for many intervals. Get an interval from [expand_bracket](#expand_bracket) if you have none.
 
-**Sources:** definition, derived in the method page. Method: `docs/methods/bisect.md#bisect`.
+**Sources:** derived, derived in the method page. Method: `docs/methods/bisect.md#bisect`.
 
 ### brent
 
@@ -156,7 +156,7 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [brent](#brent) when you want one call of `f` per iteration. Use [bisect](#bisect) when you want the simplest method.
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Alefeld and others (1995), Algorithm 748: enclosing zeros of continuous functions (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm). Method: `docs/methods/toms748.md#toms748`. Gap: the paper (Alefeld, Potra and Shi 1995) was not read and has no locator; taken from scipy.
 
 ### chandrupatla
 
@@ -219,7 +219,7 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [bisect](#bisect) when you want one call of `f` per iteration, or [brent](#brent) for interpolation.
 
-**Sources:** Ridders (1979), A new algorithm for computing a single root of a real continuous function (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm). Method: `docs/methods/ridders.md#ridders`. Gap: the paper was not read and has no locator; taken from scipy.
+**Sources:** Ridders (1979), A new algorithm for computing a single root of a real continuous function (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; see-also). Method: `docs/methods/ridders.md#ridders`.
 
 ## Find a root with derivatives
 
@@ -472,7 +472,7 @@ let d = square_free_part(&[2, -3, 0, 1], &mut out).unwrap(); // (x-1)^2 (x+2)
 assert_eq!((d, &out[..3]), (2, &[-2, 1, 1][..]));
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#square_free_part`.
 
 ### has_multiple_root
 
@@ -497,7 +497,7 @@ assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
 assert!(!has_multiple_root(&[-2, 0, 1]).unwrap());
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#has_multiple_root`.
 
 ### sturm_sequence
 
@@ -522,7 +522,7 @@ let mut seq = [[0i128; 31]; 31];
 assert_eq!(sturm_sequence(&[-2, 0, 1], &mut seq).unwrap(), 3);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also). Method: `docs/methods/sturm.md#sturm_sequence`.
 
 ### count_real_roots
 
@@ -547,7 +547,7 @@ assert_eq!(count_real_roots(&[1, -3, 0, 1]).unwrap(), 3);
 assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also). Method: `docs/methods/sturm.md#count_real_roots`.
 
 ### count_real_roots_rational
 
@@ -571,7 +571,7 @@ use ricemath_roots::sturm::count_real_roots_rational;
 assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]).unwrap(), 2); // x^2 - 1/4
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** same method as `count_real_roots`.
 
 ### count_real_roots_in
 
@@ -595,7 +595,7 @@ use ricemath_roots::sturm::count_real_roots_in;
 assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1); // sqrt 2 in (0, 2]
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also). Method: `docs/methods/sturm.md#count_real_roots_in`.
 
 ### count_real_roots_in_rational
 
@@ -619,7 +619,7 @@ use ricemath_roots::sturm::count_real_roots_in_rational;
 assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1).unwrap(), 1);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** same method as `count_real_roots_in`.
 
 ### count_positive_roots
 
@@ -643,7 +643,7 @@ use ricemath_roots::sturm::count_positive_roots;
 assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also). Method: `docs/methods/sturm.md#count_positive_roots`.
 
 ### count_negative_roots
 
@@ -667,7 +667,7 @@ use ricemath_roots::sturm::count_negative_roots;
 assert_eq!(count_negative_roots(&[1, -3, 0, 1]).unwrap(), 1);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** Wikipedia contributors (n.d.), Sturm's theorem (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); see-also). Method: `docs/methods/sturm.md#count_negative_roots`.
 
 ### sign_changes
 
@@ -691,7 +691,7 @@ use ricemath_roots::sturm::sign_changes;
 assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#sign_changes`.
 
 ### root_bound
 
@@ -715,7 +715,7 @@ use ricemath_roots::sturm::root_bound;
 assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#root_bound`.
 
 ### isolate_real_roots
 
@@ -741,7 +741,7 @@ assert_eq!(isolate_real_roots(&[-2, 0, 1], &mut iv).unwrap(), 2);
 assert!(iv[1].0 < 1.4142 && 1.4142 < iv[1].1);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#isolate_real_roots`.
 
 ### refine_real_roots
 
@@ -770,7 +770,7 @@ refine_real_roots(&c, &iv, 0.0, &mut r).unwrap();
 assert!((r[1].root - 2f64.sqrt()).abs() < 1e-15);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#refine_real_roots`.
 
 ### real_roots
 
@@ -796,7 +796,7 @@ assert_eq!(real_roots(&[1, -3, 0, 1], &mut r).unwrap(), 3);
 assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 ```
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#real_roots`.
 
 ## Count the real roots from other languages
 
@@ -993,7 +993,7 @@ assert!(r.residual < 1e-9);
 
 **How it fits:** Use [solve_system_with_jacobian](#solve_system_with_jacobian) when you can give the slopes. For one equation with one unknown use [brent](#brent) or [newton](#newton).
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** ricemath-roots project (2026), Plan and task texts of the project (domains/num-numerics-core.md and the seed brief) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm). Method: `docs/methods/system.md#solve_system`. Gap: Powell's hybrid method and Householder QR were not read; the method text of the task is the only source.
 
 ### solve_system_with_jacobian
 
@@ -1035,7 +1035,7 @@ assert!(r.residual < 1e-9);
 
 **How it fits:** It saves the `n` calls of `f` for each difference Jacobian of [solve_system](#solve_system).
 
-**Sources:** not written yet (listed in the gap list). Gap: next part.
+**Sources:** same method as `solve_system`. Gap: same method as solve_system, which has no read source.
 
 ## Roots that depend on a parameter
 

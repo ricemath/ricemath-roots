@@ -6,7 +6,7 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-BRACKET-EXPANSION`.
+//! The specification is in `spec/expand_bracket.yaml`.
 //!
 //! Signature to write:
 //!

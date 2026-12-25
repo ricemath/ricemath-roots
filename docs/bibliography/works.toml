@@ -51,7 +51,7 @@ checked = "no (the source text was read for behaviour; see PROVENANCE.md)"
 kind = "web"
 authors = ["Wikipedia contributors"]
 title = "Aberth method"
-checked = "no (quoted by the task ROOTS-POLYNOMIAL-ROOTS-RS, read 2026-12-24)"
+checked = "no (quoted by a planning task, read 2026-12-24)"
 
 [plan2026]
 kind = "report"
@@ -59,3 +59,21 @@ authors = ["ricemath-roots project"]
 title = "Plan and task texts of the project (domains/num-numerics-core.md and the seed brief)"
 year = 2026
 checked = "no"
+
+[alefeld1995]
+kind = "paper"
+authors = ["Alefeld, G. E.", "Potra, F. A.", "Shi, Y."]
+title = "Algorithm 748: enclosing zeros of continuous functions"
+year = 1995
+container = "ACM Transactions on Mathematical Software"
+volume = "21"
+issue = "3"
+pages = "327-344"
+doi = "10.1145/210089.210111"
+checked = "Crossref register, 2026-12-25 (publication data only; the paper was not read)"
+
+[sturm-wikipedia]
+kind = "web"
+authors = ["Wikipedia contributors"]
+title = "Sturm's theorem"
+checked = "no (read on 2026-12-24 for the statement only, via the project's real-root-count and isolation method text; every result is proved in docs/methods/sturm.md)"
