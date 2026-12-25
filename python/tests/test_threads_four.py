@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Run the replay rows in four threads, and check that the import keeps a free GIL switch."""
 
@@ -49,7 +48,7 @@ def test_import_keeps_gil_disabled() -> None:
         "after = check() if check else None\n"
         "assert before is not False or after is False, 'import turned the GIL on'\n"
     )
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code], capture_output=True, text=True, check=False, timeout=30
     )
     _check(condition=result.returncode == 0)

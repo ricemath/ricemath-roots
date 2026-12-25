@@ -918,7 +918,7 @@ if ! have maturin >/dev/null; then
   fail "maturin is not installed; source package step"
 else
   rm -rf target/sdist-out && mkdir -p target/sdist-out
-  (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" maturin sdist --out ../target/sdist-out)
+  (cd python && maturin sdist --out ../target/sdist-out)
   python3 -I - target/sdist-out <<'PY' || fail "source package content is wrong"
 import sys
 import tarfile
@@ -953,12 +953,13 @@ for name in ("sdist", "freethreaded"):
     job = by_name.get(name)
     if job is None:
         errors.append(f"job {name} is missing")
-    elif not all(n.startswith("extra-") for n in re.findall(r"^\s+name: (\S+-\$\{\{.*|\S+)$", job.split("upload-artifact", 1)[-1], re.MULTILINE)[:1]):
+    elif not re.search(r"upload-artifact@.*\n\s+with:\n\s+name: extra-", job):
+        errors.append(f"job {name}: artifact name must start with extra-")
         errors.append(f"job {name}: artifact name must start with extra-")
 publish = by_name.get("publish", "")
 if not re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) or "pattern: wheels-*" not in publish:
     errors.append("publish must keep needs: wheels and pattern: wheels-*")
-if "build" in by_name.get("sdist", "").lower() and "cp target" in by_name.get("sdist", ""):
+if re.search(r"_lib|cp target", by_name.get("sdist", "")):
     errors.append("sdist must not copy a C library")
 if errors:
     raise SystemExit("; ".join(errors))
