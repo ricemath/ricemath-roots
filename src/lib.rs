@@ -43,6 +43,7 @@ pub mod implicit;
 pub mod itp;
 pub mod newton;
 pub mod ridders;
+pub mod system;
 pub mod toms748;
 
 pub use float::{BatchFloat, Float, Scalar};
