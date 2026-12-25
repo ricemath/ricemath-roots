@@ -161,7 +161,7 @@ static int32_t system_values(mxArray *handle, const double *x, uint32_t count, d
     } else { failed = 1; }
     if (outputs[0] != NULL) { mxDestroyArray(outputs[0]); }
     ctx->failed = failed;
-    return failed ? 1 : 0;
+    return failed ? 0 : 1;
 }
 int32_t rm_system_callback(const double *x, double *out, void *ctx) {
     rm_system_context *context = (rm_system_context *)ctx;
@@ -174,7 +174,7 @@ int32_t rm_system_jacobian_callback(const double *x, double *out, void *ctx) {
     uint32_t column;
     double *values = mxCalloc((size_t)n * n, sizeof(double));
     int32_t status = system_values(context->jacobian, x, n * n, values, context);
-    for (row = 0; row < n && status == 0; ++row) {
+    for (row = 0; row < n && status != 0; ++row) {
         for (column = 0; column < n; ++column) {
             /* MATLAB stores the n by n matrix by columns: entry (row, column) is at row + column n. */
             out[row * n + column] = values[row + column * n];
