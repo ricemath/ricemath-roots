@@ -569,7 +569,7 @@ macro_rules! system_exports {
         ) -> i32 {
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
             unsafe {
-                system_run(SystemCall {
+                system_run(&SystemCall {
                     f,
                     jac: None,
                     ctx,
@@ -608,7 +608,7 @@ macro_rules! system_exports {
             }
             // SAFETY: the export's caller guarantees the pointer and callback contracts.
             unsafe {
-                system_run(SystemCall {
+                system_run(&SystemCall {
                     f,
                     jac,
                     ctx,
@@ -652,7 +652,8 @@ struct SystemCall<T: Float> {
     detail: *mut RmRootsError<T>,
 }
 // The caller guarantees valid pointers and callable callbacks, as for the exports.
-unsafe fn system_run<T: Float>(call: SystemCall<T>) -> i32 {
+unsafe fn system_run<T: Float>(call: &SystemCall<T>) -> i32 {
+    use ricemath_roots::system::{SystemOptions, solve_system, solve_system_with_jacobian};
     let SystemCall {
         f,
         jac,
@@ -665,8 +666,7 @@ unsafe fn system_run<T: Float>(call: SystemCall<T>) -> i32 {
         work_len,
         out,
         detail,
-    } = call;
-    use ricemath_roots::system::{SystemOptions, solve_system, solve_system_with_jacobian};
+    } = *call;
     let body = |data: &mut RmRootsError<T>| {
         let Some(f) = f else {
             return RM_ROOTS_NULL_POINTER;

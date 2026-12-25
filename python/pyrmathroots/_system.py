@@ -82,8 +82,8 @@ TYPES = {suffix: _types(suffix) for suffix in ("", "_f32")}
 
 def _sig(fn: Any, args: list, res: Any) -> None:
     """Set the C signature of one library function."""
-    setattr(fn, "argtypes", args)  # noqa: B010
-    setattr(fn, "restype", res)  # noqa: B010
+    fn.argtypes = args
+    fn.restype = res
 
 
 def _declare() -> None:
@@ -169,7 +169,7 @@ def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Any:
             return 0
         try:
             values = _floats(call(tuple(x[i] for i in range(n))), rows)
-        except BaseException as error:  # noqa: BLE001 - must not cross the C call
+        except BaseException as error:  # pylint: disable=broad-exception-caught
             failure.append(error)
             return 0
         if values is None:
