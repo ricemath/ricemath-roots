@@ -77,7 +77,8 @@ Public Type RmErrorF32
 End Type
 
 Private Declare PtrSafe Function lstrlenA Lib "kernel32" (ByVal p As LongPtr) As Long
-Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByRef dest As Any, ByVal src As LongPtr, ByVal n As LongPtr)
+Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByRef dest As Any, _
+    ByVal src As LongPtr, ByVal n As LongPtr)
 
 Private Declare PtrSafe Function rm_roots_options_default Lib "ricemath_roots_capi.dll" (ByRef out As RmOptions) As Long
 Private Declare PtrSafe Function rm_roots_options_default_f32 Lib "ricemath_roots_capi.dll" (ByRef out As RmOptionsF32) As Long
@@ -218,6 +219,7 @@ Public Function RootsHalley(ByVal f As LongPtr, ByVal a As Double, ByVal b As Do
 End Function
 
 Public Function RootsExpandBracket(ByVal f As LongPtr, ByVal a As Double, ByVal b As Double, _
-        ByVal factor As Double, ByVal maxSteps As Long, ByRef res As RmBracket, ByRef detail As RmError) As Long
+        ByVal factor As Double, ByVal maxSteps As Long, ByRef res As RmBracket, _
+        ByRef detail As RmError) As Long
     RootsExpandBracket = rm_roots_expand_bracket_detail(f, 0, a, b, factor, maxSteps, res, detail)
 End Function

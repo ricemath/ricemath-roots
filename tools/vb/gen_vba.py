@@ -8,6 +8,7 @@ checked here against the C types. The small functions below the Declare lines ar
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 HEADER = Path("capi/include/ricemath_roots.h")
 OUT = Path("vb/vba/RiceMathRoots.bas")
@@ -31,6 +32,11 @@ STRUCTS = {
 }
 
 
+def fail(message: str) -> NoReturn:
+    """Stop with a message."""
+    raise SystemExit(message)
+
+
 def vba_param(ctype: str, name: str) -> str:
     """Return the VBA parameter text of one C parameter."""
     ctype = ctype.strip()
@@ -41,7 +47,7 @@ def vba_param(ctype: str, name: str) -> str:
     m = re.fullmatch(r"(?:const )?(rm_roots_\w+) \*", ctype)
     if m and m.group(1) in STRUCTS:
         return f"ByRef {name} As {STRUCTS[m.group(1)]}"
-    raise SystemExit(f"ERROR: gen_vba: no VBA type for the C type '{ctype}' of {name}")
+    fail(f"ERROR: gen_vba: no VBA type for the C type '{ctype}' of {name}")
 
 
 def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
@@ -52,12 +58,17 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
         params = []
         text = " ".join(m.group(3).split())
         if text != "void":
-            for p in text.split(","):
-                p = p.strip()
+            for raw in text.split(","):
+                p = raw.strip()
                 mm = re.fullmatch(r"(.+?)(\w+)", p)
                 if not mm:
-                    raise SystemExit(f"ERROR: gen_vba: cannot read parameter '{p}'")
-                params.append((mm.group(1).rstrip() if mm.group(1).endswith("*") else mm.group(1).strip(), mm.group(2)))
+                    fail(f"ERROR: gen_vba: cannot read parameter '{p}'")
+                params.append(
+                    (
+                        mm.group(1).rstrip() if mm.group(1).endswith("*") else mm.group(1).strip(),
+                        mm.group(2),
+                    )
+                )
         out.append((m.group(2), m.group(1).strip(), params))
     return out
 
@@ -68,9 +79,7 @@ def declares(funcs: list[tuple[str, str, list[tuple[str, str]]]]) -> list[str]:
     for name, ret, params in funcs:
         args = ", ".join(vba_param(t, n) for t, n in params)
         result = "LongPtr" if ret == "const char *" else "Long"
-        lines.append(
-            f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}'
-        )
+        lines.append(f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}')
     return lines
 
 
@@ -153,7 +162,8 @@ Public Type RmErrorF32
 End Type
 
 Private Declare PtrSafe Function lstrlenA Lib "kernel32" (ByVal p As LongPtr) As Long
-Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByRef dest As Any, ByVal src As LongPtr, ByVal n As LongPtr)
+Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByRef dest As Any, _
+    ByVal src As LongPtr, ByVal n As LongPtr)
 
 """
 
@@ -230,7 +240,8 @@ End Function
         )
     text.append(
         """Public Function RootsExpandBracket(ByVal f As LongPtr, ByVal a As Double, ByVal b As Double, _
-        ByVal factor As Double, ByVal maxSteps As Long, ByRef res As RmBracket, ByRef detail As RmError) As Long
+        ByVal factor As Double, ByVal maxSteps As Long, ByRef res As RmBracket, _
+        ByRef detail As RmError) As Long
     RootsExpandBracket = rm_roots_expand_bracket_detail(f, 0, a, b, factor, maxSteps, res, detail)
 End Function
 """
@@ -242,7 +253,7 @@ def build() -> str:
     """Return the text of the whole module."""
     funcs = parse(HEADER.read_text(encoding="utf-8"))
     if len(funcs) < 40:
-        raise SystemExit(f"ERROR: gen_vba: only {len(funcs)} functions in the header")
+        fail(f"ERROR: gen_vba: only {len(funcs)} functions in the header")
     body = "\n".join(declares(funcs)) + "\n"
     return (TOP + body + BOTTOM + "\n" + wrappers()).replace("\n", "\r\n")
 
@@ -253,8 +264,8 @@ def main(argv: list[str]) -> None:
     if argv[1:] == ["--check"]:
         have = OUT.read_bytes().decode("utf-8") if OUT.is_file() else ""
         if have != text:
-            sys.exit(f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py")
-        print(f"{OUT}: {text.count('Declare PtrSafe Function rm_roots_')} Declare lines match the header")
+            fail(f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py")
+        print(f"{OUT}: {text.count('Function rm_roots_')} Declare lines match the header")
         return
     OUT.write_bytes(text.encode("utf-8"))
 

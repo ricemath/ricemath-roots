@@ -1,6 +1,8 @@
-"""Check the example of vb/README.md: the code block equals the example program, and the
-output block equals the output of that program. Standard library only.
-Usage: python3 -I tools/vb/check_example.py <page> <program.vb> <output file of the program>
+"""Check the example of vb/README.md against the program and its output.
+
+Standard library only. The code block must equal the program; the output block must equal
+the output of that program.
+Usage: python3 -I tools/vb/check_example.py <page> <program.vb> <output file>
 """
 
 import re
