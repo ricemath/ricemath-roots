@@ -21,52 +21,12 @@ is
    function Is_Finite_C (A : Complex) return Boolean
    is (Is_Finite (A.Re) and then Is_Finite (A.Im));
 
-   function Mul (A, B : Complex) return Complex;
-
-   function Div (A, D : Complex) return Complex;
-
-   function Hull_Index (T : Real; Limit : Natural) return Natural;
-
-   procedure Horner
-     (C   : Real_Array;
-      Rev : Boolean;
-      Z   : Complex;
-      P   : out Complex;
-      Dp  : out Complex;
-      B   : out Real);
-
-   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex);
-
-   procedure Snap_Real
-     (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array);
-
-   procedure Start_Values
-     (C    : Real_Array;
-      Z    : in out Complex_Array;
-      Lnv  : in out Real_Array;
-      Hull : in out Real_Array);
-
-   procedure Sweeps
-     (C        : Real_Array;
-      Z        : in out Complex_Array;
-      Flags    : in out Real_Array;
-      Max_Iter : Interfaces.Unsigned_32;
-      Result   : out Outcome);
-
-   function Upper_Hull
-     (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
-
-   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
-   is separate;
-
-   function Cabs (A : Complex) return Real is separate;
+   function Mul (A, B : Complex) return Complex
+   is ((A.Re * B.Re - A.Im * B.Im, A.Re * B.Im + A.Im * B.Re));
 
    function Div (A, D : Complex) return Complex is separate;
 
-   function Fail (E : Error_Info) return Outcome is separate;
-
-   function Fail (Reason : Invalid_Reason) return Outcome
-   is (Fail (Error_Info'(Invalid_Input, Reason)));
+   function Hull_Index (T : Real; Limit : Natural) return Natural is separate;
 
    procedure Horner
      (C   : Real_Array;
@@ -77,31 +37,15 @@ is
       B   : out Real)
    is separate;
 
-   function Hull_Index (T : Real; Limit : Natural) return Natural is separate;
-
-   function Mul (A, B : Complex) return Complex
-   is ((A.Re * B.Re - A.Im * B.Im, A.Re * B.Im + A.Im * B.Re));
-
-   procedure Newton_Ratio
-     (C : Real_Array; Z : Complex; Ratio : out Complex; Ok : out Boolean)
+   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is separate;
-
-   function Polish (X0, B, C, D : Real) return Real is separate;
-
-   function Product_Error (A, B, P : Real) return Real is separate;
-
-   function Refine (C : Real_Array; Z0 : Complex) return Complex is separate;
 
    procedure Snap_Real
      (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array)
    is separate;
 
-   procedure Solve_Nonzero
-     (C        : Real_Array;
-      Roots    : in out Complex_Array;
-      Work     : in out Real_Array;
-      Max_Iter : Interfaces.Unsigned_32;
-      Result   : in out Outcome)
+   function Upper_Hull
+     (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural
    is separate;
 
    procedure Start_Values
@@ -119,8 +63,29 @@ is
       Result   : out Outcome)
    is separate;
 
-   function Upper_Hull
-     (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural
+   function Cabs (A : Complex) return Real is separate;
+
+   function Fail (E : Error_Info) return Outcome is separate;
+
+   function Fail (Reason : Invalid_Reason) return Outcome
+   is (Fail (Error_Info'(Invalid_Input, Reason)));
+
+   procedure Newton_Ratio
+     (C : Real_Array; Z : Complex; Ratio : out Complex; Ok : out Boolean)
+   is separate;
+
+   function Polish (X0, B, C, D : Real) return Real is separate;
+
+   function Product_Error (A, B, P : Real) return Real is separate;
+
+   function Refine (C : Real_Array; Z0 : Complex) return Complex is separate;
+
+   procedure Solve_Nonzero
+     (C        : Real_Array;
+      Roots    : in out Complex_Array;
+      Work     : in out Real_Array;
+      Max_Iter : Interfaces.Unsigned_32;
+      Result   : in out Outcome)
    is separate;
 
    function Valid_Polynomial (C : Real_Array) return Boolean is separate;
