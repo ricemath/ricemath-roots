@@ -42,12 +42,9 @@ is
    function Refine (C : Real_Array; Z0 : Complex) return Complex;
    --  Error of a product: P is the rounded product A * B.
    function Product_Error (A, B, P : Real) return Real;
-   procedure Aberth_Step
-     (Z : in out Complex_Array; K : Natural; Nk : Complex);
+   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex);
    procedure Snap_Real
-     (C     : Real_Array;
-      Z     : in out Complex_Array;
-      Flags : in out Real_Array);
+     (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array);
    procedure Start_Values
      (C    : Real_Array;
       Z    : in out Complex_Array;
@@ -62,8 +59,7 @@ is
    function Upper_Hull
      (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural;
 
-   procedure Aberth_Step
-     (Z : in out Complex_Array; K : Natural; Nk : Complex)
+   procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is
       One  : constant Complex := (1.0, 0.0);
       Zk   : constant Complex := Z (K);
@@ -87,9 +83,9 @@ is
    end Aberth_Step;
 
    function Cabs (A : Complex) return Real is
-      X : constant Real := abs A.Re;
-      Y : constant Real := abs A.Im;
-      Big : constant Real := Real'Max (X, Y);
+      X     : constant Real := abs A.Re;
+      Y     : constant Real := abs A.Im;
+      Big   : constant Real := Real'Max (X, Y);
       Small : constant Real := Real'Min (X, Y);
    begin
       if not Is_Finite (Big) or else Big = 0.0 then
@@ -99,21 +95,23 @@ is
    end Cabs;
 
    function Cubic_Roots (A, B, C, D : Real) return Outcome is
-      Bn : constant Real := B / A;
-      Cn : constant Real := C / A;
-      Dn : constant Real := D / A;
-      Radius : Real;
+      Bn        : constant Real := B / A;
+      Cn        : constant Real := C / A;
+      Dn        : constant Real := D / A;
+      Radius    : Real;
       function F (X : Real) return Real
       is (((X + Bn) * X + Cn) * X + Dn);
       function Solve is new Solver.Brent (F);
-      O : Options := Solver.Default_Options;
-      Found : Solver.Root_Outcome;
+      O         : Options := Solver.Default_Options;
+      Found     : Solver.Root_Outcome;
       R, Q1, Q0 : Real;
-      Quad : Outcome;
-      Z : Complex;
-      Result : Outcome;
+      Quad      : Outcome;
+      Z         : Complex;
+      Result    : Outcome;
    begin
-      if not (Is_Finite (A) and then Is_Finite (B) and then Is_Finite (C)
+      if not (Is_Finite (A)
+              and then Is_Finite (B)
+              and then Is_Finite (C)
               and then Is_Finite (D))
       then
          return Fail (Bad_Coefficients);
@@ -140,12 +138,17 @@ is
       if Quad.Status /= Ok then
          return Quad;
       end if;
-      Result := (Ok, (3, [R, Quad.Small.Re (0), Quad.Small.Re (1)],
-                      [0.0, Quad.Small.Im (0), Quad.Small.Im (1)]), 0);
+      Result :=
+        (Ok,
+         (3,
+          [R, Quad.Small.Re (0), Quad.Small.Re (1)],
+          [0.0, Quad.Small.Im (0), Quad.Small.Im (1)]),
+         0);
       if Result.Small.Im (1) /= 0.0 then
          --  A complex pair: refine one root against the whole cubic.
-         Z := Refine
-           ([Dn, Cn, Bn, 1.0], (Result.Small.Re (1), Result.Small.Im (1)));
+         Z :=
+           Refine
+             ([Dn, Cn, Bn, 1.0], (Result.Small.Re (1), Result.Small.Im (1)));
          Result.Small.Re := [R, Z.Re, Z.Re];
          Result.Small.Im := [0.0, Z.Im, -Z.Im];
       end if;
@@ -215,11 +218,11 @@ is
    procedure Newton_Ratio
      (C : Real_Array; Z : Complex; Ratio : out Complex; Ok : out Boolean)
    is
-      N   : constant Natural := C'Length - 1;
-      Nt  : constant Real := Real (N);
-      Tol : constant Real := 4.0 * Nt * Real'Model_Epsilon;
+      N             : constant Natural := C'Length - 1;
+      Nt            : constant Real := Real (N);
+      Tol           : constant Real := 4.0 * Nt * Real'Model_Epsilon;
       P, Dp, W, Den : Complex;
-      B   : Real;
+      B             : Real;
    begin
       if Cabs (Z) <= 1.0 then
          Horner (C, False, Z, P, Dp, B);
@@ -245,7 +248,7 @@ is
    end Newton_Ratio;
 
    function Polish (X0, B, C, D : Real) return Real is
-      X : Real := X0;
+      X             : Real := X0;
       F, Df, Nx, Nf : Real;
    begin
       for Step in 1 .. 2 loop
@@ -315,7 +318,8 @@ is
          Result := Fail (V.Reason);
          return;
       end if;
-      if N = 0 or else Roots'Length /= N
+      if N = 0
+        or else Roots'Length /= N
         or else Work'Length < Polynomial_Roots_Work_Len (N)
       then
          Result := Fail (Bad_Lengths);
@@ -354,14 +358,20 @@ is
                return;
             end if;
             Start_Values
-              (C, Roots (R0 .. R0 + M - 1), Work (W0 .. W0 + M),
+              (C,
+               Roots (R0 .. R0 + M - 1),
+               Work (W0 .. W0 + M),
                Work (W0 + M + 1 .. W0 + 2 * M + 1));
             Sweeps
-              (C, Roots (R0 .. R0 + M - 1),
-               Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2), O.Max_Iter, Result);
+              (C,
+               Roots (R0 .. R0 + M - 1),
+               Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2),
+               O.Max_Iter,
+               Result);
             if Result.Status = Ok then
                Snap_Real
-                 (C, Roots (R0 .. R0 + M - 1),
+                 (C,
+                  Roots (R0 .. R0 + M - 1),
                   Work (W0 + 2 * M + 2 .. W0 + 3 * M + 2));
             end if;
          end;
@@ -380,12 +390,12 @@ is
    end Product_Error;
 
    function Quadratic_Roots (A, B, C : Real) return Outcome is
-      M : constant Real := Real'Max (Real'Max (abs A, abs B), abs C);
-      E : Integer;
+      M                                                      : constant Real :=
+        Real'Max (Real'Max (abs A, abs B), abs C);
+      E                                                      : Integer;
       An, Bn, Cn, Four_A, P, Dp, W, Dw, D, Q, X1, X2, Re, Im : Real;
    begin
-      if not (Is_Finite (A) and then Is_Finite (B) and then Is_Finite (C))
-      then
+      if not (Is_Finite (A) and then Is_Finite (B) and then Is_Finite (C)) then
          return Fail (Bad_Coefficients);
       elsif A = 0.0 then
          return Fail (Zero_Leading);
@@ -423,8 +433,8 @@ is
 
    function Refine (C : Real_Array; Z0 : Complex) return Complex is
       Z, Nxt, Ratio, Pn, Pz, Dp : Complex;
-      Ok : Boolean;
-      B  : Real;
+      Ok                        : Boolean;
+      B                         : Real;
    begin
       Z := Z0;
       for Step in 1 .. 2 loop
@@ -440,16 +450,14 @@ is
    end Refine;
 
    procedure Snap_Real
-     (C     : Real_Array;
-      Z     : in out Complex_Array;
-      Flags : in out Real_Array)
+     (C : Real_Array; Z : in out Complex_Array; Flags : in out Real_Array)
    is
       Ratio, Rk, Rj, Base : Complex;
-      Done  : Boolean;
-      Best  : Integer;
-      Best_Dist, Dist : Real;
-      Z0    : constant Natural := Z'First;
-      F0    : constant Natural := Flags'First;
+      Done                : Boolean;
+      Best                : Integer;
+      Best_Dist, Dist     : Real;
+      Z0                  : constant Natural := Z'First;
+      F0                  : constant Natural := Flags'First;
    begin
       for K in 0 .. Z'Length - 1 loop
          if Z (Z0 + K).Im /= 0.0 then
@@ -476,8 +484,10 @@ is
             if Best >= 0 then
                Newton_Ratio (C, Z (Z0 + K), Rk, Done);
                Newton_Ratio (C, Z (Z0 + Best), Rj, Done);
-               Base := (if Cabs (Rk) <= Cabs (Rj)
-                        then Z (Z0 + K) else Conj (Z (Z0 + Best)));
+               Base :=
+                 (if Cabs (Rk) <= Cabs (Rj)
+                  then Z (Z0 + K)
+                  else Conj (Z (Z0 + Best)));
                Z (Z0 + K) := Base;
                Z (Z0 + Best) := Conj (Base);
                Flags (F0 + K) := 1.0;
@@ -493,11 +503,12 @@ is
       Lnv  : in out Real_Array;
       Hull : in out Real_Array)
    is
-      M      : constant Natural := C'Length - 1;
-      Count  : constant Natural := Upper_Hull (C, Lnv, Hull);
-      Offset : constant Real := 0.7;
-      Pos    : Natural := 0;
-      K0, K1, U : Natural;
+      M                          : constant Natural := C'Length - 1;
+      Count                      : constant Natural :=
+        Upper_Hull (C, Lnv, Hull);
+      Offset                     : constant Real := 0.7;
+      Pos                        : Natural := 0;
+      K0, K1, U                  : Natural;
       Slope, R, Frac, Shift, Ang : Real;
    begin
       for H in 1 .. Count - 1 loop
@@ -523,11 +534,11 @@ is
       Max_Iter : Interfaces.Unsigned_32;
       Result   : out Outcome)
    is
-      Worst : Real;
+      Worst          : Real;
       All_Done, Done : Boolean;
-      Nk, P, Dp : Complex;
-      B     : Real;
-      Evals : Interfaces.Unsigned_64;
+      Nk, P, Dp      : Complex;
+      B              : Real;
+      Evals          : Interfaces.Unsigned_64;
    begin
       Flags := [others => 0.0];
       Worst := 0.0;
@@ -554,19 +565,27 @@ is
             return;
          end if;
       end loop;
-      Evals := Interfaces.Unsigned_64'Min
-        (Interfaces.Unsigned_64 (Max_Iter) * Interfaces.Unsigned_64 (Z'Length),
-         Interfaces.Unsigned_64 (Interfaces.Unsigned_32'Last));
-      Result := Fail
-        (Error_Info'(Iteration_Limit, Worst, 0.0, 0.0, Max_Iter,
-         Interfaces.Unsigned_32 (Evals)));
+      Evals :=
+        Interfaces.Unsigned_64'Min
+          (Interfaces.Unsigned_64 (Max_Iter)
+           * Interfaces.Unsigned_64 (Z'Length),
+           Interfaces.Unsigned_64 (Interfaces.Unsigned_32'Last));
+      Result :=
+        Fail
+          (Error_Info'
+             (Iteration_Limit,
+              Worst,
+              0.0,
+              0.0,
+              Max_Iter,
+              Interfaces.Unsigned_32 (Evals)));
    end Sweeps;
 
    function Upper_Hull
      (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural
    is
-      Count : Natural := 0;
-      I0, I1 : Natural;
+      Count                  : Natural := 0;
+      I0, I1                 : Natural;
       X0, Y0, X1, Y1, X2, Y2 : Real;
    begin
       for I in 0 .. C'Length - 1 loop

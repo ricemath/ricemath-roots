@@ -4,4 +4,5 @@ with Ricemath_Roots.Long_Float_Roots;
 
 package Ricemath_Roots.Long_Float_Polynomial is new
   Ricemath_Roots.Generic_Polynomial
-    (Long_Float, Ricemath_Roots.Long_Float_Roots);
+    (Long_Float,
+     Ricemath_Roots.Long_Float_Roots);
