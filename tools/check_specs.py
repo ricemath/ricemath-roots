@@ -139,9 +139,11 @@ def check_sturm_spec(errors: list[str]) -> None:
             errors.append(f"spec/sturm/sturm.yaml: function {name} missing")
         if f"pub fn {name}(" not in text:
             errors.append(f"spec/sturm/sturm.yaml: signature of {name} missing")
-    for key in ("formula", "range", "citations", "validation"):
-        if f"\n{key}:" not in text:
-            errors.append(f"spec/sturm/sturm.yaml: key {key} missing")
+    errors += [
+        f"spec/sturm/sturm.yaml: key {key} missing"
+        for key in ("formula", "range", "citations", "validation")
+        if f"\n{key}:" not in text
+    ]
     if not (ROOT / "tests" / "sturm.rs").is_file() or "read: none" not in text:
         errors.append("spec/sturm/sturm.yaml: test file or citation read value missing")
 
