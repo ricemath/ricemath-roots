@@ -36,6 +36,12 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Is_Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
+   Split_Factor : constant Real :=
+     Real'Scaling (1.0, (Real'Machine_Mantissa + 1) / 2) + 1.0;
+   function Sub (A, B : Complex) return Complex
+   is ((A.Re - B.Re, A.Im - B.Im));
+   function Is_Finite_C (A : Complex) return Boolean
+   is (Is_Finite (A.Re) and then Is_Finite (A.Im));
    function Mul (A, B : Complex) return Complex;
    function Div (A, D : Complex) return Complex;
    function Cabs (A : Complex) return Real;
