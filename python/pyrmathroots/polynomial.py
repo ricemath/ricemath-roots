@@ -9,7 +9,6 @@ Each function has an `_f32` twin. The roots come as a list of `complex`.
 import ctypes as ct
 from collections.abc import Sequence
 from itertools import starmap
-from typing import Any
 
 from . import _native as native
 from ._solvers import (
@@ -22,9 +21,9 @@ from ._solvers import (
 _USIZE = ct.c_size_t
 
 
-def _bind(function: Any, argtypes: list[Any], restype: Any) -> None:
-    function.argtypes = argtypes
-    function.restype = restype
+def _bind(function: object, argtypes: list[object], restype: object) -> None:
+    function.argtypes = argtypes  # type: ignore[attr-defined]
+    function.restype = restype  # type: ignore[attr-defined]
 
 
 def _declare() -> None:
@@ -37,8 +36,16 @@ def _declare() -> None:
             ("cubic", [scalar] * 4 + [pointer, pointer]),
             (
                 "polynomial",
-                [const, _USIZE, pointer, pointer, pointer, _USIZE, ct.c_uint32]
-                + [ct.POINTER(ct.c_uint32)],
+                [
+                    const,
+                    _USIZE,
+                    pointer,
+                    pointer,
+                    pointer,
+                    _USIZE,
+                    ct.c_uint32,
+                    ct.POINTER(ct.c_uint32),
+                ],
             ),
             ("polynomial_errors", [const, _USIZE, const, const, pointer]),
         ):
@@ -59,7 +66,7 @@ def _check(status: int, detail: ct.Structure) -> None:
     _raise_status(status, detail, _Counts(0, 0))  # type: ignore[arg-type]
 
 
-def _array(values: Sequence[float], scalar: Any) -> ct.Array:
+def _array(values: Sequence[float], scalar: type) -> ct.Array:  # type: ignore[type-arg]
     return (scalar * len(values))(*values)
 
 
@@ -71,9 +78,7 @@ def _small(name: str, suffix: str, count: int, values: Sequence[float]) -> list[
     scalar = ct.c_float if suffix else ct.c_double
     detail = native.ABI[suffix][2]()
     re, im = (scalar * count)(), (scalar * count)()
-    status = getattr(native.LIB, f"rm_roots_{name}{suffix}")(
-        *values, re, im, ct.byref(detail)
-    )
+    status = getattr(native.LIB, f"rm_roots_{name}{suffix}")(*values, re, im, ct.byref(detail))
     _check(status, detail)
     return _pairs(re, im)
 
@@ -102,9 +107,7 @@ def _roots(coefficients: Sequence[float], suffix: str, max_iter: int) -> list[co
     return _pairs(re, im)
 
 
-def _errors(
-    coefficients: Sequence[float], roots: Sequence[complex], suffix: str
-) -> list[float]:
+def _errors(coefficients: Sequence[float], roots: Sequence[complex], suffix: str) -> list[float]:
     scalar = ct.c_float if suffix else ct.c_double
     detail = native.ABI[suffix][2]()
     count = len(coefficients)
