@@ -25,7 +25,7 @@ sub column {
         my @c = split /\t/x, $line, -1;
         next if $c[0] ne $name;
         close $file or croak $!;
-        return [ grep { length } split /;/x, $c[$col] ];
+        return [ grep {length} split /;/x, $c[$col] ];
     }
     croak "no case $name";
 }
@@ -38,7 +38,8 @@ is( system_work_len(0), 0,  'work length outside range' );
 ok( system_default_options()->{max_evals} > 0,     'default options' );
 ok( system_default_options_f32()->{max_evals} > 0, 'default float options' );
 my ( $x0, $root ) = ( column( 'rosenbrock', 2 ), column( 'rosenbrock', 4 ) );
-for my $r ( solve_system( \&rosen, $x0 ), solve_system_with_jacobian( \&rosen, \&rosen_jac, $x0 ) ) {
+for my $r ( solve_system( \&rosen, $x0 ), solve_system_with_jacobian( \&rosen, \&rosen_jac, $x0 ) )
+{
     ok( abs( $r->{x}[$_] - $root->[$_] ) < 1e-9, "rosenbrock root $_" ) for 0, 1;
 }
 my $jr = solve_system_with_jacobian( \&rosen, \&rosen_jac, $x0 );
@@ -47,23 +48,31 @@ my $circle = sub { my ($x) = @_; return [ $x->[0]**2 + $x->[1]**2 - 4, $x->[0] *
 my $ref    = column( 'circle_hyperbola', 4 );
 my $r32    = solve_system_f32( $circle, column( 'circle_hyperbola', 2 ) );
 ok( abs( $r32->{x}[$_] - $ref->[$_] ) < 1e-3, "float circle root $_" ) for 0, 1;
-my $j32 = solve_system_with_jacobian_f32( $circle,
+my $j32 = solve_system_with_jacobian_f32(
+    $circle,
     sub { my ($x) = @_; return [ 2 * $x->[0], 2 * $x->[1], $x->[1], $x->[0] ]; },
-    column( 'circle_hyperbola', 2 ) );
+    column( 'circle_hyperbola', 2 )
+);
 ok( abs( $j32->{x}[$_] - $ref->[$_] ) < 1e-3, "float Jacobian circle root $_" ) for 0, 1;
 
-eval { solve_system( sub { return; }, [ 1, 1 ] ) };
+eval {
+    solve_system( sub { return; }, [ 1, 1 ] );
+};
 isa_ok( $@, ['Math::RiceMath::Roots::Error::InvalidInput'], 'refused point' );
 eval { solve_system( \&rosen, [] ) };
 isa_ok( $@, ['Math::RiceMath::Roots::Error::InvalidInput'], 'n = 0' );
-eval { solve_system( sub { die "boom\n" }, [ 1, 1 ] ) };
+eval {
+    solve_system( sub { die "boom\n" }, [ 1, 1 ] );
+};
 is( $@, "boom\n", 'callback exception kept' );
 
 # The example of docs/perl.md prints the documented output.
 open my $doc, '<', 'docs/perl.md' or croak "perl.md: $!";
 my $text = do { local $/ = undef; <$doc> };
 close $doc or croak $!;
-my ( $code, $want ) = $text =~ /```perl\n(use[ ]Math::RiceMath::Roots[ ]qw\(solve_system\);.*?)```\s*<!--[ ]expected[ ]output[ ]of[ ]the[ ]systems[ ]example[ ]-->\s*```text\n(.*?)```/sx;
+my ( $code, $want )
+    = $text
+    =~ /```perl\n(use[ ]Math::RiceMath::Roots[ ]qw\(solve_system\);.*?)```\s*<!--[ ]systems[ ]example[ ]output[ ]-->\s*```text\n(.*?)```/sx;
 ok( defined $code, 'document has the systems example' );
 my $got = q{};
 {

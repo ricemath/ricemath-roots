@@ -521,9 +521,7 @@ printf "%.10g %.10g %d\n", @{$s}{qw(xtol rtol max_iter)};
 
 `solve_system($f, \@x0, %options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
 `solve_system_with_jacobian($f, $jac, \@x0, %options)` does the same with your own Jacobian.
-Each has an `_f32` twin: `solve_system_f32` and `solve_system_with_jacobian_f32`.
-`system_default_options` and `system_default_options_f32` return the defaults.
-`system_work_len($n)` returns the size of the C work buffer; the binding allocates it for you.
+Single precision twins: `solve_system_f32` and `solve_system_with_jacobian_f32`.
 
 - Inputs: `$f` takes an array reference of n numbers and returns an array reference of n residuals.
   `$jac` returns n*n numbers, row by row (`dF_i/dx_j` at index `i*n+j`). A callback that returns `undef`
@@ -533,6 +531,36 @@ Each has an `_f32` twin: `solve_system_f32` and `solve_system_with_jacobian_f32`
 - Errors: `Math::RiceMath::Roots::Error::InvalidInput` for n outside 1 to 50, a refused point or a bad option.
   A `die` in your callback is kept and thrown again after the C call returns; it never crosses the C call.
 
+### `solve_system`
+
+Finds the root of a system with a difference Jacobian. Twin: `solve_system_f32`.
+
+### `solve_system_f32`
+
+Single precision form of `solve_system`.
+
+### `solve_system_with_jacobian`
+
+Finds the root of a system with your own Jacobian. Twin: `solve_system_with_jacobian_f32`.
+
+### `solve_system_with_jacobian_f32`
+
+Single precision form of `solve_system_with_jacobian`.
+
+### `system_default_options`
+
+Returns the default `f_tol`, `x_tol` and `max_evals`. Twin: `system_default_options_f32`.
+
+### `system_default_options_f32`
+
+Single precision form of `system_default_options`.
+
+### `system_work_len`
+
+`system_work_len($n)` returns `2 n^2 + 11 n` for n from 1 to 50, or 0 for other n. The binding allocates the C work buffer for you.
+
+Example:
+
 ```perl
 use Math::RiceMath::Roots qw(solve_system);
 my $r = solve_system(
@@ -541,7 +569,7 @@ my $r = solve_system(
 printf "root %.6f %.6f\n", @{ $r->{x} };
 ```
 
-<!-- expected output of the systems example -->
+<!-- systems example output -->
 ```text
 root 1.000000 1.000000
 ```
