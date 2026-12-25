@@ -299,6 +299,19 @@ less error data, so the PHP method of the same name uses the `_detail` entry:
 - `rm_roots_expand_bracket`
 - `rm_roots_expand_bracket_f32`
 
+The roots of a polynomial are not in this language yet: the PHP page covers the scalar solvers only.
+Use the Java package of this repository for these functions:
+
+- `rm_roots_quadratic`
+- `rm_roots_quadratic_f32`
+- `rm_roots_cubic`
+- `rm_roots_cubic_f32`
+- `rm_roots_polynomial`
+- `rm_roots_polynomial_f32`
+- `rm_roots_polynomial_errors`
+- `rm_roots_polynomial_errors_f32`
+- `rm_roots_polynomial_work_len`
+
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
 
