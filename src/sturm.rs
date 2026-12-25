@@ -175,7 +175,11 @@ fn prem(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         s *= sign(lc);
         let shift = i - m;
         for j in 0..=i {
-            let t = if j >= shift { mul(coef, b[j - shift])? } else { 0 };
+            let t = if j >= shift {
+                mul(coef, b[j - shift])?
+            } else {
+                0
+            };
             r[j] = sub(mul(lc, r[j])?, t)?;
         }
         r[i] = 0;
@@ -218,7 +222,9 @@ fn exact_div(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
 /// The square-free part (primitive, sign of the leading coefficient kept) and its degree, and
 /// the degree of the gcd of `p` and `p'`.
 fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
-    let d = degree(p).ok_or(SturmError::InvalidInput { reason: "zero polynomial" })?;
+    let d = degree(p).ok_or(SturmError::InvalidInput {
+        reason: "zero polynomial",
+    })?;
     let mut a = *p;
     primitive(&mut a)?;
     if d == 0 {
@@ -260,7 +266,10 @@ struct Seq {
 
 fn build(c: &SturmPoly) -> Res<Seq> {
     let (s, d, _) = sqfree(c)?;
-    let mut seq = Seq { p: [[0i128; LEN]; LEN], len: 1 };
+    let mut seq = Seq {
+        p: [[0i128; LEN]; LEN],
+        len: 1,
+    };
     seq.p[0] = s;
     if d == 0 {
         return Ok(seq);
@@ -646,7 +655,11 @@ pub fn isolate_real_roots(
     if intervals_out.len() < total {
         return bad("intervals_out too short");
     }
-    let mut iso = Iso { seq: &seq, out: intervals_out, n: 0 };
+    let mut iso = Iso {
+        seq: &seq,
+        out: intervals_out,
+        n: 0,
+    };
     iso.run(-b, b, 0, total)?;
     Ok(iso.n)
 }
@@ -702,7 +715,10 @@ pub fn refine_real_roots(
         }
         let mut fhi = horner(f, hi);
         if lo == hi || fhi == 0.0 {
-            *out = RefinedRoot { root: hi, width: 0.0 };
+            *out = RefinedRoot {
+                root: hi,
+                width: 0.0,
+            };
             continue;
         }
         if horner(f, lo) == 0.0 {
@@ -723,15 +739,26 @@ pub fn refine_real_roots(
                 fhi = fm;
             }
             if let Some(m) = found {
-                *out = RefinedRoot { root: m, width: 0.0 };
+                *out = RefinedRoot {
+                    root: m,
+                    width: 0.0,
+                };
                 continue;
             }
         }
         match brent(|x| horner(f, x), lo, hi, &options) {
-            Ok(r) => *out = RefinedRoot { root: r.root, width: r.bracket.1 - r.bracket.0 },
+            Ok(r) => {
+                *out = RefinedRoot {
+                    root: r.root,
+                    width: r.bracket.1 - r.bracket.0,
+                }
+            }
             // The bracket is as narrow as the `f64` Horner value allows: report it.
             Err(Error::IterationLimit { best, bracket, .. }) => {
-                *out = RefinedRoot { root: best, width: bracket.1 - bracket.0 };
+                *out = RefinedRoot {
+                    root: best,
+                    width: bracket.1 - bracket.0,
+                };
             }
             Err(Error::NoSignChange { .. }) => {
                 return bad("interval has no sign change");

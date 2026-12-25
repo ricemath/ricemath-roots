@@ -4,8 +4,8 @@
 use ricemath_roots::sturm::{
     RefinedRoot, SturmError, count_negative_roots, count_positive_roots, count_real_roots,
     count_real_roots_in, count_real_roots_in_rational, count_real_roots_rational,
-    has_multiple_root, isolate_real_roots, real_roots, refine_real_roots, root_bound,
-    sign_changes, square_free_part, sturm_sequence,
+    has_multiple_root, isolate_real_roots, real_roots, refine_real_roots, root_bound, sign_changes,
+    square_free_part, sturm_sequence,
 };
 
 struct Row {
@@ -39,7 +39,11 @@ fn rows() -> Vec<Row> {
                 id: f[0].to_string(),
                 c: f[2].split(',').map(|x| x.parse().unwrap()).collect(),
                 count: f[3].parse().unwrap(),
-                roots: f[4].split(';').filter(|x| !x.is_empty()).map(|x| x.parse().unwrap()).collect(),
+                roots: f[4]
+                    .split(';')
+                    .filter(|x| !x.is_empty())
+                    .map(|x| x.parse().unwrap())
+                    .collect(),
                 ivs,
                 well: f[6] == "1",
             }
@@ -90,8 +94,14 @@ fn values_at_infinity_and_points() {
 fn rational_forms() {
     // x^2 - 1/4
     assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]), Ok(2));
-    assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1), Ok(1));
-    assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 1, 2, 1, 1), Ok(0));
+    assert_eq!(
+        count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1),
+        Ok(1)
+    );
+    assert_eq!(
+        count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 1, 2, 1, 1),
+        Ok(0)
+    );
 }
 
 #[test]
@@ -101,7 +111,9 @@ fn descartes_and_bound() {
     for r in rows() {
         let b = root_bound(&r.c).unwrap();
         assert!(r.roots.iter().all(|x| x.abs() < b), "{}", r.id);
-        let Ok(pos) = count_positive_roots(&r.c) else { continue };
+        let Ok(pos) = count_positive_roots(&r.c) else {
+            continue;
+        };
         // The sign changes bound the positive roots counted with multiplicity: distinct count
         // is at most the bound.
         assert!(pos <= sign_changes(&r.c), "{}", r.id);
@@ -155,17 +167,30 @@ fn fixture_isolation_and_refinement() {
                 assert!(iv[k - 1].1 <= lo, "{} order", r.id);
             }
         }
-        let mut out = [RefinedRoot { root: 0.0, width: 0.0 }; 30];
+        let mut out = [RefinedRoot {
+            root: 0.0,
+            width: 0.0,
+        }; 30];
         let m = real_roots(&r.c, &mut out).unwrap();
         assert_eq!(m, n);
         for (k, x) in r.roots.iter().enumerate() {
-            let sep = r.roots.iter().filter(|&&y| y != *x).map(|y| (y - x).abs()).fold(f64::MAX, f64::min);
+            let sep = r
+                .roots
+                .iter()
+                .filter(|&&y| y != *x)
+                .map(|y| (y - x).abs())
+                .fold(f64::MAX, f64::min);
             if !r.well || sep < 1.0 {
                 continue; // the 4 ulp rule is for well-separated roots only
             }
             let err = (out[k].root - x).abs();
             let ulp = f64::EPSILON * x.abs().max(f64::MIN_POSITIVE);
-            assert!(err <= 4.0 * ulp.max(1e-300), "{} root {k}: {} vs {x}", r.id, out[k].root);
+            assert!(
+                err <= 4.0 * ulp.max(1e-300),
+                "{} root {k}: {} vs {x}",
+                r.id,
+                out[k].root
+            );
         }
     }
     assert!(done >= 50, "only {done} rows isolated");
@@ -176,7 +201,10 @@ fn refine_tolerance_and_width() {
     let c = [-2i64, 0, 1];
     let mut iv = [(0.0, 0.0); 2];
     isolate_real_roots(&c, &mut iv).unwrap();
-    let mut out = [RefinedRoot { root: 0.0, width: 0.0 }; 2];
+    let mut out = [RefinedRoot {
+        root: 0.0,
+        width: 0.0,
+    }; 2];
     refine_real_roots(&c, &iv, 1e-3, &mut out).unwrap();
     assert!((out[1].root - 2f64.sqrt()).abs() <= 1e-3);
     assert!(out[1].width <= 1e-3 + 4.0 * f64::EPSILON);
@@ -188,7 +216,10 @@ fn point_interval_for_dyadic_root() {
     let mut iv = [(0.0, 0.0); 3];
     let c2 = [-3i64, 10, -9, 2];
     assert_eq!(isolate_real_roots(&c2, &mut iv), Ok(3));
-    let mut out = [RefinedRoot { root: 0.0, width: 0.0 }; 3];
+    let mut out = [RefinedRoot {
+        root: 0.0,
+        width: 0.0,
+    }; 3];
     real_roots(&c2, &mut out).unwrap();
     assert_eq!([out[0].root, out[1].root, out[2].root], [0.5, 1.0, 3.0]);
 }
@@ -223,7 +254,10 @@ fn invalid_inputs() {
     assert!(bad(count_real_roots(&[])));
     assert!(bad(count_real_roots(&[0, 0, 0])));
     assert!(bad(count_real_roots(&[1; 32])));
-    assert!(count_real_roots(&[1; 31]).is_ok() || count_real_roots(&[1; 31]) == Err(SturmError::Overflow));
+    assert!(
+        count_real_roots(&[1; 31]).is_ok()
+            || count_real_roots(&[1; 31]) == Err(SturmError::Overflow)
+    );
     assert!(bad(count_real_roots_in(&[-2, 0, 1], 1, 1, 1, 1)));
     assert!(bad(count_real_roots_in(&[-2, 0, 1], 2, 1, 1, 1)));
     assert!(bad(count_real_roots_in(&[-2, 0, 1], 0, 0, 1, 1)));
@@ -232,9 +266,22 @@ fn invalid_inputs() {
     assert!(bad(count_real_roots_rational(&[1, 1], &[1])));
     let mut tiny = [(0.0, 0.0); 1];
     assert!(bad(isolate_real_roots(&[-2, 0, 1], &mut tiny)));
-    let mut out = [RefinedRoot { root: 0.0, width: 0.0 }; 2];
-    assert!(bad(refine_real_roots(&[-2, 0, 1], &[(0.0, 2.0)], -1.0, &mut out)));
-    assert!(bad(refine_real_roots(&[-2, 0, 1], &[(2.0, 3.0)], 0.0, &mut out)));
+    let mut out = [RefinedRoot {
+        root: 0.0,
+        width: 0.0,
+    }; 2];
+    assert!(bad(refine_real_roots(
+        &[-2, 0, 1],
+        &[(0.0, 2.0)],
+        -1.0,
+        &mut out
+    )));
+    assert!(bad(refine_real_roots(
+        &[-2, 0, 1],
+        &[(2.0, 3.0)],
+        0.0,
+        &mut out
+    )));
     assert!(root_bound(&[]).is_err());
 }
 

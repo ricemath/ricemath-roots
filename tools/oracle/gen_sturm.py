@@ -92,7 +92,7 @@ def main():
             a = Fraction(rng.randint(-40, 39), rng.randint(1, 4))
             b = a + Fraction(rng.randint(1, 60), rng.randint(1, 4))
             ivs.append(f"{a.numerator}/{a.denominator},{b.numerator}/{b.denominator}:{count_in(roots, a, b)}")
-        vals = [v[1][1] for _, v in ordered]
+        vals = [v[1] for _, v in ordered]
         gaps_ok = all(b - a >= 1 for a, b in zip(vals, vals[1:]))
         well = "1" if (gaps_ok and not has_quad) else "0"
         rows.append("\t".join([
