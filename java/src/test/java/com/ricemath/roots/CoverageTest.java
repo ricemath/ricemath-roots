@@ -47,5 +47,5 @@ public final class CoverageTest {
         }
         System.out.println("Java header and user page: " + count + " functions covered");
     }
-    private static boolean cIsOptions(String name) { return name.startsWith("optionsDefault"); }
+    private static boolean cIsOptions(String name) { return name.startsWith("optionsDefault") || name.startsWith("systemOptionsDefault"); }
 }
