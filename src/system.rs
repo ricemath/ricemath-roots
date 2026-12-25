@@ -170,7 +170,8 @@ fn dot<T: Float>(a: &[T], b: &[T]) -> T {
 }
 
 fn max_abs<T: Float>(a: &[T]) -> T {
-    a.iter().fold(T::ZERO, |m, &v| if v.abs() > m { v.abs() } else { m })
+    a.iter()
+        .fold(T::ZERO, |m, &v| if v.abs() > m { v.abs() } else { m })
 }
 
 /// Slices of the work memory.
@@ -204,7 +205,21 @@ fn carve<T>(work: &mut [T], n: usize) -> Ws<'_, T> {
     let (sc, r) = r.split_at_mut(n);
     let (jac, r) = r.split_at_mut(n * n);
     let (qr, _) = r.split_at_mut(n * n);
-    Ws { fv, fnw, xn, p, pn, g, t, jp, beta, rd, sc, jac, qr }
+    Ws {
+        fv,
+        fnw,
+        xn,
+        p,
+        pn,
+        g,
+        t,
+        jp,
+        beta,
+        rd,
+        sc,
+        jac,
+        qr,
+    }
 }
 
 enum Eval<T> {
@@ -277,7 +292,9 @@ fn factor<T: Float>(ws: &mut Ws<'_, T>, n: usize, perm: &mut [u8; MAX_UNKNOWNS])
         let mut best = k;
         let mut best_sq = -T::ONE;
         for j in k..n {
-            let s = (k..n).fold(T::ZERO, |s, i| s + at(ws.qr, i * n + j) * at(ws.qr, i * n + j));
+            let s = (k..n).fold(T::ZERO, |s, i| {
+                s + at(ws.qr, i * n + j) * at(ws.qr, i * n + j)
+            });
             if s > best_sq {
                 best_sq = s;
                 best = j;
@@ -290,7 +307,7 @@ fn factor<T: Float>(ws: &mut Ws<'_, T>, n: usize, perm: &mut [u8; MAX_UNKNOWNS])
             perm.swap(k, best);
         }
         let norm = best_sq.sqrt();
-        if !(norm > T::ZERO) {
+        if norm.is_nan() || norm <= T::ZERO {
             put(ws.rd, k, T::ZERO);
             put(ws.beta, k, T::ZERO);
             continue;
@@ -301,7 +318,9 @@ fn factor<T: Float>(ws: &mut Ws<'_, T>, n: usize, perm: &mut [u8; MAX_UNKNOWNS])
         put(ws.rd, k, alpha);
         put(ws.beta, k, T::ONE / (norm * (norm + x0.abs())));
         for j in k + 1..n {
-            let s = (k..n).fold(T::ZERO, |s, i| s + at(ws.qr, i * n + k) * at(ws.qr, i * n + j));
+            let s = (k..n).fold(T::ZERO, |s, i| {
+                s + at(ws.qr, i * n + k) * at(ws.qr, i * n + j)
+            });
             let s = s * at(ws.beta, k);
             for i in k..n {
                 let v = at(ws.qr, i * n + j) - s * at(ws.qr, i * n + k);
@@ -311,7 +330,7 @@ fn factor<T: Float>(ws: &mut Ws<'_, T>, n: usize, perm: &mut [u8; MAX_UNKNOWNS])
     }
     let big = at(ws.rd, 0).abs();
     let small = at(ws.rd, n - 1).abs();
-    let singular = !(small > T::from_usize(n) * T::EPSILON * big);
+    let singular = small.is_nan() || small <= T::from_usize(n) * T::EPSILON * big;
     let cond = if singular { T::INFINITY } else { big / small };
     (singular, cond)
 }
@@ -371,7 +390,11 @@ fn dogleg<T: Float>(ws: &mut Ws<'_, T>, newton: bool, d: T, gg: T, tt: T) {
     let b = dot(ws.p, ws.t);
     let c = dot(ws.p, ws.p) - d * d;
     let disc = (b * b - a * c).max(T::ZERO).sqrt();
-    let t = if b > T::ZERO { -c / (b + disc) } else { (disc - b) / a };
+    let t = if b > T::ZERO {
+        -c / (b + disc)
+    } else {
+        (disc - b) / a
+    };
     let t = t.max(T::ZERO).min(T::ONE);
     for (p, &u) in ws.p.iter_mut().zip(ws.t.iter()) {
         *p += t * u;
@@ -420,8 +443,7 @@ where
     T: Float,
     F: FnMut(&[T], &mut [T]) -> bool,
 {
-    let none: Option<&mut fn(&[T], &mut [T]) -> bool> = None;
-    solve(&mut f, none, x, options, work)
+    solve(&mut f, None::<&mut NoJac<T>>, x, options, work)
 }
 
 /// Solves `F(x) = 0` with the Jacobian of the caller.
@@ -474,6 +496,8 @@ where
     solve(&mut f, Some(&mut jac), x, options, work)
 }
 
+type NoJac<T> = fn(&[T], &mut [T]) -> bool;
+
 fn fd_jacobian<T: Float, F: FnMut(&[T], &mut [T]) -> bool>(
     f: &mut F,
     x: &mut [T],
@@ -517,7 +541,141 @@ fn fd_jacobian<T: Float, F: FnMut(&[T], &mut [T]) -> bool>(
 }
 
 fn scaled_norm<T: Float>(x: &[T], sc: &[T]) -> T {
-    x.iter().zip(sc).fold(T::ZERO, |s, (&a, &b)| s + (a / b) * (a / b)).sqrt()
+    x.iter()
+        .zip(sc)
+        .fold(T::ZERO, |s, (&a, &b)| s + (a / b) * (a / b))
+        .sqrt()
+}
+
+/// Counters of a run.
+struct Counts {
+    evals: u32,
+    jevals: u32,
+    iters: u32,
+}
+
+/// Computes `J` at `x`. Returns `Ok(false)` when the call limit stops the run.
+fn refresh_jacobian<T, F, G>(
+    f: &mut F,
+    jac: &mut Option<&mut G>,
+    x: &mut [T],
+    ws: &mut Ws<'_, T>,
+    o: &SystemOptions<'_, T>,
+    c: &mut Counts,
+) -> Result<bool, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &mut [T]) -> bool,
+    G: FnMut(&[T], &mut [T]) -> bool,
+{
+    let n = x.len();
+    if let Some(g) = jac.as_mut() {
+        c.jevals += 1;
+        if !g(x, ws.jac) {
+            return Err(invalid("the Jacobian refuses the point"));
+        }
+        if ws.jac.iter().any(|v| !v.is_finite()) {
+            return Err(invalid("the Jacobian has a non-finite entry"));
+        }
+        for (k, v) in ws.jac.iter_mut().enumerate() {
+            *v *= at(ws.sc, k % n);
+        }
+        return Ok(true);
+    }
+    let needed = u32::try_from(n).unwrap_or(u32::MAX);
+    if c.evals.saturating_add(needed) > o.max_evals {
+        return Ok(false);
+    }
+    fd_jacobian(f, x, ws, o.step, &mut c.evals)?;
+    Ok(true)
+}
+
+/// Factors `J`, computes the Newton step, `g = J^T F` and `t = J g`.
+/// Returns `(singular, condition, |g|^2, |J g|^2)`.
+fn direction<T: Float>(
+    ws: &mut Ws<'_, T>,
+    n: usize,
+    perm: &mut [u8; MAX_UNKNOWNS],
+) -> (bool, T, T, T) {
+    let (singular, cond) = factor(ws, n, perm);
+    if !singular {
+        newton_step(ws, n, perm);
+    }
+    for j in 0..n {
+        let s = (0..n).fold(T::ZERO, |s, i| s + at(ws.jac, i * n + j) * at(ws.fv, i));
+        put(ws.g, j, s);
+    }
+    for i in 0..n {
+        let s = (0..n).fold(T::ZERO, |s, j| s + at(ws.jac, i * n + j) * at(ws.g, j));
+        put(ws.jp, i, s);
+    }
+    (singular, cond, dot(ws.g, ws.g), dot(ws.jp, ws.jp))
+}
+
+/// Calls `f` at `x + scale * p`; leaves `J p` in `ws.t` and returns the ratio of the actual to the
+/// predicted reduction of `|F|^2` (negative when the step is refused).
+fn trial<T: Float, F: FnMut(&[T], &mut [T]) -> bool>(
+    f: &mut F,
+    x: &[T],
+    ws: &mut Ws<'_, T>,
+    fnorm2: T,
+    c: &mut Counts,
+) -> T {
+    let n = x.len();
+    for j in 0..n {
+        put(ws.xn, j, at(x, j) + at(ws.sc, j) * at(ws.p, j));
+    }
+    c.iters += 1;
+    let ok = matches!(call(f, ws.xn, ws.fnw, &mut c.evals), Eval::Good);
+    for i in 0..n {
+        let s = (0..n).fold(T::ZERO, |s, j| s + at(ws.jac, i * n + j) * at(ws.p, j));
+        put(ws.t, i, s);
+    }
+    if !ok {
+        return -T::ONE;
+    }
+    let pred_norm2 = ws
+        .fv
+        .iter()
+        .zip(ws.t.iter())
+        .fold(T::ZERO, |s, (&a, &b)| s + (a + b) * (a + b));
+    let pred = fnorm2 - pred_norm2;
+    let actual = fnorm2 - dot(ws.fnw, ws.fnw);
+    if pred > T::ZERO {
+        actual / pred
+    } else if actual > T::ZERO {
+        T::ONE
+    } else {
+        -T::ONE
+    }
+}
+
+/// Broyden update with the old `J` (and `J p` in `ws.t`), then the new point.
+fn accept<T: Float>(x: &mut [T], ws: &mut Ws<'_, T>) {
+    let n = x.len();
+    let pp = dot(ws.p, ws.p);
+    if pp > T::ZERO {
+        for i in 0..n {
+            let r = (at(ws.fnw, i) - at(ws.fv, i) - at(ws.t, i)) / pp;
+            for j in 0..n {
+                let v = at(ws.jac, i * n + j) + r * at(ws.p, j);
+                put(ws.jac, i * n + j, v);
+            }
+        }
+    }
+    x.copy_from_slice(ws.xn);
+    ws.fv.copy_from_slice(ws.fnw);
+}
+
+/// The trust radius rule of the ratio `r` for a step of length `pnorm`.
+fn update_radius<T: Float>(d: T, ratio: T, pnorm: T) -> T {
+    if ratio < T::from_f64(0.25) {
+        pnorm * T::from_f64(0.25)
+    } else if ratio > T::from_f64(0.75) && pnorm >= T::from_f64(0.8) * d {
+        T::TWO * d
+    } else {
+        d
+    }
 }
 
 fn solve<T, F, G>(
@@ -535,129 +693,40 @@ where
     validate(x, o, work)?;
     let n = x.len();
     let mut ws = carve(work, n);
-    for j in 0..n {
-        let s = match o.scale {
-            Some(s) => at(s, j),
-            None if at(x, j) == T::ZERO => T::ONE,
-            None => at(x, j).abs(),
-        };
-        put(ws.sc, j, s);
-    }
-    let mut evals = 0_u32;
-    let mut jevals = 0_u32;
-    let mut iters = 0_u32;
-    match call(f, x, ws.fv, &mut evals) {
-        Eval::Good => {}
-        Eval::Refused => return Err(invalid("the start point is not allowed")),
-        Eval::NonFinite(x, value) => return Err(Error::NonFiniteValue { x, value }),
-    }
+    let mut c = Counts { evals: 0, jevals: 0, iters: 0 };
+    start(f, x, o, &mut ws, &mut c)?;
     let mut fnorm2 = dot(ws.fv, ws.fv);
     let mut d = T::from_u32(100) * scaled_norm(x, ws.sc).max(T::ONE);
     let small_f = o.f_tol.max(T::EPSILON).sqrt();
     let mut perm = [0_u8; MAX_UNKNOWNS];
-    let mut need_jac = true;
-    let mut rejects = 0_u32;
-    let mut updates = 0_usize;
+    let (mut need_jac, mut rejects, mut updates) = (true, 0_u32, 0_usize);
     let mut cond = T::INFINITY;
     let stop = 'outer: loop {
         if max_abs(ws.fv) <= o.f_tol {
             break SystemStop::Residual;
         }
         if need_jac {
-            if let Some(g) = jac.as_mut() {
-                jevals += 1;
-                if !g(x, ws.jac) {
-                    return Err(invalid("the Jacobian refuses the point"));
-                }
-                if ws.jac.iter().any(|v| !v.is_finite()) {
-                    return Err(invalid("the Jacobian has a non-finite entry"));
-                }
-                for (k, v) in ws.jac.iter_mut().enumerate() {
-                    *v *= at(ws.sc, k % n);
-                }
-            } else {
-                let needed = u32::try_from(n).unwrap_or(u32::MAX);
-                if evals.saturating_add(needed) > o.max_evals {
-                    break SystemStop::EvaluationLimit;
-                }
-                fd_jacobian(f, x, &mut ws, o.step, &mut evals)?;
+            if !refresh_jacobian(f, &mut jac, x, &mut ws, o, &mut c)? {
+                break SystemStop::EvaluationLimit;
             }
-            need_jac = false;
-            updates = 0;
-            rejects = 0;
+            (updates, rejects) = (0, 0);
         }
-        let (singular, c) = factor(&mut ws, n, &mut perm);
-        cond = c;
-        if !singular {
-            newton_step(&mut ws, n, &perm);
-        }
-        // g = J^T F, t = J g.
-        for j in 0..n {
-            let s = (0..n).fold(T::ZERO, |s, i| s + at(ws.jac, i * n + j) * at(ws.fv, i));
-            put(ws.g, j, s);
-        }
-        let gg = dot(ws.g, ws.g);
-        if !(gg > T::ZERO) {
+        let (singular, cn, gg, tt) = direction(&mut ws, n, &mut perm);
+        cond = cn;
+        if gg.is_nan() || gg <= T::ZERO {
             break SystemStop::NoProgress;
         }
-        for i in 0..n {
-            let s = (0..n).fold(T::ZERO, |s, j| s + at(ws.jac, i * n + j) * at(ws.g, j));
-            put(ws.jp, i, s);
-        }
-        let tt = dot(ws.jp, ws.jp);
         loop {
             dogleg(&mut ws, !singular, d, gg, tt);
             let pnorm = dot(ws.p, ws.p).sqrt();
-            if evals >= o.max_evals {
+            if c.evals >= o.max_evals {
                 break 'outer SystemStop::EvaluationLimit;
             }
-            for j in 0..n {
-                put(ws.xn, j, at(x, j) + at(ws.sc, j) * at(ws.p, j));
-            }
-            iters += 1;
-            let ok = matches!(call(f, ws.xn, ws.fnw, &mut evals), Eval::Good);
-            // Jp, the predicted residual F + J p.
-            for i in 0..n {
-                let s = (0..n).fold(T::ZERO, |s, j| s + at(ws.jac, i * n + j) * at(ws.p, j));
-                put(ws.t, i, s);
-            }
-            let ratio = if ok {
-                let pred_norm2 = ws
-                    .fv
-                    .iter()
-                    .zip(ws.t.iter())
-                    .fold(T::ZERO, |s, (&a, &b)| s + (a + b) * (a + b));
-                let pred = fnorm2 - pred_norm2;
-                let actual = fnorm2 - dot(ws.fnw, ws.fnw);
-                if pred > T::ZERO {
-                    actual / pred
-                } else if actual > T::ZERO {
-                    T::ONE
-                } else {
-                    -T::ONE
-                }
-            } else {
-                -T::ONE
-            };
-            if ratio < T::from_f64(0.25) {
-                d = pnorm * T::from_f64(0.25);
-            } else if ratio > T::from_f64(0.75) && pnorm >= T::from_f64(0.8) * d {
-                d = T::TWO * d;
-            }
+            let ratio = trial(f, x, &mut ws, fnorm2, &mut c);
+            d = update_radius(d, ratio, pnorm);
+            let tiny = o.x_tol * scaled_norm(x, ws.sc).max(T::ONE);
             if ratio > T::from_f64(1e-4) {
-                // Broyden update with the old J, then the new point.
-                let pp = dot(ws.p, ws.p);
-                if pp > T::ZERO {
-                    for i in 0..n {
-                        let r = (at(ws.fnw, i) - at(ws.fv, i) - at(ws.t, i)) / pp;
-                        for j in 0..n {
-                            let v = at(ws.jac, i * n + j) + r * at(ws.p, j);
-                            put(ws.jac, i * n + j, v);
-                        }
-                    }
-                }
-                x.copy_from_slice(ws.xn);
-                ws.fv.copy_from_slice(ws.fnw);
+                accept(x, &mut ws);
                 fnorm2 = dot(ws.fv, ws.fv);
                 updates += 1;
                 rejects = 0;
@@ -666,20 +735,20 @@ where
                     break 'outer SystemStop::Residual;
                 }
                 if pnorm <= o.x_tol * scaled_norm(x, ws.sc).max(T::ONE) {
-                    break 'outer if fmax <= small_f {
+                    let small = fmax <= small_f;
+                    break 'outer if small {
                         SystemStop::Step
                     } else {
                         SystemStop::NoProgress
                     };
                 }
-                if updates >= n {
-                    need_jac = true;
-                }
+                need_jac = updates >= n;
                 break;
             }
             rejects += 1;
-            if d <= o.x_tol * scaled_norm(x, ws.sc).max(T::ONE) {
-                break 'outer if max_abs(ws.fv) <= small_f {
+            if d <= tiny {
+                let small = max_abs(ws.fv) <= small_f;
+                break 'outer if small {
                     SystemStop::Step
                 } else {
                     SystemStop::NoProgress
@@ -691,14 +760,24 @@ where
             }
         }
     };
+    Ok(finish(stop, x, &ws, &c, cond))
+}
+
+fn finish<T: Float>(
+    stop: SystemStop,
+    x: &[T],
+    ws: &Ws<'_, T>,
+    c: &Counts,
+    cond: T,
+) -> SystemRoot<T> {
     let mut res = SystemRoot {
         stop,
         residual: max_abs(ws.fv),
-        iterations: iters,
-        evaluations: evals,
-        jacobian_evaluations: jevals,
+        iterations: c.iters,
+        evaluations: c.evals,
+        jacobian_evaluations: c.jevals,
         condition: cond,
-        n,
+        n: x.len(),
         x: [T::ZERO; MAX_UNKNOWNS],
         f: [T::ZERO; MAX_UNKNOWNS],
     };
@@ -708,5 +787,28 @@ where
     for (dst, &src) in res.f.iter_mut().zip(ws.fv.iter()) {
         *dst = src;
     }
-    Ok(res)
+    res
+}
+
+/// Sets the scales and calls `f` at the start point.
+fn start<T: Float, F: FnMut(&[T], &mut [T]) -> bool>(
+    f: &mut F,
+    x: &[T],
+    o: &SystemOptions<'_, T>,
+    ws: &mut Ws<'_, T>,
+    c: &mut Counts,
+) -> Result<(), Error<T>> {
+    for j in 0..x.len() {
+        let s = match o.scale {
+            Some(s) => at(s, j),
+            None if at(x, j) == T::ZERO => T::ONE,
+            None => at(x, j).abs(),
+        };
+        put(ws.sc, j, s);
+    }
+    match call(f, x, ws.fv, &mut c.evals) {
+        Eval::Good => Ok(()),
+        Eval::Refused => Err(invalid("the start point is not allowed")),
+        Eval::NonFinite(x, value) => Err(Error::NonFiniteValue { x, value }),
+    }
 }
