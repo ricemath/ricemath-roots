@@ -13,6 +13,7 @@ import pyrmathroots as r
 import pytest
 from pyrmathroots import _native as native
 from pyrmathroots._solvers import Bracket, _run_native
+from pyrmathroots._solvers import RootsError as SolverRootsError
 from test_bisect import _check
 
 
@@ -138,7 +139,9 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
                 str(int(result.stop)),
             ]
         )
-    except r.RootsError as error:
+    # An installed wheel has two RootsError class trees: the compiled module's, and the one of
+    # _solvers, which _run_native raises. Both must be caught; no other class is caught here.
+    except (r.RootsError, SolverRootsError) as error:
         actual = [str(error.status)]
         if error.status == LIMIT_STATUS and not expansion:
             detail = vars(error)
