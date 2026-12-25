@@ -271,33 +271,8 @@ It returns `unknown` for a code that the C library does not know.
 ## C header coverage
 
 Every solver method calls the `_detail` entry of the C library, so that every failure has its error data.
-The C functions below have no call of their own. Each does the same as its `_detail` entry and gives
-less error data, so the PHP method of the same name uses the `_detail` entry:
-
-- `rm_roots_system_options_default`
-- `rm_roots_system_options_default_f32`
-- `rm_roots_solve_system`
-- `rm_roots_solve_system_f32`
-- `rm_roots_solve_system_with_jacobian`
-- `rm_roots_solve_system_with_jacobian_f32`
-- `rm_roots_bisect`
-- `rm_roots_bisect_f32`
-- `rm_roots_brent`
-- `rm_roots_brent_f32`
-- `rm_roots_toms748`
-- `rm_roots_toms748_f32`
-- `rm_roots_chandrupatla`
-- `rm_roots_chandrupatla_f32`
-- `rm_roots_itp`
-- `rm_roots_itp_f32`
-- `rm_roots_ridders`
-- `rm_roots_ridders_f32`
-- `rm_roots_newton`
-- `rm_roots_newton_f32`
-- `rm_roots_halley`
-- `rm_roots_halley_f32`
-- `rm_roots_expand_bracket`
-- `rm_roots_expand_bracket_f32`
+Some C functions have no call of their own: the PHP method of the same name uses the `_detail` entry. The table in
+[docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
 
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
