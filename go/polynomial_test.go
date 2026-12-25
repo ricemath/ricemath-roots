@@ -2,6 +2,7 @@ package roots
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"strconv"
@@ -244,5 +245,52 @@ func TestPolynomialRootsFloat32(t *testing.T) {
 	}
 	if math.Abs(float64(lo-1)) > 1e-5 || math.Abs(float64(hi-2)) > 1e-5 {
 		t.Errorf("roots %v", roots)
+	}
+}
+
+func ExamplePolynomialRoots() {
+	// docs:start
+	// x^2 - 3x + 2 = 0, then x^2 + 2x + 5 = 0 (constant term first).
+	q, err := QuadraticRoots(1.0, -3.0, 2.0)
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fmt.Printf("%.1f %.1f\n", q.Re[0], q.Re[1])
+	c := []float64{5, 2, 1}
+	z := make([]Complex[float64], len(c)-1)
+	work := make([]float64, PolynomialRootsWorkLen(len(c)-1))
+	if _, err := PolynomialRoots(c, z, work, DefaultOptions[float64]()); err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	for _, r := range z {
+		fmt.Printf("%.6f %+.6fi\n", r.Re, r.Im)
+	}
+	// docs:end
+	// Output:
+	// 1.0 2.0
+	// -1.000000 +2.000000i
+	// -1.000000 -2.000000i
+}
+
+// Given docs/go.md, Then its polynomial example is the marked part of this file and shows the output.
+func TestPolynomialDocExample(t *testing.T) {
+	doc := string(repoFile(t, "docs/go.md"))
+	src := readText(t, "polynomial_test.go")
+	code := marked(src)
+	if len(code) != 1 {
+		t.Fatalf("want 1 marked part, got %d", len(code))
+	}
+	code[0] = strings.NewReplacer("QuadraticRoots(", "roots.QuadraticRoots(",
+		"PolynomialRootsWorkLen(", "roots.PolynomialRootsWorkLen(",
+		"Complex[", "roots.Complex[", "PolynomialRoots(c", "roots.PolynomialRoots(c",
+		"DefaultOptions[", "roots.DefaultOptions[").Replace(code[0])
+	if !strings.Contains(doc, "```go\n"+code[0]+"\n```") {
+		t.Fatalf("docs/go.md does not hold the code of ExamplePolynomialRoots:\n%s", code[0])
+	}
+	want := "```text\n" + strings.Join(outputOf(src, "ExamplePolynomialRoots"), "\n") + "\n```"
+	if !strings.Contains(doc, want) {
+		t.Fatalf("docs/go.md does not hold the output %q", want)
 	}
 }
