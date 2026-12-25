@@ -277,30 +277,6 @@ the VBA module. A test reads the header and checks both. The `_f32` functions ar
 overloads. `rm_roots_options_default_f32` is `OptionsDefaultF32`. `_detail` functions are called by
 the methods, so no separate method is needed in VB.NET.
 
-Not in Visual Basic: rm_roots_solve_system
-
-The VB.NET and VBA packages have no system solver yet.
-
-Not in Visual Basic: rm_roots_solve_system_f32
-
-The VB.NET and VBA packages have no system solver yet.
-
-Not in Visual Basic: rm_roots_solve_system_with_jacobian
-
-The VB.NET and VBA packages have no system solver yet.
-
-Not in Visual Basic: rm_roots_solve_system_with_jacobian_f32
-
-The VB.NET and VBA packages have no system solver yet.
-
-Not in Visual Basic: rm_roots_system_options_default
-
-The VB.NET and VBA packages have no system solver yet.
-
-Not in Visual Basic: rm_roots_system_options_default_f32
-
-The VB.NET and VBA packages have no system solver yet.
-
 Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function.

@@ -11,7 +11,7 @@ $header = file_get_contents(__DIR__ . '/../../capi/include/ricemath_roots.h');
 preg_match_all('/^(?:int32_t|const char \*)\s*(rm_roots_\w+)\(/m', (string) $header, $m);
 $declared = array_values(array_unique($m[1]));
 sort($declared);
-check(count($declared) === 46, 'header function count is ' . count($declared));
+check(count($declared) === 40, 'header function count is ' . count($declared));
 
 $called = Roots::nativeFunctions();
 $page = (string) file_get_contents(__DIR__ . '/../README.md');

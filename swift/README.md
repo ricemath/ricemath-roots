@@ -190,30 +190,6 @@ The `_f32` functions are the calls with `Float`. The `_detail` functions fill th
 every call uses them, so every failure carries the fields of the C error detail.
 `rm_roots_options_default` and `rm_roots_options_default_f32` are `defaultOptions(for:)`.
 
-Not in this language: rm_roots_solve_system
-
-The Swift package has no system solver yet.
-
-Not in this language: rm_roots_solve_system_f32
-
-The Swift package has no system solver yet.
-
-Not in this language: rm_roots_solve_system_with_jacobian
-
-The Swift package has no system solver yet.
-
-Not in this language: rm_roots_solve_system_with_jacobian_f32
-
-The Swift package has no system solver yet.
-
-Not in this language: rm_roots_system_options_default
-
-The Swift package has no system solver yet.
-
-Not in this language: rm_roots_system_options_default_f32
-
-The Swift package has no system solver yet.
-
 Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function.
