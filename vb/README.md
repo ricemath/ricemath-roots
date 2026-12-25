@@ -69,6 +69,21 @@ Module Example
             Console.WriteLine(ex.Kind.ToString())
             Console.WriteLine(ex.Lo.ToString(CultureInfo.InvariantCulture) & " " & ex.Hi.ToString(CultureInfo.InvariantCulture))
         End Try
+        ' Two equations: x*x + y*y = 4 and x*y = 1. VB cannot index a Span, so the function reads and writes arrays.
+        Dim f As SystemFunction = Function(x, o)
+                                      Dim v = x.ToArray()
+                                      Call (New Double() {v(0) * v(0) + v(1) * v(1) - 4.0, v(0) * v(1) - 1.0}).AsSpan().CopyTo(o)
+                                      Return True
+                                  End Function
+        Dim jac As SystemFunction = Function(x, o)
+                                        Dim v = x.ToArray()
+                                        Call (New Double() {2.0 * v(0), 2.0 * v(1), v(1), v(0)}).AsSpan().CopyTo(o)
+                                        Return True
+                                    End Function
+        Dim plain = Roots.SolveSystem(f, {2.0, 0.5})
+        Dim withJacobian = Roots.SolveSystemWithJacobian(f, jac, {2.0, 0.5})
+        Console.WriteLine("x = " & plain.X(0).ToString("F6", CultureInfo.InvariantCulture) & ", y = " & plain.X(1).ToString("F6", CultureInfo.InvariantCulture))
+        Console.WriteLine("x = " & withJacobian.X(0).ToString("F6", CultureInfo.InvariantCulture) & ", y = " & withJacobian.X(1).ToString("F6", CultureInfo.InvariantCulture))
     End Sub
 End Module
 ```
@@ -85,6 +100,8 @@ Output:
 root = 1.4142135624
 NoSignChange
 -1 1
+x = 1.931852, y = 0.517638
+x = 1.931852, y = 0.517638
 ```
 
 The gate builds this program, runs it and compares the output with the block above.
@@ -254,6 +271,36 @@ Create a new options value to choose other settings.
 
 `Roots.StatusName(ErrorKind kind)` returns the text name that the C library gives to an error kind.
 
+### SystemWorkLen
+
+`Roots.SystemWorkLen(n)` gives the work length of the C library for `n` unknowns (a `UInteger`): 2 n^2 + 11 n, or 0 for n outside 1 to 50.
+The methods below make the work area for you. Unit U is the unit of each unknown and unit V is the unit of each residual.
+
+### SystemOptionsDefault
+
+`Roots.SystemOptionsDefault()` and `Roots.SystemOptionsDefaultF32()` take no input. They return the default `SystemOptions` or `SystemOptionsF32`:
+`FTol` (unit V), `XTol` (unit U), `MaxEvals` (a count) and `Scale` and `Step`, which are `Nothing`.
+
+### SolveSystem
+
+**In plain words:** finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50). The Jacobian is found by differences.
+
+**Inputs:** `f`: a `SystemFunction` delegate that reads `x` (unit U), writes the n residuals (unit V) to its second argument and returns `True`, or `False` to refuse the point.
+`x0`: the start point, n values (unit U). `options`: a `SystemOptions` (default: `SystemOptionsDefault()`). `Single` overloads take `SystemFunctionF32`, `Single()` and `SystemOptionsF32`.
+
+**Result:** a `SystemRoot`: `X` (the root, unit U), `F` (the residuals there, unit V), `Stop` (`Residual`, `Step`, `NoProgress` or `EvaluationLimit`), `Residual`, `Condition`, `Iterations`, `Evaluations` and `JacobianEvaluations`.
+
+**It fails when:** the start point has no value or more than 50 values, an option is not valid, or `f` returns `False`. It raises `RootsException` with `Kind` `InvalidInput`.
+An exception that `f` raises stops the solve and reaches you unchanged; the process goes on.
+
+### SolveSystemWithJacobian
+
+The same as `SolveSystem`, with a second `SystemFunction` `jac` that writes the n*n Jacobian row by row: output(i*n+j) is the derivative of equation i by unknown j. Inputs, result and errors are the same.
+
+**VB.NET limit for system functions.** The delegates use `Span` types, which VB.NET cannot name or index. Write the function as a lambda assigned to a `SystemFunction`
+variable, read x with `x.ToArray()` and write the result with `Call (New Double() {...}).AsSpan().CopyTo(o)`. The complete example above solves two equations
+(x*x + y*y = 4 and x*y = 1) both ways, and the gate compares its output with the page.
+
 ### Detail functions
 
 The C `_detail` functions fill the error detail. The methods above call them, so every failure
@@ -261,7 +308,7 @@ carries the fields of the C error detail. No separate method is needed.
 
 ## VBA functions
 
-`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 47 functions of the C header. The
+`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 55 functions of the C header. The
 small public functions are `RootsBisect`, `RootsBrent`, `RootsToms748`, `RootsChandrupatla`,
 `RootsItp`, `RootsRidders`, `RootsNewton`, `RootsHalley`, `RootsExpandBracket`, `RootsOptionsDefault`,
 `RootsVersion`, `RootsStatusName` and `RootsErrorText`. They use the default options and Double.
@@ -289,9 +336,7 @@ the methods, so no separate method is needed in VB.NET.
 
 Not in this language: attach_derivative
 
-The functions for systems of equations are not in this language yet; [docs/language-coverage.md](../docs/language-coverage.md) lists each missing C function.
-
-The systems of equations are not in this language yet: the page covers the scalar solvers only.
+The only functions that this page does not offer are those of the polynomial roots; [docs/language-coverage.md](../docs/language-coverage.md) lists each one.
 
 The C header has no `attach_derivative` function.
 
