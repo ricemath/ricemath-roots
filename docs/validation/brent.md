@@ -9,9 +9,9 @@ pub fn brent<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>)
 ## Where this comes from
 
 - source: Brent, R. P. (1973), Algorithms for Minimization Without Derivatives, Prentice-Hall
-- locator: ch. 3-4
-- read: via
-- via: scipy 1.16.3, references of scipy.optimize.brentq in scipy/optimize/_zeros_py.py; the book was not read
+- work: brent1973
+- locator: chapter 4, section 2, pages 48-51
+- read: direct
 - source: scipy.optimize.brentq (BSD-3-Clause), scipy 1.16.3
 - locator: docstring of brentq in scipy/optimize/_zeros_py.py
 - read: direct

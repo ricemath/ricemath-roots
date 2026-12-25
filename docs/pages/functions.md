@@ -114,6 +114,8 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [brent](#brent) when you want fewer calls of `f`. Use [bisect_batch](#bisect_batch) for many intervals. Get an interval from [expand_bracket](#expand_bracket) if you have none.
 
+**Sources:** definition, derived in the method page. Method: `docs/methods/bisect.md#bisect`.
+
 ### brent
 
 **In plain words:** Finds a root in an interval quickly and safely. Use it as your first choice when you have a bracket and no derivative.
@@ -132,6 +134,8 @@ These functions need an interval with a sign change. They never leave the interv
 **More detail:** The result has the same meaning as for [bisect](#bisect): a root inside a final interval that meets the tolerance. [Brent's method](https://en.wikipedia.org/wiki/Brent%27s_method) tries a [secant step](https://en.wikipedia.org/wiki/Secant_method) or a step of [inverse quadratic interpolation](https://en.wikipedia.org/wiki/Inverse_quadratic_interpolation). It accepts the step only when the step stays safely inside the bracket and improves on the recent step size. Otherwise it halves the bracket. Each iteration calls `f` once, after the 2 calls for the ends. It also stops at an exact zero, or when the two ends are neighbouring floats.
 
 **How it fits:** Use [bisect](#bisect) when you want a fixed halving, or [toms748](#toms748) when each call of `f` is costly. Get a bracket from [expand_bracket](#expand_bracket) first if you have none. Use the batch functions for many intervals.
+
+**Sources:** Brent (1973), Algorithms for Minimization Without Derivatives, chapter 4, section 2, pages 48-51 (read directly; algorithm). Method: `docs/methods/brent.md#brent`.
 
 ### toms748
 
@@ -152,6 +156,8 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [brent](#brent) when you want one call of `f` per iteration. Use [bisect](#bisect) when you want the simplest method.
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### chandrupatla
 
 **In plain words:** Finds a root in an interval with a good mix of speed and safety. Use it when you want a method that is quick on smooth functions and still safe on hard ones.
@@ -170,6 +176,8 @@ These functions need an interval with a sign change. They never leave the interv
 **More detail:** [Chandrupatla's method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method) is a hybrid of [inverse quadratic interpolation](https://en.wikipedia.org/wiki/Inverse_quadratic_interpolation) and [bisection](https://en.wikipedia.org/wiki/Bisection_method). It tries the interpolation step when the scaled coordinates of the three latest points pass the method's test for a safe step. Otherwise it takes the midpoint. Each iteration calls `f` once. The estimate is the end of the bracket with the smaller absolute function value. The search stops by the full width of the bracket.
 
 **How it fits:** Use [brent](#brent) for a different safeguard on interpolation, or [bisect](#bisect) for plain halving. Use [chandrupatla_batch](#chandrupatla_batch) for many intervals.
+
+**Sources:** Chandrupatla (1997), A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm). Method: `docs/methods/chandrupatla.md#chandrupatla`. Gap: the paper was not read and has no locator; taken from scipy.
 
 ### itp
 
@@ -190,6 +198,8 @@ These functions need an interval with a sign change. They never leave the interv
 
 **How it fits:** Use [bisect](#bisect) for the plainest halving, or [brent](#brent) for interpolation with a different safeguard.
 
+**Sources:** Oliveira and others (2020), The ITP method (title as given in spec/itp.yaml; volume, pages and doi not checked) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm). Method: `docs/methods/itp.md#itp`. Gap: the paper was not read and has no locator; title, volume and doi not checked.
+
 ### ridders
 
 **In plain words:** Finds a root in an interval with a smooth, steady search. Use it when the function is smooth and you want a simple method that is faster than halving.
@@ -208,6 +218,8 @@ These functions need an interval with a sign change. They never leave the interv
 **More detail:** [Ridders' method](https://en.wikipedia.org/wiki/Ridders%27_method) tests the midpoint, then fits an exponential curve through the three known values and uses it to correct the guess. The library scales the function values to avoid overflow in the fit. A fit that fails uses only bisection. There are two calls of `f` for the ends and at most two for each iteration. Apart from rounding, each iteration at least halves the bracket.
 
 **How it fits:** Use [bisect](#bisect) when you want one call of `f` per iteration, or [brent](#brent) for interpolation.
+
+**Sources:** Ridders (1979), A new algorithm for computing a single root of a real continuous function (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm). Method: `docs/methods/ridders.md#ridders`. Gap: the paper was not read and has no locator; taken from scipy.
 
 ## Find a root with derivatives
 
@@ -235,6 +247,8 @@ These functions are fast when you know the slope of your function. When a deriva
 
 **How it fits:** Use [halley](#halley) when you can also give the second derivative. Use [brent](#brent) when you cannot give the slope. You still need an interval, from [expand_bracket](#expand_bracket) if you have none.
 
+**Sources:** SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton (behaviour reference) (read directly; see-also). Method: `docs/methods/newton.md#newton`.
+
 ### halley
 
 **In plain words:** Finds a root when you can give the slope and the slope of the slope. Use it when both are easy to write and you want fewer steps.
@@ -254,6 +268,8 @@ These functions are fast when you know the slope of your function. When a deriva
 **More detail:** [Halley's method](https://en.wikipedia.org/wiki/Halley%27s_method) uses the value, the slope and the second derivative at the current point to make a better step than [newton](#newton). It has the same safeguards: the library keeps a bracket and halves it when a step is refused. Each iteration calls `f` once, and the call returns all three numbers. The second derivative has unit V per U squared.
 
 **How it fits:** Use [newton](#newton) when only the slope is easy to write. Use [brent](#brent) when you have no derivatives.
+
+**Sources:** SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton, Halley step (behaviour reference) (read directly; see-also). Method: `docs/methods/newton.md#halley`.
 
 ## Find an interval
 
@@ -278,6 +294,8 @@ Use this function when you have no interval yet.
 **More detail:** The function widens the interval about its fixed centre `c`: each step sets `lo = c - factor * (c - lo)` and `hi = c + factor * (hi - c)`. One step makes two calls of `f`, so the call count is at most `2 + 2 * max_steps`. It stops at the first zero or [sign change](https://en.wikipedia.org/wiki/Intermediate_value_theorem). A start interval that already has one needs no widening. A sign change across a [pole](https://en.wikipedia.org/wiki/Pole_%28complex_analysis%29) is not a root, so check the answer of the solver afterwards.
 
 **How it fits:** Give `lo` and `hi` to [brent](#brent), [bisect](#bisect) or another solver. For [newton](#newton) and [halley](#halley), also choose a start point `x0` inside the interval.
+
+**Sources:** SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_bracket.py, signature and parameter text (behaviour reference) (read directly; see-also). Method: `docs/methods/bracket.md#expand_bracket`.
 
 ## Find all roots of a polynomial
 
@@ -308,6 +326,8 @@ let r = quadratic_roots(1.0_f64, -3.0, 2.0).unwrap();
 assert_eq!((r.re, r.im), ([1.0, 2.0], [0.0, 0.0]));
 ```
 
+**Sources:** derived, derived in the method page. Method: `docs/methods/polynomial.md#quadratic_roots`.
+
 ### cubic_roots
 
 **In plain words:** Finds the three roots of `a x^3 + b x^2 + c x + d`, real or complex. Use it for degree 3.
@@ -332,6 +352,8 @@ let mut x = r.re;
 x.sort_by(f64::total_cmp);
 assert!((x[0] - 1.0).abs() < 1e-12 && (x[2] - 3.0).abs() < 1e-12);
 ```
+
+**Sources:** Brent (1973), Algorithms for Minimization Without Derivatives, chapter 4, section 2, pages 48-51 (read directly; see-also). Method: `docs/methods/polynomial.md#cubic_roots`. Gap: no source read for the Cauchy bound, the Newton polish and the deflation; no derivation yet.
 
 ### polynomial_roots
 
@@ -366,6 +388,8 @@ re.sort_by(f64::total_cmp);
 assert!((re[0] - 1.0).abs() < 1e-14 && (re[1] - 2.0).abs() < 1e-14);
 ```
 
+**Sources:** Wikipedia contributors (n.d.), Aberth method (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm). Method: `docs/methods/polynomial.md#polynomial_roots`. Gap: the Aberth article was not read for the register and has no locator.
+
 ### polynomial_root_errors
 
 **In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `polynomial_roots`.
@@ -395,6 +419,8 @@ assert_eq!(errors[0], 0.0);
 assert!(errors[1] > 1e-9 && errors[1] < 3e-9);
 ```
 
+**Sources:** algorithm, derived in the method page. Method: `docs/methods/polynomial.md#polynomial_root_errors`. Gap: no source read for the bound n |p/p'| and no derivation yet.
+
 ### polynomial_roots_work_len
 
 **In plain words:** Tells you how long the `work` slice of `polynomial_roots` must be.
@@ -415,6 +441,8 @@ assert!(errors[1] > 1e-9 && errors[1] < 3e-9);
 ```rust
 assert_eq!(ricemath_roots::polynomial::polynomial_roots_work_len(4), 15);
 ```
+
+**Sources:** definition, derived in the method page. Method: `docs/methods/polynomial.md#polynomial_roots_work_len`.
 
 ## Count and isolate the real roots of an integer polynomial
 
@@ -444,6 +472,8 @@ let d = square_free_part(&[2, -3, 0, 1], &mut out).unwrap(); // (x-1)^2 (x+2)
 assert_eq!((d, &out[..3]), (2, &[-2, 1, 1][..]));
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### has_multiple_root
 
 **In plain words:** Tells if a polynomial has a repeated root.
@@ -466,6 +496,8 @@ use ricemath_roots::sturm::has_multiple_root;
 assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
 assert!(!has_multiple_root(&[-2, 0, 1]).unwrap());
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### sturm_sequence
 
@@ -490,6 +522,8 @@ let mut seq = [[0i128; 31]; 31];
 assert_eq!(sturm_sequence(&[-2, 0, 1], &mut seq).unwrap(), 3);
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### count_real_roots
 
 **In plain words:** Counts the distinct real roots of a polynomial exactly.
@@ -513,6 +547,8 @@ assert_eq!(count_real_roots(&[1, -3, 0, 1]).unwrap(), 3);
 assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### count_real_roots_rational
 
 **In plain words:** Counts the distinct real roots of a polynomial with rational coefficients.
@@ -534,6 +570,8 @@ assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
 use ricemath_roots::sturm::count_real_roots_rational;
 assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]).unwrap(), 2); // x^2 - 1/4
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### count_real_roots_in
 
@@ -557,6 +595,8 @@ use ricemath_roots::sturm::count_real_roots_in;
 assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1); // sqrt 2 in (0, 2]
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### count_real_roots_in_rational
 
 **In plain words:** Counts the distinct real roots in `(a, b]` for rational coefficients.
@@ -578,6 +618,8 @@ assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1); // sqrt 2 
 use ricemath_roots::sturm::count_real_roots_in_rational;
 assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1).unwrap(), 1);
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### count_positive_roots
 
@@ -601,6 +643,8 @@ use ricemath_roots::sturm::count_positive_roots;
 assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### count_negative_roots
 
 **In plain words:** Counts the distinct roots in `(-infinity, 0)`.
@@ -622,6 +666,8 @@ assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
 use ricemath_roots::sturm::count_negative_roots;
 assert_eq!(count_negative_roots(&[1, -3, 0, 1]).unwrap(), 1);
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### sign_changes
 
@@ -645,6 +691,8 @@ use ricemath_roots::sturm::sign_changes;
 assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### root_bound
 
 **In plain words:** Gives a bound for the size of all roots.
@@ -666,6 +714,8 @@ assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
 use ricemath_roots::sturm::root_bound;
 assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### isolate_real_roots
 
@@ -690,6 +740,8 @@ let mut iv = [(0.0, 0.0); 2];
 assert_eq!(isolate_real_roots(&[-2, 0, 1], &mut iv).unwrap(), 2);
 assert!(iv[1].0 < 1.4142 && 1.4142 < iv[1].1);
 ```
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ### refine_real_roots
 
@@ -718,6 +770,8 @@ refine_real_roots(&c, &iv, 0.0, &mut r).unwrap();
 assert!((r[1].root - 2f64.sqrt()).abs() < 1e-15);
 ```
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### real_roots
 
 **In plain words:** Finds all distinct real roots of an integer polynomial with a proof of their count.
@@ -745,6 +799,8 @@ assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 ## Count the real roots from other languages
 
 The functions of the section above are in the C library, with the status 8 `RM_ROOTS_OVERFLOW` for `Overflow`, and in Python (ctypes), C#, Java, Perl, Fortran, MATLAB, Octave, R and COBOL. They take the coefficients as an `int64` array. `sturm_sequence` and `square_free_part` are only in Rust: their results are 128-bit integers. There is no Excel XLL folder yet, so Excel does not have them. See [the C page](../c-api.md), [the Python page](../python.md), [the Perl page](../perl.md), [the MATLAB page](../matlab.md), [the R page](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) and [the COBOL page](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md).
+
+**Sources:** not written yet (listed in the gap list). Gap: next part.
 
 ## Settings
 
@@ -784,6 +840,8 @@ The functions of the section above are in the C library, with the status 8 `RM_R
 
 **How it fits:** [Options::converged](#optionsconverged) compares an interval with this number. Call [Options::validate](#optionsvalidate) first when you changed a field.
 
+**Sources:** definition, derived in the method page. Method: `docs/methods/options.md#optionstolerance`.
+
 ### Options::converged
 
 **In plain words:** Tells you if an interval is narrow enough. Use it when you want to test a bracket by yourself.
@@ -802,6 +860,8 @@ The functions of the section above are in the C library, with the status 8 `RM_R
 
 **How it fits:** It uses [Options::tolerance](#optionstolerance). Call [Options::validate](#optionsvalidate) first when you changed a field.
 
+**Sources:** definition, derived in the method page. Method: `docs/methods/options.md#optionsconverged`.
+
 ### Options::validate
 
 **In plain words:** Checks that your settings make sense. Use it after you change a field.
@@ -818,6 +878,8 @@ The functions of the section above are in the C library, with the status 8 `RM_R
 **More detail:** A solver also checks the options when it starts and gives an `InvalidInput` error for a wrong field. This function lets you find the problem earlier. It tests `xtol`, then `rtol`, then `max_iter`, and it reports the first wrong field. A tolerance of exactly 0 is valid, but a solver may then stop only when the two ends are neighbouring floats.
 
 **How it fits:** Call it after you change a field of [Options::default](#optionsdefault) and before you call a solver such as [brent](#brent).
+
+**Sources:** definition, derived in the method page. Method: `docs/methods/options.md#optionsvalidate`.
 
 ## Many roots at once
 
@@ -843,6 +905,8 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 **How it fits:** Use [bisect](#bisect) for one interval. [chandrupatla_batch](#chandrupatla_batch) does the same with a faster method, and [batch_kernel](#batch_kernel) tells which code path runs.
 
+**Sources:** same method as `bisect`.
+
 ### chandrupatla_batch
 
 **In plain words:** Solves many intervals with Chandrupatla's method in one call. Use it when you have many similar problems and the functions are smooth.
@@ -863,6 +927,8 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 **How it fits:** Use [chandrupatla](#chandrupatla) for one interval. [bisect_batch](#bisect_batch) uses plain halving, and [batch_kernel](#batch_kernel) tells which code path runs.
 
+**Sources:** same method as `chandrupatla`. Gap: same method as chandrupatla, which has no read source.
+
 ### batch_kernel
 
 **In plain words:** Tells you which code the batch functions use on your computer. Use it when you want to know if a faster code path is on.
@@ -879,6 +945,8 @@ These functions solve many intervals in one call. Each interval gives the same b
 **More detail:** The batch functions can run on a scalar code path or on a [SIMD](https://en.wikipedia.org/wiki/SIMD) path. The name `x86-64-v3 avx2` stands for the [AVX2](https://en.wikipedia.org/wiki/Advanced_Vector_Extensions) instructions of x86-64 processors. The name `aarch64 neon` stands for the <abbr title="The vector instruction set of 64-bit Arm processors.">NEON</abbr> instructions of 64-bit Arm processors. The result does not change the numbers: each lane gives the same bits on every path. It only tells you which code ran.
 
 **How it fits:** It reports on [bisect_batch](#bisect_batch) and [chandrupatla_batch](#chandrupatla_batch). It does not take part in any solve.
+
+**Sources:** definition, derived in the method page. Method: `docs/methods/batch.md#batch_kernel`.
 
 ## Systems of equations
 
@@ -924,6 +992,8 @@ assert!(r.residual < 1e-9);
 
 **How it fits:** Use [solve_system_with_jacobian](#solve_system_with_jacobian) when you can give the slopes. For one equation with one unknown use [brent](#brent) or [newton](#newton).
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ### solve_system_with_jacobian
 
 **In plain words:** The same as solve_system, for the case that you can write the slopes of all equations.
@@ -964,6 +1034,8 @@ assert!(r.residual < 1e-9);
 
 **How it fits:** It saves the `n` calls of `f` for each difference Jacobian of [solve_system](#solve_system).
 
+**Sources:** not written yet (listed in the gap list). Gap: next part.
+
 ## Roots that depend on a parameter
 
 Use this function when your problem has a parameter and you also want to know how the root changes with it.
@@ -994,6 +1066,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **How it fits:** Call a solver such as [brent](#brent) first, then call this once for each solved root. It cannot say if the residual is small, so check that yourself.
 
+**Sources:** derived, derived in the method page. Method: `docs/methods/implicit.md#attach_derivative`.
 
 ## WebAssembly module selection
 

@@ -1,0 +1,27 @@
+SystemRoot::f	next part
+SystemRoot::x	next part
+chandrupatla	the paper was not read and has no locator; taken from scipy
+chandrupatla_batch	same method as chandrupatla, which has no read source
+count_negative_roots	next part
+count_positive_roots	next part
+count_real_roots	next part
+count_real_roots_in	next part
+count_real_roots_in_rational	next part
+count_real_roots_rational	next part
+cubic_roots	no source read for the Cauchy bound, the Newton polish and the deflation; no derivation yet
+has_multiple_root	next part
+isolate_real_roots	next part
+itp	the paper was not read and has no locator; title, volume and doi not checked
+polynomial_root_errors	no source read for the bound n |p/p'| and no derivation yet
+polynomial_roots	the Aberth article was not read for the register and has no locator
+real_roots	next part
+refine_real_roots	next part
+ridders	the paper was not read and has no locator; taken from scipy
+root_bound	next part
+sign_changes	next part
+solve_system	next part
+solve_system_with_jacobian	next part
+square_free_part	next part
+sturm_sequence	next part
+toms748	next part
+work_len	next part
