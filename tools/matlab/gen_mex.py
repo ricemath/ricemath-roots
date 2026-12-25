@@ -18,6 +18,8 @@ def records(header: str) -> str:
     output += ["        default: *(double *)mxGetData(result) = value; break;",
                "    }", "    return result;", "}"]
     for name, body in re.findall(r"typedef struct (rm_roots_\w+) \{(.*?)\}", header, re.DOTALL):
+        if name == "rm_roots_refined":
+            continue
         fields = re.findall(r"(double|float|uint32_t|int32_t|char) (\w+)(?:\[64\])?;", body)
         names = ", ".join(f'"{field}"' for _, field in fields)
         storage = "" if "options" in name else "static "

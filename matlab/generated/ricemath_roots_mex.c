@@ -104,13 +104,6 @@ static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
     return result;
 }
-static mxArray *copy_rm_roots_refined(const rm_roots_refined *value) {
-    const char *names[] = {"root", "width"};
-    mxArray *result = mxCreateStructMatrix(1, 1, 2, names);
-    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->root, mxDOUBLE_CLASS));
-    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->width, mxDOUBLE_CLASS));
-    return result;
-}
 static void invoke_bisect(int count, const mxArray **in, mxArray **out) {
     rm_roots_result result = {0}; rm_roots_error detail;
     rm_context context = {NULL, 0}; int32_t status;

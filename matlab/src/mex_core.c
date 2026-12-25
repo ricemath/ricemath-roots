@@ -42,7 +42,7 @@ int64_t *rm_int64_array(const mxArray *value, size_t *length) {
     return result;
 }
 mxArray *rm_pairs(const double *first, const double *second, size_t rows) {
-    mxArray *result = mxCreateDoubleMatrix(rows, 2, mxREAL);
+    mxArray *result = mxCreateDoubleMatrix((mwSize)rows, 2, mxREAL);
     double *data = mxGetPr(result);
     for (size_t index = 0; index < rows; ++index) {
         data[index] = first[index];
