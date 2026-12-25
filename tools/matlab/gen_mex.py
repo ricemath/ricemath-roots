@@ -102,8 +102,8 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
         post = []
     elif kind == "isolate":
         code += [
-            "    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0};"
-            " size_t found = 0;"
+            ("    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0};"
+             " size_t found = 0;"),
         ]
         call += ["pairs", "31", "&found"]
         post = [
