@@ -17,7 +17,6 @@ well_separated (1 when all roots are real and 1 or more apart).
 
 import hashlib
 import itertools
-import random
 from decimal import Decimal, getcontext
 from fractions import Fraction
 from pathlib import Path
@@ -25,6 +24,33 @@ from pathlib import Path
 getcontext().prec = 40
 SQUARES = {i * i for i in range(50)}
 NONSQ = [2, 3, 5, 6, 7, 8, 10]
+
+
+class Rng:
+    """A fixed linear congruential generator (64 bit), so the rows never change."""
+
+    def __init__(self, seed: int) -> None:
+        """Start with a seed."""
+        self.state = seed
+
+    def below(self, n: int) -> int:
+        """Return an integer in 0 .. n - 1."""
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % 2**64
+        return (self.state >> 33) % n
+
+    def randint(self, lo: int, hi: int) -> int:
+        """Return an integer in lo .. hi."""
+        return lo + self.below(hi - lo + 1)
+
+    def random(self) -> float:
+        """Return a float in 0 .. 1."""
+        return self.below(1_000_000) / 1_000_000
+
+    def choice(self, items: list[str]) -> str:
+        """Return one item."""
+        return items[self.below(len(items))]
+
+
 Roots = dict[tuple[str, Fraction | tuple[int, int]], Decimal]
 
 
@@ -47,7 +73,7 @@ def root_le(kind: str, val: Fraction | tuple[int, int], r: Fraction) -> bool:
     return r >= 0 or m >= r * r
 
 
-def make(rng: random.Random) -> tuple[list[int], Roots, bool]:
+def make(rng: Rng) -> tuple[list[int], Roots, bool]:
     """Build one polynomial, its distinct real roots and a flag for irreducible quadratics."""
     while True:
         poly = [1]
@@ -84,7 +110,7 @@ def count_in(roots: Roots, a: Fraction, b: Fraction) -> int:
 
 def main() -> None:
     """Write the fixture file."""
-    rng = random.Random(20261225)  # noqa: S311 - a fixed seed, not a secret
+    rng = Rng(20261225)
     rows = []
     for i in range(100):
         poly, roots, has_quad = make(rng)

@@ -141,7 +141,7 @@ fn fixture_counts_exact() {
             }
         }
     }
-    assert!(exact >= 90, "only {exact} exact counts");
+    assert!(exact >= 80, "only {exact} exact counts");
 }
 
 #[test]

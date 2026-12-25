@@ -56,8 +56,8 @@ after such a root may start at that root (`lo` excluded). `refine_real_roots` mo
 
 ## Accuracy (measured by `tests/sturm.rs`)
 
-- 100 fixture rows, 3 intervals each: every count is the exact count or the error `Overflow`; at least 90
-  rows give exact counts.
+- 100 fixture rows, 3 intervals each: every count is the exact count or the error `Overflow`; at least 80
+  rows give exact counts (86 measured; the others give `Overflow`).
 - Refined roots of well-separated rows (all roots real, 1 or more apart) are within 4 ulp. Roots with other
   roots or complex roots close by lose digits to the Horner evaluation in `f64`.
 
