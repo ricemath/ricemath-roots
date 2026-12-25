@@ -740,6 +740,10 @@ assert_eq!(real_roots(&[1, -3, 0, 1], &mut r).unwrap(), 3);
 assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 ```
 
+## Count the real roots from other languages
+
+The functions of the section above are in the C library, with the status 8 `RM_ROOTS_OVERFLOW` for `Overflow`, and in Python (ctypes). They take the coefficients as an `int64` array. `sturm_sequence` and `square_free_part` are only in Rust: their results are 128-bit integers. The other languages (C#, Java, Perl, MATLAB, Octave, R, Fortran, COBOL, Excel) do not have them yet. See [the C page](../c-api.md) and [the Python page](../python.md).
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.

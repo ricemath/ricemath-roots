@@ -990,7 +990,57 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 ### Unreleased
 
+- The C library counts and isolates the real roots of an integer polynomial: `rm_roots_count_real_roots`, `rm_roots_real_roots` and 10 more, with the new status 8 `RM_ROOTS_OVERFLOW`.
 - The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<name>_detail` functions.
+
+## Count and isolate real roots (integer polynomials)
+
+These functions give the exact number of distinct real roots of a polynomial with integer coefficients, one interval for each root, and the refined roots. The plain call comes first: `rm_roots_count_real_roots` and `rm_roots_real_roots`.
+
+- **Inputs:** the coefficients are an `int64_t` array `c` and its length `n`, constant term first, degree at most 30. The unit of `c[i]` is the unit of `p` divided by the unit of `x` to the power `i`. Intervals are arrays of pairs of `double` (`lo`, `hi`), in the unit of `x`; an interval is `(lo, hi]`. Every function takes a last argument `detail` (a `rm_roots_error *`, may be null).
+- **Result:** the return value is a status. On status 0 the library writes the result: a count (`uint32_t`), a `double` bound, or `count` items in a buffer that you own (`pairs`, or `rm_roots_refined` with `root` and `width`).
+- **Errors:** status 3 `RM_ROOTS_INVALID_INPUT`: degree above 30, an empty or zero polynomial, or a buffer that is too small (the text is in `detail->reason`). Status 5: a null pointer. Status 8 `RM_ROOTS_OVERFLOW`: the exact integer arithmetic did not fit in 128 bits; the library never gives a wrong count. A C callback is not used here, so no error can cross the call.
+
+```c
+int32_t rm_roots_count_real_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_positive_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_negative_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_has_multiple_root(const int64_t *c, size_t n, int32_t *out, rm_roots_error *detail);
+int32_t rm_roots_sign_changes(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_root_bound(const int64_t *c, size_t n, double *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_rational(const int64_t *num, size_t num_n, const int64_t *den, size_t den_n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_in(const int64_t *c, size_t n, int64_t a_num, int64_t a_den, int64_t b_num, int64_t b_den, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_in_rational(const int64_t *num, size_t num_n, const int64_t *den, size_t den_n, int64_t a_num, int64_t a_den, int64_t b_num, int64_t b_den, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_isolate_real_roots(const int64_t *c, size_t n, double *pairs, size_t cap, size_t *count, rm_roots_error *detail);
+int32_t rm_roots_refine_real_roots(const int64_t *c, size_t n, const double *pairs, size_t m, double tolerance, rm_roots_refined *out, size_t cap, size_t *count, rm_roots_error *detail);
+int32_t rm_roots_real_roots(const int64_t *c, size_t n, rm_roots_refined *out, size_t cap, size_t *count, rm_roots_error *detail);
+```
+
+Not in the C library: `sturm_sequence` and `square_free_part`. Their results are 128-bit integers, which the C ABI does not carry. There is no `_f32` form: the input is `int64_t`. Example, `x^3 - 3x + 1`:
+
+```c
+#include "ricemath_roots.h"
+#include <stdio.h>
+
+int main(void) {
+    const int64_t c[4] = {1, -3, 0, 1}; /* x^3 - 3x + 1, constant term first */
+    uint32_t n = 0;
+    rm_roots_refined roots[31];
+    size_t k = 0;
+    if (rm_roots_count_real_roots(c, 4, &n, NULL) != RM_ROOTS_OK) return 1;
+    printf("real roots: %u\n", n);
+    if (rm_roots_real_roots(c, 4, roots, 31, &k, NULL) != RM_ROOTS_OK) return 1;
+    for (size_t i = 0; i < k; i++) printf("root %zu: %.9f\n", i, roots[i].root);
+    return 0;
+}
+```
+
+```text
+real roots: 3
+root 0: -1.879385242
+root 1: 0.347296355
+root 2: 1.532088886
+```
 
 ## Help
 

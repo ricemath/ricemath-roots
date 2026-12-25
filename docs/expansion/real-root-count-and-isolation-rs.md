@@ -66,3 +66,9 @@ after such a root may start at that root (`lo` excluded). `refine_real_roots` mo
 `f64` and rational input for `isolate_real_roots` and `real_roots` (only the counts have `_rational` forms),
 the C API and the language ports (next tasks), a Sturm count that avoids `i128` growth (a subresultant or
 modular method).
+
+## Languages that have these functions now (task ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS)
+
+- C library (`capi/`): all functions except `sturm_sequence` and `square_free_part` (128-bit results), with the status 8 `Overflow`.
+- Python (ctypes, both backends): the same 12 functions; `OverflowError` for status 8.
+- Not done yet: C#, Java, Perl, MATLAB/Octave, R, Fortran, COBOL. There is no `excel-xll/` folder.
