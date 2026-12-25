@@ -48,6 +48,17 @@ fun runCoverage() {
         call("halleyF32", d) { halleyF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
         call("expandBracketF32", d) { expandBracketF32(1.0f, 1.2f, detail = it, f = g) }
     }
+    call("systemWorkLen", false) { systemWorkLen(2) }
+    call("systemOptionsDefault", false) { systemOptionsDefault() }
+    call("systemOptionsDefaultF32", false) { systemOptionsDefaultF32() }
+    val sf = { x: DoubleArray, o: DoubleArray -> o[0] = x[0] - 1.0; true }
+    val sj = { _: DoubleArray, o: DoubleArray -> o[0] = 1.0; true }
+    val sf32 = { x: FloatArray, o: FloatArray -> o[0] = x[0] - 1.0f; true }
+    val sj32 = { _: FloatArray, o: FloatArray -> o[0] = 1.0f; true }
+    call("solveSystem", false) { solveSystem(doubleArrayOf(3.0), f = sf) }
+    call("solveSystemWithJacobian", false) { solveSystemWithJacobian(doubleArrayOf(3.0), jac = sj, f = sf) }
+    call("solveSystemF32", false) { solveSystemF32(floatArrayOf(3.0f), f = sf32) }
+    call("solveSystemWithJacobianF32", false) { solveSystemWithJacobianF32(floatArrayOf(3.0f), jac = sj32, f = sf32) }
     call("optionsDefault", false) { optionsDefault() }
     call("optionsDefaultF32", false) { optionsDefaultF32() }
     call("version", false) { version() }
