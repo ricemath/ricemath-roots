@@ -382,15 +382,15 @@ Run("polynomial roots replay and invalid input", () =>
         }
     }
 
-    var q = Roots.Quadratic(1, -3, 2).Select(z => z.Real).OrderBy(x => x).ToArray();
+    var q = Roots.Quadratic(1.0, -3.0, 2.0).Select(z => z.Real).OrderBy(x => x).ToArray();
     Check(Math.Abs(q[0] - 1) < 1e-12 && Math.Abs(q[1] - 2) < 1e-12, "quadratic");
-    Check(Roots.Cubic(1, -6, 11, -6).Length == 3, "cubic");
+    Check(Roots.Cubic(1.0, -6.0, 11.0, -6.0).Length == 3, "cubic");
     var r = Roots.Polynomial([-2.0, 0.0, 1.0]);
     Check(Roots.PolynomialErrors([-2.0, 0.0, 1.0], r).All(x => x >= 0), "errors");
     var rf = Roots.Polynomial([-2.0f, 0.0f, 1.0f]);
     Check(rf.Length == 2 && Roots.PolynomialErrors([-2.0f, 0.0f, 1.0f], rf).Length == 2, "f32");
     Check(Roots.PolynomialWorkLen(2) > 0, "work len");
-    Assert.Throws<RootsException>(() => Roots.Quadratic(0, 1, 1));
+    Assert.Throws<RootsException>(() => Roots.Quadratic(0.0, 1.0, 1.0));
     Assert.Throws<RootsException>(() => Roots.Polynomial([double.NaN, 1.0]));
 });
 
