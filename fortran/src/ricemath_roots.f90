@@ -53,6 +53,13 @@ module ricemath_roots
   public :: rm_roots_expand_bracket_detail_f32
   public :: rm_roots_status_name
   public :: rm_roots_version
+  public :: RM_ROOTS_MAX_UNKNOWNS
+  public :: rm_roots_system_options, rm_roots_system_options_f32
+  public :: rm_roots_system_result, rm_roots_system_result_f32
+  public :: rm_roots_system_work_len
+  public :: rm_roots_system_options_default, rm_roots_system_options_default_f32
+  public :: rm_roots_solve_system, rm_roots_solve_system_f32
+  public :: rm_roots_solve_system_with_jacobian, rm_roots_solve_system_with_jacobian_f32
 
   integer(c_int32_t), parameter :: RM_ROOTS_OK = 0, RM_ROOTS_NO_SIGN_CHANGE = 1
   integer(c_int32_t), parameter :: RM_ROOTS_NON_FINITE_VALUE = 2, RM_ROOTS_INVALID_INPUT = 3
@@ -95,6 +102,112 @@ module ricemath_roots
     real(c_float) :: x, value, lo, hi, f_lo, f_hi
     character(kind=c_char) :: reason(64)
   end type
+
+  integer(c_int32_t), parameter :: RM_ROOTS_MAX_UNKNOWNS = 50
+
+  ! System solvers: the callback reads n values at x, writes n residuals (or the row-major n*n
+  ! Jacobian) at out, and returns nonzero; it returns 0 to refuse the point.
+  type, bind(C) :: rm_roots_system_options
+    real(c_double) :: f_tol, x_tol
+    integer(c_int32_t) :: max_evals
+    type(c_ptr) :: scale, step
+  end type
+  type, bind(C) :: rm_roots_system_options_f32
+    real(c_float) :: f_tol, x_tol
+    integer(c_int32_t) :: max_evals
+    type(c_ptr) :: scale, step
+  end type
+  type, bind(C) :: rm_roots_system_result
+    real(c_double) :: residual, condition
+    integer(c_int32_t) :: iterations, evaluations, jacobian_evaluations, stop
+  end type
+  type, bind(C) :: rm_roots_system_result_f32
+    real(c_float) :: residual, condition
+    integer(c_int32_t) :: iterations, evaluations, jacobian_evaluations, stop
+  end type
+
+  interface
+    function rm_roots_system_work_len(n) bind(C, name="rm_roots_system_work_len") result(len)
+      import
+      integer(c_int32_t), value :: n
+      integer(c_int32_t) :: len
+    end function
+    function rm_roots_system_options_default(out) bind(C, name="rm_roots_system_options_default") &
+        result(status)
+      import
+      type(rm_roots_system_options), intent(inout) :: out
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_system_options_default_f32(out) &
+        bind(C, name="rm_roots_system_options_default_f32") result(status)
+      import
+      type(rm_roots_system_options_f32), intent(inout) :: out
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_solve_system(f, ctx, n, x, fx, options, work, work_len, out, detail) &
+        bind(C, name="rm_roots_solve_system") result(status)
+      import
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: n
+      real(c_double), intent(inout) :: x(*)
+      real(c_double), intent(inout) :: fx(*)
+      type(rm_roots_system_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_int32_t), value :: work_len
+      type(rm_roots_system_result), intent(inout) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_solve_system_f32(f, ctx, n, x, fx, options, work, work_len, out, detail) &
+        bind(C, name="rm_roots_solve_system_f32") result(status)
+      import
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: n
+      real(c_float), intent(inout) :: x(*)
+      real(c_float), intent(inout) :: fx(*)
+      type(rm_roots_system_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_int32_t), value :: work_len
+      type(rm_roots_system_result_f32), intent(inout) :: out
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_solve_system_with_jacobian(f, jac, ctx, n, x, fx, options, work, work_len, &
+        out, detail) bind(C, name="rm_roots_solve_system_with_jacobian") result(status)
+      import
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: n
+      real(c_double), intent(inout) :: x(*)
+      real(c_double), intent(inout) :: fx(*)
+      type(rm_roots_system_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_int32_t), value :: work_len
+      type(rm_roots_system_result), intent(inout) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_solve_system_with_jacobian_f32(f, jac, ctx, n, x, fx, options, work, &
+        work_len, out, detail) bind(C, name="rm_roots_solve_system_with_jacobian_f32") &
+        result(status)
+      import
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: n
+      real(c_float), intent(inout) :: x(*)
+      real(c_float), intent(inout) :: fx(*)
+      type(rm_roots_system_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_int32_t), value :: work_len
+      type(rm_roots_system_result_f32), intent(inout) :: out
+      type(rm_roots_error_f32), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+  end interface
 
   interface
     function rm_roots_options_default(out) bind(C, name="rm_roots_options_default") result(status)
