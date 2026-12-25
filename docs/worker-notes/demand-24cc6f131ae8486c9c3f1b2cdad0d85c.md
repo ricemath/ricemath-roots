@@ -1,2 +1,3 @@
 - Plan: add solve_system and solve_system_with_jacobian to matlab/ (test first, wrapper, generator entry), then coverage test, page, CHANGELOG. Started 20:53
 - Found solve_system(.m) and solve_system_with_jacobian(.m) already in matlab/ at base; coverage test exists. Verifying.
+- Gate run: fails at lint step (ruff baseline differs). Investigating.
