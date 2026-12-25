@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load, RootsError } from "../../wasm/js/roots.js";
@@ -42,4 +43,14 @@ await test("other exceptions pass", (): void => {
     TypeError,
   );
   assert.ok(RootsError.name);
+});
+
+await test("the systems of equations have no Excel form, and the document says why", async (): Promise<void> => {
+  const roots = await wrapper();
+  // The wrapper has them; a cell cannot hold the callbacks that they need.
+  assert.equal(typeof roots.solveSystem, "function");
+  assert.equal(typeof roots.solveSystemWithJacobian, "function");
+  const doc = readFileSync(new URL("../../docs/excel.md", import.meta.url), "utf8");
+  assert.match(doc, /### `solve_system` and `solve_system_with_jacobian`\n\nNot in Excel\./);
+  assert.match(doc, /A cell cannot hold such a function/);
 });

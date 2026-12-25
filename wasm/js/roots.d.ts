@@ -46,11 +46,36 @@ export interface Solvers {
   halley(f: FnD2, a: number, b: number, x0: number, options?: Options): Root;
   expandBracket(f: Fn, a: number, b: number, factor: number, maxSteps: number): Bracket;
 }
+/** Fills n residuals (or the row-major n*n Jacobian); null or false refuses the point. */
+export type SystemFn = (x: number[]) => ArrayLike<number> | null | false;
+export interface SystemOptions {
+  fTol?: number;
+  xTol?: number;
+  maxEvals?: number;
+  scale?: ArrayLike<number>;
+  step?: ArrayLike<number>;
+}
+export interface SystemRoot {
+  x: number[];
+  f: number[];
+  stop: 'residual' | 'step' | 'no_progress' | 'evaluation_limit';
+  residual: number;
+  condition: number;
+  iterations: number;
+  evaluations: number;
+  jacobianEvaluations: number;
+}
 export interface Roots {
   version: string;
   exports: WebAssembly.Exports;
   f64: Solvers;
   f32: Solvers;
+  /** Length of the work memory for n unknowns: 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
+  systemWorkLen(n: number): number;
+  systemDefaults(): Required<Pick<SystemOptions, 'fTol' | 'xTol' | 'maxEvals'>>;
+  solveSystem(f: SystemFn, x0: ArrayLike<number>, options?: SystemOptions): SystemRoot;
+  solveSystemWithJacobian(f: SystemFn, jac: SystemFn, x0: ArrayLike<number>,
+    options?: SystemOptions): SystemRoot;
 }
 export declare class RootsError extends Error {
   name: 'RootsError';

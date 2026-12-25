@@ -101,6 +101,8 @@ Each function has its own section below. Click a name in the table to go there.
 | [`Options.Tolerance`](#optionstolerance) | Tells you how narrow the final interval must be at a given point. |
 | [`Options.Converged`](#optionsconverged) | Tells you if an interval is narrow enough. |
 | [`Options.Validate`](#optionsvalidate) | Checks that your settings make sense. |
+| [`SolveSystem`](#solvesystem) | Finds the root of a small system of equations; the slopes are found by differences. |
+| [`SolveSystemWithJacobian`](#solvesystemwithjacobian) | The same, and you give the Jacobian. |
 
 Not in this language: AttachDerivative, BisectBatch, ChandrupatlaBatch, BatchKernel.
 The Go module has no batch functions and no function that gives the derivative of a root.
@@ -603,6 +605,95 @@ fmt.Println(errors.Is(err, roots.ErrInvalidInput))
 ```text
 invalid input: xtol must be finite and at least 0
 true
+```
+
+### `SolveSystem`
+
+- **In plain words:** Finds the point where n equations are all zero at the same time. Use it when you have a few unknowns and no formula for the slopes.
+
+- **Call:** `func SolveSystem[T Float](f func(x, out []T) bool, x []T, o SystemOptions[T]) (SystemRoot[T], error)`
+  Single precision: use `float32` values. Then the result is a `SystemRoot[float32]`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | `func(x, out []T) bool` | unknowns in, equations out | Your function. It fills `out` with the n residuals. It returns `false` for a point that is not allowed. | The residuals at the start point are finite. |
+  | `x` | `[]T` | unknowns | The start point. It is not changed. | 1 to 50 finite values. |
+  | `o` | `SystemOptions[T]` | `FTol`: equations; `XTol`: unknowns | The settings. Get them from `DefaultSystemOptions`. | `FTol` and `XTol` are finite and at least 0. `MaxEvals` is at least 1. `Scale` and `Step` are nil or n finite values above 0. |
+- **Result:** A `SystemRoot[T]` (and an `error`). Fields: `X` and `F` (`[]T`: the root and the residuals there), `Stop` (`SystemResidual`, `SystemStep`, `SystemNoProgress` or `SystemEvaluationLimit`), `Residual` (largest absolute residual), `Iterations`, `Evaluations`, `JacobianEvaluations` (`uint32`) and `Condition` (condition estimate of the Jacobian). `SystemNoProgress` means the point may be a local minimum and no root.
+- **Errors:**
+  - `ErrInvalidInput` (`*InvalidInputError`). Cause: n is not from 1 to 50, the start point or an option is not valid, or a callback refuses the start point or a difference step. Correct it: Correct the argument that `Reason` names.
+  - `ErrNonFiniteValue` (`*NonFiniteValueError[T]`). Cause: `f` returned NaN or infinity at the start point or in a difference step. Correct it: Make `f` return finite numbers.
+- **Method:** Powell's dogleg method with Broyden updates and a forward difference Jacobian.
+- **Example:**
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystem(f, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
+```
+
+### `SolveSystemWithJacobian`
+
+- **In plain words:** The same as `SolveSystem`, and you give the Jacobian. Use it when the Jacobian is easy to write: it needs fewer calls of `f`.
+
+- **Call:** `func SolveSystemWithJacobian[T Float](f, jac func(x, out []T) bool, x []T, o SystemOptions[T]) (SystemRoot[T], error)`
+  Single precision: use `float32` values. Then the result is a `SystemRoot[float32]`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | `func(x, out []T) bool` | unknowns in, equations out | Your function. It fills `out` with the n residuals. It returns `false` for a point that is not allowed. | The residuals at the start point are finite. |
+  | `jac` | `func(x, out []T) bool` | equations per unknown | Your Jacobian. It fills the row-major n by n matrix: `out[i*n+j]` is the derivative of equation i by unknown j. It returns `false` for a point that is not allowed. | Finite entries. `o.Step` is not used. |
+  | `x` | `[]T` | unknowns | The start point. It is not changed. | 1 to 50 finite values. |
+  | `o` | `SystemOptions[T]` | `FTol`: equations; `XTol`: unknowns | The settings. Get them from `DefaultSystemOptions`. | `FTol` and `XTol` are finite and at least 0. `MaxEvals` is at least 1. `Scale` and `Step` are nil or n finite values above 0. |
+- **Result:** A `SystemRoot[T]` (and an `error`). Fields: `X` and `F` (`[]T`: the root and the residuals there), `Stop` (`SystemResidual`, `SystemStep`, `SystemNoProgress` or `SystemEvaluationLimit`), `Residual` (largest absolute residual), `Iterations`, `Evaluations`, `JacobianEvaluations` (`uint32`) and `Condition` (condition estimate of the Jacobian). `SystemNoProgress` means the point may be a local minimum and no root.
+- **Errors:**
+  - `ErrInvalidInput` (`*InvalidInputError`). Cause: n is not from 1 to 50, the start point or an option is not valid, or a callback refuses the start point or a difference step. Correct it: Correct the argument that `Reason` names.
+  - `ErrNonFiniteValue` (`*NonFiniteValueError[T]`). Cause: `f` returned NaN or infinity at the start point or in a difference step. Correct it: Make `f` return finite numbers.
+- **Method:** The method of `SolveSystem` with your Jacobian.
+- **Example:**
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+jac := func(x, out []float64) bool {
+	out[0], out[1], out[2], out[3] = 2*x[0], 2*x[1], x[1], x[0]
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystemWithJacobian(f, jac, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
 ```
 
 ## Errors

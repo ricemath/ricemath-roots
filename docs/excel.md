@@ -68,6 +68,10 @@ A cell cannot hold a callback. A function that needs your own code has no Excel 
 
 Not in this language: expand_bracket, attach_derivative
 
+### `solve_system` and `solve_system_with_jacobian`
+
+Not in Excel. These two functions find the root of a system of n equations in n unknowns. Each one needs your own function that fills n residuals (and, for the second, a Jacobian function). A cell cannot hold such a function, and a function of the add-in gets only numbers from cells. So the add-in has no `=ROOTS.` form for them. Use the [JavaScript module](wasm.md): `solveSystem` and `solveSystemWithJacobian`, in `wasm/js`.
+
 ### `bisect`
 
 **In plain words:** Finds a root by cutting the interval in half again and again. Use it when you want the simplest and most certain method. It is slow, but it always works on a valid bracket.
