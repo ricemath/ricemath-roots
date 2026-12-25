@@ -274,7 +274,6 @@ Every solver method calls the `_detail` entry of the C library, so that every fa
 The C functions below have no call of their own. Each does the same as its `_detail` entry and gives
 less error data, so the PHP method of the same name uses the `_detail` entry:
 
-- `rm_roots_system_work_len`
 - `rm_roots_system_options_default`
 - `rm_roots_system_options_default_f32`
 - `rm_roots_solve_system`

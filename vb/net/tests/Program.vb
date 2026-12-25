@@ -85,7 +85,7 @@ Module Tests
             Dim listed = Regex.IsMatch(page, "^Not in Visual Basic:.*\b" & c & "\b", RegexOptions.Multiline)
             Check(found OrElse listed, c & " has no method " & name & " and no reason on the page")
         Next
-        Check(count = 47, "header function count " & count.ToString(CultureInfo.InvariantCulture))
+        Check(count = 46, "header function count " & count.ToString(CultureInfo.InvariantCulture))
     End Sub
 
     Private Sub Replay(catalogPath As String, headerPath As String)
