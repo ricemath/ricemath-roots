@@ -226,7 +226,7 @@ fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
     }
     let mut b = derivative(&a, d)?;
     primitive(&mut b)?;
-    let g;
+    let mut g;
     // Euclid with pseudo-remainders: the last nonzero member is the gcd.
     let mut x = a;
     let mut y = b;
