@@ -1,4 +1,16 @@
 with Ada.Numerics.Generic_Elementary_Functions;
+pragma
+  Annotate
+    (GNATcheck,
+     Exempt_On,
+     "Metrics_LSLOC",
+     "One dogleg algorithm shares one work record; subunits would copy it");
+pragma
+  Annotate
+    (GNATcheck,
+     Exempt_On,
+     "Improper_Returns",
+     "An early exit returns the failed outcome at once; a flag would be longer");
 
 package body Ricemath_Roots.Generic_Systems
   with SPARK_Mode => Off
@@ -737,3 +749,5 @@ is
       return Run (X0, O);
    end Solve_System_With_Jacobian;
 end Ricemath_Roots.Generic_Systems;
+pragma Annotate (GNATcheck, Exempt_Off, "Improper_Returns");
+pragma Annotate (GNATcheck, Exempt_Off, "Metrics_LSLOC");
