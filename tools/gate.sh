@@ -1179,7 +1179,7 @@ mkdir -p target/kotlin/classes
 kotlinc -Werror -jvm-target 22 -cp "target/java/classes:$KOTLIN_STDLIB" -d target/kotlin/classes \
   kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt kotlin/src/test/kotlin/com/ricemath/roots/kotlin/*.kt \
   kotlin/src/test/kotlin/com/ricemath/roots/*.kt
-for test in coverage errors "replay target/python/catalog_results.tsv" documentation; do
+for test in coverage errors systems "replay target/python/catalog_results.tsv" documentation; do
   # shellcheck disable=SC2086
   java --enable-native-access=ALL-UNNAMED \
     -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \

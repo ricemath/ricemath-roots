@@ -76,6 +76,43 @@ Public Type RmErrorF32
     reason(0 To 63) As Byte
 End Type
 
+' System solvers: x and the work area are arrays that the caller owns; pass the address of
+' the first element with VarPtr(x(0)). The callback has the form of the C type, with LongPtr
+' for the three pointers and a Long result (nonzero to go on, 0 to refuse the point).
+Public Type RmSystemOptions
+    f_tol As Double
+    x_tol As Double
+    max_evals As Long
+    scale As LongPtr
+    step As LongPtr
+End Type
+
+Public Type RmSystemOptionsF32
+    f_tol As Single
+    x_tol As Single
+    max_evals As Long
+    scale As LongPtr
+    step As LongPtr
+End Type
+
+Public Type RmSystemResult
+    residual As Double
+    condition As Double
+    iterations As Long
+    evaluations As Long
+    jacobian_evaluations As Long
+    stop As Long
+End Type
+
+Public Type RmSystemResultF32
+    residual As Single
+    condition As Single
+    iterations As Long
+    evaluations As Long
+    jacobian_evaluations As Long
+    stop As Long
+End Type
+
 Private Declare PtrSafe Function lstrlenA Lib "kernel32" (ByVal p As LongPtr) As Long
 Private Declare PtrSafe Sub RtlMoveMemory Lib "kernel32" (ByRef dest As Any, _
     ByVal src As LongPtr, ByVal n As LongPtr)
@@ -138,6 +175,13 @@ Private Declare PtrSafe Function rm_roots_quadratic_f32 Lib "ricemath_roots_capi
 Private Declare PtrSafe Function rm_roots_cubic_f32 Lib "ricemath_roots_capi.dll" (ByVal a As Single, ByVal b As Single, ByVal c As Single, ByVal d As Single, ByVal re As LongPtr, ByVal im As LongPtr, ByRef detail As RmErrorF32) As Long
 Private Declare PtrSafe Function rm_roots_polynomial_f32 Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal work As LongPtr, ByVal work_len As LongPtr, ByVal max_iter As Long, ByVal sweeps As LongPtr, ByRef detail As RmErrorF32) As Long
 Private Declare PtrSafe Function rm_roots_polynomial_errors_f32 Lib "ricemath_roots_capi.dll" (ByVal coefficients As LongPtr, ByVal count As LongPtr, ByVal re As LongPtr, ByVal im As LongPtr, ByVal errors As LongPtr, ByRef detail As RmErrorF32) As Long
+Private Declare PtrSafe Function rm_roots_system_work_len Lib "ricemath_roots_capi.dll" (ByVal n As Long) As Long
+Private Declare PtrSafe Function rm_roots_system_options_default Lib "ricemath_roots_capi.dll" (ByRef out As RmSystemOptions) As Long
+Private Declare PtrSafe Function rm_roots_system_options_default_f32 Lib "ricemath_roots_capi.dll" (ByRef out As RmSystemOptionsF32) As Long
+Private Declare PtrSafe Function rm_roots_solve_system Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal ctx As LongPtr, ByVal n As Long, ByVal x As LongPtr, ByVal fx As LongPtr, ByRef options As RmSystemOptions, ByVal work As LongPtr, ByVal work_len As Long, ByRef out As RmSystemResult, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_solve_system_f32 Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal ctx As LongPtr, ByVal n As Long, ByVal x As LongPtr, ByVal fx As LongPtr, ByRef options As RmSystemOptionsF32, ByVal work As LongPtr, ByVal work_len As Long, ByRef out As RmSystemResultF32, ByRef detail As RmErrorF32) As Long
+Private Declare PtrSafe Function rm_roots_solve_system_with_jacobian Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal jac As LongPtr, ByVal ctx As LongPtr, ByVal n As Long, ByVal x As LongPtr, ByVal fx As LongPtr, ByRef options As RmSystemOptions, ByVal work As LongPtr, ByVal work_len As Long, ByRef out As RmSystemResult, ByRef detail As RmError) As Long
+Private Declare PtrSafe Function rm_roots_solve_system_with_jacobian_f32 Lib "ricemath_roots_capi.dll" (ByVal f As LongPtr, ByVal jac As LongPtr, ByVal ctx As LongPtr, ByVal n As Long, ByVal x As LongPtr, ByVal fx As LongPtr, ByRef options As RmSystemOptionsF32, ByVal work As LongPtr, ByVal work_len As Long, ByRef out As RmSystemResultF32, ByRef detail As RmErrorF32) As Long
 Private Declare PtrSafe Function rm_roots_status_name Lib "ricemath_roots_capi.dll" (ByVal status As Long) As LongPtr
 Private Declare PtrSafe Function rm_roots_version Lib "ricemath_roots_capi.dll" () As LongPtr
 

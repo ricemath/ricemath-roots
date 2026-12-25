@@ -38,11 +38,11 @@ STRUCTS = {
     "rm_roots_bracket_f32": "RmBracketF32",
     "rm_roots_error": "RmError",
     "rm_roots_error_f32": "RmErrorF32",
+    "rm_roots_system_options": "RmSystemOptions",
+    "rm_roots_system_options_f32": "RmSystemOptionsF32",
+    "rm_roots_system_result": "RmSystemResult",
+    "rm_roots_system_result_f32": "RmSystemResultF32",
 }
-
-
-# The VBA module has no system solver yet: the struct types of these calls have no VBA form.
-NOT_IN_VBA = re.compile(r"rm_roots_(solve_system\w*|system_options_default\w*)")
 
 
 def fail(message: str) -> NoReturn:
@@ -53,7 +53,7 @@ def fail(message: str) -> NoReturn:
 def vba_param(ctype: str, name: str) -> str:
     """Return the VBA parameter text of one C parameter."""
     ctype = ctype.strip()
-    if re.fullmatch(r"rm_roots_fn\w*", ctype):
+    if re.fullmatch(r"rm_roots_(?:system_)?fn\w*", ctype):
         return f"ByVal {name} As LongPtr"
     if ctype in SCALAR:
         return SCALAR[ctype].format(n=name)
@@ -69,7 +69,7 @@ def vba_param(ctype: str, name: str) -> str:
 def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
     """Return (name, return type, [(ctype, name)]) for each function of the header."""
     out = []
-    pat = r"^(const char \*|int32_t )(rm_roots_\w+)\(([^)]*)\);"
+    pat = r"^(const char \*|int32_t |uint32_t )(rm_roots_\w+)\(([^)]*)\);"
     for m in re.finditer(pat, header, re.MULTILINE):
         params = []
         text = " ".join(m.group(3).split())
@@ -85,8 +85,7 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
                         mm.group(2),
                     )
                 )
-        if not NOT_IN_VBA.fullmatch(m.group(2)):
-            out.append((m.group(2), m.group(1).strip(), params))
+        out.append((m.group(2), m.group(1).strip(), params))
     return out
 
 
@@ -176,6 +175,43 @@ Public Type RmErrorF32
     f_lo As Single
     f_hi As Single
     reason(0 To 63) As Byte
+End Type
+
+' System solvers: x and the work area are arrays that the caller owns; pass the address of
+' the first element with VarPtr(x(0)). The callback has the form of the C type, with LongPtr
+' for the three pointers and a Long result (nonzero to go on, 0 to refuse the point).
+Public Type RmSystemOptions
+    f_tol As Double
+    x_tol As Double
+    max_evals As Long
+    scale As LongPtr
+    step As LongPtr
+End Type
+
+Public Type RmSystemOptionsF32
+    f_tol As Single
+    x_tol As Single
+    max_evals As Long
+    scale As LongPtr
+    step As LongPtr
+End Type
+
+Public Type RmSystemResult
+    residual As Double
+    condition As Double
+    iterations As Long
+    evaluations As Long
+    jacobian_evaluations As Long
+    stop As Long
+End Type
+
+Public Type RmSystemResultF32
+    residual As Single
+    condition As Single
+    iterations As Long
+    evaluations As Long
+    jacobian_evaluations As Long
+    stop As Long
 End Type
 
 Private Declare PtrSafe Function lstrlenA Lib "kernel32" (ByVal p As LongPtr) As Long
@@ -269,7 +305,7 @@ End Function
 def build() -> str:
     """Return the text of the whole module."""
     funcs = parse(HEADER.read_text(encoding="utf-8"))
-    if len(funcs) < 40:
+    if len(funcs) < 49:
         fail(f"ERROR: gen_vba: only {len(funcs)} functions in the header")
     body = "\n".join(declares(funcs)) + "\n"
     return (TOP + body + BOTTOM + "\n" + wrappers()).replace("\n", "\r\n")
