@@ -11,14 +11,13 @@ use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
-    RmRootsSystemOptions, RmRootsSystemResult, rm_roots_solve_system,
-    rm_roots_solve_system_with_jacobian, rm_roots_system_options_default,
-    rm_roots_system_work_len,
-    rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
-    rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
-    rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
-    rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders, rm_roots_ridders_f32,
-    rm_roots_status_name, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+    RmRootsSystemOptions, RmRootsSystemResult, rm_roots_bisect, rm_roots_bisect_f32,
+    rm_roots_brent, rm_roots_brent_f32, rm_roots_chandrupatla, rm_roots_chandrupatla_f32,
+    rm_roots_expand_bracket, rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32,
+    rm_roots_itp, rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders,
+    rm_roots_ridders_f32, rm_roots_solve_system, rm_roots_solve_system_with_jacobian,
+    rm_roots_status_name, rm_roots_system_options_default, rm_roots_system_work_len,
+    rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
 };
 
 #[cfg(feature = "catalog")]
