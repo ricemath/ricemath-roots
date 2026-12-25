@@ -42,7 +42,7 @@ public final class CoverageTest {
             if (!page.contains(token)) throw new AssertionError("Missing user-page content: " + token);
         }
         for (String name : List.of("bisect", "brent", "toms748", "chandrupatla", "itp", "ridders",
-                "newton", "halley", "expandBracket", "optionsDefault", "version", "statusName")) {
+                "newton", "halley", "expandBracket", "quadratic", "cubic", "polynomial", "polynomialErrors", "optionsDefault", "version", "statusName")) {
             if (!page.contains("### " + name)) throw new AssertionError("Missing function " + name);
         }
         System.out.println("Java header and user page: " + count + " functions covered");

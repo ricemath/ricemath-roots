@@ -263,6 +263,64 @@ Create a new options record to choose different tolerances.
 `statusName(ErrorKind kind)` calls `rm_roots_status_name` and returns its text name.
 It accepts an enum, including `OK`, and never exposes a numeric status.
 
+### quadratic
+
+**In plain words:** Finds both roots of `a x^2 + b x + c`, real or complex. Use `quadratic(double a, double b, double c)`. The `float` overload takes float values.
+
+**Inputs:** `a`, `b` and `c` are finite numbers with no unit; `a` is not 0.
+
+**Result:** An array of 2 `Roots.Complex` (or `ComplexF32`) records with `re` and `im`.
+
+**It fails when:** `a` is 0 or an input is not finite. The method throws `RootsException` with kind `INVALID_INPUT`.
+
+### cubic
+
+**In plain words:** Finds the 3 roots of `a x^3 + b x^2 + c x + d`, real or complex. Use `cubic(a, b, c, d)`.
+
+**Inputs:** `a`, `b`, `c` and `d` are finite numbers with no unit; `a` is not 0.
+
+**Result:** An array of 3 complex records.
+
+**It fails when:** `a` is 0 or an input is not finite.
+
+### polynomial
+
+**In plain words:** Finds all roots of a polynomial of any degree, real and complex. Use `polynomial(double[] coefficients, long maxIter)`. The `float[]` overload takes float values.
+
+**Inputs:** `coefficients` holds the constant term first, at least 2 finite values, and the last one is not 0. `maxIter` is the largest number of sweeps (a count, 1 or more; 100 is the default).
+
+**Result:** An array of `coefficients.length - 1` complex records. Conjugate roots come as exact pairs.
+
+**It fails when:** an input is not valid (kind `INVALID_INPUT`), or `maxIter` sweeps are not enough (kind `ITERATION_LIMIT`; the best partial estimate is not returned in Java).
+
+### polynomialErrors
+
+**In plain words:** Gives, for each root, a bound of its distance to the nearest true root. Use it after `polynomial`: `polynomialErrors(coefficients, roots)`.
+
+**Inputs:** The same coefficients and the roots from `polynomial`.
+
+**Result:** An array with one bound per root, in the unit of the roots.
+
+**It fails when:** an input is not finite or the lengths do not fit.
+
+### polynomialWorkLen
+
+`polynomialWorkLen(long degree)` returns the length of the work buffer that the C function needs. The Java methods allocate it for you.
+
+Example of `polynomial`:
+
+```java
+Roots.Complex[] r = Roots.polynomial(new double[] {-2.0, 0.0, 1.0}, 100);
+double lo = Math.min(r[0].re(), r[1].re()), hi = Math.max(r[0].re(), r[1].re());
+System.out.printf("%.6f %.6f%n", lo, hi);
+```
+
+Output:
+
+```text
+-1.414214 1.414214
+```
+
 ### Detail methods
 
 `bisectDetail`, `brentDetail`, `toms748Detail`, `chandrupatlaDetail`, `itpDetail`,

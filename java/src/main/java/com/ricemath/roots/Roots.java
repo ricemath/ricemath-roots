@@ -1055,6 +1055,226 @@ public final class Roots {
     public static String version() {
         return ((MemorySegment) invoke("version", FunctionDescriptor.of(P))).reinterpret(256).getString(0);
     }
+    /** A root with real and imaginary parts, from the double functions.
+     *
+     * @param re real part
+     *
+     * @param im imaginary part
+     */
+    public record Complex(double re, double im) {}
+
+    /** A root with real and imaginary parts, from the float functions.
+     *
+     * @param re real part
+     *
+     * @param im imaginary part
+     */
+    public record ComplexF32(float re, float im) {}
+
+    private static MemorySegment values(Arena arena, double[] data, boolean single) {
+        MemorySegment s = arena.allocate(Math.max(1L, data.length) * (single ? 4L : 8L), 8);
+        for (int k = 0; k < data.length; k++) put(s, (long) k * (single ? 4 : 8), data[k], single);
+        return s;
+    }
+
+    private static double[] read(MemorySegment s, int n, boolean single) {
+        double[] r = new double[n];
+        for (int k = 0; k < n; k++) r[k] = number(s, (long) k * (single ? 4 : 8), single);
+        return r;
+    }
+
+    private static Object pairs(MemorySegment re, MemorySegment im, int n, boolean single) {
+        double[] a = read(re, n, single), b = read(im, n, single);
+        if (single) {
+            ComplexF32[] r = new ComplexF32[n];
+            for (int k = 0; k < n; k++) r[k] = new ComplexF32((float) a[k], (float) b[k]);
+            return r;
+        }
+        Complex[] r = new Complex[n];
+        for (int k = 0; k < n; k++) r[k] = new Complex(a[k], b[k]);
+        return r;
+    }
+
+    private static Object smallRoots(String name, double[] in, boolean single) {
+        try (Arena arena = Arena.ofConfined()) {
+            int n = in.length - 1;
+            MemorySegment re = arena.allocate(8L * n, 8), im = arena.allocate(8L * n, 8);
+            MemorySegment detail = arena.allocate(120, 8);
+            MemoryLayout t = single ? F : D;
+            List<MemoryLayout> types = new ArrayList<>();
+            List<Object> args = new ArrayList<>();
+            for (double v : in) { types.add(t); args.add(scalar(v, single)); }
+            types.addAll(List.of(P, P, P)); args.add(re); args.add(im); args.add(detail);
+            int status = (int) invoke(name + (single ? "_f32" : ""),
+                    FunctionDescriptor.of(I, types.toArray(MemoryLayout[]::new)), args.toArray());
+            check(status, detail, single);
+            return pairs(re, im, n, single);
+        }
+    }
+
+    private static Object polynomialRoots(double[] c, long maxIter, boolean single) {
+        Objects.requireNonNull(c);
+        try (Arena arena = Arena.ofConfined()) {
+            int n = Math.max(c.length - 1, 0);
+            long workLen = polynomialWorkLen(n);
+            MemorySegment coefficients = values(arena, c, single);
+            MemorySegment re = arena.allocate(Math.max(8L * n, 1), 8), im = arena.allocate(Math.max(8L * n, 1), 8);
+            MemorySegment work = arena.allocate(Math.max(8L * workLen, 1), 8);
+            MemorySegment detail = arena.allocate(120, 8);
+            int status = (int) invoke("polynomial" + (single ? "_f32" : ""),
+                    FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P, P, P, ValueLayout.JAVA_LONG, I, P, P),
+                    coefficients, (long) c.length, re, im, work, workLen, count(maxIter), MemorySegment.NULL, detail);
+            check(status, detail, single);
+            return pairs(re, im, n, single);
+        }
+    }
+
+    private static double[] polynomialBounds(double[] c, double[] re, double[] im, boolean single) {
+        Objects.requireNonNull(c);
+        if (re.length != im.length) throw new IllegalArgumentException("re and im differ in length");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment errors = arena.allocate(Math.max(8L * re.length, 1), 8);
+            MemorySegment detail = arena.allocate(120, 8);
+            int status = (int) invoke("polynomial_errors" + (single ? "_f32" : ""),
+                    FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P, P, P, P),
+                    values(arena, c, single), (long) c.length, values(arena, re, single), values(arena, im, single),
+                    errors, detail);
+            check(status, detail, single);
+            return read(errors, re.length, single);
+        }
+    }
+
+    private static double[] widen(float[] v) {
+        double[] r = new double[v.length];
+        for (int k = 0; k < v.length; k++) r[k] = v[k];
+        return r;
+    }
+
+    /** Roots of a x^2 + b x + c. It throws RootsException when a is 0 or an input is not finite.
+     *
+     * @param a coefficient of x^2
+     *
+     * @param b coefficient of x
+     *
+     * @param c constant term
+     *
+     * @return the 2 roots
+     */
+    public static Complex[] quadratic(double a, double b, double c) {
+        return (Complex[]) smallRoots("quadratic", new double[] {a, b, c}, false);
+    }
+
+    /** Roots of a x^2 + b x + c, in float.
+     *
+     * @param a coefficient of x^2
+     *
+     * @param b coefficient of x
+     *
+     * @param c constant term
+     *
+     * @return the 2 roots
+     */
+    public static ComplexF32[] quadratic(float a, float b, float c) {
+        return (ComplexF32[]) smallRoots("quadratic", new double[] {a, b, c}, true);
+    }
+
+    /** Roots of a x^3 + b x^2 + c x + d. It throws RootsException when a is 0 or an input is not finite.
+     *
+     * @param a coefficient of x^3
+     *
+     * @param b coefficient of x^2
+     *
+     * @param c coefficient of x
+     *
+     * @param d constant term
+     *
+     * @return the 3 roots
+     */
+    public static Complex[] cubic(double a, double b, double c, double d) {
+        return (Complex[]) smallRoots("cubic", new double[] {a, b, c, d}, false);
+    }
+
+    /** Roots of a x^3 + b x^2 + c x + d, in float.
+     *
+     * @param a coefficient of x^3
+     *
+     * @param b coefficient of x^2
+     *
+     * @param c coefficient of x
+     *
+     * @param d constant term
+     *
+     * @return the 3 roots
+     */
+    public static ComplexF32[] cubic(float a, float b, float c, float d) {
+        return (ComplexF32[]) smallRoots("cubic", new double[] {a, b, c, d}, true);
+    }
+
+    /** All roots of a polynomial. The constant term comes first. It throws RootsException
+     * (ITERATION_LIMIT) when maxIter sweeps are not enough.
+     *
+     * @param coefficients constant term first, at least 2 values, finite, last not 0
+     *
+     * @param maxIter largest number of sweeps, 1 or more (100 is the default)
+     *
+     * @return the roots, length coefficients.length - 1
+     */
+    public static Complex[] polynomial(double[] coefficients, long maxIter) {
+        return (Complex[]) polynomialRoots(coefficients, maxIter, false);
+    }
+
+    /** All roots of a polynomial, in float.
+     *
+     * @param coefficients constant term first, at least 2 values, finite, last not 0
+     *
+     * @param maxIter largest number of sweeps, 1 or more (100 is the default)
+     *
+     * @return the roots, length coefficients.length - 1
+     */
+    public static ComplexF32[] polynomial(float[] coefficients, long maxIter) {
+        return (ComplexF32[]) polynomialRoots(widen(coefficients), maxIter, true);
+    }
+
+    /** For each given root, a bound of the distance to the nearest true root.
+     *
+     * @param coefficients constant term first
+     *
+     * @param roots the roots, length coefficients.length - 1
+     *
+     * @return one bound per root
+     */
+    public static double[] polynomialErrors(double[] coefficients, Complex[] roots) {
+        double[] re = new double[roots.length], im = new double[roots.length];
+        for (int k = 0; k < roots.length; k++) { re[k] = roots[k].re(); im[k] = roots[k].im(); }
+        return polynomialBounds(coefficients, re, im, false);
+    }
+
+    /** For each given root, a bound of the distance to the nearest true root, in float.
+     *
+     * @param coefficients constant term first
+     *
+     * @param roots the roots, length coefficients.length - 1
+     *
+     * @return one bound per root
+     */
+    public static float[] polynomialErrors(float[] coefficients, ComplexF32[] roots) {
+        double[] re = new double[roots.length], im = new double[roots.length];
+        for (int k = 0; k < roots.length; k++) { re[k] = roots[k].re(); im[k] = roots[k].im(); }
+        double[] r = polynomialBounds(widen(coefficients), re, im, true);
+        float[] out = new float[r.length];
+        for (int k = 0; k < r.length; k++) out[k] = (float) r[k];
+        return out;
+    }
+
+    /** Length in elements of the work buffer for a polynomial of the given degree.
+     *
+     * @param degree the degree
+     *
+     * @return the work length
+     */
+    public static long polynomialWorkLen(long degree) {
+        return (long) invoke("polynomial_work_len", FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG), degree);
+    }
     /** Read a native status name.
      * @param kind error kind
      * @return native name */

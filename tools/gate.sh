@@ -1068,7 +1068,7 @@ javac --release 22 -Xlint:all -Werror -d target/java/classes \
   java/src/main/java/com/ricemath/roots/*.java java/src/test/java/com/ricemath/roots/*.java
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc \
   java/src/main/java/com/ricemath/roots/*.java
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+for test in CoverageTest PolynomialTest BindingTest ReplayTest LoaderTest DocumentationTest; do
   java --enable-native-access=ALL-UNNAMED \
     -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
     -cp target/java/classes "com.ricemath.roots.$test" target/python/catalog_results.tsv

@@ -39,7 +39,7 @@ public final class DocumentationTest {
             if (child.exitValue() != 0 || !output.equals(expected) || !error.isBlank()) throw new AssertionError(output + error);
             count++;
         }
-        if (count != 2) throw new AssertionError("expected complete solve and error examples");
-        System.out.println("Java user page: both examples compile and print the documented output");
+        if (count != 3) throw new AssertionError("expected complete solve, error and polynomial examples");
+        System.out.println("Java user page: all three examples compile and print the documented output");
     }
 }
