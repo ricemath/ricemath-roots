@@ -13,11 +13,12 @@ use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
     RmRootsSystemOptions, RmRootsSystemResult, rm_roots_bisect, rm_roots_bisect_f32,
     rm_roots_brent, rm_roots_brent_f32, rm_roots_chandrupatla, rm_roots_chandrupatla_f32,
-    rm_roots_expand_bracket, rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32,
-    rm_roots_itp, rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders,
-    rm_roots_ridders_f32, rm_roots_solve_system, rm_roots_solve_system_with_jacobian,
-    rm_roots_status_name, rm_roots_system_options_default, rm_roots_system_work_len,
-    rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+    rm_roots_cubic, rm_roots_expand_bracket, rm_roots_expand_bracket_f32, rm_roots_halley,
+    rm_roots_halley_f32, rm_roots_itp, rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32,
+    rm_roots_polynomial, rm_roots_polynomial_errors, rm_roots_polynomial_work_len,
+    rm_roots_quadratic, rm_roots_ridders, rm_roots_ridders_f32, rm_roots_solve_system,
+    rm_roots_solve_system_with_jacobian, rm_roots_status_name, rm_roots_system_options_default,
+    rm_roots_system_work_len, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
 };
 
 #[cfg(feature = "catalog")]
@@ -93,6 +94,8 @@ pub extern "C" fn rm_roots_wasm_catalog_eval(index: u32, x: f64) -> i32 {
 
 /// Status for a method outside 0 through 7; no callback is invoked.
 pub const RM_ROOTS_WASM_UNKNOWN_METHOD: i32 = 100;
+/// Status for a polynomial that has fewer than 2 or more than 129 coefficients.
+pub const RM_ROOTS_WASM_INVALID_INPUT: i32 = 3;
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
@@ -454,6 +457,139 @@ pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
         rm_roots_status_name(status)
     };
     addr32(ptr as usize)
+}
+/// Highest polynomial degree of the polynomial exports.
+const POLY_MAX: usize = 128;
+#[repr(C)]
+struct PolyBuffers {
+    coefficients: [f64; POLY_MAX + 1],
+    re: [f64; POLY_MAX],
+    im: [f64; POLY_MAX],
+    errors: [f64; POLY_MAX],
+    work: [f64; 3 * (POLY_MAX + 1)],
+    sweeps: u32,
+}
+struct PolyStorage(UnsafeCell<PolyBuffers>);
+// SAFETY: each instance has one thread; native callers must serialize all access.
+unsafe impl Sync for PolyStorage {}
+// SAFETY: the buffers hold only floats and one integer; zero is valid for every field.
+static POLY: PolyStorage = PolyStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
+/// Address of a polynomial float buffer: 0 coefficients, 1 real parts, 2 imaginary parts,
+/// 3 bounds, 4 work.
+macro_rules! poly_ptr {
+    ($cell:ident, $field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        unsafe { core::ptr::addr_of_mut!((*$cell).$field) }.cast::<f64>()
+    };
+}
+fn poly_floats(which: u32) -> *mut f64 {
+    let cell = POLY.0.get();
+    match which {
+        0 => poly_ptr!(cell, coefficients),
+        1 => poly_ptr!(cell, re),
+        2 => poly_ptr!(cell, im),
+        3 => poly_ptr!(cell, errors),
+        _ => poly_ptr!(cell, work),
+    }
+}
+fn poly_sweeps() -> *mut u32 {
+    // SAFETY: only an address is formed.
+    unsafe { core::ptr::addr_of_mut!((*POLY.0.get()).sweeps) }
+}
+/// Returns the address of a polynomial buffer: 0 coefficients (129 f64), 1 real parts, 2 imaginary
+/// parts, 3 distance bounds (128 f64 each), 4 the sweep count (one u32). An unknown index gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_poly_ptr(which: u32) -> u32 {
+    match which {
+        0..=3 => addr32(poly_floats(which) as usize),
+        4 => addr32(poly_sweeps() as usize),
+        _ => 0,
+    }
+}
+/// Returns the highest degree that the polynomial exports accept (128).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_poly_max_degree() -> u32 {
+    addr32(POLY_MAX)
+}
+/// Returns the work length for a polynomial of `degree`, which is `3 (degree + 1)`.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_work_len(degree: u32) -> u32 {
+    addr32(rm_roots_polynomial_work_len(degree as usize))
+}
+/// Roots of `a x^2 + b x + c` into the real-part and imaginary-part buffers (2 values each).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_quadratic(a: f64, b: f64, c: f64) -> i32 {
+    // SAFETY: both buffers hold at least 2 values; a null detail is allowed.
+    unsafe {
+        rm_roots_quadratic(
+            a,
+            b,
+            c,
+            poly_floats(1),
+            poly_floats(2),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// Roots of `a x^3 + b x^2 + c x + d` into the real-part and imaginary-part buffers (3 each).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_cubic(a: f64, b: f64, c: f64, d: f64) -> i32 {
+    // SAFETY: both buffers hold at least 3 values; a null detail is allowed.
+    unsafe {
+        rm_roots_cubic(
+            a,
+            b,
+            c,
+            d,
+            poly_floats(1),
+            poly_floats(2),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// All roots of the polynomial in the coefficient buffer (`count` values, 2 to 129), into the
+/// real-part and imaginary-part buffers; writes the sweep count. Status 4 keeps partial roots.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_roots(count: u32, max_iter: u32) -> i32 {
+    let count = count as usize;
+    if !(2..=POLY_MAX + 1).contains(&count) {
+        return RM_ROOTS_WASM_INVALID_INPUT;
+    }
+    // SAFETY: the buffers hold POLY_MAX + 1, POLY_MAX and 3 (POLY_MAX + 1) values, enough for
+    // `count`; the sweeps pointer is aligned and writable; a null detail is allowed.
+    unsafe {
+        rm_roots_polynomial(
+            poly_floats(0),
+            count,
+            poly_floats(1),
+            poly_floats(2),
+            poly_floats(4),
+            rm_roots_polynomial_work_len(count - 1),
+            max_iter,
+            poly_sweeps(),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// Distance bounds of the roots in the real-part and imaginary-part buffers for the polynomial in
+/// the coefficient buffer (`count` values, 2 to 129), into the bound buffer.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_errors(count: u32) -> i32 {
+    let count = count as usize;
+    if !(2..=POLY_MAX + 1).contains(&count) {
+        return RM_ROOTS_WASM_INVALID_INPUT;
+    }
+    // SAFETY: the buffers hold at least `count` and `count - 1` values; a null detail is allowed.
+    unsafe {
+        rm_roots_polynomial_errors(
+            poly_floats(0),
+            count,
+            poly_floats(1),
+            poly_floats(2),
+            poly_floats(3),
+            core::ptr::null_mut(),
+        )
+    }
 }
 /// Returns the address of the static nul-terminated core version.
 #[unsafe(no_mangle)]
