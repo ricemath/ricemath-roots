@@ -173,7 +173,7 @@ def _make(suffix: str, call: Callable, rows: int, n: int, failure: list) -> Call
             return 0
         try:
             values = _floats(call(tuple(x[i] for i in range(n))), rows)
-        except BaseException as error:
+        except BaseException as error:  # noqa: BLE001 - nothing may cross the C call; the error is re-raised by the caller
             _LOG.debug("system callback failed; kept for the caller", exc_info=True)
             failure.append(error)
             return 0
