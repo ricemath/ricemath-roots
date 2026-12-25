@@ -3,17 +3,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
+from collections.abc import Sequence
 from typing import TypeAlias
 
-from ._system import SystemOptions as SystemOptions
-from ._system import SystemRoot as SystemRoot
-from ._system import SystemStop as SystemStop
-from ._system import default_system_options as default_system_options
-from ._system import default_system_options_f32 as default_system_options_f32
-from ._system import solve_system as solve_system
-from ._system import solve_system_f32 as solve_system_f32
-from ._system import solve_system_with_jacobian as solve_system_with_jacobian
-from ._system import solve_system_with_jacobian_f32 as solve_system_with_jacobian_f32
 
 Fn: TypeAlias = Callable[[float], float]
 FnD1: TypeAlias = Callable[[float], tuple[float, float]]
@@ -121,3 +113,35 @@ def expand_bracket_f32(
     factor: float = 2.0,
     max_steps: int = 60,
 ) -> Bracket: ...
+
+class SystemStop(IntEnum):
+    RESIDUAL = 1
+    STEP = 2
+    NO_PROGRESS = 3
+    EVALUATION_LIMIT = 4
+
+@dataclass(frozen=True)
+class SystemOptions:
+    f_tol: float
+    x_tol: float
+    max_evals: int
+    scale: Sequence[float] | None = None
+    step: Sequence[float] | None = None
+
+@dataclass(frozen=True)
+class SystemRoot:
+    x: tuple[float, ...]
+    f: tuple[float, ...]
+    stop: SystemStop
+    residual: float
+    iterations: int
+    evaluations: int
+    jacobian_evaluations: int
+    condition: float
+
+def default_system_options() -> SystemOptions: ...
+def default_system_options_f32() -> SystemOptions: ...
+def solve_system(f: Callable, x0: Sequence[float], options: SystemOptions | None = None) -> SystemRoot: ...
+def solve_system_f32(f: Callable, x0: Sequence[float], options: SystemOptions | None = None) -> SystemRoot: ...
+def solve_system_with_jacobian(f: Callable, jac: Callable, x0: Sequence[float], options: SystemOptions | None = None) -> SystemRoot: ...
+def solve_system_with_jacobian_f32(f: Callable, jac: Callable, x0: Sequence[float], options: SystemOptions | None = None) -> SystemRoot: ...
