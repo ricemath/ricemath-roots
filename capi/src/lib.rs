@@ -468,6 +468,205 @@ expansion_export!(
     rm_roots_expand_bracket_f32,
     rm_roots_expand_bracket_detail_f32
 );
+// The caller guarantees that each non-null pointer is aligned, valid for the stated count and
+// free of data races. Polynomial exports: no callback; the detail is nullable.
+unsafe fn poly_slice<'a, T>(p: *const T, n: usize) -> Option<&'a [T]> {
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: the caller guarantees n readable elements at non-null p.
+    Some(unsafe { core::slice::from_raw_parts(p, n) })
+}
+unsafe fn poly_slice_mut<'a, T>(p: *mut T, n: usize) -> Option<&'a mut [T]> {
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: the caller guarantees n writable elements at non-null p.
+    Some(unsafe { core::slice::from_raw_parts_mut(p, n) })
+}
+fn poly_guard<T: Float>(
+    data: &mut RmRootsError<T>,
+    body: impl FnOnce() -> Result<(), Error<T>>,
+) -> i32 {
+    match std::panic::catch_unwind(core::panic::AssertUnwindSafe(body)) {
+        Ok(Ok(())) => RM_ROOTS_OK,
+        Ok(Err(e)) => error_detail(data, e),
+        Err(_) => RM_ROOTS_PANIC,
+    }
+}
+macro_rules! polynomial_exports {
+    ($t:ty, $quad:ident, $cubic:ident, $poly:ident, $errors:ident) => {
+        /// Roots of `a x^2 + b x + c`; `re` and `im` hold 2 elements each.
+        ///
+        /// # Safety
+        /// Non-null pointers must be valid for 2 elements; detail may be null.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $quad(
+            a: $t,
+            b: $t,
+            c: $t,
+            re: *mut $t,
+            im: *mut $t,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the caller guarantees valid detail storage.
+            unsafe {
+                with_detail(detail, |data| {
+                    // SAFETY: the caller guarantees 2 writable elements.
+                    let (Some(re), Some(im)) = (poly_slice_mut(re, 2), poly_slice_mut(im, 2))
+                    else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    poly_guard(data, || {
+                        let r = ricemath_roots::polynomial::quadratic_roots(a, b, c)?;
+                        re.copy_from_slice(&r.re);
+                        im.copy_from_slice(&r.im);
+                        Ok(())
+                    })
+                })
+            }
+        }
+        /// Roots of `a x^3 + b x^2 + c x + d`; `re` and `im` hold 3 elements each.
+        ///
+        /// # Safety
+        /// Non-null pointers must be valid for 3 elements; detail may be null.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cubic(
+            a: $t,
+            b: $t,
+            c: $t,
+            d: $t,
+            re: *mut $t,
+            im: *mut $t,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the caller guarantees valid detail storage.
+            unsafe {
+                with_detail(detail, |data| {
+                    // SAFETY: the caller guarantees 3 writable elements.
+                    let (Some(re), Some(im)) = (poly_slice_mut(re, 3), poly_slice_mut(im, 3))
+                    else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    poly_guard(data, || {
+                        let r = ricemath_roots::polynomial::cubic_roots(a, b, c, d)?;
+                        re.copy_from_slice(&r.re);
+                        im.copy_from_slice(&r.im);
+                        Ok(())
+                    })
+                })
+            }
+        }
+        /// All roots of the polynomial with `count` coefficients (constant term first).
+        ///
+        /// # Safety
+        /// `coefficients` has `count` elements, `re` and `im` have `count - 1`, `work` has
+        /// `work_len` elements; `sweeps` and `detail` may be null.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $poly(
+            coefficients: *const $t,
+            count: usize,
+            re: *mut $t,
+            im: *mut $t,
+            work: *mut $t,
+            work_len: usize,
+            max_iter: u32,
+            sweeps: *mut u32,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the caller guarantees valid detail storage.
+            unsafe {
+                with_detail(detail, |data| {
+                    let n = count.saturating_sub(1);
+                    // SAFETY: the caller guarantees the stated element counts.
+                    let (Some(c), Some(re), Some(im), Some(work)) = (
+                        poly_slice(coefficients, count),
+                        poly_slice_mut(re, n),
+                        poly_slice_mut(im, n),
+                        poly_slice_mut(work, work_len),
+                    ) else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    poly_guard(data, || {
+                        let mut roots =
+                            vec![ricemath_roots::polynomial::Complex::new(0.0 as $t, 0.0 as $t); n];
+                        let mut o = Options::<$t>::default();
+                        o.max_iter = max_iter;
+                        let result =
+                            ricemath_roots::polynomial::polynomial_roots(c, &mut roots, work, &o);
+                        // Partial roots are written for the iteration limit as well.
+                        for (k, z) in roots.iter().enumerate() {
+                            re[k] = z.re;
+                            im[k] = z.im;
+                        }
+                        let s = result?;
+                        if !sweeps.is_null() {
+                            // SAFETY: non-null sweeps is aligned and writable.
+                            unsafe { sweeps.write(s) };
+                        }
+                        Ok(())
+                    })
+                })
+            }
+        }
+        /// Distance bounds of given roots of the polynomial; `errors` has `count - 1` elements.
+        ///
+        /// # Safety
+        /// `coefficients` has `count` elements; `re`, `im` and `errors` have `count - 1`.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $errors(
+            coefficients: *const $t,
+            count: usize,
+            re: *const $t,
+            im: *const $t,
+            errors: *mut $t,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the caller guarantees valid detail storage.
+            unsafe {
+                with_detail(detail, |data| {
+                    let n = count.saturating_sub(1);
+                    // SAFETY: the caller guarantees the stated element counts.
+                    let (Some(c), Some(re), Some(im), Some(errors)) = (
+                        poly_slice(coefficients, count),
+                        poly_slice(re, n),
+                        poly_slice(im, n),
+                        poly_slice_mut(errors, n),
+                    ) else {
+                        return RM_ROOTS_NULL_POINTER;
+                    };
+                    poly_guard(data, || {
+                        let roots: Vec<_> = re
+                            .iter()
+                            .zip(im)
+                            .map(|(&r, &i)| ricemath_roots::polynomial::Complex::new(r, i))
+                            .collect();
+                        ricemath_roots::polynomial::polynomial_root_errors(c, &roots, errors)
+                    })
+                })
+            }
+        }
+    };
+}
+polynomial_exports!(
+    f64,
+    rm_roots_quadratic,
+    rm_roots_cubic,
+    rm_roots_polynomial,
+    rm_roots_polynomial_errors
+);
+polynomial_exports!(
+    f32,
+    rm_roots_quadratic_f32,
+    rm_roots_cubic_f32,
+    rm_roots_polynomial_f32,
+    rm_roots_polynomial_errors_f32
+);
+/// Length of the work buffer (in elements) for a polynomial of the given degree.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_polynomial_work_len(degree: usize) -> usize {
+    ricemath_roots::polynomial::polynomial_roots_work_len(degree)
+}
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {

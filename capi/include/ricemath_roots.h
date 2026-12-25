@@ -24,6 +24,7 @@
  */
 #ifndef RICEMATH_ROOTS_H
 #define RICEMATH_ROOTS_H
+#include <stddef.h>
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
@@ -178,6 +179,32 @@ int32_t rm_roots_expand_bracket_detail(rm_roots_fn f, void *ctx, double a, doubl
     double factor, uint32_t max_steps, rm_roots_bracket *out, rm_roots_error *detail);
 int32_t rm_roots_expand_bracket_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
     float factor, uint32_t max_steps, rm_roots_bracket_f32 *out, rm_roots_error_f32 *detail);
+/* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
+int32_t rm_roots_quadratic(double a, double b, double c, double *re, double *im, rm_roots_error *detail);
+/* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_cubic(double a, double b, double c, double d, double *re, double *im, rm_roots_error *detail);
+/* All roots of the polynomial of count coefficients, constant term first. re, im: count-1
+ * elements. work: work_len >= rm_roots_polynomial_work_len(count-1). max_iter >= 1 (100 is the default).
+ * sweeps may be null. Status 4 writes the partial roots. Statuses: 0, 3-7. */
+int32_t rm_roots_polynomial(const double *coefficients, size_t count, double *re, double *im,
+    double *work, size_t work_len, uint32_t max_iter, uint32_t *sweeps, rm_roots_error *detail);
+/* Distance bound of each given root (re, im: count-1 elements) into errors. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_polynomial_errors(const double *coefficients, size_t count, const double *re,
+    const double *im, double *errors, rm_roots_error *detail);
+/* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
+int32_t rm_roots_quadratic_f32(float a, float b, float c, float *re, float *im, rm_roots_error_f32 *detail);
+/* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_cubic_f32(float a, float b, float c, float d, float *re, float *im, rm_roots_error_f32 *detail);
+/* All roots of the polynomial of count coefficients, constant term first. re, im: count-1
+ * elements. work: work_len >= rm_roots_polynomial_work_len(count-1). max_iter >= 1 (100 is the default).
+ * sweeps may be null. Status 4 writes the partial roots. Statuses: 0, 3-7. */
+int32_t rm_roots_polynomial_f32(const float *coefficients, size_t count, float *re, float *im,
+    float *work, size_t work_len, uint32_t max_iter, uint32_t *sweeps, rm_roots_error_f32 *detail);
+/* Distance bound of each given root (re, im: count-1 elements) into errors. Statuses: 0, 3, 5-7. */
+int32_t rm_roots_polynomial_errors_f32(const float *coefficients, size_t count, const float *re,
+    const float *im, float *errors, rm_roots_error_f32 *detail);
+/* Work buffer length in elements for a polynomial of the given degree. */
+size_t rm_roots_polynomial_work_len(size_t degree);
 /* Returns the static status name, or "unknown" for an unrecognized code. */
 const char *rm_roots_status_name(int32_t status);
 /* Returns the static, nonempty core version string. */
