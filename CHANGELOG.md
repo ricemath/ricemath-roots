@@ -10,6 +10,7 @@ Changes after the last release:
 - The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
 - The coverage tests of Kotlin, PHP, Swift and Visual Basic read the C header and `docs/language-coverage.md`; no Swift test skips, and `swift/Package.swift` has no `unsafeFlags`.
 
+- The system solvers are also in Kotlin (`solveSystem`, `solveSystemWithJacobian`, `systemWorkLen`, `systemOptionsDefault`, `F32` twins) and in Visual Basic (through the C# methods; the VBA module declares the C functions). C# has a public `Roots.SystemWorkLen`.
 - The system solvers are also in Go (`SolveSystem`), Ada (`Solve_System`) and JavaScript (`solveSystem`); the Excel add-in has none, and its page says why.
 - The system solvers are in the C library (`rm_roots_solve_system`, `rm_roots_solve_system_with_jacobian`, `_f32` twins), in Python (ctypes), in C#, in Fortran, in Java, in Perl and in R.
 - Python: the wheels workflow builds a source package and wheels for free-threaded Python 3.14t (artifacts named `extra-*`, not published); the `ctypes` layer can load the C exports from the pyo3 module file.
