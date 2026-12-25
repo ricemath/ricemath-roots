@@ -59,11 +59,13 @@ func rosenbrockJ(x, out []float64) bool {
 	return true
 }
 
+func sq(v float64) float64 { return v * v }
+
 func powellF(x, out []float64) bool {
 	out[0] = x[0] + 10*x[1]
 	out[1] = math.Sqrt(5) * (x[2] - x[3])
-	out[2] = math.Pow(x[1]-2*x[2], 2)
-	out[3] = math.Sqrt(10) * math.Pow(x[0]-x[3], 2)
+	out[2] = sq(x[1] - 2*x[2])
+	out[3] = math.Sqrt(10) * sq(x[0] - x[3])
 	return true
 }
 
