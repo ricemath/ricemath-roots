@@ -97,7 +97,7 @@ Each function has its own section below. Click a name in the table to go there.
 Not in this language: attach_derivative, bisect_batch, chandrupatla_batch, batch_kernel, Options::tolerance, Options::converged, Options::validate.
 The Perl module has no batch functions, no function that gives the derivative of a root, and no separate settings object. The settings are a plain hash.
 
-Every function has a twin with the suffix `_f32` for single precision: `bisect_f32`, `brent_f32`, `toms748_f32`, `chandrupatla_f32`, `itp_f32`, `ridders_f32`, `newton_f32`, `halley_f32`, `expand_bracket_f32` and `default_options_f32`. A twin takes the same arguments and gives the same result keys. Its inputs, options and callback results are rounded to single precision.
+Every function has a twin with the suffix `_f32` for single precision: `bisect_f32`, `brent_f32`, `toms748_f32`, `chandrupatla_f32`, `itp_f32`, `ridders_f32`, `newton_f32`, `halley_f32`, `expand_bracket_f32`, `quadratic_roots_f32`, `cubic_roots_f32`, `polynomial_roots_f32`, `polynomial_root_errors_f32` and `default_options_f32`. A twin takes the same arguments and gives the same result keys. Its inputs, options and callback results are rounded to single precision.
 
 A callback is a code reference. A scalar callback returns the function value. The callback of `newton` returns `($value, $d1)`. The callback of `halley` returns `($value, $d1, $d2)`. Each call counts as one evaluation. Pass `%opt` as key/value pairs, for example `max_iter => 200`.
 
