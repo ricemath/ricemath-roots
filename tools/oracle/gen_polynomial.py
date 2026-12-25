@@ -18,7 +18,6 @@ import argparse
 import hashlib
 import math
 import os
-import random
 import sys
 from pathlib import Path
 
@@ -114,13 +113,30 @@ def rounded(cs: list[Num]) -> list[Num]:
     return [mpf(float(a)) for a in cs]
 
 
+class Lcg:
+    """A small seeded generator (64-bit linear congruential), so the rows are reproducible."""
+
+    def __init__(self, seed: int) -> None:
+        """Start from a seed."""
+        self.state = seed
+
+    def next_unit(self) -> float:
+        """Return the next value in [-1, 1)."""
+        self.state = (6364136223846793005 * self.state + 1442695040888963407) % 2**64
+        return (self.state >> 11) / 2**52 - 1.0
+
+    def degree(self) -> int:
+        """Return the next integer in 1..60."""
+        return 1 + int((self.next_unit() + 1.0) * 30.0)
+
+
 def rows() -> list[str]:
     """Return all data rows."""
     out = []
-    rng = random.Random(20261224)  # noqa: S311 - seeded on purpose, not for security
-    degrees = sorted({1, 2, 3, 4, 5, 60, *(rng.randint(1, 60) for _ in range(14))})
+    rng = Lcg(20261224)
+    degrees = sorted({1, 2, 3, 4, 5, 60, *(rng.degree() for _ in range(14))})
     for n in degrees:
-        c = rounded([rng.uniform(-1, 1) for _ in range(n + 1)])
+        c = rounded([rng.next_unit() for _ in range(n + 1)])
         note = "random coefficients in [-1, 1]"
         out.append(row(f"random.{n:02d}", note, c, mp_roots(c), [1] * n))
     for n in (10, 20):
