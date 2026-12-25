@@ -20,9 +20,7 @@ def public_names() -> list[str]:
     """Return the public names that both backends serve (the Sturm functions use ctypes only)."""
     names = [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
     return [
-        n
-        for n in names
-        if getattr(getattr(pyrmathroots, n), "__module__", "") != _sturm.__name__
+        n for n in names if getattr(getattr(pyrmathroots, n), "__module__", "") != _sturm.__name__
     ]
 
 
@@ -58,19 +56,13 @@ def test_same_error_classes() -> None:
         for name in ERRORS[1:]:
             check(condition=issubclass(getattr(layer, name), base))
     for name in ERRORS:
-        check(
-            condition=getattr(ctypes_layer, name).__name__
-            == getattr(compiled, name).__name__
-        )
+        check(condition=getattr(ctypes_layer, name).__name__ == getattr(compiled, name).__name__)
     for layer in (ctypes_layer, compiled):
         try:
             layer.bisect(lambda x: x * x + 1.0, 0.0, 1.0)
         except layer.NoSignChangeError as error:
             check(condition=(error.status, error.status_name) == (1, "no_sign_change"))
-            check(
-                condition=(error.lo, error.hi, error.f_lo, error.f_hi)
-                == (0.0, 1.0, 1.0, 2.0)
-            )
+            check(condition=(error.lo, error.hi, error.f_lo, error.f_hi) == (0.0, 1.0, 1.0, 2.0))
         else:
             check(condition=False)
 
