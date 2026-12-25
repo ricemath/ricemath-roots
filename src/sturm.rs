@@ -384,6 +384,11 @@ fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
 /// coefficient kept); it must hold `c.len()` entries. Returns the degree of the square-free
 /// part. Errors: empty or zero polynomial, degree above 30, `out` too short, `Overflow`.
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -397,6 +402,14 @@ fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
 /// let d = square_free_part(&[2, -3, 0, 1], &mut out).unwrap();
 /// assert_eq!((d, &out[..3]), (2, &[-2, 1, 1][..]));
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`has_multiple_root`] tests for a repeated root.
 pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError> {
     let p = load_i64(c)?;
     if out.len() < c.len() {
@@ -415,6 +428,11 @@ pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError
 /// True when `c` has a root of multiplicity 2 or more (the gcd of `c` and `c'` has degree 1
 /// or more). Errors as [`square_free_part`].
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -427,6 +445,14 @@ pub fn square_free_part(c: &[i64], out: &mut [i128]) -> Result<usize, SturmError
 /// assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
 /// assert!(!has_multiple_root(&[-2, 0, 1]).unwrap());
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`square_free_part`] gives the polynomial without repeated roots.
 pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
     let p = load_i64(c)?;
     Ok(sqfree(&p)?.2 >= 1)
@@ -436,6 +462,11 @@ pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
 /// division only, so the signs are those of the sequence). `seq_out` has 31 members of 31
 /// coefficients; the function writes the first `count` of them and returns `count`.
 /// Errors as [`square_free_part`].
+///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
 ///
 /// # Errors
 ///
@@ -451,6 +482,14 @@ pub fn has_multiple_root(c: &[i64]) -> Result<bool, SturmError> {
 /// assert_eq!(n, 3);
 /// assert_eq!(&seq[1][..2], &[0, 1]);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] uses the sequence.
 pub fn sturm_sequence(c: &[i64], seq_out: &mut [SturmPoly; LEN]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     *seq_out = seq.p;
@@ -465,6 +504,11 @@ fn count_all(c: &SturmPoly) -> Res<usize> {
 /// The number of distinct real roots of `c`, `V(-infinity) - V(+infinity)`.
 /// Errors as [`square_free_part`].
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -477,6 +521,14 @@ fn count_all(c: &SturmPoly) -> Res<usize> {
 /// assert_eq!(count_real_roots(&[1, -3, 0, 1]).unwrap(), 3);
 /// assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_real_roots(c: &[i64]) -> Result<usize, SturmError> {
     count_all(&load_i64(c)?)
 }
@@ -510,6 +562,11 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
 /// [`count_real_roots`] for the coefficients `num[i] / den[i]`.
 /// Errors: also a zero denominator or different lengths.
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -522,6 +579,14 @@ fn clear_denominators(num: &[i64], den: &[i64]) -> Res<([i128; LEN], usize)> {
 /// // x^2 - 1/4
 /// assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]).unwrap(), 2);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_real_roots_rational(num: &[i64], den: &[i64]) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
     count_all(&load(v.get(..n).unwrap_or(&[]))?)
@@ -541,6 +606,11 @@ fn count_in_seq(c: &SturmPoly, an: i64, ad: i64, bn: i64, bd: i64) -> Res<usize>
 /// `a = a_num / a_den` and `b = b_num / b_den`. Errors: `a >= b`, a zero denominator, and
 /// those of [`square_free_part`].
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -552,6 +622,14 @@ fn count_in_seq(c: &SturmPoly, an: i64, ad: i64, bn: i64, bd: i64) -> Res<usize>
 /// use ricemath_roots::sturm::count_real_roots_in;
 /// assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_real_roots_in(
     c: &[i64],
     a_num: i64,
@@ -563,6 +641,11 @@ pub fn count_real_roots_in(
 }
 
 /// [`count_real_roots_in`] for the coefficients `num[i] / den[i]`.
+///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
 ///
 /// # Errors
 ///
@@ -576,6 +659,14 @@ pub fn count_real_roots_in(
 /// // x^2 - 1/4 has the root 1/2 in (0, 1]
 /// assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1).unwrap(), 1);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_real_roots_in_rational(
     num: &[i64],
     den: &[i64],
@@ -596,6 +687,11 @@ pub fn count_real_roots_in_rational(
 
 /// The number of distinct real roots in `(0, +infinity)`. Errors as [`square_free_part`].
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -607,12 +703,25 @@ pub fn count_real_roots_in_rational(
 /// use ricemath_roots::sturm::count_positive_roots;
 /// assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     count_between(&seq, Pt::Rat(0, 1), Pt::PosInf)
 }
 
 /// The number of distinct real roots in `(-infinity, 0)`. Errors as [`square_free_part`].
+///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
 ///
 /// # Errors
 ///
@@ -625,10 +734,18 @@ pub fn count_positive_roots(c: &[i64]) -> Result<usize, SturmError> {
 /// use ricemath_roots::sturm::count_negative_roots;
 /// assert_eq!(count_negative_roots(&[1, -3, 0, 1]).unwrap(), 1);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_real_roots`] counts and [`real_roots`] finds the roots.
 pub fn count_negative_roots(c: &[i64]) -> Result<usize, SturmError> {
     let seq = build(&load_i64(c)?)?;
     let upto_zero = count_between(&seq, Pt::NegInf, Pt::Rat(0, 1))?;
-    let zero_root = usize::from(seq.p[0][0] == 0);
+    let zero_root = usize::from(seq.p.first().map_or(0, |p| at(p, 0)) == 0);
     Ok(upto_zero - zero_root)
 }
 
@@ -636,10 +753,25 @@ pub fn count_negative_roots(c: &[i64]) -> Result<usize, SturmError> {
 /// this is an upper bound of the number of positive roots (counted with multiplicity), with the
 /// same parity. An empty slice gives 0.
 ///
+/// # Usage
+///
+/// Pass the integer coefficients with the constant term first. The count has no unit.
+/// The function never fails.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_roots::sturm::sign_changes;
 /// assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`count_positive_roots`] gives the exact count.
 #[must_use]
 pub fn sign_changes(c: &[i64]) -> usize {
     let mut last = 0i32;
@@ -661,6 +793,11 @@ pub fn sign_changes(c: &[i64]) -> usize {
 /// the unit of `x`. Errors: empty polynomial or zero leading coefficient (after dropping
 /// leading zeros, a zero polynomial), degree above 30.
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -672,6 +809,14 @@ pub fn sign_changes(c: &[i64]) -> usize {
 /// use ricemath_roots::sturm::root_bound;
 /// assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`isolate_real_roots`] uses this bound.
 pub fn root_bound(c: &[i64]) -> Result<f64, SturmError> {
     let p = load_i64(c)?;
     let d = degree(&p).unwrap_or(0);
@@ -740,6 +885,11 @@ impl Iso<'_> {
 /// `intervals_out` too short, `Overflow` (the dyadic points need `x^n` in `i128`: close roots
 /// of a high degree overflow).
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -754,6 +904,14 @@ impl Iso<'_> {
 /// assert_eq!(n, 2);
 /// assert!(iv[0].0 < -1.41 && -1.41 < iv[0].1);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`refine_real_roots`] finishes the work; [`real_roots`] does both.
 pub fn isolate_real_roots(
     c: &[i64],
     intervals_out: &mut [(f64, f64)],
@@ -799,6 +957,11 @@ fn horner(c: &[f64], x: f64) -> f64 {
 /// Returns the number of roots. Errors: `roots_out` too short, a `tolerance` that is NaN or
 /// negative, an interval without a root, and those of [`square_free_part`].
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -815,6 +978,14 @@ fn horner(c: &[f64], x: f64) -> f64 {
 /// refine_real_roots(&c, &iv, 0.0, &mut r).unwrap();
 /// assert!((r[1].root - 2f64.sqrt()).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`isolate_real_roots`] makes the intervals; [`real_roots`] does both.
 pub fn refine_real_roots(
     c: &[i64],
     intervals: &[(f64, f64)],
@@ -904,6 +1075,11 @@ pub fn refine_real_roots(
 /// the number of roots (at most 30). Returns the number of roots, in rising order. Errors as
 /// both steps.
 ///
+/// # Usage
+///
+/// Pass integer coefficients with the constant term first (see the module page).
+/// The coefficients and points have the unit of the polynomial and of `x`.
+///
 /// # Errors
 ///
 /// [`SturmError::InvalidInput`] for an invalid argument (see above); [`SturmError::Overflow`]
@@ -917,6 +1093,14 @@ pub fn refine_real_roots(
 /// assert_eq!(real_roots(&[1, -3, 0, 1], &mut r).unwrap(), 3);
 /// assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// Part of the exact count of real roots by Sturm sequences (see the module page).
+///
+/// # See also
+///
+/// [`isolate_real_roots`] and [`refine_real_roots`] are the two steps.
 pub fn real_roots(c: &[i64], roots_out: &mut [RefinedRoot]) -> Result<usize, SturmError> {
     let mut iv = [(0.0f64, 0.0f64); MAX_DEGREE];
     let n = isolate_real_roots(c, &mut iv)?;
