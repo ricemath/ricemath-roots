@@ -9,6 +9,7 @@ citations:
   - source: "Powell's hybrid method: dogleg step with Broyden rank one updates (method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS)"
     locator: "missing"
     read: via
+    via: "the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS (this task is the way); no paper and no source code was read"
   - source: "Householder QR with column pivoting (classical, no source text)"
     locator: "missing"
     read: none
