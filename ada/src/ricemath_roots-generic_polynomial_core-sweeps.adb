@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 procedure Sweeps
   (C        : Real_Array;
    Z        : in out Complex_Array;

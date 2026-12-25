@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 procedure Newton_Ratio
   (C : Real_Array; Z : Complex; Ratio : out Complex; Ok : out Boolean)
 is

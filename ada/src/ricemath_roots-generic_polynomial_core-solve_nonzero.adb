@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 procedure Solve_Nonzero
   (C        : Real_Array;
    Roots    : in out Complex_Array;

@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 function Upper_Hull
   (C : Real_Array; Lnv, Hull : in out Real_Array) return Natural
 is

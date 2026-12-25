@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 procedure Horner
   (C   : Real_Array;
    Rev : Boolean;

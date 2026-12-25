@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 function Div (A, D : Complex) return Complex is
    R, Den : Real;
    Result : Complex;

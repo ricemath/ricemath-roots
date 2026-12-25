@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 function Hull_Index (T : Real; Limit : Natural) return Natural is
    Result : Natural := Limit;
 begin

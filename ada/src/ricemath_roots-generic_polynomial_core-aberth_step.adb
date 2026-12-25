@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial)
+separate (Ricemath_Roots.Generic_Polynomial_Core)
 procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex) is
    One  : constant Complex := (1.0, 0.0);
    Zk   : constant Complex := Z (K);
