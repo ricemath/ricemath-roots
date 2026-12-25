@@ -65,8 +65,10 @@ use num_core::{Dual, Float};
 ///
 /// # References
 ///
+/// ```text
 /// - No outside source: derived (the derivation is in the method page).
-/// - Method: `docs/methods/implicit.md#attach_derivative`.
+/// - Method: docs/methods/implicit.md#attach_derivative
+/// ```
 #[must_use]
 pub fn attach_derivative<T: Float, const N: usize>(
     root: T,

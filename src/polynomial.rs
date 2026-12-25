@@ -51,8 +51,10 @@ impl<T: Float> Complex<T> {
     ///
     /// # References
     ///
+    /// ```text
     /// - No outside source: definition (the definition is in the method page).
-    /// - Method: `docs/methods/polynomial.md#complexnew`.
+    /// - Method: docs/methods/polynomial.md#complexnew
+    /// ```
     #[must_use]
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }
@@ -162,8 +164,10 @@ fn bad<T>(reason: &'static str) -> Error<T> {
 ///
 /// # References
 ///
+/// ```text
 /// - No outside source: derived (the derivation is in the method page).
-/// - Method: `docs/methods/polynomial.md#quadratic_roots`.
+/// - Method: docs/methods/polynomial.md#quadratic_roots
+/// ```
 pub fn quadratic_roots<T: Float>(a: T, b: T, c: T) -> Result<SmallRoots<T, 2>, Error<T>> {
     if !(a.is_finite() && b.is_finite() && c.is_finite()) {
         return Err(bad("the coefficients must be finite"));
@@ -239,10 +243,12 @@ pub fn quadratic_roots<T: Float>(a: T, b: T, c: T) -> Result<SmallRoots<T, 2>, E
 ///
 /// # References
 ///
+/// ```text
 /// - Brent (1973), Algorithms for Minimization Without Derivatives, chapter 4, section 2, pages 48-51 (read directly; see-also)
-/// - Method: `docs/methods/polynomial.md#cubic_roots`.
-/// - Gap: no source read for the Cauchy bound, the Newton polish and the deflation; no derivation yet.
+/// - Method: docs/methods/polynomial.md#cubic_roots
+/// - Gap: no source read for the Cauchy bound, the Newton polish and the deflation; no derivation yet
 /// - Note: Brent's method finds the real root; the Cauchy bound, the Newton polish and the deflation have no source read and no derivation yet.
+/// ```
 pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>, Error<T>> {
     if !(a.is_finite() && b.is_finite() && c.is_finite() && d.is_finite()) {
         return Err(bad("the coefficients must be finite"));
@@ -332,8 +338,10 @@ fn polish<T: Float>(mut x: T, b: T, c: T, d: T) -> T {
 ///
 /// # References
 ///
+/// ```text
 /// - No outside source: definition (the definition is in the method page).
-/// - Method: `docs/methods/polynomial.md#polynomial_roots_work_len`.
+/// - Method: docs/methods/polynomial.md#polynomial_roots_work_len
+/// ```
 #[must_use]
 pub const fn polynomial_roots_work_len(degree: usize) -> usize {
     3 * (degree + 1)
@@ -540,10 +548,12 @@ fn snap_real<T: Float>(c: &[T], z: &mut [Complex<T>], flags: &mut [T]) {
 ///
 /// # References
 ///
+/// ```text
 /// - Wikipedia contributors (n.d.), Aberth method (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
-/// - Method: `docs/methods/polynomial.md#polynomial_roots`.
-/// - Gap: the Aberth article was not read for the register and has no locator.
+/// - Method: docs/methods/polynomial.md#polynomial_roots
+/// - Gap: the Aberth article was not read for the register and has no locator
 /// - Note: The Aberth-Ehrlich step is from the article as quoted in the task text; the article was not read for this register. The start values from the upper hull of log |c_k| have no source.
+/// ```
 pub fn polynomial_roots<T: Float>(
     coefficients: &[T],
     roots: &mut [Complex<T>],
@@ -662,10 +672,12 @@ fn sweeps<T: Float>(
 ///
 /// # References
 ///
+/// ```text
 /// - No outside source: algorithm (the derivation is in the method page).
-/// - Method: `docs/methods/polynomial.md#polynomial_root_errors`.
-/// - Gap: no source read for the bound n |p/p'| and no derivation yet.
+/// - Method: docs/methods/polynomial.md#polynomial_root_errors
+/// - Gap: no source read for the bound n |p/p'| and no derivation yet
 /// - Note: The bound n |p(z)/p'(z)| has no source read and no derivation yet.
+/// ```
 pub fn polynomial_root_errors<T: Float>(
     coefficients: &[T],
     roots: &[Complex<T>],

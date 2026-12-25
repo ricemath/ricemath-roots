@@ -72,10 +72,12 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// # References
 ///
+/// ```text
 /// - Ridders (1979), A new algorithm for computing a single root of a real continuous function (not read; taken from SciPy 1.16.3 (BSD-3-Clause), scipy.optimize; algorithm)
-/// - Method: `docs/methods/ridders.md#ridders`.
-/// - Gap: the paper was not read and has no locator; taken from scipy.
+/// - Method: docs/methods/ridders.md#ridders
+/// - Gap: the paper was not read and has no locator; taken from scipy
 /// - Note: The paper was not read; the spec says it was taken from the references of scipy.optimize.ridder. The publication data were checked in the Crossref register on 2026-12-25.
+/// ```
 pub fn ridders<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

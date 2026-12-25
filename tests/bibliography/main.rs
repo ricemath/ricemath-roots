@@ -27,14 +27,21 @@ fn run(root: &Path, mode: &str) -> (bool, String) {
         .arg(root)
         .output()
         .expect("python3 runs");
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 /// A fresh copy of the sample after `--write`, in its own folder.
 fn sample(name: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("bibliography-test-{}-{name}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("bibliography-test-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
-    copy_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/bibliography/sample"), &root);
+    copy_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/bibliography/sample"),
+        &root,
+    );
     let (ok, text) = run(&root, "--write");
     assert!(ok, "write failed: {text}");
     root
@@ -61,18 +68,29 @@ fn fails_with(name: &str, change: impl Fn(&Path), expect: &str) {
     change(&root);
     let (ok, text) = run(&root, "--check");
     assert!(!ok, "{name}: the check passed");
-    assert!(text.contains(expect), "{name}: output lacks {expect:?}: {text}");
+    assert!(
+        text.contains(expect),
+        "{name}: output lacks {expect:?}: {text}"
+    );
     let _ = fs::remove_dir_all(&root);
 }
 
 #[test]
 fn a_new_public_function_without_an_entry_fails_and_is_named() {
-    fails_with("new-fn", |r| append(r, "src/lib.rs", "\n/// Gamma.\npub fn gamma() {}\n"), "gamma: no entry");
+    fails_with(
+        "new-fn",
+        |r| append(r, "src/lib.rs", "\n/// Gamma.\npub fn gamma() {}\n"),
+        "gamma: no entry",
+    );
 }
 
 #[test]
 fn an_incomplete_function_outside_the_gap_list_fails() {
-    fails_with("not-listed", |r| fs::write(r.join("docs/missing-citations.txt"), "").unwrap(), "beta: not complete");
+    fails_with(
+        "not-listed",
+        |r| fs::write(r.join("docs/missing-citations.txt"), "").unwrap(),
+        "beta: not complete",
+    );
 }
 
 #[test]
@@ -103,38 +121,88 @@ fn a_complete_function_in_the_gap_list_fails() {
 fn a_name_that_is_not_in_src_fails() {
     fails_with(
         "no-such-fn",
-        |r| append(r, "docs/bibliography/functions.toml", "\n[\"delta\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n"),
+        |r| {
+            append(
+                r,
+                "docs/bibliography/functions.toml",
+                "\n[\"delta\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n",
+            )
+        },
         "delta: entry names no public function",
     );
 }
 
 #[test]
 fn a_ref_that_names_no_work_fails() {
-    fails_with("no-work", |r| edit(r, "docs/bibliography/functions.toml", "work = \"smith2000\"", "work = \"jones1999\""), "ref names no work");
+    fails_with(
+        "no-work",
+        |r| {
+            edit(
+                r,
+                "docs/bibliography/functions.toml",
+                "work = \"smith2000\"",
+                "work = \"jones1999\"",
+            )
+        },
+        "ref names no work",
+    );
 }
 
 #[test]
 fn a_via_ref_without_via_fails() {
     fails_with(
         "no-via",
-        |r| edit(r, "docs/bibliography/functions.toml", "read = \"direct\"", "read = \"via\""),
+        |r| {
+            edit(
+                r,
+                "docs/bibliography/functions.toml",
+                "read = \"direct\"",
+                "read = \"via\"",
+            )
+        },
         "needs `via`",
     );
 }
 
 #[test]
 fn a_missing_heading_fails() {
-    fails_with("no-heading", |r| edit(r, "docs/bibliography/functions.toml", "m.md#alpha", "m.md#nothing"), "method section");
+    fails_with(
+        "no-heading",
+        |r| {
+            edit(
+                r,
+                "docs/bibliography/functions.toml",
+                "m.md#alpha",
+                "m.md#nothing",
+            )
+        },
+        "method section",
+    );
 }
 
 #[test]
 fn a_direct_ref_without_a_locator_fails() {
-    fails_with("no-locator", |r| edit(r, "docs/bibliography/functions.toml", "locator = \"p. 1\", ", ""), "needs a locator");
+    fails_with(
+        "no-locator",
+        |r| {
+            edit(
+                r,
+                "docs/bibliography/functions.toml",
+                "locator = \"p. 1\", ",
+                "",
+            )
+        },
+        "needs a locator",
+    );
 }
 
 #[test]
 fn a_written_file_that_differs_fails() {
-    fails_with("stale", |r| append(r, "docs/bibliography/works.bib", "% hand edit\n"), "works.bib: differs");
+    fails_with(
+        "stale",
+        |r| append(r, "docs/bibliography/works.bib", "% hand edit\n"),
+        "works.bib: differs",
+    );
 }
 
 #[test]
@@ -144,7 +212,12 @@ fn a_spec_that_reads_more_than_the_register_fails() {
         |r| {
             fs::create_dir_all(r.join("spec")).unwrap();
             fs::write(r.join("spec/x.yaml"), "citations:\n  - source: \"Smith\"\n    work: smith2000\n    locator: \"p. 1\"\n    read: direct\n").unwrap();
-            edit(r, "docs/bibliography/functions.toml", "locator = \"p. 1\", read = \"direct\"", "locator = \"p. 1\", read = \"none\"");
+            edit(
+                r,
+                "docs/bibliography/functions.toml",
+                "locator = \"p. 1\", read = \"direct\"",
+                "locator = \"p. 1\", read = \"none\"",
+            );
         },
         "x.yaml: citation of smith2000",
     );

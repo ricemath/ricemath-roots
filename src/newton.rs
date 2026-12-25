@@ -77,9 +77,11 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 ///
 /// # References
 ///
+/// ```text
 /// - SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton (behaviour reference) (read directly; see-also)
-/// - Method: `docs/methods/newton.md#newton`.
+/// - Method: docs/methods/newton.md#newton
 /// - Note: The crate keeps a bracket and replaces a bad Newton point by the midpoint; the plain Newton step is only the candidate.
+/// ```
 pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
     mut f: F,
     a: T,
@@ -144,9 +146,11 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 ///
 /// # References
 ///
+/// ```text
 /// - SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton, Halley step (behaviour reference) (read directly; see-also)
-/// - Method: `docs/methods/newton.md#halley`.
+/// - Method: docs/methods/newton.md#halley
 /// - Note: Same bracket safeguard as newton.
+/// ```
 pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
     f: F,
     a: T,

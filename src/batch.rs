@@ -76,8 +76,10 @@ impl core::error::Error for BatchError {}
 ///
 /// # References
 ///
+/// ```text
 /// - No outside source: definition (the definition is in the method page).
-/// - Method: `docs/methods/batch.md#batch_kernel`.
+/// - Method: docs/methods/batch.md#batch_kernel
+/// ```
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -133,8 +135,11 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// - Same method as [`bisect`]; see its sources.
+/// Same method as [`bisect`]; see its sources.
+///
+/// ```text
 /// - Note: The same halving rule on many intervals; the kernel is shared with chandrupatla_batch.
+/// ```
 pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
@@ -187,8 +192,11 @@ pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// # References
 ///
-/// - Same method as [`chandrupatla`]; see its sources.
-/// - Gap: same method as chandrupatla, which has no read source.
+/// Same method as [`chandrupatla`]; see its sources.
+///
+/// ```text
+/// - Gap: same method as chandrupatla, which has no read source
+/// ```
 pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],

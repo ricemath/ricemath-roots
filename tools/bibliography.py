@@ -231,18 +231,21 @@ class Register:
         e = self.entry(name)
         lines = ["# References", ""]
         if e["kind"] == "same-as":
-            lines.append(f"- Same method as [`{e['of']}`]; see its sources.")
-        else:
+            lines.append(f"Same method as [`{e['of']}`]; see its sources.")
+            lines.append("")
+        body = []
+        if e["kind"] != "same-as":
             for r in e.get("refs", []):
-                lines.append("- " + self.ref_text(r))
+                body.append("- " + self.ref_text(r))
             if not e.get("refs"):
-                lines.append(f"- No outside source: {e['kind']} (the {'definition' if e['kind'] == 'definition' else 'derivation'} is in the method page).")
-            lines.append(f"- Method: `{e['method']}`.")
+                what = "definition" if e["kind"] == "definition" else "derivation"
+                body.append(f"- No outside source: {e['kind']} (the {what} is in the method page).")
+            body.append(f"- Method: {e['method']}")
         if name in self.gaps:
-            lines.append(f"- Gap: {self.gaps[name]}.")
+            body.append(f"- Gap: {self.gaps[name]}")
         if e.get("note"):
-            lines.append(f"- Note: {e['note']}")
-        return lines
+            body.append(f"- Note: {e['note']}")
+        return lines + (["```text"] + body + ["```"] if body else [])
 
     def outputs(self) -> tuple[dict[Path, str], str]:
         """Return the generated files and the README line."""
