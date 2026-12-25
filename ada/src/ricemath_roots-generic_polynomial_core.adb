@@ -21,8 +21,6 @@ is
    function Is_Finite_C (A : Complex) return Boolean
    is (Is_Finite (A.Re) and then Is_Finite (A.Im));
 
-   function Is_Finite_C (A : Complex) return Boolean;
-
    function Mul (A, B : Complex) return Complex;
 
    function Div (A, D : Complex) return Complex;
