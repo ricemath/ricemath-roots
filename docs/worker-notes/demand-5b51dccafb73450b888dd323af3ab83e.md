@@ -23,3 +23,4 @@ removed dup widen in Roots.java
 - 2026-12-25T12:56:14Z launcher: no commit for 60 s; 1421 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, java/src/main/java/com/ricemath/roots/Roots.java, perl/lib/Math/RiceMath/Roots.pm.
 - 2026-12-25T12:57:14Z launcher: no commit for 60 s; 1481 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, java/src/main/java/com/ricemath/roots/Roots.java, perl/lib/Math/RiceMath/Roots.pm.
 - 2026-12-25T12:58:15Z launcher: no commit for 60 s; 1542 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, java/src/main/java/com/ricemath/roots/Roots.java, perl/lib/Math/RiceMath/Roots.pm.
+fixed java DocumentationTest for 4 blocks
