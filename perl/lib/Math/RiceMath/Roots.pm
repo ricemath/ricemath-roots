@@ -1,17 +1,3 @@
-sub load_numbers {
-    my ( $ptr, $format, $count ) = @_;
-    my $size = $format eq 'f' ? 4 : 8;
-    return unpack "$format$count", buffer_to_scalar( $ptr, $size * $count );
-}
-
-sub store_numbers {
-    my ( $ptr, $format, @values ) = @_;
-    my $buf = pack $format . scalar(@values), @values;
-    my ( $src, $size ) = scalar_to_buffer($buf);
-    memcpy( $ptr, $src, $size );
-    return;
-}
-
 package Math::RiceMath::Roots;
 use strict;
 use warnings;
@@ -228,6 +214,20 @@ sub closure { return $ffi->closure( $_[0] ); }
 sub store {
     my ( $ptr, $format, $value ) = @_;
     my $buf = pack $format, $value;
+    my ( $src, $size ) = scalar_to_buffer($buf);
+    memcpy( $ptr, $src, $size );
+    return;
+}
+
+sub load_numbers {
+    my ( $ptr, $format, $count ) = @_;
+    my $size = $format eq 'f' ? 4 : 8;
+    return unpack "$format$count", buffer_to_scalar( $ptr, $size * $count );
+}
+
+sub store_numbers {
+    my ( $ptr, $format, @values ) = @_;
+    my $buf = pack $format . scalar(@values), @values;
     my ( $src, $size ) = scalar_to_buffer($buf);
     memcpy( $ptr, $src, $size );
     return;
