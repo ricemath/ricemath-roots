@@ -15,6 +15,41 @@ uint32_t rm_integer(const mxArray *value) {
                floor(number) == number, "Expected uint32 count");
     return (uint32_t)number;
 }
+int64_t rm_int64_scalar(const mxArray *value) {
+    double number = rm_scalar(value);
+    rm_require(isfinite(number) && floor(number) == number && fabs(number) < 9.2e18,
+               "Expected an integer");
+    return (int64_t)number;
+}
+int64_t *rm_int64_array(const mxArray *value, size_t *length) {
+    size_t n = mxGetNumberOfElements(value);
+    int64_t *result;
+    rm_require((mxIsDouble(value) || mxIsInt64(value)) && !mxIsComplex(value) &&
+               !mxIsSparse(value) && (n == 0 || mxGetM(value) == 1 || mxGetN(value) == 1),
+               "Expected a real double or int64 vector");
+    result = (int64_t *)mxMalloc((n + 1) * sizeof(int64_t));
+    for (size_t index = 0; index < n; ++index) {
+        if (mxIsInt64(value)) {
+            result[index] = ((const int64_t *)mxGetData(value))[index];
+        } else {
+            double number = mxGetPr(value)[index];
+            rm_require(isfinite(number) && floor(number) == number && fabs(number) < 9.2e18,
+                       "Coefficients must be integers");
+            result[index] = (int64_t)number;
+        }
+    }
+    *length = n;
+    return result;
+}
+mxArray *rm_pairs(const double *first, const double *second, size_t rows) {
+    mxArray *result = mxCreateDoubleMatrix((mwSize)rows, 2, mxREAL);
+    double *data = mxGetPr(result);
+    for (size_t index = 0; index < rows; ++index) {
+        data[index] = first[index];
+        data[index + rows] = second[index];
+    }
+    return result;
+}
 static void evaluate(rm_context *ctx, mxArray *x, int count, double *values) {
     mxArray *outputs[3] = {NULL, NULL, NULL};
     for (int index = 0; index < count; ++index) { values[index] = NAN; }
@@ -159,6 +194,12 @@ void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
                  copy_rm_roots_options(&options); return;
     }
     if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
+    for (entry = rm_table_sturm; entry->name != NULL; ++entry) {
+        if (strcmp(name, entry->name) == 0) {
+            rm_require(nlhs == 3, "Counts return status, value, detail");
+            entry->invoke(nrhs, prhs, plhs); return;
+        }
+    }
     rm_require(nrhs >= 4 && nlhs == 3, "Solvers return status, result, detail");
     rm_require((mxIsSingle(prhs[2]) || mxIsDouble(prhs[2])) &&
                mxGetClassID(prhs[2]) == mxGetClassID(prhs[3]), "Ends must have the same float type");

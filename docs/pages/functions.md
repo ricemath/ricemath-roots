@@ -798,6 +798,11 @@ assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 
 **Sources:** derived, derived in the method page. Method: `docs/methods/sturm.md#real_roots`.
 
+## Count the real roots from other languages
+
+The functions of the section above are in the C library, with the status 8 `RM_ROOTS_OVERFLOW` for `Overflow`, and in Python (ctypes), C#, Java, Perl, Fortran, MATLAB, Octave, R and COBOL. They take the coefficients as an `int64` array. `sturm_sequence` and `square_free_part` are only in Rust: their results are 128-bit integers. There is no Excel XLL folder yet, so Excel does not have them. See [the C page](../c-api.md), [the Python page](../python.md), [the Perl page](../perl.md), [the MATLAB page](../matlab.md), [the R page](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) and [the COBOL page](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md).
+
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.

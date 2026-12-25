@@ -324,6 +324,34 @@ Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function, dual-number type or slice argument.
 
+## Real root count and isolation
+
+The Kotlin binding does not offer these functions yet. Only the C and C# bindings have them now.
+
+Excluded: `rm_roots_count_real_roots` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_count_positive_roots` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_count_negative_roots` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_has_multiple_root` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_sign_changes` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_root_bound` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_count_real_roots_rational` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_count_real_roots_in` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_count_real_roots_in_rational` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_isolate_real_roots` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_refine_real_roots` — not bound in Kotlin yet; use the C or C# binding.
+
+Excluded: `rm_roots_real_roots` — not bound in Kotlin yet; use the C or C# binding.
+
 ## Release notes
 
 - 0.1.2: Kotlin package over the Java package for the desktop and server JVM (Java 22 or later). Eight solvers,

@@ -8,6 +8,7 @@
        78  RM-ROOTS-NULL-POINTER       VALUE 5.
        78  RM-ROOTS-PANIC              VALUE 6.
        78  RM-ROOTS-UNKNOWN-ERROR      VALUE 7.
+       78  RM-ROOTS-OVERFLOW           VALUE 8.
       *> Values of the stop field of a result.
        78  RM-ROOTS-STOP-NONE          VALUE 0.
        78  RM-ROOTS-STOP-EXACT-ZERO    VALUE 1.

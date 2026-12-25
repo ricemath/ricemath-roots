@@ -81,6 +81,21 @@ else:
 
     BACKEND = "ctypes"
 
+from ._sturm import (
+    count_negative_roots,
+    count_positive_roots,
+    count_real_roots,
+    count_real_roots_in,
+    count_real_roots_in_rational,
+    count_real_roots_rational,
+    has_multiple_root,
+    isolate_real_roots,
+    real_roots,
+    refine_real_roots,
+    root_bound,
+    sign_changes,
+)
+
 # The system solvers always use ctypes over the C library; the compiled module has no system
 # functions yet (see docs/python.md).
 from ._system import (
@@ -115,6 +130,12 @@ __all__ = [
     "brent_f32",
     "chandrupatla",
     "chandrupatla_f32",
+    "count_negative_roots",
+    "count_positive_roots",
+    "count_real_roots",
+    "count_real_roots_in",
+    "count_real_roots_in_rational",
+    "count_real_roots_rational",
     "default_options",
     "default_options_f32",
     "default_system_options",
@@ -123,12 +144,18 @@ __all__ = [
     "expand_bracket_f32",
     "halley",
     "halley_f32",
+    "has_multiple_root",
+    "isolate_real_roots",
     "itp",
     "itp_f32",
     "newton",
     "newton_f32",
+    "real_roots",
+    "refine_real_roots",
     "ridders",
     "ridders_f32",
+    "root_bound",
+    "sign_changes",
     "solve_system",
     "solve_system_f32",
     "solve_system_with_jacobian",

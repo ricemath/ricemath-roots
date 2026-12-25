@@ -13,6 +13,19 @@ module ricemath_roots
   public :: rm_roots_options, rm_roots_options_f32, rm_roots_result, rm_roots_result_f32
   public :: rm_roots_bracket, rm_roots_bracket_f32, rm_roots_error, rm_roots_error_f32
   public :: rm_status_name, rm_version
+  public :: rm_roots_refined
+  public :: rm_roots_count_real_roots
+  public :: rm_roots_count_positive_roots
+  public :: rm_roots_count_negative_roots
+  public :: rm_roots_has_multiple_root
+  public :: rm_roots_sign_changes
+  public :: rm_roots_root_bound
+  public :: rm_roots_count_real_roots_rational
+  public :: rm_roots_count_real_roots_in
+  public :: rm_roots_count_real_roots_in_rational
+  public :: rm_roots_isolate_real_roots
+  public :: rm_roots_refine_real_roots
+  public :: rm_roots_real_roots
   public :: rm_roots_options_default
   public :: rm_roots_options_default_f32
   public :: rm_roots_bisect
@@ -110,6 +123,11 @@ module ricemath_roots
     integer(c_int32_t) :: status
     real(c_float) :: x, value, lo, hi, f_lo, f_hi
     character(kind=c_char) :: reason(64)
+  end type
+
+  ! Result of refine_real_roots and real_roots: a root and the width of its final interval.
+  type, bind(C) :: rm_roots_refined
+    real(c_double) :: root, width
   end type
 
   integer(c_int32_t), parameter :: RM_ROOTS_MAX_UNKNOWNS = 50
@@ -239,7 +257,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_bisect_f32(f, ctx, a, b, options, out) bind(C, name="rm_roots_bisect_f32") result(status)
+    function rm_roots_bisect_f32(f, ctx, a, b, options, out) &
+      bind(C, name="rm_roots_bisect_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -279,7 +298,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_toms748_f32(f, ctx, a, b, options, out) bind(C, name="rm_roots_toms748_f32") result(status)
+    function rm_roots_toms748_f32(f, ctx, a, b, options, out) &
+      bind(C, name="rm_roots_toms748_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -289,7 +309,8 @@ module ricemath_roots
       type(rm_roots_result_f32), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_chandrupatla(f, ctx, a, b, options, out) bind(C, name="rm_roots_chandrupatla") result(status)
+    function rm_roots_chandrupatla(f, ctx, a, b, options, out) &
+      bind(C, name="rm_roots_chandrupatla") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -299,7 +320,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_chandrupatla_f32(f, ctx, a, b, options, out) bind(C, name="rm_roots_chandrupatla_f32") result(status)
+    function rm_roots_chandrupatla_f32(f, ctx, a, b, options, out) &
+      bind(C, name="rm_roots_chandrupatla_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -339,7 +361,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_ridders_f32(f, ctx, a, b, options, out) bind(C, name="rm_roots_ridders_f32") result(status)
+    function rm_roots_ridders_f32(f, ctx, a, b, options, out) &
+      bind(C, name="rm_roots_ridders_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -360,7 +383,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_newton_f32(f, ctx, a, b, x0, options, out) bind(C, name="rm_roots_newton_f32") result(status)
+    function rm_roots_newton_f32(f, ctx, a, b, x0, options, out) &
+      bind(C, name="rm_roots_newton_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -382,7 +406,8 @@ module ricemath_roots
       type(rm_roots_result), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_halley_f32(f, ctx, a, b, x0, options, out) bind(C, name="rm_roots_halley_f32") result(status)
+    function rm_roots_halley_f32(f, ctx, a, b, x0, options, out) &
+      bind(C, name="rm_roots_halley_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -393,7 +418,8 @@ module ricemath_roots
       type(rm_roots_result_f32), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_expand_bracket(f, ctx, a, b, factor, max_steps, out) bind(C, name="rm_roots_expand_bracket") result(status)
+    function rm_roots_expand_bracket(f, ctx, a, b, factor, max_steps, out) &
+      bind(C, name="rm_roots_expand_bracket") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -416,7 +442,8 @@ module ricemath_roots
       type(rm_roots_bracket_f32), intent(inout) :: out
       integer(c_int32_t) :: status
     end function
-    function rm_roots_bisect_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_bisect_detail") result(status)
+    function rm_roots_bisect_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_bisect_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -439,7 +466,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_brent_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_brent_detail") result(status)
+    function rm_roots_brent_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_brent_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -450,7 +478,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_brent_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_brent_detail_f32") result(status)
+    function rm_roots_brent_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_brent_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -461,7 +490,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_toms748_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_toms748_detail") result(status)
+    function rm_roots_toms748_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_toms748_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -508,7 +538,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_itp_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_itp_detail") result(status)
+    function rm_roots_itp_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_itp_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -519,7 +550,8 @@ module ricemath_roots
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_itp_detail_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_itp_detail_f32") result(status)
+    function rm_roots_itp_detail_f32(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_itp_detail_f32") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -530,7 +562,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_ridders_detail(f, ctx, a, b, options, out, detail) bind(C, name="rm_roots_ridders_detail") result(status)
+    function rm_roots_ridders_detail(f, ctx, a, b, options, out, detail) &
+      bind(C, name="rm_roots_ridders_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -553,7 +586,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_newton_detail(f, ctx, a, b, x0, options, out, detail) bind(C, name="rm_roots_newton_detail") result(status)
+    function rm_roots_newton_detail(f, ctx, a, b, x0, options, out, detail) &
+      bind(C, name="rm_roots_newton_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -578,7 +612,8 @@ module ricemath_roots
       type(rm_roots_error_f32), intent(inout) :: detail
       integer(c_int32_t) :: status
     end function
-    function rm_roots_halley_detail(f, ctx, a, b, x0, options, out, detail) bind(C, name="rm_roots_halley_detail") result(status)
+    function rm_roots_halley_detail(f, ctx, a, b, x0, options, out, detail) &
+      bind(C, name="rm_roots_halley_detail") result(status)
       import
       type(c_funptr), value :: f
       type(c_ptr), value :: ctx
@@ -637,6 +672,127 @@ module ricemath_roots
     function rm_roots_version() bind(C, name="rm_roots_version") result(p)
       import
       type(c_ptr) :: p
+    end function
+    function rm_roots_count_real_roots(c, n, out, detail) &
+      bind(C, name="rm_roots_count_real_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_count_positive_roots(c, n, out, detail) &
+      bind(C, name="rm_roots_count_positive_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_count_negative_roots(c, n, out, detail) &
+      bind(C, name="rm_roots_count_negative_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_has_multiple_root(c, n, out, detail) &
+      bind(C, name="rm_roots_has_multiple_root") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_sign_changes(c, n, out, detail) bind(C, name="rm_roots_sign_changes") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_root_bound(c, n, out, detail) bind(C, name="rm_roots_root_bound") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_count_real_roots_rational(num, num_n, den, den_n, out, detail) &
+      bind(C, name="rm_roots_count_real_roots_rational") result(status)
+      import
+      integer(c_int64_t), intent(in) :: num(*)
+      integer(c_size_t), value :: num_n
+      integer(c_int64_t), intent(in) :: den(*)
+      integer(c_size_t), value :: den_n
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_count_real_roots_in(c, n, a_num, a_den, b_num, b_den, out, detail) &
+      bind(C, name="rm_roots_count_real_roots_in") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int64_t), value :: a_num, a_den, b_num, b_den
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_count_real_roots_in_rational(num, num_n, den, den_n, a_num, a_den, b_num, b_den, out, detail) &
+      bind(C, name="rm_roots_count_real_roots_in_rational") result(status)
+      import
+      integer(c_int64_t), intent(in) :: num(*)
+      integer(c_size_t), value :: num_n
+      integer(c_int64_t), intent(in) :: den(*)
+      integer(c_size_t), value :: den_n
+      integer(c_int64_t), value :: a_num, a_den, b_num, b_den
+      integer(c_int32_t), intent(out) :: out
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_isolate_real_roots(c, n, pairs, cap, count, detail) &
+      bind(C, name="rm_roots_isolate_real_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(out) :: pairs(*)
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: count
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_refine_real_roots(c, n, pairs, m, tolerance, out, cap, count, detail) &
+      bind(C, name="rm_roots_refine_real_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(in) :: pairs(*)
+      integer(c_size_t), value :: m
+      real(c_double), value :: tolerance
+      type(rm_roots_refined), intent(out) :: out(*)
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: count
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
+    end function
+    function rm_roots_real_roots(c, n, out, cap, count, detail) &
+      bind(C, name="rm_roots_real_roots") result(status)
+      import
+      integer(c_int64_t), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      type(rm_roots_refined), intent(out) :: out(*)
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: count
+      type(rm_roots_error), intent(inout) :: detail
+      integer(c_int32_t) :: status
     end function
     function rm_roots_quadratic(a, b, c, re, im, detail) bind(C, name="rm_roots_quadratic") result(status)
       import

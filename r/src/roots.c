@@ -5,6 +5,7 @@
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "ricemath_roots.h"
 typedef struct { SEXP fn; int failed; } cb_ctx;
@@ -268,7 +269,76 @@ SEXP rm_r_system_options_default(SEXP single)
 SEXP rm_r_system_work_len(SEXP n) { return Rf_ScalarInteger((int)rm_roots_system_work_len((uint32_t)Rf_asInteger(n))); }
 SEXP rm_r_status_name(SEXP status) { return Rf_mkString(rm_roots_status_name(Rf_asInteger(status))); }
 SEXP rm_r_version(void) { return Rf_mkString(rm_roots_version()); }
+/* Real root count and isolation. Integers arrive as doubles and must be whole and in the int64
+ * range, else the status is 3. Returns list(status, reason, numbers). op: 0 count, 1 positive,
+ * 2 negative, 3 has_multiple, 4 sign_changes, 5 root_bound, 6 count rational, 7 count in,
+ * 8 count in rational, 9 isolate, 10 refine (pairs = lo, hi, lo, hi ...), 11 real_roots (the
+ * numbers are root, width, root, width ...). Nothing here calls back into R. */
+static int to_i64(SEXP v, int64_t *out, size_t cap, size_t *n)
+{
+    *n = (size_t)XLENGTH(v);
+    if (*n > cap) return 0;
+    for (size_t i = 0; i < *n; i++) {
+        double d = REAL(v)[i];
+        if (!(d >= -9.2e18 && d <= 9.2e18) || d != floor(d)) return 0;
+        out[i] = (int64_t)d;
+    }
+    return 1;
+}
+SEXP rm_r_sturm(SEXP op, SEXP c, SEXP den, SEXP ends, SEXP tol, SEXP pairs)
+{
+    enum { CAP = 64 };
+    int64_t ci[CAP], di[CAP], e[4];
+    size_t n = 0, dn = 0, en = 0, cnt = 0;
+    uint32_t u = 0;
+    int32_t flag = 0;
+    double bound = 0, pr[2 * CAP], iv[2 * CAP];
+    rm_roots_refined rr[CAP];
+    rm_roots_error err;
+    int st, o = Rf_asInteger(op);
+    int ok = to_i64(c, ci, CAP, &n) && to_i64(den, di, CAP, &dn) && to_i64(ends, e, 4, &en);
+    size_t m = (size_t)XLENGTH(pairs);
+    memset(&err, 0, sizeof err);
+    if (!ok || m > 2 * CAP) {
+        st = 3;
+        snprintf(err.reason, sizeof err.reason, "%s", "argument not an integer in range or too long");
+    } else {
+        memcpy(pr, REAL(pairs), m * sizeof(double));
+        switch (o) {
+        case 0: st = rm_roots_count_real_roots(ci, n, &u, &err); break;
+        case 1: st = rm_roots_count_positive_roots(ci, n, &u, &err); break;
+        case 2: st = rm_roots_count_negative_roots(ci, n, &u, &err); break;
+        case 3: st = rm_roots_has_multiple_root(ci, n, &flag, &err); break;
+        case 4: st = rm_roots_sign_changes(ci, n, &u, &err); break;
+        case 5: st = rm_roots_root_bound(ci, n, &bound, &err); break;
+        case 6: st = rm_roots_count_real_roots_rational(ci, n, di, dn, &u, &err); break;
+        case 7: st = en == 4 ? rm_roots_count_real_roots_in(ci, n, e[0], e[1], e[2], e[3], &u, &err) : 3; break;
+        case 8: st = en == 4 ? rm_roots_count_real_roots_in_rational(ci, n, di, dn, e[0], e[1], e[2], e[3], &u, &err) : 3; break;
+        case 9: st = rm_roots_isolate_real_roots(ci, n, iv, CAP, &cnt, &err); break;
+        case 10: st = rm_roots_refine_real_roots(ci, n, pr, m / 2, Rf_asReal(tol), rr, CAP, &cnt, &err); break;
+        default: st = rm_roots_real_roots(ci, n, rr, CAP, &cnt, &err); break;
+        }
+    }
+    SEXP num = PROTECT(Rf_allocVector(REALSXP, st == 0 && o >= 9 ? (R_xlen_t)(2 * cnt) : 1));
+    if (XLENGTH(num) > 0) REAL(num)[0] = NAN;
+    if (st == 0) {
+        if (o == 5) REAL(num)[0] = bound;
+        else if (o == 3) REAL(num)[0] = flag;
+        else if (o < 9) REAL(num)[0] = u;
+        else for (size_t i = 0; i < cnt; i++) {
+            REAL(num)[2 * i] = o == 9 ? iv[2 * i] : rr[i].root;
+            REAL(num)[2 * i + 1] = o == 9 ? iv[2 * i + 1] : rr[i].width;
+        }
+    }
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 3));
+    SET_VECTOR_ELT(out, 0, Rf_ScalarInteger(st));
+    SET_VECTOR_ELT(out, 1, Rf_mkString(err.reason));
+    SET_VECTOR_ELT(out, 2, num);
+    UNPROTECT(2);
+    return out;
+}
 static const R_CallMethodDef call_methods[] = {
+    {"rm_r_sturm", (DL_FUNC)&rm_r_sturm, 6},
     {"rm_r_options_default", (DL_FUNC)&rm_r_options_default, 1},
     {"rm_r_poly", (DL_FUNC)&rm_r_poly, 6},
     {"rm_r_poly_work_len", (DL_FUNC)&rm_r_poly_work_len, 1},
