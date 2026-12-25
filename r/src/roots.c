@@ -105,8 +105,8 @@ static int poly##S(int op, const double *x, size_t cnt, double *re, double *im, 
     memset(&d, 0, sizeof d); \
     for (size_t k = 0; k < cnt; k++) c[k] = (T)x[k]; \
     if (op == 3) for (size_t k = 0; k < n; k++) { r[k] = (T)re[k]; i[k] = (T)im[k]; } \
-    if (op == 0) st = rm_roots_quadratic##S(c[0], c[1], c[2], r, i, &d); \
-    else if (op == 1) st = rm_roots_cubic##S(c[0], c[1], c[2], c[3], r, i, &d); \
+    if (op == 0) st = rm_roots_quadratic##S(c[2], c[1], c[0], r, i, &d); \
+    else if (op == 1) st = rm_roots_cubic##S(c[3], c[2], c[1], c[0], r, i, &d); \
     else if (op == 2) st = rm_roots_polynomial##S(c, cnt, r, i, w, wl, it, sw, &d); \
     else st = rm_roots_polynomial_errors##S(c, cnt, r, i, e, &d); \
     if (st == 0 || st == 4) \
