@@ -1,0 +1,19 @@
+{
+    "name": "ricemath/roots",
+    "description": "Root finding for PHP: eight solvers and bracket expansion over the ricemath roots C library, with FFI.",
+    "type": "library",
+    "keywords": ["roots", "root-finding", "numerical", "ffi", "brent"],
+    "homepage": "https://ricemath.com",
+    "license": "MIT OR Apache-2.0",
+    "authors": [{"name": "Kevin J. Rice"}],
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {"RiceMath\\Roots\\": "src/"}
+    },
+    "support": {
+        "source": "https://github.com/ricemath/ricemath-roots/tree/main/php"
+    }
+}

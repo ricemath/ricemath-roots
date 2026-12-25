@@ -46,6 +46,10 @@ manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathroots._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathroots"]
-features = ["pyo3/abi3-py311"]
 locked = true
 exclude = ["pyrmathroots/_lib/**"]
+# The root crate takes ricemath-core from vendor/ through [patch.crates-io]; the source package needs it.
+include = [
+  { path = "vendor/generated/num-core/**/*", format = "sdist" },
+  { path = "benches/batch.rs", format = "sdist" },
+]

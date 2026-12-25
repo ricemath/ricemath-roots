@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet
+            perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet swift
 
 step "crates.io package: file list and size"
 check_package
@@ -905,7 +905,75 @@ else
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/python/tests/test_replay.py")
+  # A new environment holds the wheel alone; the four-thread test runs on it, so the difference
+  # between the compiled RootsError and the _solvers RootsError shows here before a GitHub build.
+  rm -rf target/wheel-threads-venv
+  python3 -m venv --system-site-packages target/wheel-threads-venv
+  target/wheel-threads-venv/bin/python -m pip install -q --no-deps --no-index "$WHEEL"
+  (cd target/wheel-run && env -u PYTHONPATH -u PYRMATHROOTS_BACKEND PYTHONDONTWRITEBYTECODE=1 \
+    RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
+    RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
+    "$ROOT/target/wheel-threads-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$ROOT/python/tests/test_threads_four.py" "$ROOT/python/tests/test_error_classes.py")
 fi
+
+step "Python: keep.rs lists every exported C function (tools/gen_keep.py --check)"
+python3 -I tools/gen_keep.py --check || fail "python/pyo3/src/keep.rs is not current; run tools/gen_keep.py"
+
+step "Python: free-threaded feature compiles (cargo check, normal Python)"
+(cd python/pyo3 && cargo check --offline --locked $J --no-default-features --features free-threaded)
+
+step "Python: source package content, install without a C library, replay"
+if ! have maturin >/dev/null; then
+  fail "maturin is not installed; source package step"
+else
+  rm -rf target/sdist-out && mkdir -p target/sdist-out
+  (cd python && maturin sdist --out ../target/sdist-out)
+  python3 -I - target/sdist-out <<'PY' || fail "source package content is wrong"
+import sys
+import tarfile
+from pathlib import Path
+
+archives = list(Path(sys.argv[1]).glob("pyrmathroots-*.tar.gz"))
+assert len(archives) == 1, archives
+with tarfile.open(archives[0]) as tar:
+    names = [m.name.split("/", 1)[1] for m in tar.getmembers() if "/" in m.name]
+required = ["src/lib.rs", "capi/src/lib.rs", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
+            "Cargo.toml", "Cargo.lock", "python/pyo3/Cargo.lock", "capi/Cargo.toml",
+            "LICENSE-MIT", "LICENSE-APACHE"]
+missing = [name for name in required if name not in names]
+banned = [n for n in names if n.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if missing or banned:
+    sys.exit(f"missing {missing}, binary files {banned}")
+PY
+  bash tools/python/sdist_install_check.sh target/sdist-out target/python/catalog_results.tsv \
+    "$PWD/target/python/release/libricemath_roots_capi.so"
+fi
+
+step "wheels workflow: sdist and freethreaded jobs, artifacts named extra-, publish unchanged"
+python3 -I - <<'PY' || fail "wheels.yml: sdist or freethreaded job"
+import re
+from pathlib import Path
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+jobs = re.split(r"^  (?=[a-z]+:\n)", text.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+by_name = {job.split(":", 1)[0]: job for job in jobs if job.strip()}
+errors = []
+for name in ("sdist", "freethreaded"):
+    job = by_name.get(name)
+    if job is None:
+        errors.append(f"job {name} is missing")
+    elif not re.search(r"upload-artifact@.*\n\s+with:\n\s+name: extra-", job):
+        errors.append(f"job {name}: artifact name must start with extra-")
+        errors.append(f"job {name}: artifact name must start with extra-")
+publish = by_name.get("publish", "")
+if not re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) or "pattern: wheels-*" not in publish:
+    errors.append("publish must keep needs: wheels and pattern: wheels-*")
+if re.search(r"_lib|cp target", by_name.get("sdist", "")):
+    errors.append("sdist must not copy a C library")
+if errors:
+    raise SystemExit("; ".join(errors))
+PY
 
 step "Python: example of docs/python.md, output as in the document"
 if command -v python3 >/dev/null 2>&1; then
@@ -1092,6 +1160,31 @@ env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
 
+step "Kotlin: package over the Java classes, warnings as errors, header coverage, replay, errors and user page"
+have kotlinc
+KOTLIN_STDLIB="$(dirname "$(readlink -f "$(command -v kotlinc)")")/../lib/kotlin-stdlib.jar"
+[ -f "$KOTLIN_STDLIB" ] || fail "kotlin-stdlib.jar not found next to kotlinc"
+mkdir -p target/kotlin/classes
+kotlinc -Werror -jvm-target 22 -cp "target/java/classes:$KOTLIN_STDLIB" -d target/kotlin/classes \
+  kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt kotlin/src/test/kotlin/com/ricemath/roots/kotlin/*.kt \
+  kotlin/src/test/kotlin/com/ricemath/roots/*.kt
+for test in coverage errors "replay target/python/catalog_results.tsv" documentation; do
+  # shellcheck disable=SC2086
+  java --enable-native-access=ALL-UNNAMED \
+    -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
+    -cp "target/java/classes:target/kotlin/classes:$KOTLIN_STDLIB" com.ricemath.roots.kotlin.TestMainKt $test
+done
+
+step "PHP: php -l, header coverage, replay, loader, callbacks and user page (php/)"
+have php
+php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
+  || fail "PHP 8.2 or newer with the ffi extension is required"
+for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+  RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+    php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
+done
+
 step "C#: build with no package source, format check, header coverage, replay, callbacks, threads"
 have dotnet
 mkdir -p target/python target/csharp
@@ -1104,6 +1197,20 @@ dotnet format csharp/tests/RiceMath.Roots.Tests.csproj --verify-no-changes --no-
 dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/libricemath_roots_capi.so"
+
+step "Visual Basic: VB.NET over the C# assembly (warnings as errors), header coverage, replay, example, VBA module from the header"
+have dotnet
+python3 -I tools/vb/gen_vba.py --check
+dotnet restore vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --configfile csharp/nuget.config
+dotnet restore vb/net/example/Example.vbproj --configfile csharp/nuget.config
+dotnet build vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --no-restore -c Release -warnaserror
+dotnet build vb/net/example/Example.vbproj --no-restore -c Release -warnaserror
+dotnet target/vb/bin/RiceMath.Roots.Vb.Tests/Release/net10.0/RiceMath.Roots.Vb.Tests.dll \
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h vb/README.md \
+  "$PWD/target/python/release/libricemath_roots_capi.so"
+RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+  dotnet target/vb/bin/Example/Release/net10.0/Example.dll > target/vb/example_output.txt
+python3 -I tools/vb/check_example.py vb/README.md vb/net/example/Program.vb target/vb/example_output.txt
 
 step "C#: pack for this platform, check the package fields, replay from the package alone"
 case "$(uname -s)-$(uname -m)" in
@@ -1190,6 +1297,33 @@ dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -w
 env -u RICEMATH_ROOTS_LIB dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/$CS_FILE" catalog-only
+
+step "Swift: package build (warnings are errors), header coverage, replay, errors, callbacks, threads, user page example"
+have swift
+mkdir -p target/python target/swift
+cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+SW_LIB="$PWD/target/python/release"
+SW_FLAGS=(--package-path swift --scratch-path "$PWD/target/swift" -Xlinker "-L$SW_LIB" -Xlinker -rpath -Xlinker "$SW_LIB")
+RICEMATH_ROOTS_REPO="$PWD" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" \
+  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}"
+nice -n 10 swift run "${SW_FLAGS[@]}" RiceMathRootsExample > target/swift/example.out
+python3 -I - target/swift/example.out <<'PY'
+# The Swift block and the text block of the example in swift/README.md must equal the example program and its output.
+import re
+import sys
+from pathlib import Path
+
+page = Path("swift/README.md").read_text(encoding="utf-8")
+code = Path("swift/Sources/RiceMathRootsExample/main.swift").read_text(encoding="utf-8").strip()
+blocks = re.findall(r"```swift\n(.*?)\n```", page, re.DOTALL)
+if code not in [b.strip() for b in blocks]:
+    sys.exit("ERROR: swift/README.md does not show swift/Sources/RiceMathRootsExample/main.swift")
+want = re.search(r"Output:\n\n```text\n(.*?)\n```", page, re.DOTALL)
+got = Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+if not want or want.group(1).strip() != got:
+    sys.exit("ERROR: the output of the Swift example differs from swift/README.md: " + got)
+PY
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'
