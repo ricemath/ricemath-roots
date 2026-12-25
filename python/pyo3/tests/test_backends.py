@@ -5,12 +5,13 @@ import importlib
 import inspect
 from collections.abc import Callable
 
-import pyrmathroots
 import pytest
+from test_bisect import check
+
+import pyrmathroots
 from pyrmathroots import _native_pyo3 as compiled
 from pyrmathroots import _solvers as ctypes_layer
 from pyrmathroots import _sturm
-from test_bisect import check
 
 ERRORS = ("RootsError", "NoSignChangeError", "NonFiniteValueError")
 ERRORS += ("InvalidInputError", "IterationLimitError")

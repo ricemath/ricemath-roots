@@ -3,7 +3,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function, so the linker keeps the exports.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 40] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 52] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_bisect as *mut ()),
@@ -42,6 +42,18 @@ pub(crate) static KEEP: [AtomicPtr<()>; 40] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_halley_detail_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_real_roots as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_positive_roots as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_negative_roots as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_has_multiple_root as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_sign_changes as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_root_bound as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_real_roots_rational as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_real_roots_in as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_count_real_roots_in_rational as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_isolate_real_roots as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_refine_real_roots as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_real_roots as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_status_name as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_version as *mut ()),
 ];
