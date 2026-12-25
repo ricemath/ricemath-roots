@@ -84,7 +84,8 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
     args = arrays + scalars + (2 if kind == "refine" else 0)
     code = [f"static void invoke_sturm_{name}(int count, const mxArray **in, mxArray **out) {{",
             "    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;",
-            "    int64_t *c0 = NULL;" + (" size_t n1 = 0; int64_t *c1 = NULL;" if arrays == 2 else ""),
+            "    int64_t *c0 = NULL;"
+            + (" size_t n1 = 0; int64_t *c1 = NULL;" if arrays == 2 else ""),
             f'    rm_require(count == {args + 1}, "Wrong argument count");',
             "    c0 = rm_int64_array(in[1], &n0);"]
     call = ["c0", "n0"]
@@ -96,29 +97,36 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
     if kind in CTYPE:
         code.append(f"    {CTYPE[kind]} value = 0;")
         call.append("&value")
-        result = f"rm_number((double)value, mxDOUBLE_CLASS)"
+        result = "rm_number((double)value, mxDOUBLE_CLASS)"
         post = []
     elif kind == "isolate":
         code += ["    double pairs[62] = {0}, lo[31], hi[31]; size_t found = 0;"]
         call += ["pairs", "31", "&found"]
-        post = ["    for (size_t i = 0; i < found && i < 31; ++i) { lo[i] = pairs[2 * i]; hi[i] = pairs[2 * i + 1]; }"]
+        post = [
+            ("    for (size_t i = 0; i < found && i < 31; ++i) {"
+            " lo[i] = pairs[2 * i]; hi[i] = pairs[2 * i + 1]; }"),
+        ]
         result = "rm_pairs(lo, hi, found < 31 ? found : 31)"
     else:
-        cap = "31"
         if kind == "refine":
             code += ["    size_t m = mxGetM(in[2]), i0; const double *iv = mxGetPr(in[2]);",
-                     "    double *pairs; rm_roots_refined *refined; double *a, *b; size_t found = 0;",
-                     '    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]) && mxGetN(in[2]) == 2, "Expected an m-by-2 matrix");',
+                     ("    double *pairs; rm_roots_refined *refined; double *a, *b; size_t"
+                     " found = 0;"),
+                     ('    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]) &&'
+                     ' mxGetN(in[2]) == 2, "Expected an m-by-2 matrix");'),
                      "    pairs = (double *)mxMalloc((2 * m + 2) * sizeof(double));",
-                     "    refined = (rm_roots_refined *)mxMalloc((m + 1) * sizeof(rm_roots_refined));",
-                     "    for (i0 = 0; i0 < m; ++i0) { pairs[2 * i0] = iv[i0]; pairs[2 * i0 + 1] = iv[i0 + m]; }"]
+                     ("    refined = (rm_roots_refined *)mxMalloc((m + 1) *"
+                     " sizeof(rm_roots_refined));"),
+                     ("    for (i0 = 0; i0 < m; ++i0) { pairs[2 * i0] = iv[i0]; pairs[2 *"
+                     " i0 + 1] = iv[i0 + m]; }")]
             call += ["pairs", "m", "rm_scalar(in[3])", "refined", "m + 1", "&found"]
         else:
             code += ["    rm_roots_refined refined[31]; double *a, *b; size_t found = 0;"]
             call += ["refined", "31", "&found"]
         post = ["    a = (double *)mxMalloc((found + 1) * sizeof(double));",
                 "    b = (double *)mxMalloc((found + 1) * sizeof(double));",
-                "    for (size_t i = 0; i < found; ++i) { a[i] = refined[i].root; b[i] = refined[i].width; }"]
+                ("    for (size_t i = 0; i < found; ++i) { a[i] = refined[i].root; b[i] ="
+                " refined[i].width; }")]
         result = "rm_pairs(a, b, found)"
     code.append(f"    status = rm_roots_{name}({', '.join(call)}, &detail);")
     code += post
