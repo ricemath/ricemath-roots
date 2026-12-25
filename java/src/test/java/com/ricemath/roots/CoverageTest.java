@@ -29,7 +29,7 @@ public final class CoverageTest {
             final String javaName = name.toString();
             boolean found = Arrays.stream(Roots.class.getDeclaredMethods()).anyMatch(m -> {
                 if (!java.lang.reflect.Modifier.isPublic(m.getModifiers()) || !m.getName().equals(javaName)) return false;
-                return cIsOptions(javaName) || !single || Arrays.asList(m.getParameterTypes()).contains(float.class);
+                return cIsOptions(javaName) || !single || Arrays.asList(m.getParameterTypes()).contains(float.class) || Arrays.asList(m.getParameterTypes()).contains(float[].class);
             });
             if (!found && !page.contains("Excluded: `" + symbol + "` — ")) {
                 throw new AssertionError("No Java method or documented exclusion for " + symbol);

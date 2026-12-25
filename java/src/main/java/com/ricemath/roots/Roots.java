@@ -1050,6 +1050,238 @@ public final class Roots {
         return expandBracket(f, a, b, factor, maxSteps);
     }
 
+
+    /** Largest number of unknowns of a system. */
+    public static final int MAX_UNKNOWNS = 50;
+    /** Why a system run ended without an error. */
+    public enum SystemStop {
+        /** The largest residual is at or below fTol. */ RESIDUAL,
+        /** The step is at or below xTol and the residual is small. */ STEP,
+        /** No progress: a local minimum of the residual, perhaps no root. */ NO_PROGRESS,
+        /** The limit of function calls was reached. */ EVALUATION_LIMIT
+    }
+    /** Options of the double system solvers; scale and step are null or hold n values above 0.
+     * @param fTol residual tolerance
+     * @param xTol step tolerance
+     * @param maxEvals limit of function calls
+     * @param scale null or n scales
+     * @param step null or n difference steps */
+    public record SystemOptions(double fTol, double xTol, long maxEvals, double[] scale, double[] step) {}
+    /** Options of the float system solvers.
+     * @param fTol residual tolerance
+     * @param xTol step tolerance
+     * @param maxEvals limit of function calls
+     * @param scale null or n scales
+     * @param step null or n difference steps */
+    public record SystemOptionsF32(float fTol, float xTol, long maxEvals, float[] scale, float[] step) {}
+    /** Root and counters of a double system run.
+     * @param x the root
+     * @param f the residual at the root
+     * @param stop stop reason
+     * @param residual largest residual
+     * @param condition condition estimate of the Jacobian
+     * @param iterations steps
+     * @param evaluations calls of the function
+     * @param jacobianEvaluations calls of the Jacobian */
+    public record SystemRoot(double[] x, double[] f, SystemStop stop, double residual, double condition,
+            long iterations, long evaluations, long jacobianEvaluations) {}
+    /** Root and counters of a float system run.
+     * @param x the root
+     * @param f the residual at the root
+     * @param stop stop reason
+     * @param residual largest residual
+     * @param condition condition estimate of the Jacobian
+     * @param iterations steps
+     * @param evaluations calls of the function
+     * @param jacobianEvaluations calls of the Jacobian */
+    public record SystemRootF32(float[] x, float[] f, SystemStop stop, float residual, float condition,
+            long iterations, long evaluations, long jacobianEvaluations) {}
+    /** System callback: reads x, writes n residuals (or the row-major n*n Jacobian) to out; false refuses the point. */
+    @FunctionalInterface
+    public interface SystemFunction {
+        /** Evaluate.
+         * @param x the point
+         * @param out residuals or Jacobian
+         * @return false to refuse the point */
+        boolean apply(double[] x, double[] out);
+    }
+    /** Float form of {@link SystemFunction}. */
+    @FunctionalInterface
+    public interface SystemFunctionF32 {
+        /** Evaluate.
+         * @param x the point
+         * @param out residuals or Jacobian
+         * @return false to refuse the point */
+        boolean apply(float[] x, float[] out);
+    }
+
+    private static final class SystemCallback {
+        final int n; final boolean single; final Object f; final Object jac; Throwable failure;
+        SystemCallback(int n, boolean single, Object f, Object jac) {
+            this.n = n; this.single = single; this.f = Objects.requireNonNull(f); this.jac = jac;
+        }
+        int residual(MemorySegment x, MemorySegment out, MemorySegment ctx) { return run(f, n, x, out); }
+        int jacobian(MemorySegment x, MemorySegment out, MemorySegment ctx) { return run(jac, n * n, x, out); }
+        @SuppressWarnings("unchecked")
+        private int run(Object fn, int outLen, MemorySegment x, MemorySegment out) {
+            if (failure != null) return 0;
+            try {
+                int w = single ? 4 : 8;
+                MemorySegment xs = x.reinterpret((long) n * w), os = out.reinterpret((long) outLen * w);
+                boolean ok;
+                if (single) {
+                    float[] xv = new float[n], ov = new float[outLen];
+                    MemorySegment.copy(xs, F, 0, xv, 0, n);
+                    ok = ((SystemFunctionF32) fn).apply(xv, ov);
+                    if (ok) MemorySegment.copy(ov, 0, os, F, 0, outLen);
+                } else {
+                    double[] xv = new double[n], ov = new double[outLen];
+                    MemorySegment.copy(xs, D, 0, xv, 0, n);
+                    ok = ((SystemFunction) fn).apply(xv, ov);
+                    if (ok) MemorySegment.copy(ov, 0, os, D, 0, outLen);
+                }
+                return ok ? 1 : 0;
+            } catch (Throwable e) { failure = e; return 0; }
+        }
+        MemorySegment stub(Arena arena, String name) {
+            FunctionDescriptor d = FunctionDescriptor.of(I, P, P, P);
+            try {
+                MethodHandle h = MethodHandles.lookup().findVirtual(SystemCallback.class, name, d.toMethodType()).bindTo(this);
+                return LINKER.upcallStub(h, d, arena);
+            } catch (NoSuchMethodException | IllegalAccessException e) { throw new AssertionError(e); }
+        }
+        void rethrow() {
+            if (failure instanceof RuntimeException e) throw e;
+            if (failure instanceof Error e) throw e;
+            if (failure != null) throw new AssertionError(failure);
+        }
+    }
+
+    private static MemorySegment sysArray(Arena arena, double[] v, int n, boolean single, String what) {
+        if (v == null) return MemorySegment.NULL;
+        if (v.length != n) throw new IllegalArgumentException(what + " must hold n values");
+        MemorySegment m = arena.allocate((long) n * (single ? 4 : 8), 8);
+        for (int i = 0; i < n; i++) put(m, (long) i * (single ? 4 : 8), v[i], single);
+        return m;
+    }
+    private static double[] widen(float[] v) {
+        if (v == null) return null;
+        double[] r = new double[v.length];
+        for (int i = 0; i < v.length; i++) r[i] = v[i];
+        return r;
+    }
+    private static float[] narrow(double[] v) {
+        float[] r = new float[v.length];
+        for (int i = 0; i < v.length; i++) r[i] = (float) v[i];
+        return r;
+    }
+
+    private static Object solveSystemNative(Object f, Object jac, double[] x0, double fTol, double xTol, long maxEvals,
+            double[] scale, double[] step, boolean single) {
+        Objects.requireNonNull(x0);
+        int n = x0.length;
+        int w = single ? 4 : 8;
+        try (Arena arena = Arena.ofConfined()) {
+            var callback = new SystemCallback(n, single, f, jac);
+            int workLen = n >= 1 && n <= MAX_UNKNOWNS ? 2 * n * n + 11 * n : 0;
+            MemorySegment x = arena.allocate(Math.max(1, n) * (long) w, 8);
+            MemorySegment fx = arena.allocate(Math.max(1, n) * (long) w, 8);
+            MemorySegment work = arena.allocate(Math.max(1, workLen) * (long) w, 8);
+            for (int i = 0; i < n; i++) put(x, (long) i * w, x0[i], single);
+            MemorySegment opts = arena.allocate(40, 8);
+            put(opts, 0, fTol, single); put(opts, w, xTol, single); opts.set(I, 2L * w, count(maxEvals));
+            opts.set(P, 3L * w, sysArray(arena, scale, n, single, "scale"));
+            opts.set(P, 4L * w, sysArray(arena, step, n, single, "step"));
+            MemorySegment out = arena.allocate(32, 8);
+            MemorySegment detail = arena.allocate(120, 8);
+            List<MemoryLayout> types = new ArrayList<>(List.of(P));
+            List<Object> args = new ArrayList<>(List.of(callback.stub(arena, "residual")));
+            if (jac != null) { types.add(P); args.add(callback.stub(arena, "jacobian")); }
+            types.addAll(List.of(P, I, P, P, P, P, I, P, P));
+            args.addAll(List.of(MemorySegment.NULL, n, x, fx, opts, work, workLen, out, detail));
+            int status = (int) invoke("solve_system" + (jac != null ? "_with_jacobian" : "") + (single ? "_f32" : ""),
+                    FunctionDescriptor.of(I, types.toArray(MemoryLayout[]::new)), args.toArray());
+            callback.rethrow();
+            check(status, detail, single);
+            double[] rx = new double[n], rf = new double[n];
+            for (int i = 0; i < n; i++) { rx[i] = number(x, (long) i * w, single); rf[i] = number(fx, (long) i * w, single); }
+            SystemStop stop = SystemStop.values()[out.get(I, 4L * w + 12) - 1];
+            double residual = number(out, 0, single), condition = number(out, w, single);
+            long it = Integer.toUnsignedLong(out.get(I, 2L * w)), ev = Integer.toUnsignedLong(out.get(I, 2L * w + 4));
+            long je = Integer.toUnsignedLong(out.get(I, 2L * w + 8));
+            return single ? new SystemRootF32(narrow(rx), narrow(rf), stop, (float) residual, (float) condition, it, ev, je)
+                    : new SystemRoot(rx, rf, stop, residual, condition, it, ev, je);
+        }
+    }
+
+    /** Work length 2 n^2 + 11 n, or 0 for n outside 1 to 50.
+     * @param n number of unknowns
+     * @return numbers the solver needs */
+    public static long systemWorkLen(int n) {
+        return Integer.toUnsignedLong((int) invoke("system_work_len", FunctionDescriptor.of(I, I), n));
+    }
+    /** Read the C default system options.
+     * @return default options with no scale and no step */
+    public static SystemOptions systemOptionsDefault() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment o = arena.allocate(40, 8);
+            if ((int) invoke("system_options_default", FunctionDescriptor.of(I, P), o) != 0) throw new AssertionError("C default options failed");
+            return new SystemOptions(o.get(D, 0), o.get(D, 8), Integer.toUnsignedLong(o.get(I, 16)), null, null);
+        }
+    }
+    /** Read the C default float system options.
+     * @return default options with no scale and no step */
+    public static SystemOptionsF32 systemOptionsDefaultF32() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment o = arena.allocate(40, 8);
+            if ((int) invoke("system_options_default_f32", FunctionDescriptor.of(I, P), o) != 0) throw new AssertionError("C default options failed");
+            return new SystemOptionsF32(o.get(F, 0), o.get(F, 4), Integer.toUnsignedLong(o.get(I, 8)), null, null);
+        }
+    }
+    /** Solve F(x) = 0 with a difference Jacobian.
+     * @param f residual function
+     * @param x0 start point, n values (n from 1 to 50)
+     * @param options tolerances
+     * @return root, residual and counters
+     * @throws RootsException if the C library rejects the input or a point is refused */
+    public static SystemRoot solveSystem(SystemFunction f, double[] x0, SystemOptions options) {
+        return (SystemRoot) solveSystemNative(f, null, x0, options.fTol(), options.xTol(), options.maxEvals(),
+                options.scale(), options.step(), false);
+    }
+    /** Solve F(x) = 0 with the Jacobian of the caller (row-major, out[i*n+j] = dF_i/dx_j).
+     * @param f residual function
+     * @param jac Jacobian function
+     * @param x0 start point, n values (n from 1 to 50)
+     * @param options tolerances
+     * @return root, residual and counters
+     * @throws RootsException if the C library rejects the input or a point is refused */
+    public static SystemRoot solveSystemWithJacobian(SystemFunction f, SystemFunction jac, double[] x0, SystemOptions options) {
+        return (SystemRoot) solveSystemNative(f, Objects.requireNonNull(jac), x0, options.fTol(), options.xTol(),
+                options.maxEvals(), options.scale(), options.step(), false);
+    }
+    /** Float form of solveSystem.
+     * @param f residual function
+     * @param x0 start point, n values (n from 1 to 50)
+     * @param options tolerances
+     * @return root, residual and counters
+     * @throws RootsException if the C library rejects the input or a point is refused */
+    public static SystemRootF32 solveSystem(SystemFunctionF32 f, float[] x0, SystemOptionsF32 options) {
+        return (SystemRootF32) solveSystemNative(f, null, widen(x0), options.fTol(), options.xTol(), options.maxEvals(),
+                widen(options.scale()), widen(options.step()), true);
+    }
+    /** Float form of solveSystemWithJacobian.
+     * @param f residual function
+     * @param jac Jacobian function
+     * @param x0 start point, n values (n from 1 to 50)
+     * @param options tolerances
+     * @return root, residual and counters
+     * @throws RootsException if the C library rejects the input or a point is refused */
+    public static SystemRootF32 solveSystemWithJacobian(SystemFunctionF32 f, SystemFunctionF32 jac, float[] x0,
+            SystemOptionsF32 options) {
+        return (SystemRootF32) solveSystemNative(f, Objects.requireNonNull(jac), widen(x0), options.fTol(), options.xTol(),
+                options.maxEvals(), widen(options.scale()), widen(options.step()), true);
+    }
+
     /** Read the native version.
      * @return nonempty version string */
     public static String version() {
