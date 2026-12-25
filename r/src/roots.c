@@ -91,6 +91,61 @@ SEXP rm_r_solve(SEXP kind, SEXP k, SEXP f, SEXP p, SEXP opts, SEXP single)
     UNPROTECT(2);
     return out;
 }
+/* Polynomial functions. op: 0 quadratic, 1 cubic, 2 polynomial, 3 root errors. Buffers are
+ * doubles in R and converted for the float library. No R call runs inside the library. */
+#define POLY(T, S) \
+static int poly##S(int op, const double *x, size_t cnt, double *re, double *im, double *out, \
+                   uint32_t it, uint32_t *sw, char *why) \
+{ \
+    size_t n = cnt > 0 ? cnt - 1 : 0, m = op == 0 ? 2 : op == 1 ? 3 : n, wl = rm_roots_polynomial_work_len(n); \
+    T *c = (T *)R_alloc(cnt + 1, sizeof(T)), *r = (T *)R_alloc(m + 1, sizeof(T)); \
+    T *i = (T *)R_alloc(m + 1, sizeof(T)), *w = (T *)R_alloc(wl + 1, sizeof(T)); \
+    T *e = (T *)R_alloc(m + 1, sizeof(T)); \
+    rm_roots_error##S d; int st = 6; \
+    memset(&d, 0, sizeof d); \
+    for (size_t k = 0; k < cnt; k++) c[k] = (T)x[k]; \
+    if (op == 3) for (size_t k = 0; k < n; k++) { r[k] = (T)re[k]; i[k] = (T)im[k]; } \
+    if (op == 0) st = rm_roots_quadratic##S(c[0], c[1], c[2], r, i, &d); \
+    else if (op == 1) st = rm_roots_cubic##S(c[0], c[1], c[2], c[3], r, i, &d); \
+    else if (op == 2) st = rm_roots_polynomial##S(c, cnt, r, i, w, wl, it, sw, &d); \
+    else st = rm_roots_polynomial_errors##S(c, cnt, r, i, e, &d); \
+    if (st == 0 || st == 4) \
+        for (size_t k = 0; k < m; k++) { \
+            if (op == 3) out[k] = e[k]; else { re[k] = r[k]; im[k] = i[k]; } \
+        } \
+    strncpy(why, d.reason, 63); why[63] = 0; \
+    return st; \
+}
+POLY(double, )
+POLY(float, _f32)
+/* Returns list(status, re, im or errors, reason, sweeps). The coefficient count is checked in R. */
+SEXP rm_r_poly(SEXP op, SEXP coef, SEXP re, SEXP im, SEXP single, SEXP max_iter)
+{
+    int o = Rf_asInteger(op);
+    size_t cnt = (size_t)XLENGTH(coef), n = cnt > 0 ? cnt - 1 : 0;
+    size_t m = o == 0 ? 2 : o == 1 ? 3 : n;
+    SEXP rr = PROTECT(Rf_allocVector(REALSXP, m)), ii = PROTECT(Rf_allocVector(REALSXP, m));
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, m)), res = PROTECT(Rf_allocVector(VECSXP, 5));
+    char why[64];
+    uint32_t sweeps = 0;
+    for (size_t k = 0; k < m; k++) {
+        REAL(rr)[k] = o == 3 ? REAL(re)[k] : NAN;
+        REAL(ii)[k] = o == 3 ? REAL(im)[k] : NAN;
+        REAL(out)[k] = NAN;
+    }
+    uint32_t it = (uint32_t)Rf_asInteger(max_iter);
+    int st = Rf_asLogical(single) == 1
+        ? poly_f32(o, REAL(coef), cnt, REAL(rr), REAL(ii), REAL(out), it, &sweeps, why)
+        : poly(o, REAL(coef), cnt, REAL(rr), REAL(ii), REAL(out), it, &sweeps, why);
+    SET_VECTOR_ELT(res, 0, Rf_ScalarInteger(st));
+    SET_VECTOR_ELT(res, 1, rr);
+    SET_VECTOR_ELT(res, 2, o == 3 ? out : ii);
+    SET_VECTOR_ELT(res, 3, Rf_mkString(why));
+    SET_VECTOR_ELT(res, 4, Rf_ScalarInteger((int)sweeps));
+    UNPROTECT(4);
+    return res;
+}
+SEXP rm_r_poly_work_len(SEXP degree) { return Rf_ScalarReal((double)rm_roots_polynomial_work_len((size_t)Rf_asInteger(degree))); }
 /* Options vector: c(xtol, rtol, max_iter). */
 SEXP rm_r_options_default(SEXP single)
 {
@@ -110,6 +165,8 @@ SEXP rm_r_status_name(SEXP status) { return Rf_mkString(rm_roots_status_name(Rf_
 SEXP rm_r_version(void) { return Rf_mkString(rm_roots_version()); }
 static const R_CallMethodDef call_methods[] = {
     {"rm_r_options_default", (DL_FUNC)&rm_r_options_default, 1},
+    {"rm_r_poly", (DL_FUNC)&rm_r_poly, 6},
+    {"rm_r_poly_work_len", (DL_FUNC)&rm_r_poly_work_len, 1},
     {"rm_r_solve", (DL_FUNC)&rm_r_solve, 6},
     {"rm_r_status_name", (DL_FUNC)&rm_r_status_name, 1},
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
