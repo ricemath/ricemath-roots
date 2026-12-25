@@ -1,6 +1,8 @@
 //! C types and allocation-free C boundary wrappers for root finding.
 #[cfg(feature = "catalog")]
 pub mod catalog;
+mod sturm;
+pub use sturm::*;
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
 /// C solver tolerances and iteration limit.
@@ -126,6 +128,7 @@ codes! {
     RM_ROOTS_NULL_POINTER = 5, "Null required pointer or callback.";
     RM_ROOTS_PANIC = 6, "Caught Rust panic.";
     RM_ROOTS_UNKNOWN_ERROR = 7, "Unrecognized core error.";
+    RM_ROOTS_OVERFLOW = 8, "Exact integer arithmetic overflowed.";
     RM_ROOTS_STOP_NONE = 0, "No successful stop reason.";
     RM_ROOTS_STOP_EXACT_ZERO = 1, "Exact zero found.";
     RM_ROOTS_STOP_TOLERANCE = 2, "Bracket meets tolerance.";
@@ -480,6 +483,7 @@ pub extern "C" fn rm_roots_status_name(status: i32) -> *const c_char {
         RM_ROOTS_NULL_POINTER => c"null_pointer",
         RM_ROOTS_PANIC => c"panic",
         RM_ROOTS_UNKNOWN_ERROR => c"unknown_error",
+        RM_ROOTS_OVERFLOW => c"overflow",
         _ => c"unknown",
     }
     .as_ptr()
