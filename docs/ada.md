@@ -10,8 +10,7 @@ In Ada, the library is the package `Ricemath_Roots` and its generic child `Ricem
 
 - **Compiler:** GNAT with Ada 2022 support, and `gprbuild`. Only the tests need AUnit.
 - **Platforms:** the GNAT targets with IEEE floating point. On these targets, `Long_Float` is a 64-bit number and `Float` is a 32-bit number. The tests run on Linux.
-- **Alire, from the index:** run `alr with ricemath_roots`.
-- **Alire, from a clone:** run `alr with ricemath_roots --use=<path to ada/>`.
+- **Alire, from a copy of this repository:** the crate is not in the Alire index yet. Make a copy of this repository. Then run `alr with ricemath_roots --use=<path of the copy>/ada` in your crate.
 - **GPR:** put the folder `ada/` on `GPR_PROJECT_PATH`, and add `with "ricemath_roots.gpr";` to your project.
 - **Import line, in your code:** `with Ricemath_Roots.Long_Float_Roots;` (or `Ricemath_Roots.Float_Roots` for single precision).
 - **Check the build:** from the repository root, run `gprbuild -P ada/examples/examples.gpr -p -j2`. Then run `ada/build/examples/example`.
