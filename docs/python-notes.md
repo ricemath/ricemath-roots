@@ -158,3 +158,9 @@ The Rust `Root` has the field `bracket`, a tuple `(lo, hi)`.
 The Python `Root` has the two fields `lo` and `hi`.
 `Root.stop` is a `Stop` value: `NONE`, `EXACT_ZERO`, `TOLERANCE` or `NO_PROGRESS`.
 The interval ends can be in either order.
+
+## Source package and free-threaded Python
+
+The source package holds the Rust sources, and `pip` builds the pyo3 module from them with no built C library.
+The module links the C API crate as a Rust library, and `python/pyo3/src/keep.rs` (made by `tools/gen_keep.py`) keeps the C exports in the module file, so the `ctypes` layer loads that file as its last step.
+The free-threaded wheel is built with `--no-default-features --features free-threaded`, which turns off `abi3` and declares the module as safe without the GIL (Python 3.14t only).
