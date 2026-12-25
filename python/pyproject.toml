@@ -51,5 +51,5 @@ exclude = ["pyrmathroots/_lib/**"]
 # The root crate takes ricemath-core from vendor/ through [patch.crates-io]; the source package needs it.
 include = [
   { path = "vendor/generated/num-core/**/*", format = "sdist" },
-  { path = "../benches/batch.rs", format = "sdist" },
+  { path = "benches/batch.rs", format = "sdist" },
 ]
