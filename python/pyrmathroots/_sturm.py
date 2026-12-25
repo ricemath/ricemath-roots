@@ -59,7 +59,6 @@ def _call(name: str, argtypes: list[object], *args: object) -> None:
     err = _state["err"]()  # type: ignore[operator]
     function = getattr(library, f"rm_roots_{name}")
     function.argtypes = [*argtypes, ct.POINTER(_state["err"])]  # type: ignore[arg-type]
-    function.restype = ct.c_int32
     _check(function(*args, ct.byref(err)), err)
 
 
