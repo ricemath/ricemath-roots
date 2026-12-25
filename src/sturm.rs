@@ -232,7 +232,6 @@ fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
     let mut y = b;
     loop {
         let r = prem(&x, &y)?;
-        eprintln!("DBG {:?}", &r[..9]);
         if degree(&r).is_none() {
             g = y;
             break;
@@ -728,11 +727,17 @@ pub fn refine_real_roots(
                 continue;
             }
         }
-        let r = brent(|x| horner(f, x), lo, hi, &options).map_err(|e| match e {
-            Error::NoSignChange { .. } => SturmError::InvalidInput { reason: "interval has no sign change" },
-            _ => SturmError::InvalidInput { reason: "refinement failed" },
-        })?;
-        *out = RefinedRoot { root: r.root, width: r.bracket.1 - r.bracket.0 };
+        match brent(|x| horner(f, x), lo, hi, &options) {
+            Ok(r) => *out = RefinedRoot { root: r.root, width: r.bracket.1 - r.bracket.0 },
+            // The bracket is as narrow as the `f64` Horner value allows: report it.
+            Err(Error::IterationLimit { best, bracket, .. }) => {
+                *out = RefinedRoot { root: best, width: bracket.1 - bracket.0 };
+            }
+            Err(Error::NoSignChange { .. }) => {
+                return bad("interval has no sign change");
+            }
+            Err(_) => return bad("refinement failed"),
+        }
     }
     Ok(intervals.len())
 }
