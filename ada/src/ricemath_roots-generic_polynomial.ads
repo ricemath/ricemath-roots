@@ -1,4 +1,3 @@
-with Ada.Numerics.Generic_Elementary_Functions;
 with Interfaces;
 with Ricemath_Roots.Generic_Roots;
 
