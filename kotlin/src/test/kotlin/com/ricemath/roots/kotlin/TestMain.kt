@@ -7,6 +7,7 @@ fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "coverage" -> runCoverage()
         "errors" -> runErrors()
+        "systems" -> runSystems()
         "replay" -> runReplay(arrayOf(args[1]))
         "documentation" -> runDocumentation()
         else -> throw IllegalArgumentException("unknown test: ${args.firstOrNull()}")

@@ -20,7 +20,7 @@ same repository, and the C library for your operating system. The native file is
 ```sh
 mkdir -p classes
 javac --release 22 -d classes java/src/main/java/com/ricemath/roots/*.java
-kotlinc -jvm-target 22 -cp classes -d classes kotlin/src/main/kotlin/com/ricemath/roots/kotlin/Roots.kt
+kotlinc -jvm-target 22 -cp classes -d classes kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt
 ```
 
 Put `classes` and the Kotlin standard library on the class path of your program, and run it with
@@ -229,9 +229,95 @@ Use `copy(xtol = 1e-12)` to choose a different tolerance.
 
 `statusName(kind)` takes a `Roots.ErrorKind` of the Java package and returns its text name from the native library.
 
+## Systems of equations
+
+A system has n equations in n unknowns (n from 1 to 50). Unit U is the unit of each unknown and unit V is the unit of each residual.
+The functions below take the start point `x0` (a `DoubleArray` of n values), then `options` (default: `systemOptionsDefault()`),
+then your lambdas as the last arguments. A lambda reads `x`, writes its output into its second argument and returns `true`,
+or `false` to refuse the point. The single precision forms end in `F32` and use `FloatArray`, `SystemOptionsF32` and `SystemResultF32`.
+Results are data classes. A fault that your lambda throws stops the solve and reaches you unchanged; the process goes on.
+
+### systemWorkLen
+
+**In plain words:** Gives the size of the work area that the native solver needs for n unknowns.
+
+**Inputs:** `n`: the number of unknowns, an `Int` from 0 to 50.
+
+**Result:** A `Long`: the number of values of work area. It is 0 for n = 0. For n = 2 it is 30.
+
+**It fails when:** it does not fail.
+
+### systemOptionsDefault
+
+**In plain words:** Gives the default settings of a system search. `systemOptionsDefaultF32()` does the same in single precision.
+
+**Inputs:** none.
+
+**Result:** A `SystemOptions` data class: `fTol` (unit V), `xTol` (unit U), `maxEvals` (a count) and `scale` and `step`, which are null.
+Use `copy(fTol = 1e-12)` to choose a different tolerance.
+
+**It fails when:** it does not fail.
+
+### solveSystem
+
+**In plain words:** Finds x with F(x) = 0 from a start point. The Jacobian is found by differences. Use it when you have no derivatives.
+
+**Inputs:**
+- `x0`: the start point, n values (unit U), with n from 1 to 50.
+- `options`: a `SystemOptions`. `fTol` and `xTol` are finite and at least 0, `maxEvals` is at least 1, `scale` and `step` are null or hold n values above 0.
+- `f`: your lambda `(x, out) -> Boolean`. It reads `x` (unit U), writes n residuals (unit V) into `out` and returns `true`.
+
+**Result:** A `SystemResult`: the root `x` (unit U), the residuals `f` there (unit V), `stop` (`RESIDUAL`, `STEP`, `NO_PROGRESS` or `EVALUATION_LIMIT`),
+the largest residual, a condition estimate of the Jacobian, and the counts `iterations`, `evaluations` and `jacobianEvaluations`.
+
+**It fails when:** `RootsError.InvalidInput` for a start point of length 0 or more than 50, an option that is not valid, or a lambda that returns `false`.
+An exception of your lambda is not changed.
+
+### solveSystemWithJacobian
+
+**In plain words:** The same as `solveSystem`, with the Jacobian that you give. It needs fewer calls of `f`.
+
+**Inputs:** the inputs of `solveSystem`, and `jac`: a lambda that writes the n*n Jacobian row by row, `out[i*n+j]` is the derivative of equation i by unknown j.
+
+**Result:** A `SystemResult`, as for `solveSystem`.
+
+**It fails when:** the same as `solveSystem`.
+
+Example with two equations, x*x + y*y = 4 and x*y = 1:
+
+```kotlin
+import com.ricemath.roots.kotlin.solveSystem
+import com.ricemath.roots.kotlin.solveSystemWithJacobian
+
+fun main() {
+    val f = { x: DoubleArray, out: DoubleArray ->
+        out[0] = x[0] * x[0] + x[1] * x[1] - 4.0
+        out[1] = x[0] * x[1] - 1.0
+        true
+    }
+    val jac = { x: DoubleArray, out: DoubleArray ->
+        out[0] = 2 * x[0]; out[1] = 2 * x[1]; out[2] = x[1]; out[3] = x[0]
+        true
+    }
+    val plain = solveSystem(doubleArrayOf(2.0, 0.5), f = f)
+    val with = solveSystemWithJacobian(doubleArrayOf(2.0, 0.5), jac = jac, f = f)
+    println("x = %.6f, y = %.6f".format(java.util.Locale.ROOT, plain.x[0], plain.x[1]))
+    println("x = %.6f, y = %.6f".format(java.util.Locale.ROOT, with.x[0], with.x[1]))
+}
+```
+
+Output:
+
+```text
+x = 1.931852, y = 0.517638
+x = 1.931852, y = 0.517638
+```
+
+The `F32` forms are `systemOptionsDefaultF32`, `solveSystemF32` and `solveSystemWithJacobianF32`.
+
 ## C header coverage
 
-Every function in the C header has a Kotlin function, except the functions for systems of equations. The table in [docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
+Every function in the C header has a Kotlin function, except the functions for the roots of a polynomial. The table in [docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
 The `_f32` functions end in `F32`. The `_detail` functions are called with `detail = true`.
 
 Not in this language: attach_derivative

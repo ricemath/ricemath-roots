@@ -13,7 +13,7 @@ private fun require(ok: Boolean, message: String) {
 fun runDocumentation() {
     val page = Files.readString(Path.of("kotlin/README.md"))
     val blocks = Regex("```kotlin\\n(.*?)```.*?Output:.*?```text\\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(page).toList()
-    require(blocks.size == 2, "expected a complete example and an error example")
+    require(blocks.size == 3, "expected a complete example, an error example and a systems example")
     val classes = System.getProperty("java.class.path")
     val folder = Path.of("target/kotlin/examples")
     Files.createDirectories(folder)
@@ -41,5 +41,5 @@ fun runDocumentation() {
         val error = String(child.errorStream.readAllBytes())
         require(child.exitValue() == 0 && output == m.groupValues[2] && error.isBlank(), "example $i printed: $output$error")
     }
-    println("Kotlin user page: both examples compile and print the documented output")
+    println("Kotlin user page: the three examples compile and print the documented output")
 }

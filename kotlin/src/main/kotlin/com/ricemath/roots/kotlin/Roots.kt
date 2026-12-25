@@ -90,7 +90,7 @@ sealed class RootsError(
     )
 }
 
-private fun translate(e: JavaRoots.RootsException): RootsError {
+internal fun translate(e: JavaRoots.RootsException): RootsError {
     val d = RootsError.Detail(e)
     return when (e.kind) {
         JavaRoots.ErrorKind.NO_SIGN_CHANGE -> RootsError.NoSignChange(d)
@@ -103,7 +103,7 @@ private fun translate(e: JavaRoots.RootsException): RootsError {
     }
 }
 
-private inline fun <T> guard(block: () -> T): T =
+internal inline fun <T> guard(block: () -> T): T =
     try {
         block()
     } catch (e: JavaRoots.RootsException) {
