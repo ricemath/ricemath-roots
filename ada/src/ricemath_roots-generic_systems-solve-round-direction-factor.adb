@@ -1,4 +1,12 @@
 separate (Ricemath_Roots.Generic_Systems.Solve.Round.Direction)
+procedure Factor
+  (W : in out Workspace; Singular : out Boolean; Cond : out Real)
+is
+   procedure Pivot (W : in out Workspace; K : Positive; Best_Sq : out Real);
+   procedure Pivot (W : in out Workspace; K : Positive; Best_Sq : out Real)
+   is separate;
+   procedure Reflect (W : in out Workspace; K : Positive);
+   procedure Reflect (W : in out Workspace; K : Positive) is separate;
    N       : constant Natural := W.N;
    Best_Sq : Real;
    Norm    : Real;

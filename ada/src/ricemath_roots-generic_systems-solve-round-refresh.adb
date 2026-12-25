@@ -2,6 +2,17 @@ separate (Ricemath_Roots.Generic_Systems.Solve.Round)
 procedure Refresh
   (W : in out Workspace; O : System_Options; Proceed : out Boolean)
 is
+   procedure Column
+     (W    : in out Workspace;
+      O    : System_Options;
+      J    : Positive;
+      Done : out Boolean);
+   procedure Column
+     (W    : in out Workspace;
+      O    : System_Options;
+      J    : Positive;
+      Done : out Boolean)
+   is separate;
    N    : constant Natural := W.N;
    Done : Boolean;
 begin

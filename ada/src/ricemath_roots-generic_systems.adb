@@ -26,6 +26,21 @@ is
       Bad_X, Bad_Value     : Real := 0.0;
    end record;
 
+   function Is_Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+   function Rmax (A, B : Real) return Real
+   is (if A /= A or else B > A then B else A);
+   function Rmin (A, B : Real) return Real
+   is (if A /= A or else B < A then B else A);
+   function Sqrt (X : Real) return Real
+   is (if X /= X then X else Math.Sqrt (X));
+   function Update_Radius (D, Ratio, Pnorm : Real) return Real
+   is (if Ratio < 0.25
+       then Pnorm * 0.25
+       elsif Ratio > 0.75 and then Pnorm >= 0.8 * D
+       then 2.0 * D
+       else D);
+
 
    generic
       with procedure F (X : Vector; Fx : out Vector; Allowed : out Boolean);

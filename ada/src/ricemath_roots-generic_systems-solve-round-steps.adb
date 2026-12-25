@@ -2,9 +2,21 @@ separate (Ricemath_Roots.Generic_Systems.Solve.Round)
 procedure Steps
   (W : in out Workspace; O : System_Options; S : in out Loop_State)
 is
+   procedure Accept_Step (W : in out Workspace);
+   procedure Accept_Step (W : in out Workspace) is separate;
+   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real);
+   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
+   is separate;
+   procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real);
+   procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real)
+   is separate;
    N                        : constant Natural := W.N;
    Leave                    : Boolean := False;
    Pnorm, Ratio, Tiny, Fmax : Real;
+   function Small_Stop (W : Workspace; O : System_Options) return System_Stop
+   is (if Max_Abs (W.Fv, W.N) <= Sqrt (Rmax (O.F_Tol, Eps))
+       then Step
+       else No_Progress);
 begin
    while not Leave and then not S.Done loop
       Dogleg (W, not S.Singular, S.D, S.Gg, S.Tt);

@@ -2,6 +2,29 @@ separate (Ricemath_Roots.Generic_Systems.Solve)
 procedure Round
   (W : in out Workspace; O : System_Options; S : in out Loop_State)
 is
+   procedure Direction
+     (W        : in out Workspace;
+      Singular : out Boolean;
+      Cond     : out Real;
+      Gg       : out Real;
+      Tt       : out Real);
+   procedure Direction
+     (W        : in out Workspace;
+      Singular : out Boolean;
+      Cond     : out Real;
+      Gg       : out Real;
+      Tt       : out Real)
+   is separate;
+   procedure Refresh
+     (W : in out Workspace; O : System_Options; Proceed : out Boolean);
+   procedure Refresh
+     (W : in out Workspace; O : System_Options; Proceed : out Boolean)
+   is separate;
+   procedure Steps
+     (W : in out Workspace; O : System_Options; S : in out Loop_State);
+   procedure Steps
+     (W : in out Workspace; O : System_Options; S : in out Loop_State)
+   is separate;
    Jac_Ok : Boolean := True;
 begin
    if Max_Abs (W.Fv, W.N) <= O.F_Tol then
