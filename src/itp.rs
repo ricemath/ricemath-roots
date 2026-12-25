@@ -69,6 +69,15 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// # See also
 ///
 /// [`crate::bisect()`] always halves; [`crate::brent()`] uses safeguarded interpolation.
+///
+/// # References
+///
+/// ```text
+/// - Oliveira and others (2020), The ITP method (title as given in spec/itp.yaml; volume, pages and doi not checked) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
+/// - Method: docs/methods/itp.md#itp
+/// - Gap: the paper was not read and has no locator; title, volume and doi not checked
+/// - Note: The paper was not read; title, volume and doi are not checked.
+/// ```
 pub fn itp<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
