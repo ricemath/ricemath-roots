@@ -135,7 +135,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// Same method as [`bisect`]; see its sources.
+/// Same method as [`crate::bisect()`]; see its sources.
 ///
 /// ```text
 /// - Note: The same halving rule on many intervals; the kernel is shared with chandrupatla_batch.
@@ -192,7 +192,7 @@ pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// # References
 ///
-/// Same method as [`chandrupatla`]; see its sources.
+/// Same method as [`crate::chandrupatla()`]; see its sources.
 ///
 /// ```text
 /// - Gap: same method as chandrupatla, which has no read source

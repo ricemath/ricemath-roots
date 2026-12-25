@@ -231,7 +231,7 @@ class Register:
         e = self.entry(name)
         lines = ["# References", ""]
         if e["kind"] == "same-as":
-            lines.append(f"Same method as [`{e['of']}`]; see its sources.")
+            lines.append(f"Same method as [`crate::{e['of']}()`]; see its sources.")
             lines.append("")
         body = []
         if e["kind"] != "same-as":
