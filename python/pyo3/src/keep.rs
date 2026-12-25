@@ -3,7 +3,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function, so the linker keeps the exports.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 46] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 54] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_bisect as *mut ()),
@@ -42,6 +42,14 @@ pub(crate) static KEEP: [AtomicPtr<()>; 46] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_halley_detail_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_quadratic as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_cubic as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial_errors as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_quadratic_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_cubic_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial_errors_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_system_options_default as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_system_options_default_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_solve_system as *mut ()),

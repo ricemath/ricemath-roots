@@ -291,6 +291,19 @@ Every solver method calls the `_detail` entry of the C library, so that every fa
 Some C functions have no call of their own: the PHP method of the same name uses the `_detail` entry. The table in
 [docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
 
+The roots of a polynomial are not in this language yet: the PHP page covers the scalar solvers only.
+Use the Java package of this repository for these functions:
+
+- `rm_roots_quadratic`
+- `rm_roots_quadratic_f32`
+- `rm_roots_cubic`
+- `rm_roots_cubic_f32`
+- `rm_roots_polynomial`
+- `rm_roots_polynomial_f32`
+- `rm_roots_polynomial_errors`
+- `rm_roots_polynomial_errors_f32`
+- `rm_roots_polynomial_work_len`
+
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
 

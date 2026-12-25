@@ -10,6 +10,13 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - With derivatives: `roots_newton` (f returns `c(value, d1)`) and `roots_halley`
   (f returns `c(value, d1, d2)`). Give a start value `x0`.
 - `roots_expand_bracket` grows a bracket until it has a sign change.
+- Polynomials: `roots_quadratic(a, b, c)`, `roots_cubic(a, b, c, d)`,
+  `roots_polynomial(coefficients, max_iter = 100)` (constant term first),
+  `roots_polynomial_errors(coefficients, re, im)` and `roots_polynomial_work_len(degree)`.
+  Each gives a list with `re` and `im` (the roots) and `status`; `roots_polynomial_errors` also
+  gives `errors`. Example: `roots_polynomial(c(-2, 0, 1))$re` is `1.414214` and `-1.414214`.
+  An invalid input, such as `roots_quadratic(0, 1, 1)`, raises a `ricemath_roots_error`,
+  or with `on_error = "status"` it returns the list with `status` 3.
 - Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
   `single = TRUE` for 32 bit arithmetic.
 

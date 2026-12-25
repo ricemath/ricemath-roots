@@ -53,3 +53,39 @@ A task that adds a function to the C header adds a line here for each language t
 | PHP | `rm_roots_halley_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
 | PHP | `rm_roots_expand_bracket` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
 | PHP | `rm_roots_expand_bracket_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
+| Kotlin | `rm_roots_quadratic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_quadratic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_cubic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_cubic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_polynomial` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_polynomial_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_polynomial_errors` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_polynomial_errors_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Kotlin | `rm_roots_polynomial_work_len` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_quadratic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_quadratic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_cubic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_cubic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_polynomial` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_polynomial_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_polynomial_errors` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_polynomial_errors_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| PHP | `rm_roots_polynomial_work_len` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_quadratic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_quadratic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_cubic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_cubic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_polynomial` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_polynomial_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_polynomial_errors` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_polynomial_errors_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Swift | `rm_roots_polynomial_work_len` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_quadratic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_quadratic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_cubic` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_cubic_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_polynomial` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_polynomial_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_polynomial_errors` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_polynomial_errors_f32` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |
+| Visual Basic | `rm_roots_polynomial_work_len` | The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. |

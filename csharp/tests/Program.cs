@@ -351,6 +351,50 @@ Run("loader message names the variable and the file", () =>
     Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains("libricemath_roots_capi", StringComparison.Ordinal), "message: " + output);
 });
 
+Run("polynomial roots replay and invalid input", () =>
+{
+    string path = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures_polynomial", "polynomial_roots.tsv");
+    var lines = File.ReadAllLines(path).Where(l => !l.StartsWith('#')).Skip(1).Where(l => l.Length > 0).ToArray();
+    Check(lines.Length > 10, "polynomial fixture rows " + lines.Length);
+    foreach (string line in lines)
+    {
+        string[] f = line.Split('\t');
+        double[] c = f[3].Split(',').Select(Parse).ToArray();
+        var want = f[4].Split(';').Select(x => x.Split(':')).Select(x => new System.Numerics.Complex(Parse(x[0]), Parse(x[1]))).ToArray();
+        double[] kappa = f[5].Split(';').Select(Parse).ToArray();
+        int[] mult = f[6].Split(';').Select(int.Parse).ToArray();
+        var got = Roots.Polynomial(c).ToList();
+        int n = c.Length - 1;
+        for (int k = 0; k < want.Length; k++)
+        {
+            double tol = 16.0 * Math.Pow(4.0 * n * 2.220446049250313e-16 * kappa[k], 1.0 / mult[k])
+                + 4.0 * 2.220446049250313e-16 * want[k].Magnitude;
+            int best = 0;
+            for (int j = 1; j < got.Count; j++)
+            {
+                if ((got[j] - want[k]).Magnitude < (got[best] - want[k]).Magnitude)
+                {
+                    best = j;
+                }
+            }
+
+            Check((got[best] - want[k]).Magnitude <= tol, $"{f[0]} root {k}");
+            got.RemoveAt(best);
+        }
+    }
+
+    var q = Roots.Quadratic(1.0, -3.0, 2.0).Select(z => z.Real).OrderBy(x => x).ToArray();
+    Check(Math.Abs(q[0] - 1) < 1e-12 && Math.Abs(q[1] - 2) < 1e-12, "quadratic");
+    Check(Roots.Cubic(1.0, -6.0, 11.0, -6.0).Length == 3, "cubic");
+    var r = Roots.Polynomial([-2.0, 0.0, 1.0]);
+    Check(Roots.PolynomialErrors([-2.0, 0.0, 1.0], r).All(x => x >= 0), "errors");
+    var rf = Roots.Polynomial([-2.0f, 0.0f, 1.0f]);
+    Check(rf.Length == 2 && Roots.PolynomialErrors([-2.0f, 0.0f, 1.0f], rf).Length == 2, "f32");
+    Check(Roots.PolynomialWorkLen(2) > 0, "work len");
+    Assert.Throws<RootsException>(() => Roots.Quadratic(0.0, 1.0, 1.0));
+    Assert.Throws<RootsException>(() => Roots.Polynomial([double.NaN, 1.0]));
+});
+
 Run("systems of equations", () =>
 {
     string tsv = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(headerPath))!, "..", "..", "tests", "systems_data", "systems.tsv");
