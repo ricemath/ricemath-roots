@@ -1186,7 +1186,7 @@ have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
   || fail "PHP 8.2 or newer with the ffi extension is required"
 for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest InstallTest; do
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
     php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
 done
