@@ -7,6 +7,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- New module `ricemath_roots::sturm`: exact count of the distinct real roots of an integer polynomial (Sturm sequences), isolating intervals and refinement (`count_real_roots`, `count_real_roots_in`, `isolate_real_roots`, `real_roots` and others); `i128` checked arithmetic, error `Overflow`, no allocation.
 - New module `ricemath_roots::polynomial`: all roots of a real polynomial (Aberth-Ehrlich), `quadratic_roots`, `cubic_roots`, `polynomial_root_errors` and `polynomial_roots_work_len`; no allocation.
 - Polynomial roots over the C library (`rm_roots_quadratic`, `rm_roots_cubic`, `rm_roots_polynomial`, `rm_roots_polynomial_errors`, `rm_roots_polynomial_work_len`) in C, C#, Java, Python, Perl and Fortran.
 - New module `ricemath_roots::system`: `solve_system` and `solve_system_with_jacobian` find roots of 1 to 50 nonlinear equations (Powell dogleg with Broyden updates, no allocation).
