@@ -693,7 +693,11 @@ where
     validate(x, o, work)?;
     let n = x.len();
     let mut ws = carve(work, n);
-    let mut c = Counts { evals: 0, jevals: 0, iters: 0 };
+    let mut c = Counts {
+        evals: 0,
+        jevals: 0,
+        iters: 0,
+    };
     start(f, x, o, &mut ws, &mut c)?;
     let mut fnorm2 = dot(ws.fv, ws.fv);
     let mut d = T::from_u32(100) * scaled_norm(x, ws.sc).max(T::ONE);
