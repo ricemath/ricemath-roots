@@ -553,6 +553,7 @@ The functions below take the same `$c` and raise the same errors.
 `real_roots($c)`: the same as `refine_real_roots` for all roots. The width is the bracket that holds the root.
 
 Not in Perl: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ### `quadratic_roots`
 
 - **In plain words:** Finds both roots of a quadratic, real or complex.

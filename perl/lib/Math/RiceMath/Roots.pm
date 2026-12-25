@@ -1134,6 +1134,7 @@ It returns an array reference of hash references with the keys C<root> and C<wid
  printf "%.9f\n", real_roots( [ 1, -3, 0, 1 ] )->[0]{root};
 
  # -1.879385242
+
 =head2 quadratic_roots
 
 Finds both roots of C<a*x^2 + b*x + c>, real or complex.

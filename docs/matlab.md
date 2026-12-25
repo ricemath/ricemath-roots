@@ -267,6 +267,7 @@ disp(ricemath.roots.count_real_roots([1 -3 0 1]))
 ```
 
 Not in MATLAB and Octave: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ### `quadratic_roots`
 
 - **In plain words:** Finds both roots of a quadratic, real or complex.

@@ -133,6 +133,7 @@ Coefficients are an array of 64-bit integers (`PIC S9(18) COMP-5`, constant term
 Pass the arrays and results `BY REFERENCE` and the lengths and interval ends `BY VALUE`. The test replays the reference file of the Sturm tests and checks one invalid input.
 
 Not in COBOL: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ### Polynomial roots
 **In plain words:** Finds all roots of a polynomial with real coefficients, real and complex. Use it for degree 2 or more.
 
