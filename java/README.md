@@ -272,7 +272,7 @@ Both spellings use the C `_detail` entry points so every failure includes error 
 
 ## C header coverage
 
-Every function in the C header has a Java method. None is excluded.
+Every function in the C header has a Java method, except the system solvers listed below.
 The `_f32` solver functions map to float overloads. The default-options functions
 use separate method names because Java cannot overload by return type.
 
