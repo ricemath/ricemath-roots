@@ -233,10 +233,28 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
         by_product
     };
     let s = quadratic_roots(T::ONE, q1, q0)?;
-    Ok(SmallRoots {
+    let mut out = SmallRoots {
         re: [r, s.re[0], s.re[1]],
         im: [T::ZERO, s.im[0], s.im[1]],
-    })
+    };
+    if out.im[1] != T::ZERO {
+        // The pair is complex: refine one root of it against the whole cubic, keep the conjugate.
+        let z = refine(&[d, c, b, T::ONE], Complex::new(out.re[1], out.im[1]));
+        out.re = [r, z.re, z.re];
+        out.im = [T::ZERO, z.im, -z.im];
+    }
+    Ok(out)
+}
+
+/// Two guarded complex Newton steps; a step is kept only when `|p|` does not grow.
+fn refine<T: Float>(c: &[T], mut z: Complex<T>) -> Complex<T> {
+    for _ in 0..2 {
+        let next = z.sub(newton_ratio(c, z).0);
+        if next.is_finite() && horner(c, false, next).0.abs() <= horner(c, false, z).0.abs() {
+            z = next;
+        }
+    }
+    z
 }
 
 /// Two guarded Newton steps on `x^3 + b x^2 + c x + d`.

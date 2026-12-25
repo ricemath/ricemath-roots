@@ -2,7 +2,7 @@
 //! `tests/fixtures_polynomial/polynomial_roots.tsv` (made by `tools/oracle/gen_polynomial.py`).
 
 use ricemath_roots::{
-    Complex, Error, Float, Options, cubic_roots, polynomial_root_errors, polynomial_roots,
+    Complex, Error, Options, cubic_roots, polynomial_root_errors, polynomial_roots,
     polynomial_roots_work_len, quadratic_roots,
 };
 
@@ -209,4 +209,22 @@ fn works_for_f32() {
     re.sort_by(f32::total_cmp);
     assert!((re[0] - 1.0).abs() < 1e-5 && (re[1] - 2.0).abs() < 1e-5);
     assert!(f32::EPSILON.is_finite());
+}
+
+// Prints the worst relative distance to the oracle root for each row; run with
+// `cargo test --test polynomial -- --ignored --nocapture` to refresh the numbers of
+// docs/expansion/polynomial-roots.md.
+#[test]
+#[ignore = "prints the measured accuracy; it asserts nothing"]
+fn accuracy_report() {
+    for row in rows() {
+        let got = solve(&row.coefficients).unwrap();
+        let worst = distances(&row, &got)
+            .iter()
+            .zip(&row.roots)
+            .map(|(d, r)| d / r.0.hypot(r.1).max(f64::MIN_POSITIVE))
+            .fold(0.0, f64::max);
+        let tol = (0..row.roots.len()).map(|k| tolerance(&row, k)).fold(0.0, f64::max);
+        eprintln!("{} worst relative distance {worst:e}, largest tolerance {tol:e}", row.id);
+    }
 }
