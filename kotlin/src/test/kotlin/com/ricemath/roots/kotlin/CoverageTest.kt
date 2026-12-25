@@ -73,7 +73,7 @@ fun runCoverage() {
     val header = Files.readString(Path.of(headerPath))
     val table = Files.readString(Path.of(tablePath))
     val tabled = Regex("(?m)^\\|\\s*Kotlin\\s*\\|\\s*`?(rm_roots_\\w+)`?\\s*\\|").findAll(table).map { it.groupValues[1] }.toSet()
-    val symbols = Regex("(?:int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
+    val symbols = Regex("(?:u?int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
     require(symbols.isNotEmpty(), "no declarations read")
     val source = listOf("Roots.kt", "Systems.kt").joinToString("\n") {
         Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/$it"))

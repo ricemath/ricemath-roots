@@ -73,7 +73,7 @@ Module Tests
         Dim table = File.ReadAllText(tablePath)
         Dim methods = GetType(Roots).GetMethods(BindingFlags.Public Or BindingFlags.Static)
         Dim count = 0
-        For Each m As Match In Regex.Matches(header, "^(?:const char \*|int32_t )(rm_roots_\w+)\(", RegexOptions.Multiline)
+        For Each m As Match In Regex.Matches(header, "^(?:const char \*|u?int32_t )(rm_roots_\w+)\(", RegexOptions.Multiline)
             Dim c = m.Groups(1).Value
             count += 1
             Dim isSingle = c.EndsWith("_f32", StringComparison.Ordinal)
@@ -81,8 +81,8 @@ Module Tests
             If isSingle Then core = core.Substring(0, core.Length - 4)
             If core.EndsWith("_detail", StringComparison.Ordinal) Then core = core.Substring(0, core.Length - 7)
             Dim name = String.Concat(core.Split("_"c).Select(Function(p) Char.ToUpperInvariant(p(0)) & p.Substring(1)))
-            If isSingle AndAlso core = "options_default" Then name &= "F32"
-            Dim found = methods.Any(Function(x) x.Name = name AndAlso (Not isSingle OrElse core = "options_default" _
+            If isSingle AndAlso core.EndsWith("options_default", StringComparison.Ordinal) Then name &= "F32"
+            Dim found = methods.Any(Function(x) x.Name = name AndAlso (Not isSingle OrElse core.EndsWith("options_default", StringComparison.Ordinal) _
                 OrElse x.GetParameters().Any(Function(p) p.ParameterType Is GetType(Single) OrElse p.ParameterType Is GetType(Single()))))
             Dim listed = Regex.IsMatch(table, "^\|\s*Visual Basic\s*\|\s*`?" & c & "`?\s*\|", RegexOptions.Multiline)
             Check(found OrElse listed, c & " has no method " & name & " and no line in docs/language-coverage.md")
@@ -227,6 +227,79 @@ Module Tests
         Check(Roots.StatusName(ErrorKind.NoSignChange).Length > 0 AndAlso Roots.Version().Length > 0, "names")
     End Sub
 
+    Private Function Rosen(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
+        o(0) = 10.0 * (x(1) - x(0) * x(0))
+        o(1) = 1.0 - x(0)
+        Return True
+    End Function
+
+    Private Function RosenJac(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
+        o(0) = -20.0 * x(0)
+        o(1) = 10.0
+        o(2) = -1.0
+        o(3) = 0.0
+        Return True
+    End Function
+
+    Private Function Circle32(x As ReadOnlySpan(Of Single), o As Span(Of Single)) As Boolean
+        o(0) = x(0) * x(0) + x(1) * x(1) - 4.0F
+        o(1) = x(0) * x(1) - 1.0F
+        Return True
+    End Function
+
+    Private Function CircleJac32(x As ReadOnlySpan(Of Single), o As Span(Of Single)) As Boolean
+        o(0) = 2.0F * x(0)
+        o(1) = 2.0F * x(1)
+        o(2) = x(1)
+        o(3) = x(0)
+        Return True
+    End Function
+
+    Private Function Refuse(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
+        Return False
+    End Function
+
+    Private Function Column(headerPath As String, name As String, col As Integer) As Double()
+        Dim tsv = Path.Combine(Path.GetDirectoryName(headerPath), "..", "..", "tests", "systems_data", "systems.tsv")
+        Dim row = File.ReadLines(tsv).Select(Function(l) l.Split(vbTab(0))).First(Function(c) c(0) = name)
+        Return row(col).Split(";"c).Where(Function(t) t.Length > 0).Select(Function(t) Parse(t)).ToArray()
+    End Function
+
+    Private Function Close(a As Double(), b As Double(), tol As Double) As Boolean
+        Return a.Length = b.Length AndAlso a.Zip(b, Function(p, q) Math.Abs(p - q) < tol).All(Function(t) t)
+    End Function
+
+    ' The reference systems of the Java and C# tests, solved through the C# methods, then the error cases.
+    Private Sub Systems(headerPath As String)
+        Dim options = Roots.SystemOptionsDefault()
+        Check(options.MaxEvals > 0UI AndAlso options.FTol > 0, "default system options")
+        Check(Roots.SystemWorkLen(2UI) = 30UI AndAlso Roots.SystemWorkLen(0UI) = 0UI, "system work length")
+        Dim start = Column(headerPath, "rosenbrock", 2)
+        Dim root = Column(headerPath, "rosenbrock", 4)
+        Dim plain = Roots.SolveSystem(AddressOf Rosen, start)
+        Dim withJac = Roots.SolveSystemWithJacobian(AddressOf Rosen, AddressOf RosenJac, start)
+        Check(Close(plain.X, root, 1.0E-9), "rosenbrock root")
+        Check(Close(withJac.X, root, 1.0E-9) AndAlso withJac.JacobianEvaluations > 0UI, "rosenbrock jacobian root")
+        Dim c64 = Column(headerPath, "circle_hyperbola", 4)
+        Dim s32 = Column(headerPath, "circle_hyperbola", 2).Select(Function(v) CSng(v)).ToArray()
+        Dim r32 = Roots.SolveSystem(AddressOf Circle32, s32)
+        Dim j32 = Roots.SolveSystemWithJacobian(AddressOf Circle32, AddressOf CircleJac32, s32, Roots.SystemOptionsDefaultF32())
+        For i = 0 To 1
+            Check(Math.Abs(r32.X(i) - c64(i)) < 0.001, "circle f32 root")
+            Check(Math.Abs(j32.X(i) - c64(i)) < 0.001, "circle f32 jacobian root")
+        Next
+        Dim refused = Throws(Of RootsException)(Sub() Roots.SolveSystem(AddressOf Refuse, {1.0, 1.0}))
+        Check(refused.Kind = ErrorKind.InvalidInput, "refused point kind " & refused.Kind.ToString())
+        Dim empty = Throws(Of RootsException)(Sub() Roots.SolveSystem(AddressOf Rosen, New Double() {}))
+        Check(empty.Kind = ErrorKind.InvalidInput, "start of length 0 names the kind")
+        Dim boom As New InvalidOperationException("callback")
+        Dim caught = Throws(Of InvalidOperationException)(Sub() Roots.SolveSystem(Function(x, o) As Boolean
+                                                                                       Throw boom
+                                                                                   End Function, {1.0, 1.0}))
+        Check(ReferenceEquals(caught, boom), "system callback exception")
+        Check(Roots.SolveSystem(AddressOf Rosen, start).Residual < 1.0E-6, "library works after a failure")
+    End Sub
+
     Function Main(args As String()) As Integer
         Dim catalogPath = args(0), headerPath = args(1), pagePath = args(2), libPath = args(3)
         Environment.SetEnvironmentVariable("RICEMATH_ROOTS_LIB", libPath)
@@ -235,6 +308,7 @@ Module Tests
         Run("header coverage", Sub() HeaderCoverage(headerPath, pagePath))
         Run("replay of the fixtures and the C catalog", Sub() Replay(catalogPath, headerPath))
         Run("errors carry kind and fields", AddressOf Errors)
+        Run("systems of equations", Sub() Systems(headerPath))
         Console.WriteLine(If(failures = 0, "Visual Basic tests passed", "Visual Basic tests failed: " & failures.ToString(CultureInfo.InvariantCulture)))
         Return If(failures = 0, 0, 1)
     End Function
