@@ -81,6 +81,21 @@ else:
 
     BACKEND = "ctypes"
 
+from ._sturm import (
+    count_negative_roots,
+    count_positive_roots,
+    count_real_roots,
+    count_real_roots_in,
+    count_real_roots_in_rational,
+    count_real_roots_rational,
+    has_multiple_root,
+    isolate_real_roots,
+    real_roots,
+    refine_real_roots,
+    root_bound,
+    sign_changes,
+)
+
 __all__ = [
     "Bracket",
     "InvalidInputError",
@@ -112,4 +127,16 @@ __all__ = [
     "ridders_f32",
     "toms748",
     "toms748_f32",
+    "count_negative_roots",
+    "count_positive_roots",
+    "count_real_roots",
+    "count_real_roots_in",
+    "count_real_roots_in_rational",
+    "count_real_roots_rational",
+    "has_multiple_root",
+    "isolate_real_roots",
+    "real_roots",
+    "refine_real_roots",
+    "root_bound",
+    "sign_changes",
 ]
