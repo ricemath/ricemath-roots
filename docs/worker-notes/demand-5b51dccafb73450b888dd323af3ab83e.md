@@ -7,3 +7,4 @@ Plan: kotlin/php/swift/vb now allowed; fix gate exit 2 (perl step: manifest Carg
 - 2026-12-25T12:39:06Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
 - 2026-12-25T12:41:37Z launcher: no commit for 60 s; 544 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
 - 2026-12-25T12:42:37Z launcher: no commit for 60 s; 605 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
+- 2026-12-25T12:43:38Z launcher: no commit for 60 s; 665 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
