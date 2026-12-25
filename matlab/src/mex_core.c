@@ -199,6 +199,18 @@ void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
                  copy_rm_roots_options(&options); return;
     }
     if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
+    if (strcmp(name, "system_default_options") == 0) {
+        rm_roots_system_options options;
+        rm_require(nrhs == 1 && nlhs == 1, "system_default_options takes no arguments");
+        (void)rm_roots_system_options_default(&options);
+        plhs[0] = copy_rm_roots_system_options(&options); return;
+    }
+    for (entry = rm_system_table; entry->name != NULL; ++entry) {
+        if (strcmp(name, entry->name) == 0) {
+            rm_require(nlhs == 3, "System solvers return status, result, detail");
+            entry->invoke(nrhs, prhs, plhs); return;
+        }
+    }
     rm_require(nrhs >= 4 && nlhs == 3, "Solvers return status, result, detail");
     rm_require((mxIsSingle(prhs[2]) || mxIsDouble(prhs[2])) &&
                mxGetClassID(prhs[2]) == mxGetClassID(prhs[3]), "Ends must have the same float type");
