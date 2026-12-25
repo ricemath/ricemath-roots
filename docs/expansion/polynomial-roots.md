@@ -45,3 +45,7 @@ A root of multiplicity 2 has about half of the digits; a root of multiplicity `m
 - Companion matrix method: it needs an eigenvalue solver and work memory of order `n^2`.
 - Multiplicity detection and clustering: the stop test accepts a cluster at about `sqrt(eps)`; no cluster report.
 - Exports at the crate root and in the other language packages (`capi/`, `go/` and so on): the next tasks do that. The language pages need a line for every root name, so the new names stay in the module until then.
+
+## Languages over the C library (status)
+
+The C library exports `rm_roots_quadratic`, `rm_roots_cubic`, `rm_roots_polynomial`, `rm_roots_polynomial_errors` and `rm_roots_polynomial_work_len` (with `_f32` twins, except the work length). These languages have the functions now: C, C#, Java, Python (ctypes), Perl and Fortran. MATLAB and Octave, R and COBOL do not have them yet; the next task adds them. There is no `excel-xll/` folder in this repository, so there is no XLL binding.
