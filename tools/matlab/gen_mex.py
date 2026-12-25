@@ -101,7 +101,10 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
                   else "rm_number((double)value, mxDOUBLE_CLASS)")
         post = []
     elif kind == "isolate":
-        code += ["    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0}; size_t found = 0;"]
+        code += [
+            "    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0};"
+            " size_t found = 0;"
+        ]
         call += ["pairs", "31", "&found"]
         post = [
             ("    for (size_t i = 0; i < found && i < 31; ++i) {"
