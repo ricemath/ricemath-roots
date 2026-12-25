@@ -240,6 +240,32 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 - **Example:** `b = ricemath.roots.expand_bracket(@(x) x.^2 - 2, 0, 1, 2, 8)` gives `b.lo` = -0.5, `b.hi` = 1.5 and `b.evaluations` = 4, as the Quick start shows.
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`.
 
+### Real root count and isolation
+
+These functions work on a polynomial with whole-number coefficients (constant term first, degree 30 at most). They have no unit for the coefficients. Roots and interval ends have the unit of x. All of them are in the package `ricemath.roots`.
+
+- `count_real_roots(c)`: the distinct real roots, as a whole number. The plain call comes first: `ricemath.roots.count_real_roots([1 -3 0 1])` gives `3`.
+- `count_positive_roots(c)`, `count_negative_roots(c)`, `sign_changes(c)`: whole numbers.
+- `has_multiple_root(c)`: true when a root repeats.
+- `root_bound(c)`: a number B so that every real root is in [-B, B].
+- `count_real_roots_rational(num, den)`: the roots of num/den.
+- `count_real_roots_in(c, a, b)`: the roots in (a, b]; a and b are `[numerator denominator]`.
+- `count_real_roots_in_rational(num, den, a, b)`: the same for num/den.
+- `isolate_real_roots(c)`: a matrix with one row `[lo hi]` for each root, in increasing order.
+- `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`: a matrix with one row `[root width]` for each root.
+
+Errors: the identifier `ricemath:roots:invalid_input` for an empty list, a degree above 30 or a value that is not whole; `ricemath:roots:overflow` when the exact arithmetic overflows (a count is never wrong).
+
+```matlab
+disp(ricemath.roots.count_real_roots([1 -3 0 1]))
+```
+
+```text
+     3
+```
+
+Not in MATLAB and Octave: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ### `default_options`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one field after that.

@@ -119,6 +119,19 @@ It fails when: the values at the ends have the same sign and neither is 0; an in
 **COBOL:** `CALL "rm_roots_expand_bracket"`, also `_f32` and `_detail`.
 Not in this language: attach_derivative
 
+## Real root count and isolation
+
+Coefficients are an array of 64-bit integers (`PIC S9(18) COMP-5`, constant term first, degree 30 at most) and its length. Call the C functions by name, as in `cobol/test/sturm.cob`. The status 8 (`RM-ROOTS-OVERFLOW` in the copybook) means that the exact arithmetic overflowed; status 3 is an invalid input, and status 5 a null pointer.
+
+- `rm_roots_count_real_roots`, `rm_roots_count_positive_roots`, `rm_roots_count_negative_roots`, `rm_roots_sign_changes`: a 32-bit count (`PIC 9(9) COMP-5`).
+- `rm_roots_has_multiple_root`, `rm_roots_root_bound`, `rm_roots_count_real_roots_rational`, `rm_roots_count_real_roots_in`, `rm_roots_count_real_roots_in_rational`.
+- `rm_roots_isolate_real_roots`: pairs of `COMP-2` (lo, hi) for each root.
+- `rm_roots_refine_real_roots`, `rm_roots_real_roots`: a table of pairs of `COMP-2` (root, width).
+
+Pass the arrays and results `BY REFERENCE` and the lengths and interval ends `BY VALUE`. The test replays `tests/fixtures_sturm/sturm.tsv` and checks one invalid input.
+
+Not in COBOL: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ## Release notes
 
 ### COBOL 0.1.0

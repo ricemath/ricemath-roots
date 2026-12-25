@@ -75,4 +75,7 @@ modular method).
 - C library (`capi/`): all functions except `sturm_sequence` and `square_free_part` (128-bit results), with the status 8 `Overflow`.
 - Python (ctypes, both backends): the same 12 functions; `OverflowError` for status 8.
 - Fortran (`fortran/`, module `ricemath_roots`): the same 12 functions, direct `bind(C)` interfaces.
-- Not done yet: MATLAB/Octave, R, COBOL. There is no `excel-xll/` folder.
+- MATLAB and Octave (`matlab/`, package `ricemath.roots`): the same 12 functions; the identifier `ricemath:roots:overflow` for status 8.
+- R (`r/`): the same 12 functions as `roots_<name>`; the condition class `ricemath_roots_overflow` for status 8.
+- COBOL (`cobol/`): the same 12 functions by C name; `RM-ROOTS-OVERFLOW` for status 8; the test is `cobol/test/sturm.cob`.
+- There is no `excel-xll/` folder, so the Excel XLL has none.

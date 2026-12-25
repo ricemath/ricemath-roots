@@ -13,6 +13,20 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
   `single = TRUE` for 32 bit arithmetic.
 
+## Real root count and isolation
+
+The functions take whole-number coefficients (constant term first, degree 30 at most; no unit). Roots and interval ends have the unit of x. A number that is not whole raises an error of class `ricemath_roots_invalid_input`; an overflow of the exact arithmetic raises `ricemath_roots_overflow`.
+
+- `roots_count_real_roots(c)`: the distinct real roots, as an integer. Example: `roots_count_real_roots(c(1, -3, 0, 1))` gives `3`.
+- `roots_count_positive_roots(c)`, `roots_count_negative_roots(c)`, `roots_sign_changes(c)`: integers.
+- `roots_has_multiple_root(c)`: `TRUE` when a root repeats.
+- `roots_root_bound(c)`: a number B so that every real root is in [-B, B].
+- `roots_count_real_roots_rational(num, den)`, `roots_count_real_roots_in(c, a_num, a_den, b_num, b_den)`, `roots_count_real_roots_in_rational(num, den, a_num, a_den, b_num, b_den)`: counts, the interval is (a, b].
+- `roots_isolate_real_roots(c)`: a matrix with columns `lo` and `hi`, one row for each root.
+- `roots_refine_real_roots(c, intervals, tolerance)` and `roots_real_roots(c)`: a matrix with columns `root` and `width`.
+
+Not in R: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
 ## Errors
 
 A bracket with no sign change does not stop R. By default the call raises an R error of
