@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial_Core)
+separate (Ricemath_Roots.Generic_Polynomial)
 function Product_Error (A, B, P : Real) return Real is
    Ca : constant Real := Split_Factor * A;
    Ah : constant Real := Ca - (Ca - A);

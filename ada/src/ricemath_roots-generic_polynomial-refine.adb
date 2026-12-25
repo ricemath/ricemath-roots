@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial_Core)
+separate (Ricemath_Roots.Generic_Polynomial)
 function Refine (C : Real_Array; Z0 : Complex) return Complex is
    Z, Nxt, Ratio, Pn, Pz, Dp : Complex;
    Ok                        : Boolean;

@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Polynomial_Core)
+separate (Ricemath_Roots.Generic_Polynomial)
 function Polish (X0, B, C, D : Real) return Real is
    X             : Real := X0;
    F, Df, Nx, Nf : Real;
