@@ -20,16 +20,17 @@ import math
 import os
 import sys
 from pathlib import Path
+from typing import Any, TypeAlias
 
 import mpmath
 from mpmath import mp, mpc, mpf
 
-mp.dps = 60
+setattr(mp, "dps", 60)  # noqa: B010
 HEADER = (
     "# generator: tools/oracle/gen_polynomial.py 1.0; python {}; mpmath {}; date {}; "
     "precision 60 digits"
 )
-Num = mpf | mpc
+Num: TypeAlias = Any
 
 
 def expand(roots: list[Num]) -> list[Num]:
@@ -102,7 +103,7 @@ def row(rid: str, note: str, c: list[Num], roots: list[Num], mults: list[int]) -
             str(len(c) - 1),
             ",".join(repr(float(a)) for a in c),
             ";".join(fmt(r) for r in roots),
-            ";".join(mpmath.nstr(k, 20) for k in ks),
+            ";".join(str(mpmath.nstr(k, 20)) for k in ks),
             ";".join(str(m) for m in mults),
         ]
     )
