@@ -42,6 +42,7 @@ pub mod chandrupatla;
 pub mod implicit;
 pub mod itp;
 pub mod newton;
+pub mod polynomial;
 pub mod ridders;
 pub mod toms748;
 
@@ -57,6 +58,10 @@ pub use chandrupatla::chandrupatla;
 pub use implicit::attach_derivative;
 pub use itp::itp;
 pub use newton::{halley, newton};
+pub use polynomial::{
+    Complex, SmallRoots, cubic_roots, polynomial_root_errors, polynomial_roots,
+    polynomial_roots_work_len, quadratic_roots,
+};
 pub use ridders::ridders;
 pub use toms748::toms748;
 

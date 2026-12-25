@@ -93,6 +93,11 @@ fn put<T>(s: &mut [T], i: usize, v: T) {
     }
 }
 
+/// The index that a hull slot holds (the slot stores the index as a float).
+fn idx<T: Float>(t: T, limit: usize) -> usize {
+    (0..=limit).find(|&i| T::from_usize(i) >= t).unwrap_or(limit)
+}
+
 fn bad<T>(reason: &'static str) -> Error<T> {
     Error::InvalidInput { reason }
 }
@@ -213,9 +218,11 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
         return Err(bad("the coefficients are too large for a cubic"));
     }
     let f = |x: T| ((x + b) * x + c) * x + d;
-    let mut options = Options::<T>::default();
-    options.xtol = T::ZERO;
-    options.max_iter = 400;
+    let options = Options {
+        xtol: T::ZERO,
+        max_iter: 400,
+        ..Options::<T>::default()
+    };
     let found = brent(f, -radius, radius, &options)?;
     let r = polish(found.root, b, c, d);
     let q1 = b + r;
@@ -284,7 +291,7 @@ fn horner<T: Float>(c: &[T], rev: bool, z: Complex<T>) -> (Complex<T>, Complex<T
     for i in (0..n).rev() {
         dp = dp.mul(z).add(p);
         p = p.mul(z);
-        p.re = p.re + coef(i);
+        p.re += coef(i);
         b = b * az + coef(i).abs();
     }
     (p, dp, b)
@@ -323,8 +330,8 @@ fn upper_hull<T: Float>(c: &[T], lnv: &mut [T], hull: &mut [T]) -> usize {
         }
         put(lnv, i, ci.abs().ln());
         while count >= 2 {
-            let i0 = at(hull, count - 2, T::ZERO).to_f64() as usize;
-            let i1 = at(hull, count - 1, T::ZERO).to_f64() as usize;
+            let i0 = idx(at(hull, count - 2, T::ZERO), c.len());
+            let i1 = idx(at(hull, count - 1, T::ZERO), c.len());
             let (x0, y0) = (T::from_usize(i0), at(lnv, i0, T::ZERO));
             let (x1, y1) = (T::from_usize(i1), at(lnv, i1, T::ZERO));
             let (x2, y2) = (T::from_usize(i), at(lnv, i, T::ZERO));
@@ -347,8 +354,8 @@ fn start_values<T: Float>(c: &[T], z: &mut [Complex<T>], lnv: &mut [T], hull: &m
     let offset = T::from_f64(0.7);
     let mut pos = 0;
     for h in 1..count {
-        let k0 = at(hull, h - 1, T::ZERO).to_f64() as usize;
-        let k1 = at(hull, h, T::ZERO).to_f64() as usize;
+        let k0 = idx(at(hull, h - 1, T::ZERO), c.len());
+        let k1 = idx(at(hull, h, T::ZERO), c.len());
         let u = k1 - k0;
         let slope = (at(lnv, k0, T::ZERO) - at(lnv, k1, T::ZERO)) / T::from_usize(u);
         let r = slope.exp();
@@ -496,14 +503,9 @@ pub fn polynomial_roots<T: Float>(
     let (lnv, rest) = work.split_at_mut(m + 1);
     let (hull, flags) = rest.split_at_mut(m + 1);
     start_values(c, z, lnv, hull);
-    sweeps(c, z, flags, options.max_iter)?;
+    let used = sweeps(c, z, flags, options.max_iter)?;
     snap_real(c, z, flags);
-    Ok(0).and(sweeps_count(flags))
-}
-
-/// Placeholder count of sweeps stored by [`sweeps`] in the last flag slot.
-fn sweeps_count<T: Float>(flags: &[T]) -> Result<u32, Error<T>> {
-    Ok(at(flags, flags.len() - 1, T::ZERO).to_f64() as u32)
+    Ok(used)
 }
 
 /// The sweeps of the iteration; the flags mark the roots that stopped.
@@ -512,7 +514,7 @@ fn sweeps<T: Float>(
     z: &mut [Complex<T>],
     flags: &mut [T],
     max_iter: u32,
-) -> Result<(), Error<T>> {
+) -> Result<u32, Error<T>> {
     for f in flags.iter_mut() {
         *f = T::ZERO;
     }
@@ -537,10 +539,7 @@ fn sweeps<T: Float>(
             }
         }
         if all_done {
-            // The last flag slot is not a root flag when z.len() < flags.len().
-            let last = flags.len() - 1;
-            put(flags, last, T::from_u32(it));
-            return Ok(());
+            return Ok(it);
         }
     }
     Err(Error::IterationLimit {
