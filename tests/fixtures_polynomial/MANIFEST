@@ -1,0 +1,3 @@
+# sha256, data rows and path of the polynomial fixture and its generator. Written by tools/oracle/gen_polynomial.py.
+73622305a101ba73988e89d8e0d2ea950d5d6edce981a45cd03901dddea9646c  24  tests/fixtures_polynomial/polynomial_roots.tsv
+0323710258414bf4f9ac573f1a3ee0184b52cddf1fa3dd309d664482f6168feb  0  tools/oracle/gen_polynomial.py
