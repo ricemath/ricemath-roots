@@ -1092,6 +1092,21 @@ env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
 
+step "Kotlin: package over the Java classes, warnings as errors, header coverage, replay, errors and user page"
+have kotlinc
+KOTLIN_STDLIB="$(dirname "$(readlink -f "$(command -v kotlinc)")")/../lib/kotlin-stdlib.jar"
+[ -f "$KOTLIN_STDLIB" ] || fail "kotlin-stdlib.jar not found next to kotlinc"
+mkdir -p target/kotlin/classes
+kotlinc -Werror -jvm-target 22 -cp "target/java/classes:$KOTLIN_STDLIB" -d target/kotlin/classes \
+  kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt kotlin/src/test/kotlin/com/ricemath/roots/kotlin/*.kt \
+  kotlin/src/test/kotlin/com/ricemath/roots/*.kt
+for test in coverage errors "replay target/python/catalog_results.tsv" documentation; do
+  # shellcheck disable=SC2086
+  java --enable-native-access=ALL-UNNAMED \
+    -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
+    -cp "target/java/classes:target/kotlin/classes:$KOTLIN_STDLIB" com.ricemath.roots.kotlin.TestMainKt $test
+done
+
 step "C#: build with no package source, format check, header coverage, replay, callbacks, threads"
 have dotnet
 mkdir -p target/python target/csharp
