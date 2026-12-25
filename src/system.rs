@@ -70,6 +70,20 @@ use crate::outcome::Error;
 pub const MAX_UNKNOWNS: usize = 50;
 
 /// The length of the work slice for `n` unknowns: `2 n^2 + 11 n` elements.
+///
+/// # Usage
+///
+/// Allocate a slice of this length and pass it as `work` to [`solve_system`].
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_roots::system::work_len(2), 30);
+/// ```
+///
+/// # See also
+///
+/// [`solve_system`], [`solve_system_with_jacobian`].
 #[must_use]
 pub const fn work_len(n: usize) -> usize {
     2 * n * n + 11 * n
@@ -144,11 +158,35 @@ pub struct SystemRoot<T> {
 
 impl<T: Float> SystemRoot<T> {
     /// The root estimate, `n` values (unit of the unknowns).
+    ///
+    /// # Usage
+    ///
+    /// Read after a solver call returns.
+    ///
+    /// # Examples
+    ///
+    /// See [`solve_system`].
+    ///
+    /// # See also
+    ///
+    /// [`SystemRoot::f`].
     #[must_use]
     pub fn x(&self) -> &[T] {
         self.x.get(..self.n).unwrap_or(&[])
     }
     /// The residual `F(x)` at the root estimate, `n` values (unit of the equations).
+    ///
+    /// # Usage
+    ///
+    /// Read after a solver call returns.
+    ///
+    /// # Examples
+    ///
+    /// See [`solve_system`].
+    ///
+    /// # See also
+    ///
+    /// [`SystemRoot::x`].
     #[must_use]
     pub fn f(&self) -> &[T] {
         self.f.get(..self.n).unwrap_or(&[])
@@ -406,6 +444,15 @@ fn dogleg<T: Float>(ws: &mut Ws<'_, T>, newton: bool, d: T, gg: T, tt: T) {
 /// `x` is the start point and receives the result. `work` has at least [`work_len`]`(n)`
 /// elements.
 ///
+/// # Usage
+///
+/// Use this for `n` equations in `n` unknowns, `1 <= n <= 50`, when no Jacobian is at hand.
+/// `f` fills the residual and returns `false` for a point that is not allowed.
+///
+/// # See also
+///
+/// [`solve_system_with_jacobian`] takes an analytic Jacobian.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for `n` outside `1..=50`, a short `work`, a non-finite start point, a
@@ -451,6 +498,14 @@ where
 /// `jac(x, out)` fills the row-major `n * n` slice `out` with `out[i * n + j] = dF_i/dx_j` and
 /// returns `false` when `x` is not allowed. Otherwise like [`solve_system`]; the Jacobian counts
 /// in `jacobian_evaluations`, not in `evaluations`.
+///
+/// # Usage
+///
+/// Use this when the Jacobian is known in closed form; `jac` fills it row by row.
+///
+/// # See also
+///
+/// [`solve_system`] uses forward differences.
 ///
 /// # Errors
 ///
