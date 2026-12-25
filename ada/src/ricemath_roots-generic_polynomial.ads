@@ -3,7 +3,7 @@ with Ricemath_Roots.Generic_Roots;
 
 generic
    type Real is digits <>;
-   with package Roots is new Ricemath_Roots.Generic_Roots (Real);
+   with package Solver is new Ricemath_Roots.Generic_Roots (Real);
 package Ricemath_Roots.Generic_Polynomial with SPARK_Mode => Off is
    --  All roots of a polynomial with real coefficients, real or complex.
    --  Free floating inputs include NaN and infinities, as in Rust.
@@ -15,8 +15,8 @@ package Ricemath_Roots.Generic_Polynomial with SPARK_Mode => Off is
       Re, Im : Real;
    end record;
    type Complex_Array is array (Natural range <>) of Complex;
-   subtype Options is Roots.Options;
-   subtype Error_Info is Roots.Error_Info;
+   subtype Options is Solver.Options;
+   subtype Error_Info is Solver.Error_Info;
    --  Count roots, with the positive imaginary part of a pair first.
    type Small_Roots is record
       Count  : Natural := 0;
@@ -51,7 +51,7 @@ package Ricemath_Roots.Generic_Polynomial with SPARK_Mode => Off is
      (Coefficients : Real_Array;
       Roots        : in out Complex_Array;
       Work         : in out Real_Array;
-      O            : Options := Roots_Default_Options;
+      O            : Options := Solver.Default_Options;
       Result       : out Outcome);
    --  Bound n |p / p'| of the distance of each root to the nearest true
    --  root. Error: Invalid_Input for a wrong length or bad coefficients.
