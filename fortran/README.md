@@ -15,6 +15,10 @@ This folder holds a Fortran module, `ricemath_roots`, that calls the C library o
   `_detail` (Newton and Halley run on the families that have derivatives in `test/catalog.f90`). It uses
   the oracle distance rule of `go/replay_test.go`. It also checks bracket expansion, the defaults, the
   status names, and the error statuses, including a bracket with no sign change for every solver.
+- `test/sturm.f90`: the test of the real root count and isolation routines. It replays
+  `../tests/fixtures_sturm/sturm.tsv` (read in place): the count, the count in three intervals and the
+  refined roots (1e-6 relative). A row may give status 8 (`Overflow`); at least 80 rows must be exact.
+  It also checks a degree 32 input and an empty input (status 3).
 - `run_tests.sh`: builds and runs the test against `target/release/libricemath_roots_capi.a`.
 
 ## How to use it
@@ -43,3 +47,22 @@ A bad bracket does not stop the program. The call returns a status, for example
 
 The callback context is passed as a raw C pointer; the caller keeps it alive during the call. Calls on
 separate data can run at the same time.
+
+## Real root count and isolation
+
+Twelve routines, with `integer(c_int64_t)` coefficient arrays (constant term first, degree at most 30):
+`rm_roots_count_real_roots`, `_count_positive_roots`, `_count_negative_roots`, `_has_multiple_root`,
+`_sign_changes`, `_root_bound`, `_count_real_roots_rational`, `_count_real_roots_in`,
+`_count_real_roots_in_rational`, `_isolate_real_roots`, `_refine_real_roots` and `_real_roots`.
+The status is the function result; status 8 is `Overflow`. Intervals are an array of pairs of doubles
+(`lo`, `hi`], and refined roots are `rm_roots_refined` records. Example:
+
+```fortran
+integer(c_int64_t) :: c(4) = [1_c_int64_t, -3_c_int64_t, 0_c_int64_t, 1_c_int64_t]
+integer(c_int32_t) :: n
+type(rm_roots_error) :: d
+st = rm_roots_count_real_roots(c, 4_c_size_t, n, d)   ! n = 3
+```
+
+`sturm_sequence` and `square_free_part` are not offered: their results are 128-bit integers, which the C
+ABI does not carry.
