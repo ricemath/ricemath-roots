@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the shared reference file, verify the system solvers (also runs as a plain script)."""
 
