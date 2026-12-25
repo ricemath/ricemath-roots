@@ -1209,7 +1209,7 @@ The methods are classical. Each one has a paper or a book:
 - Ridders (1979), exponential interpolation.
 
 <!-- bibliography:start -->
-Source register: 14 of 41 public functions show a complete source and method; the others are in the gap list. See the [bibliography](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/bibliography.md).
+Source register: 32 of 41 public functions show a complete source and method; the others are in the gap list. See the [bibliography](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/bibliography.md).
 <!-- bibliography:end -->
 
 The authors wrote the Rust code new from the description of each method.
