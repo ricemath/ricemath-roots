@@ -270,20 +270,46 @@ It accepts an enum, including `OK`, and never exposes a numeric status.
 same arguments and results as their corresponding methods. Each has both precisions.
 Both spellings use the C `_detail` entry points so every failure includes error data.
 
+## Systems of equations
+
+`solveSystem(f, x0, options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
+`solveSystemWithJacobian(f, jac, x0, options)` does the same with your own Jacobian.
+Both have a float overload (`SystemFunctionF32`, `float[]`, `SystemOptionsF32`).
+`systemOptionsDefault()` and `systemOptionsDefaultF32()` give the default options.
+`systemWorkLen(n)` gives the size of the C work buffer (the binding allocates it for you).
+
+- Input: a function `(x, out) -> boolean`, a start point `x0` in your units, options
+  (`fTol` for the residual, `xTol` for the step, `maxEvals`, and null or n values of `scale` and `step`).
+- The function writes n residuals to `out` (for the Jacobian, n*n values row by row,
+  `out[i*n+j]` = dF_i/dx_j). It returns `false` when the point is not allowed.
+- Result: `SystemRoot` with the root `x`, the residual `f` there, `stop` (`RESIDUAL`, `STEP`,
+  `NO_PROGRESS` or `EVALUATION_LIMIT`), `residual`, `condition` and the counters.
+- Errors: `RootsException` with kind `INVALID_INPUT` for n outside 1 to 50, a refused point or a bad option,
+  and `NON_FINITE_VALUE` for a NaN residual at the start. An exception in your function is kept and
+  thrown again after the C call returns; it never crosses the C call.
+
+```java
+import com.ricemath.roots.Roots;
+public class SystemExample {
+    public static void main(String[] args) {
+        var r = Roots.solveSystem((x, out) -> { out[0] = 10 * (x[1] - x[0] * x[0]); out[1] = 1 - x[0]; return true; },
+                new double[] {-1.2, 1.0}, Roots.systemOptionsDefault());
+        System.out.printf("%.6f %.6f%n", r.x()[0], r.x()[1]);
+    }
+}
+```
+
+Output:
+
+```text
+1.000000 1.000000
+```
+
 ## C header coverage
 
-Every function in the C header has a Java method, except the system solvers listed below.
+Every function in the C header has a Java method.
 The `_f32` solver functions map to float overloads. The default-options functions
 use separate method names because Java cannot overload by return type.
-
-The system solvers (several equations, several unknowns) are not in Java yet. The Java package is written after the C library has them; its binding is the next step. Use the C library, Python, C# or Fortran for them.
-
-Excluded: `rm_roots_system_options_default` — not written in this Java release; the C export exists.
-Excluded: `rm_roots_system_options_default_f32` — not written in this Java release; the C export exists.
-Excluded: `rm_roots_solve_system` — not written in this Java release; the C export exists.
-Excluded: `rm_roots_solve_system_f32` — not written in this Java release; the C export exists.
-Excluded: `rm_roots_solve_system_with_jacobian` — not written in this Java release; the C export exists.
-Excluded: `rm_roots_solve_system_with_jacobian_f32` — not written in this Java release; the C export exists.
 
 Not in this language: attach_derivative
 

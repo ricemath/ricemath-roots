@@ -1190,8 +1190,8 @@ public final class Roots {
             for (int i = 0; i < n; i++) put(x, (long) i * w, x0[i], single);
             MemorySegment opts = arena.allocate(40, 8);
             put(opts, 0, fTol, single); put(opts, w, xTol, single); opts.set(I, 2L * w, count(maxEvals));
-            opts.set(P, 3L * w, sysArray(arena, scale, n, single, "scale"));
-            opts.set(P, 4L * w, sysArray(arena, step, n, single, "step"));
+            opts.set(P, single ? 16 : 24, sysArray(arena, scale, n, single, "scale"));
+            opts.set(P, single ? 24 : 32, sysArray(arena, step, n, single, "step"));
             MemorySegment out = arena.allocate(32, 8);
             MemorySegment detail = arena.allocate(120, 8);
             List<MemoryLayout> types = new ArrayList<>(List.of(P));
@@ -1205,7 +1205,7 @@ public final class Roots {
             check(status, detail, single);
             double[] rx = new double[n], rf = new double[n];
             for (int i = 0; i < n; i++) { rx[i] = number(x, (long) i * w, single); rf[i] = number(fx, (long) i * w, single); }
-            SystemStop stop = SystemStop.values()[out.get(I, 4L * w + 12) - 1];
+            SystemStop stop = SystemStop.values()[out.get(I, 2L * w + 12) - 1];
             double residual = number(out, 0, single), condition = number(out, w, single);
             long it = Integer.toUnsignedLong(out.get(I, 2L * w)), ev = Integer.toUnsignedLong(out.get(I, 2L * w + 4));
             long je = Integer.toUnsignedLong(out.get(I, 2L * w + 8));
