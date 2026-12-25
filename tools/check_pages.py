@@ -8,20 +8,16 @@ import sys
 from pathlib import Path
 
 R = "https://github.com/ricemath/ricemath-roots/blob/main/"
-U = R + "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
-    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
-    "Java|java/README.md;Ada|docs/ada.md;Kotlin|kotlin/README.md;Fortran|#fortran;COBOL|cobol/README.md;"
-    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|#excel;PHP|php/README.md;"
+    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;Perl|docs/perl.md;"
+    "Java|java/README.md;Ada|docs/ada.md;Kotlin|kotlin/README.md;Fortran|fortran/README.md;COBOL|cobol/README.md;"
+    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|docs/excel.md;PHP|php/README.md;"
     "Swift|swift/README.md;Visual Basic|vb/README.md"
 )
 LANGUAGES = "**Languages:** " + " | ".join(
-    f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
+    f"[{n}]({R}{p})"
     for n, p in (e.split("|") for e in _LINKS.split(";"))
-)
-LANGUAGES_EXCEL = LANGUAGES.replace(
-    f"[Excel (under construction)]({U}excel)", f"[Excel]({R}docs/excel.md)"
 )
 FOOTER = (
     "---\n"
@@ -159,7 +155,7 @@ def run() -> list[str]:
                 text,
                 funcs,
                 paras,
-                languages=LANGUAGES_EXCEL if path.name == "excel.md" else LANGUAGES,
+                languages=LANGUAGES,
             )
         )
         out += [f"{p}: {f}" for f in fs]
