@@ -1,0 +1,26 @@
+# Spec of one public solver (a short form of the psychro spec format); checked by tools/check_specs.py.
+name: solve_system_with_jacobian
+module: system
+status: implemented
+row: ROOTS-SYSTEMS-OF-EQUATIONS-RS
+signature: "pub fn solve_system_with_jacobian<T: Float, F: FnMut(&[T], &mut [T]) -> bool, G: FnMut(&[T], &mut [T]) -> bool>(f: F, jac: G, x: &mut [T], options: &SystemOptions<T>, work: &mut [T]) -> Result<SystemRoot<T>, Error<T>>"
+summary: "The same method with the Jacobian of the caller."
+citations:
+  - source: "Powell's hybrid method: dogleg step with Broyden rank one updates (method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS)"
+    locator: "missing"
+    read: via
+  - source: "Householder QR with column pivoting (classical, no source text)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "oracle roots (mpmath Newton at 50 digits), tests/systems_data/systems.tsv made by tools/oracle/gen_systems.py; linear, Rosenbrock, boundary value problem with 10 unknowns, two equations"
+    test: tests/system.rs
+  - route: X
+    what: "no external solver was run: the analytic and the difference Jacobian runs must give the same root (tests/system.rs)"
+    test: tests/system.rs
+  - route: P
+    what: "the stop reason rule: Residual has max|F| <= f_tol, NoProgress for a system without a root, EvaluationLimit counts calls"
+    test: tests/system.rs
+evaluations: "at most max_evals calls of f (default 10000); a difference Jacobian costs n calls"
+types: [f32, f64]

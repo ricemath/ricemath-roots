@@ -20,6 +20,7 @@ SOLVER_MODULES = [
     "ridders",
     "newton",
     "bracket",
+    "system",
 ]
 KEYS = [
     "name",
