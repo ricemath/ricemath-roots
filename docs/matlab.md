@@ -244,15 +244,15 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 
 These functions work on a polynomial with whole-number coefficients (constant term first, degree 30 at most). They have no unit for the coefficients. Roots and interval ends have the unit of x. All of them are in the package `ricemath.roots`.
 
-- `count_real_roots(c)`: the distinct real roots, as a whole number. The plain call comes first: `ricemath.roots.count_real_roots([1 -3 0 1])` gives `3`.
-- `count_positive_roots(c)`, `count_negative_roots(c)`, `sign_changes(c)`: whole numbers.
-- `has_multiple_root(c)`: true when a root repeats.
-- `root_bound(c)`: a number B so that every real root is in [-B, B].
-- `count_real_roots_rational(num, den)`: the roots of num/den.
-- `count_real_roots_in(c, a, b)`: the roots in (a, b]; a and b are `[numerator denominator]`.
-- `count_real_roots_in_rational(num, den, a, b)`: the same for num/den.
-- `isolate_real_roots(c)`: a matrix with one row `[lo hi]` for each root, in increasing order.
-- `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`: a matrix with one row `[root width]` for each root.
+- `count_real_roots`: the distinct real roots, as a whole number. The plain call comes first: `ricemath.roots.count_real_roots([1 -3 0 1])` gives `3`.
+- `count_positive_roots`, `count_negative_roots` and `sign_changes`: whole numbers. Call them as `f(c)`.
+- `has_multiple_root`: true when a root repeats. Call it as `has_multiple_root(c)`.
+- `root_bound`: a number B so that every real root is in [-B, B]. Call it as `root_bound(c)`.
+- `count_real_roots_rational`: the roots of num/den. Call it as `count_real_roots_rational(num, den)`.
+- `count_real_roots_in`: the roots in (a, b]; a and b are `[numerator denominator]`. Call it as `count_real_roots_in(c, a, b)`.
+- `count_real_roots_in_rational`: the same for num/den. Call it as `count_real_roots_in_rational(num, den, a, b)`.
+- `isolate_real_roots`: a matrix with one row `[lo hi]` for each root, in increasing order. Call it as `isolate_real_roots(c)`.
+- `refine_real_roots` and `real_roots`: a matrix with one row `[root width]` for each root. Call them as `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`.
 
 Errors: the identifier `ricemath:roots:invalid_input` for an empty list, a degree above 30 or a value that is not whole; `ricemath:roots:overflow` when the exact arithmetic overflows (a count is never wrong).
 
