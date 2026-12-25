@@ -413,7 +413,32 @@ Options(xtol=1.9999999920083944e-12, rtol=4.76837158203125e-07, max_iter=100)
 
 - **Method:** It returns fixed values.
 
-Not in this language: attach_derivative
+### Real root count and isolation
+
+- **In plain words:** These functions count the real roots of a polynomial with whole-number coefficients and find each root.
+- **Call:** `count_real_roots(c)`, `count_positive_roots(c)`, `count_negative_roots(c)`, `sign_changes(c)`, `has_multiple_root(c)`, `root_bound(c)`, `count_real_roots_rational(num, den)`, `count_real_roots_in(c, a, b)`, `count_real_roots_in_rational(num, den, a, b)`, `isolate_real_roots(c)`, `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`.
+- **Inputs:** `c` is a list of int, constant term first, degree 30 at most. The input has no unit. The ends `a` and `b` are pairs `(numerator, denominator)`.
+- **Result:** The counts are int. `isolate_real_roots` gives a list of `(lo, hi)` intervals. `refine_real_roots` and `real_roots` give a list of `(root, width)` pairs. The roots have the unit of x.
+- **Errors:** `InvalidInputError` for an empty list or a degree above 30. `OverflowError` when the exact arithmetic overflows. A count is never wrong.
+- **Example:**
+
+```python
+import pyrmathroots as r
+
+print(r.count_real_roots([1, -3, 0, 1]))
+print(r.real_roots([1, -3, 0, 1])[0][0])
+```
+
+The output is:
+
+```text
+3
+-1.8793852415718169
+```
+
+- **Method:** Sturm's theorem with exact integer arithmetic.
+
+Not in this language: attach_derivative, sturm_sequence, square_free_part (their results are 128-bit integers, which the C library does not carry).
 
 ## Errors
 
