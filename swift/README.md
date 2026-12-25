@@ -194,6 +194,10 @@ Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function.
 
+Not in this language: rm_roots_count_negative_roots, rm_roots_count_positive_roots, rm_roots_count_real_roots_in, rm_roots_count_real_roots_in_rational, rm_roots_count_real_roots, rm_roots_count_real_roots_rational, rm_roots_has_multiple_root, rm_roots_isolate_real_roots, rm_roots_real_roots, rm_roots_refine_real_roots, rm_roots_root_bound, rm_roots_sign_changes
+
+The real-root count and isolation functions are in C and C# only for now. Swift gets them in a later row.
+
 ## Source
 
 The source is in the folder [swift/](https://github.com/ricemath/ricemath-roots/blob/main/swift).
