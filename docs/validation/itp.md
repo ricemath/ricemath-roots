@@ -12,7 +12,7 @@ pub fn itp<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -
 - work: oliveira2020
 - locator: missing
 - read: via
-- via: the ricemath plan (domains/num-numerics-core.md and the seed brief); title, volume and doi missing; the paper was not read
+- via: the text that asked for this function; title, volume and doi missing; the paper was not read
 
 ## How we know it is right
 

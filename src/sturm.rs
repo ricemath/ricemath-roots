@@ -12,14 +12,14 @@
 //! fast): a later step.
 //!
 //! Method (Sturm's theorem, source: article "Sturm's theorem" of Wikipedia, read on 2026-12-24,
-//! `read: via` the task ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-RS). For a square-free polynomial
+//! `read: via`). For a square-free polynomial
 //! `P` the Sturm sequence is `P0 = P`, `P1 = P'`, `P(i+1) = -rem(P(i-1), P(i))` until the
 //! remainder is zero. With `V(x)` the number of sign changes of `P0(x), P1(x), ...` (zeros
 //! dropped), the number of distinct real roots in `(a, b]` is `V(a) - V(b)`. At `+infinity` the
 //! sign of a polynomial is the sign of its leading coefficient; at `-infinity` it is that sign
 //! times `(-1)^degree`.
 //!
-//! Remainders by pseudo-division (derived for the task text, not read): for `B` of degree `m`
+//! Remainders by pseudo-division (derived here, not read): for `B` of degree `m`
 //! with leading coefficient `lc` and `A` of degree `n >= m`, `lc^(n-m+1) A = Q B + R`; the
 //! true remainder has the sign of `R` times the sign of `lc^(n-m+1)`. Each sequence member is
 //! divided by the greatest common divisor of its coefficients (a positive number, so the signs

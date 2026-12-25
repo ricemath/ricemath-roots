@@ -5,8 +5,8 @@
 //! and take their work memory from the caller: `work` has [`work_len`]`(n)` elements, `1 <= n <=`
 //! [`MAX_UNKNOWNS`]. All math goes through `libm` by the [`Float`] trait.
 //!
-//! Method (Powell's dogleg step with Broyden updates, written from the description in the task
-//! text; no other source code was read):
+//! Method (Powell's dogleg step with Broyden updates, written from the description of the method;
+//! no other source code was read):
 //!
 //! 1. The residual `F` and the Jacobian `J` (forward differences with step
 //!    `sqrt(epsilon) * max(|x_j|, scale_j)`, or the step of the caller, or the Jacobian of the
@@ -38,8 +38,8 @@
 //! with [`crate::implicit::attach_derivative`] for one unknown. The `_f32` versions are the same
 //! functions with `T = f32`.
 //!
-//! Citations: Powell's hybrid method (dogleg with rank one updates; `read: via` the task
-//! `ROOTS-SYSTEMS-OF-EQUATIONS-RS`, locator `missing`); Householder QR with column pivoting and
+//! Citations: Powell's hybrid method (dogleg with rank one updates; `read: via`, locator
+//! `missing`); Householder QR with column pivoting and
 //! Broyden's update (classical, `read: none`).
 //!
 //! ```
@@ -508,7 +508,7 @@ fn dogleg<T: Float>(ws: &mut Ws<'_, T>, newton: bool, d: T, gg: T, tt: T) {
 /// - ricemath-roots project (2026), Plan and task texts of the project (domains/num-numerics-core.md and the seed brief) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
 /// - Method: docs/methods/system.md#solve_system
 /// - Gap: Powell's hybrid method and Householder QR were not read; the method text of the task is the only source
-/// - Note: Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked.
+/// - Note: Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the project's systems-of-equations method text; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked.
 /// ```
 pub fn solve_system<T, F>(
     mut f: F,

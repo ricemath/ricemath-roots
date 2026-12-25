@@ -410,6 +410,10 @@ step "User pages: function sections, plain words, Languages line, footer (standa
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "User text: no plan row, no task name, no task before a row name (standard-library check)"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 step "Python package version equals the crate version (standard-library check)"
 python3 -I - <<'PY'
 # `version` of python/pyproject.toml must equal `version` of the root Cargo.toml.

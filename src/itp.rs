@@ -4,7 +4,7 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-ITP-SOLVER`; tests in `tests/itp.rs`, spec in `spec/itp.yaml`.
+//! The specification is in `spec/itp.yaml` and the tests are in `tests/itp.rs`.
 //!
 //! Signature to write:
 //!
@@ -15,7 +15,7 @@
 //! Citations:
 //!
 //! - Oliveira, I. F. D. and Takahashi, R. H. C. (2020), ACM Trans. Math. Softw. (title, volume
-//!   and doi: missing; read: via the ricemath plan, the paper was not read).
+//!   and doi: missing; read: via the text that asked for this function, the paper was not read).
 //! - Parameters fixed in this crate: kappa1 = 0.2 / (b - a) of the start bracket, kappa2 = 2,
 //!   n0 = 1; epsilon = xtol / 2 (so `n_half` = ceil(log2((b - a) / xtol))), or EPSILON * max(|a|,
 //!   |b|) / 2 when xtol is 0. The run stops with the rule of `Options`.
