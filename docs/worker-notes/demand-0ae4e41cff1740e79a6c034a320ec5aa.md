@@ -1,6 +1,7 @@
 # Worker notes
 - Plan: add functions.toml entries + docs/methods/{sturm,system,toms748}.md for sturm/system/toms748 public fns, shrink gap list, regenerate with tools/bibliography.py --write, run gate.
 - Doc comments only in src/.
+- Done: method pages (sturm with proofs, system, toms748); ridders and bisect derived; works alefeld1995 and sturm-wikipedia; gap list 9 lines, none "next part". tools/bibliography.py same-as link uses module path (rustdoc failed). --check ok; full gate running in background; next: read result, commit generated files.
 - 2026-12-25T17:55:01Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: README.md, cobol/README.md, csharp/README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-0ae4e41cff1740e79a6c034a320ec5aa.md, go/README.md.
 - 2026-12-25T17:56:02Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: README.md, cobol/README.md, csharp/README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-0ae4e41cff1740e79a6c034a320ec5aa.md, go/README.md.
 - 2026-12-25T17:59:35Z launcher: no commit for 60 s; 365 s elapsed. Files changed so far: README.md, cobol/README.md, csharp/README.md, docs/ada.md, docs/bibliography/functions.toml, docs/bibliography/works.bib, docs/bibliography/works.toml, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/methods/bisect.md, docs/methods/ridders.md.
