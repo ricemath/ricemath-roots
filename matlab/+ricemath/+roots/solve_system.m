@@ -1,5 +1,5 @@
-function varargout = solve_system(f, x0, varargin)
-    % SOLVE_SYSTEM Usage: [x, fx, info] = ricemath.roots.solve_system(f, x0, opts).
+function varargout = solve_system(f, x_start, varargin)
+    % SOLVE_SYSTEM Usage: [x, fx, info] = ricemath.roots.solve_system(f, x_start, opts).
     % Output: solution, residual vector, info struct. Errors: core status or callback exception.
     % Copyright (c) 2026 Kevin J. Rice
     if exist('OCTAVE_VERSION', 'builtin')
@@ -12,5 +12,5 @@ function varargout = solve_system(f, x0, varargin)
     else
         opts = varargin{1};
     end
-    [varargout{1:nargout}] = call_system('solve_system', f, x0, opts);
+    [varargout{1:nargout}] = call_system('solve_system', f, x_start, opts);
 end
