@@ -9,6 +9,7 @@ Changes after the last release:
 
 - The C library and Python (ctypes) have the real root count and isolation functions of `ricemath_roots::sturm` (`rm_roots_count_real_roots`, `rm_roots_real_roots` and others; new status 8 `RM_ROOTS_OVERFLOW`).
 - The real root count and isolation functions are also in Java, C#, Perl, Fortran, MATLAB and Octave, R and COBOL (`roots_count_real_roots` in R; none for `sturm_sequence` and `square_free_part`).
+- Python: the wheels workflow builds a source package and wheels for free-threaded Python 3.14t (artifacts named `extra-*`, not published); the `ctypes` layer can load the C exports from the pyo3 module file.
 - New module `ricemath_roots::sturm`: exact count of the distinct real roots of an integer polynomial (Sturm sequences), isolating intervals and refinement (`count_real_roots`, `count_real_roots_in`, `isolate_real_roots`, `real_roots` and others); `i128` checked arithmetic, error `Overflow`, no allocation.
 - New module `ricemath_roots::polynomial`: all roots of a real polynomial (Aberth-Ehrlich), `quadratic_roots`, `cubic_roots`, `polynomial_root_errors` and `polynomial_roots_work_len`; no allocation.
 - New module `ricemath_roots::system`: `solve_system` and `solve_system_with_jacobian` find roots of 1 to 50 nonlinear equations (Powell dogleg with Broyden updates, no allocation).

@@ -123,11 +123,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-roots-capi"
+version = "0.2.0"
+dependencies = [
+ "libm",
+ "ricemath-roots",
+]
+
+[[package]]
 name = "ricemath-roots-pyo3"
 version = "0.2.0"
 dependencies = [
  "pyo3",
  "ricemath-roots",
+ "ricemath-roots-capi",
 ]
 
 [[package]]
