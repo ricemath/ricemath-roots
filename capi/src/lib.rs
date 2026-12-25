@@ -468,7 +468,6 @@ expansion_export!(
     rm_roots_expand_bracket_f32,
     rm_roots_expand_bracket_detail_f32
 );
-<<<<<<< HEAD
 // The caller guarantees that each non-null pointer is aligned, valid for the stated count and
 // free of data races. Polynomial exports: no callback; the detail is nullable.
 unsafe fn poly_slice<'a, T>(p: *const T, n: usize) -> Option<&'a [T]> {
@@ -649,7 +648,11 @@ macro_rules! polynomial_exports {
                             .collect();
                         ricemath_roots::polynomial::polynomial_root_errors(c, &roots, errors)
                     })
-=======
+                })
+            }
+        }
+    };
+}
 /// System callback: reads n values at `x`, writes n values (or n*n for a Jacobian) at `out`,
 /// returns nonzero, or 0 when the point is not allowed. It must not unwind.
 pub type RmRootsSystemFn<T> =
@@ -802,13 +805,11 @@ macro_rules! system_exports {
                     work_len,
                     out,
                     detail,
->>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
                 })
             }
         }
     };
 }
-<<<<<<< HEAD
 polynomial_exports!(
     f64,
     rm_roots_quadratic,
@@ -827,7 +828,7 @@ polynomial_exports!(
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_polynomial_work_len(degree: usize) -> usize {
     ricemath_roots::polynomial::polynomial_roots_work_len(degree)
-=======
+}
 system_exports!(
     f64,
     rm_roots_system_options_default,
@@ -944,7 +945,6 @@ unsafe fn system_run<T: Float>(call: &SystemCall<T>) -> i32 {
     };
     // SAFETY: the caller guarantees valid detail storage.
     unsafe { with_detail(detail, body) }
->>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
 }
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]

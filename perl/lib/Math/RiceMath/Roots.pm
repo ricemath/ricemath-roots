@@ -196,7 +196,6 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
-<<<<<<< HEAD
 for my $suffix ( '', '_f32' ) {
     my $number = $suffix ? 'float'    : 'double';
     my $detail = $suffix ? 'Detail32' : 'Detail';
@@ -220,9 +219,6 @@ for my $suffix ( '', '_f32' ) {
     );
 }
 $ffi->attach( [ rm_roots_polynomial_work_len => 'polynomial_work_len' ], ['size_t'] => 'size_t' );
-$ffi->attach( [ rm_roots_status_name         => 'status_name' ],         ['sint32'] => 'string' );
-$ffi->attach( [ rm_roots_version             => 'version' ],             []         => 'string' );
-=======
 $ffi->type( '(opaque,opaque,opaque)->sint32' => 'SystemCallback' );
 $ffi->attach( [ rm_roots_system_work_len => 'system_work_len' ], ['uint32'] => 'uint32' );
 for my $suffix ( '', '_f32' ) {
@@ -241,9 +237,8 @@ for my $suffix ( '', '_f32' ) {
         [ 'SystemCallback', 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
     );
 }
-$ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
-$ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
->>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
+$ffi->attach( [ rm_roots_status_name         => 'status_name' ],         ['sint32'] => 'string' );
+$ffi->attach( [ rm_roots_version             => 'version' ],             []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
 
 sub store {
@@ -281,14 +276,11 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32
-<<<<<<< HEAD
     quadratic_roots quadratic_roots_f32 cubic_roots cubic_roots_f32
     polynomial_roots polynomial_roots_f32 polynomial_root_errors polynomial_root_errors_f32
-    polynomial_roots_work_len);
-=======
+    polynomial_roots_work_len
     system_work_len system_default_options system_default_options_f32
     solve_system solve_system_f32 solve_system_with_jacobian solve_system_with_jacobian_f32);
->>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
