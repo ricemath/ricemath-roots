@@ -615,7 +615,10 @@ const rm_entry rm_table_f32[] = {
 static void invoke_solve_system(int count, const mxArray **in, mxArray **out) {
     rm_system_context context = {NULL, NULL, 0, 0};
     rm_roots_system_result result = {0}; rm_roots_error detail;
-    rm_roots_system_options options; int32_t status; uint32_t n, work_len;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
     mxArray *x, *fx; double *work;
     rm_require(count == 5, "Wrong system argument count");
     rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
@@ -641,7 +644,10 @@ static void invoke_solve_system(int count, const mxArray **in, mxArray **out) {
 static void invoke_solve_system_with_jacobian(int count, const mxArray **in, mxArray **out) {
     rm_system_context context = {NULL, NULL, 0, 0};
     rm_roots_system_result result = {0}; rm_roots_error detail;
-    rm_roots_system_options options; int32_t status; uint32_t n, work_len;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
     mxArray *x, *fx; double *work;
     rm_require(count == 6, "Wrong system argument count");
     rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");

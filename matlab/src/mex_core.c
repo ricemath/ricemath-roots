@@ -168,7 +168,9 @@ int32_t rm_system_callback(const double *x, double *out, void *ctx) {
 }
 int32_t rm_system_jacobian_callback(const double *x, double *out, void *ctx) {
     rm_system_context *context = (rm_system_context *)ctx;
-    uint32_t n = context->size, row, column;
+    uint32_t n = context->size;
+    uint32_t row;
+    uint32_t column;
     double *values = mxCalloc((size_t)n * n, sizeof(double));
     int32_t status = system_values(context->jacobian, x, n * n, values, context);
     for (row = 0; row < n && status == 0; ++row) {
@@ -179,6 +181,25 @@ int32_t rm_system_jacobian_callback(const double *x, double *out, void *ctx) {
     }
     mxFree(values);
     return status;
+}
+static int system_command(const char *name, int nlhs, int nrhs, const mxArray **prhs,
+                          mxArray **plhs) {
+    const rm_entry *entry;
+    if (strcmp(name, "system_default_options") == 0) {
+        rm_roots_system_options options;
+        rm_require(nrhs == 1 && nlhs == 1, "system_default_options takes no arguments");
+        (void)rm_roots_system_options_default(&options);
+        plhs[0] = copy_rm_roots_system_options(&options);
+        return 1;
+    }
+    for (entry = rm_system_table; entry->name != NULL; ++entry) {
+        if (strcmp(name, entry->name) == 0) {
+            rm_require(nlhs == 3, "System solvers return status, result, detail");
+            entry->invoke(nrhs, prhs, plhs);
+            return 1;
+        }
+    }
+    return 0;
 }
 void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
     char name[64]; const rm_entry *entry;
@@ -199,18 +220,7 @@ void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
                  copy_rm_roots_options(&options); return;
     }
     if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
-    if (strcmp(name, "system_default_options") == 0) {
-        rm_roots_system_options options;
-        rm_require(nrhs == 1 && nlhs == 1, "system_default_options takes no arguments");
-        (void)rm_roots_system_options_default(&options);
-        plhs[0] = copy_rm_roots_system_options(&options); return;
-    }
-    for (entry = rm_system_table; entry->name != NULL; ++entry) {
-        if (strcmp(name, entry->name) == 0) {
-            rm_require(nlhs == 3, "System solvers return status, result, detail");
-            entry->invoke(nrhs, prhs, plhs); return;
-        }
-    }
+    if (system_command(name, nlhs, nrhs, prhs, plhs)) { return; }
     rm_require(nrhs >= 4 && nlhs == 3, "Solvers return status, result, detail");
     rm_require((mxIsSingle(prhs[2]) || mxIsDouble(prhs[2])) &&
                mxGetClassID(prhs[2]) == mxGetClassID(prhs[3]), "Ends must have the same float type");
