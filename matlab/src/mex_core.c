@@ -56,7 +56,10 @@ static void poly##S(const char *name, int count, const mxArray **in, mxArray **o
     rm_roots_error##S detail; int32_t status = 6; uint32_t sweeps = 0; size_t n = 0, m = 0; \
     const T *c = NULL, *re = NULL, *im = NULL; T *r1 = NULL, *r2 = NULL; \
     memset(&detail, 0, sizeof detail); \
-    for (int k = 1; k < count; ++k) { (void)rm_float_input(in[k], (K)); } \
+    for (int k = 1; k < count; ++k) { \
+        if (k == 2 && strcmp(name, "poly_roots") == 0) { (void)rm_scalar(in[k]); } \
+        else { (void)rm_float_input(in[k], (K)); } \
+    } \
     if (strcmp(name, "poly_quadratic") == 0 || strcmp(name, "poly_cubic") == 0) { \
         int cubic = strcmp(name, "poly_cubic") == 0; \
         rm_require(count == (cubic ? 5 : 4), "Wrong polynomial argument count"); \
