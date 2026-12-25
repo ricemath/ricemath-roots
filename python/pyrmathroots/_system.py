@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from enum import IntEnum
 from itertools import chain
 from numbers import Real
-from typing import Any
 
 from . import _native as native
 from ._solvers import InvalidInputError, _Capture, _raise_status
@@ -139,7 +138,7 @@ def _floats(values: object, count: int) -> list[float] | None:
     return [float(v) for v in items]
 
 
-def _array(scalar: Any, values: Sequence[float]) -> ct.Array:
+def _array(scalar: type[ct._SimpleCData[float]], values: Sequence[float]) -> ct.Array:
     return (scalar * len(values))(*values)
 
 
