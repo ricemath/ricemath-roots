@@ -29,6 +29,25 @@ pub struct Complex<T> {
 
 impl<T: Float> Complex<T> {
     /// The complex number `re + i im`.
+    ///
+    /// # Usage
+    ///
+    /// `re` and `im` are in the unit of `x`. No check is made, and it cannot fail.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let z = ricemath_roots::polynomial::Complex::new(1.0_f64, -2.0);
+    /// assert_eq!((z.re, z.im), (1.0, -2.0));
+    /// ```
+    ///
+    /// # How it fits
+    ///
+    /// [`polynomial_roots`] writes its roots as this type.
+    ///
+    /// # See also
+    ///
+    /// [`polynomial_roots`], [`polynomial_root_errors`].
     #[must_use]
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }
