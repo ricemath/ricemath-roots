@@ -227,37 +227,36 @@ Module Tests
         Check(Roots.StatusName(ErrorKind.NoSignChange).Length > 0 AndAlso Roots.Version().Length > 0, "names")
     End Sub
 
-    Private Function Rosen(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
-        o(0) = 10.0 * (x(1) - x(0) * x(0))
-        o(1) = 1.0 - x(0)
-        Return True
-    End Function
+    ' VB cannot name Span types, so each system function is a lambda whose parameter types come from the delegate.
+    Private ReadOnly Rosen As SystemFunction = Function(x, o)
+                                                   o(0) = 10.0 * (x(1) - x(0) * x(0))
+                                                   o(1) = 1.0 - x(0)
+                                                   Return True
+                                               End Function
 
-    Private Function RosenJac(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
-        o(0) = -20.0 * x(0)
-        o(1) = 10.0
-        o(2) = -1.0
-        o(3) = 0.0
-        Return True
-    End Function
+    Private ReadOnly RosenJac As SystemFunction = Function(x, o)
+                                                      o(0) = -20.0 * x(0)
+                                                      o(1) = 10.0
+                                                      o(2) = -1.0
+                                                      o(3) = 0.0
+                                                      Return True
+                                                  End Function
 
-    Private Function Circle32(x As ReadOnlySpan(Of Single), o As Span(Of Single)) As Boolean
-        o(0) = x(0) * x(0) + x(1) * x(1) - 4.0F
-        o(1) = x(0) * x(1) - 1.0F
-        Return True
-    End Function
+    Private ReadOnly Circle32 As SystemFunctionF32 = Function(x, o)
+                                                         o(0) = x(0) * x(0) + x(1) * x(1) - 4.0F
+                                                         o(1) = x(0) * x(1) - 1.0F
+                                                         Return True
+                                                     End Function
 
-    Private Function CircleJac32(x As ReadOnlySpan(Of Single), o As Span(Of Single)) As Boolean
-        o(0) = 2.0F * x(0)
-        o(1) = 2.0F * x(1)
-        o(2) = x(1)
-        o(3) = x(0)
-        Return True
-    End Function
+    Private ReadOnly CircleJac32 As SystemFunctionF32 = Function(x, o)
+                                                            o(0) = 2.0F * x(0)
+                                                            o(1) = 2.0F * x(1)
+                                                            o(2) = x(1)
+                                                            o(3) = x(0)
+                                                            Return True
+                                                        End Function
 
-    Private Function Refuse(x As ReadOnlySpan(Of Double), o As Span(Of Double)) As Boolean
-        Return False
-    End Function
+    Private ReadOnly Refuse As SystemFunction = Function(x, o) False
 
     Private Function Column(headerPath As String, name As String, col As Integer) As Double()
         Dim tsv = Path.Combine(Path.GetDirectoryName(headerPath), "..", "..", "tests", "systems_data", "systems.tsv")
@@ -276,28 +275,28 @@ Module Tests
         Check(Roots.SystemWorkLen(2UI) = 30UI AndAlso Roots.SystemWorkLen(0UI) = 0UI, "system work length")
         Dim start = Column(headerPath, "rosenbrock", 2)
         Dim root = Column(headerPath, "rosenbrock", 4)
-        Dim plain = Roots.SolveSystem(AddressOf Rosen, start)
-        Dim withJac = Roots.SolveSystemWithJacobian(AddressOf Rosen, AddressOf RosenJac, start)
+        Dim plain = Roots.SolveSystem(Rosen, start)
+        Dim withJac = Roots.SolveSystemWithJacobian(Rosen, RosenJac, start)
         Check(Close(plain.X, root, 1.0E-9), "rosenbrock root")
         Check(Close(withJac.X, root, 1.0E-9) AndAlso withJac.JacobianEvaluations > 0UI, "rosenbrock jacobian root")
         Dim c64 = Column(headerPath, "circle_hyperbola", 4)
         Dim s32 = Column(headerPath, "circle_hyperbola", 2).Select(Function(v) CSng(v)).ToArray()
-        Dim r32 = Roots.SolveSystem(AddressOf Circle32, s32)
-        Dim j32 = Roots.SolveSystemWithJacobian(AddressOf Circle32, AddressOf CircleJac32, s32, Roots.SystemOptionsDefaultF32())
+        Dim r32 = Roots.SolveSystem(Circle32, s32)
+        Dim j32 = Roots.SolveSystemWithJacobian(Circle32, CircleJac32, s32, Roots.SystemOptionsDefaultF32())
         For i = 0 To 1
             Check(Math.Abs(r32.X(i) - c64(i)) < 0.001, "circle f32 root")
             Check(Math.Abs(j32.X(i) - c64(i)) < 0.001, "circle f32 jacobian root")
         Next
-        Dim refused = Throws(Of RootsException)(Sub() Roots.SolveSystem(AddressOf Refuse, {1.0, 1.0}))
+        Dim refused = Throws(Of RootsException)(Sub() Roots.SolveSystem(Refuse, {1.0, 1.0}))
         Check(refused.Kind = ErrorKind.InvalidInput, "refused point kind " & refused.Kind.ToString())
-        Dim empty = Throws(Of RootsException)(Sub() Roots.SolveSystem(AddressOf Rosen, New Double() {}))
+        Dim empty = Throws(Of RootsException)(Sub() Roots.SolveSystem(Rosen, New Double() {}))
         Check(empty.Kind = ErrorKind.InvalidInput, "start of length 0 names the kind")
         Dim boom As New InvalidOperationException("callback")
         Dim caught = Throws(Of InvalidOperationException)(Sub() Roots.SolveSystem(Function(x, o) As Boolean
                                                                                        Throw boom
                                                                                    End Function, {1.0, 1.0}))
         Check(ReferenceEquals(caught, boom), "system callback exception")
-        Check(Roots.SolveSystem(AddressOf Rosen, start).Residual < 1.0E-6, "library works after a failure")
+        Check(Roots.SolveSystem(Rosen, start).Residual < 1.0E-6, "library works after a failure")
     End Sub
 
     Function Main(args As String()) As Integer
