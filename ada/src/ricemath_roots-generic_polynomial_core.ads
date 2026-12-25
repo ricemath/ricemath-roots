@@ -34,17 +34,13 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    end record;
    --  Free floating inputs include NaN and infinities, as in Rust.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   function Is_Finite (X : Real) return Boolean
-   is (X >= -Real'Last and then X <= Real'Last);
-   function Add (A, B : Complex) return Complex
-   is ((A.Re + B.Re, A.Im + B.Im));
-   function Sub (A, B : Complex) return Complex
-   is ((A.Re - B.Re, A.Im - B.Im));
+   function Is_Finite (X : Real) return Boolean;
+   function Add (A, B : Complex) return Complex;
+   function Sub (A, B : Complex) return Complex;
    function Mul (A, B : Complex) return Complex;
    function Div (A, D : Complex) return Complex;
    function Cabs (A : Complex) return Real;
-   function Conj (A : Complex) return Complex
-   is ((A.Re, -A.Im));
+   function Conj (A : Complex) return Complex;
    function Fail (Reason : Invalid_Reason) return Outcome;
    function Fail (E : Error_Info) return Outcome;
    function Hull_Index (T : Real; Limit : Natural) return Natural;
