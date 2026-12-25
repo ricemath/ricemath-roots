@@ -25,10 +25,10 @@ from typing import Any, TypeAlias
 import mpmath
 from mpmath import mp, mpc, mpf
 
-setattr(mp, "dps", 60)  # noqa: B010
+mp.dps = 60
 HEADER = (
     "# generator: tools/oracle/gen_polynomial.py 1.0; python {}; mpmath {}; date {}; "
-    "precision 60 digits"
+    "precision {} digits"
 )
 Num: TypeAlias = Any
 
@@ -176,7 +176,7 @@ def main() -> None:
     out = here.parent.parent / "tests" / "fixtures_polynomial"
     out.mkdir(parents=True, exist_ok=True)
     data = rows()
-    head = HEADER.format(sys.version.split()[0], mpmath.__version__, args.date)
+    head = HEADER.format(sys.version.split()[0], mpmath.__version__, args.date, mp.dps)
     cols = "id\tnote\tn\tcoefficients\troots\tkappa\tmult"
     path = out / "polynomial_roots.tsv"
     path.write_text("\n".join([head, cols, *data]) + "\n", encoding="utf-8", newline="\n")
