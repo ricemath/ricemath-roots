@@ -23,13 +23,12 @@ private fun kotlinName(symbol: String): String {
 }
 
 /** Every function of the C header is called here, in both detail forms and both precisions. */
-fun main() {
+fun runCoverage() {
     val f = { x: Double -> x * x - 2.0 }
     val s = { x: Double -> Slopes(x * x - 2.0, 2.0 * x, 2.0) }
     val g = { x: Float -> x * x - 2.0f }
     val t = { x: Float -> SlopesF32(x * x - 2.0f, 2.0f * x, 2.0f) }
     for (d in listOf(false, true)) {
-        val n = { name: String -> call(name, d) { }.let { } }
         call("bisect", d) { bisect(0.0, 2.0, detail = it, f = f) }
         call("brent", d) { brent(0.0, 2.0, detail = it, f = f) }
         call("toms748", d) { toms748(0.0, 2.0, detail = it, f = f) }
@@ -48,10 +47,7 @@ fun main() {
         call("newtonF32", d) { newtonF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
         call("halleyF32", d) { halleyF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
         call("expandBracketF32", d) { expandBracketF32(0.0f, 0.5f, detail = it, f = g) }
-        n("unused")
     }
-    called.remove("unusedDetail")
-    called.remove("unused")
     call("optionsDefault", false) { optionsDefault() }
     call("optionsDefaultF32", false) { optionsDefaultF32() }
     call("version", false) { version() }

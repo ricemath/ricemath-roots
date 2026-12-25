@@ -17,7 +17,7 @@ private fun failure(block: () -> Unit): RootsError {
 }
 
 /** Each rejected input gives the error class of its kind with its fields, and the process goes on. */
-fun main() {
+fun runErrors() {
     val noSign = failure { brent(-1.0, 1.0) { x -> x * x + 1 } }
     require(noSign is RootsError.NoSignChange && noSign.kind == Roots.ErrorKind.NO_SIGN_CHANGE, "no sign change")
     require(noSign.lo == -1.0 && noSign.hi == 1.0 && noSign.fLo == 2.0 && noSign.fHi == 2.0, "no sign change fields")

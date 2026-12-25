@@ -191,7 +191,7 @@ private fun expansion(catalogFile: String): Int {
 }
 
 /** Replays both fixture files through the Kotlin package and the bracket expansion results of the C library. */
-fun main(args: Array<String>) {
+fun runReplay(args: Array<String>) {
     val indices = HashMap<String, Int>()
     for (line in Files.readAllLines(Path.of(args[0]))) {
         val fields = line.split("\t")
