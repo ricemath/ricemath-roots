@@ -241,8 +241,10 @@ def self_test() -> None:
     want = "php/README.md:4: install command names a package registry: composer require ricemath/"
     expect(hits == [want], "registry line named")
     dotnet = "dotnet add package RiceMath.Roots\n"
-    expect(registry_faults("vb/README.md", dotnet, ["dotnet add package RiceMath."]) != [], "dotnet")
-    expect(registry_faults("php/README.md", "Use a Composer path repository.\n") == [], "path install accepted")
+    dotnet_list = ["dotnet add package RiceMath."]
+    expect(registry_faults("vb/README.md", dotnet, dotnet_list) != [], "dotnet")
+    path_text = "Use a Composer path repository.\n"
+    expect(registry_faults("php/README.md", path_text) == [], "path install accepted")
     expect(registry_faults("php/README.md", reg, []) == [], "empty list accepts")
     print("check_pages self-test: 10 fault cases found, 5 correct cases accepted")
 
