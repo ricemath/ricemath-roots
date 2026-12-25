@@ -10,7 +10,10 @@ import pytest
 
 from pyrmathroots import polynomial as p
 
-FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures_polynomial/polynomial_roots.tsv"
+FIXTURE = (
+    Path(__file__).resolve().parents[2]
+    / "tests/fixtures_polynomial/polynomial_roots.tsv"
+)
 EPS = sys.float_info.epsilon
 
 
@@ -35,14 +38,18 @@ def _rows() -> list[dict]:
 def _tolerance(row: dict, k: int) -> float:
     n = len(row["c"]) - 1
     size = abs(row["roots"][k])
-    return 16.0 * (4.0 * n * EPS * row["kappa"][k]) ** (1.0 / row["mult"][k]) + 4.0 * EPS * size
+    return (
+        16.0 * (4.0 * n * EPS * row["kappa"][k]) ** (1.0 / row["mult"][k])
+        + 4.0 * EPS * size
+    )
 
 
 def _match(row: dict, got: list[complex]) -> None:
     used: set[int] = set()
     for k, want in enumerate(row["roots"]):
         j, d = min(
-            ((j, abs(z - want)) for j, z in enumerate(got) if j not in used), key=itemgetter(1)
+            ((j, abs(z - want)) for j, z in enumerate(got) if j not in used),
+            key=itemgetter(1),
         )
         used.add(j)
         assert d <= _tolerance(row, k), (row["id"], k, d)
@@ -81,6 +88,10 @@ def test_f32_and_work_len() -> None:
     assert p.polynomial_roots_work_len(4) == 15
     got = sorted(z.real for z in p.polynomial_roots_f32([2.0, -3.0, 1.0]))
     assert got == pytest.approx([1.0, 2.0], rel=1e-5)
-    assert sorted(z.real for z in p.quadratic_roots_f32(1.0, -3.0, 2.0)) == pytest.approx([1.0, 2.0])
+    assert sorted(
+        z.real for z in p.quadratic_roots_f32(1.0, -3.0, 2.0)
+    ) == pytest.approx([1.0, 2.0])
     assert len(p.cubic_roots_f32(1.0, 0.0, 0.0, -1.0)) == 3
-    assert len(p.polynomial_root_errors_f32([2.0, -3.0, 1.0], [1.0 + 0j, 2.0 + 0j])) == 2
+    assert (
+        len(p.polynomial_root_errors_f32([2.0, -3.0, 1.0], [1.0 + 0j, 2.0 + 0j])) == 2
+    )
