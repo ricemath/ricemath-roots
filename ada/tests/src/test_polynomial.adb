@@ -1,7 +1,9 @@
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
-with Fixtures;
+with Ada.Containers.Vectors;
+with Ada.Strings.Unbounded;
+with Ada.Text_IO;
 with Interfaces;
 with Ricemath_Roots.Float_Polynomial;
 with Ricemath_Roots.Long_Float_Polynomial;
@@ -15,15 +17,25 @@ package body Test_Polynomial with SPARK_Mode => Off is
    Path : constant String :=
      "../tests/fixtures_polynomial/polynomial_roots.tsv";
    Epsilon : constant Long_Float := 2.0 ** (-52);
+   package Line_Vectors is new Ada.Containers.Vectors
+     (Positive, Ada.Strings.Unbounded.Unbounded_String,
+      Ada.Strings.Unbounded."=");
+   --  Line 1 holds the column names; the other lines are the rows.
+   type Table is record
+      Lines : Line_Vectors.Vector;
+   end record;
+   function Read (File_Name : String) return Table;
    type Numbers is array (Positive range <>) of Long_Float;
    --  Split a field at a separator and read each part as a number.
    function Parse (Field : String; Sep : Character) return Numbers;
-   function Field (T : Fixtures.Table; Row : Positive; Name : String)
+   function Field (T : Table; Row : Positive; Name : String)
       return String;
    function Hypot (X, Y : Long_Float) return Long_Float;
+   function Column (T : Table; Name : String) return Natural;
+   function Tab_Field (Line : String; Index : Natural) return String;
    --  Solve one fixture row; compare with the oracle roots.
    procedure Check_Row
-     (T : Fixtures.Table; Row : Positive; Quick : Boolean; Max_Iter : Natural);
+     (T : Table; Row : Positive; Quick : Boolean; Max_Iter : Natural);
    procedure Check_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -90,15 +102,15 @@ package body Test_Polynomial with SPARK_Mode => Off is
    procedure Check_Replay (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Table : constant Fixtures.Table := Fixtures.Read (Path);
+      Fixture : constant Table := Read (Path);
    begin
-      Assert (Natural (Table.Rows.Length) > 10, "fixture rows");
-      for Row in 1 .. Natural (Table.Rows.Length) loop
-         Check_Row (Table, Row, False, 100);
+      Assert (Natural (Fixture.Lines.Length) > 11, "fixture rows");
+      for Row in 1 .. Natural (Fixture.Lines.Length) - 1 loop
+         Check_Row (Fixture, Row, False, 100);
       end loop;
    end Check_Replay;
    procedure Check_Row
-     (T : Fixtures.Table; Row : Positive; Quick : Boolean; Max_Iter : Natural)
+     (T : Table; Row : Positive; Quick : Boolean; Max_Iter : Natural)
    is
       pragma Unreferenced (Quick, Max_Iter);
       Id    : constant String := Field (T, Row, "id");
@@ -205,10 +217,21 @@ package body Test_Polynomial with SPARK_Mode => Off is
                 <= 4.0 * Epsilon,
               "no cancellation");
    end Check_Small;
-   function Field (T : Fixtures.Table; Row : Positive; Name : String)
+   function Column (T : Table; Name : String) return Natural is
+      Header : constant String :=
+        Ada.Strings.Unbounded.To_String (T.Lines (1));
+   begin
+      for I in 0 .. 20 loop
+         if Tab_Field (Header, I) = Name then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Column;
+   function Field (T : Table; Row : Positive; Name : String)
       return String
-   is (Fixtures.Text.To_String
-         (T.Rows (Row) (Fixtures.Column (T, Name) + 1)));
+   is (Tab_Field (Ada.Strings.Unbounded.To_String (T.Lines (Row + 1)),
+                  Column (T, Name)));
    function Hypot (X, Y : Long_Float) return Long_Float
    is (Math.Sqrt (X * X + Y * Y));
    overriding function Name (T : Test) return AUnit.Message_String is
@@ -233,6 +256,24 @@ package body Test_Polynomial with SPARK_Mode => Off is
       end loop;
       return Result;
    end Parse;
+   function Read (File_Name : String) return Table is
+      File   : Ada.Text_IO.File_Type;
+      Result : Table;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, File_Name);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line'Length > 0 and then Line (Line'First) /= '#' then
+               Result.Lines.Append
+                 (Ada.Strings.Unbounded.To_Unbounded_String (Line));
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      return Result;
+   end Read;
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
@@ -241,4 +282,15 @@ package body Test_Polynomial with SPARK_Mode => Off is
       Register_Routine (T, Check_Invalid'Access, "invalid input and limit");
       Register_Routine (T, Check_Errors'Access, "root error bounds");
    end Register_Tests;
+   function Tab_Field (Line : String; Index : Natural) return String is
+      First : Positive := Line'First;
+      Last  : Natural;
+   begin
+      for I in 1 .. Index loop
+         First :=
+           Ada.Strings.Fixed.Index (Line, String'(1 => ASCII.HT), First) + 1;
+      end loop;
+      Last := Ada.Strings.Fixed.Index (Line, String'(1 => ASCII.HT), First);
+      return Line (First .. (if Last = 0 then Line'Last else Last - 1));
+   end Tab_Field;
 end Test_Polynomial;
