@@ -266,6 +266,227 @@ final class Roots
         return self::expand('_f32', $f, $a, $b, $factor, $maxSteps);
     }
 
+    /** The most unknowns of a system. */
+    public const MAX_UNKNOWNS = 50;
+
+    /** The length of the work array for n unknowns: 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
+    public static function systemWorkLen(int $n): int
+    {
+        return $n < 0 || $n > self::MAX_UINT32 ? 0 : (int) self::ffi()->rm_roots_system_work_len($n);
+    }
+
+    /** The default system options of the C library (double). No scale and no step. */
+    public static function systemOptionsDefault(): SystemOptions
+    {
+        return self::systemDefaults('');
+    }
+
+    /** The default system options of the C library (float). */
+    public static function systemOptionsDefaultF32(): SystemOptions
+    {
+        return self::systemDefaults('_f32');
+    }
+
+    private static function systemDefaults(string $q): SystemOptions
+    {
+        $ffi = self::ffi();
+        $out = $ffi->new("rm_roots_system_options{$q}");
+        $status = $ffi->{"rm_roots_system_options_default{$q}"}(\FFI::addr($out));
+        if ($status !== 0) {
+            throw new RootsException(ErrorKind::fromStatus($status));
+        }
+        return new SystemOptions((float) $out->f_tol, (float) $out->x_tol, (int) $out->max_evals);
+    }
+
+    /**
+     * Solve F(x) = 0 for n equations in n unknowns, with a difference Jacobian. $f takes the array of
+     * n unknowns and returns the array of n residuals. If it throws, the solve stops and the same
+     * exception reaches the caller. A result of the wrong length refuses the point (InvalidInput).
+     * $x0 holds 1 to 50 numbers; any other length is InvalidInput.
+     *
+     * @param callable(list<float>): list<float> $f
+     * @param list<float|int> $x0
+     */
+    public static function solveSystem(callable $f, array $x0, ?SystemOptions $options = null): SystemRoot
+    {
+        return self::system('', $f, null, $x0, $options);
+    }
+
+    /**
+     * Float form of solveSystem.
+     *
+     * @param callable(list<float>): list<float> $f
+     * @param list<float|int> $x0
+     */
+    public static function solveSystemF32(callable $f, array $x0, ?SystemOptions $options = null): SystemRoot
+    {
+        return self::system('_f32', $f, null, $x0, $options);
+    }
+
+    /**
+     * Solve F(x) = 0 with the Jacobian of the caller. $jac returns the row-major n by n matrix as a
+     * flat array: element i * n + j is the derivative of equation i by unknown j.
+     *
+     * @param callable(list<float>): list<float> $f
+     * @param callable(list<float>): list<float> $jac
+     * @param list<float|int> $x0
+     */
+    public static function solveSystemWithJacobian(
+        callable $f,
+        callable $jac,
+        array $x0,
+        ?SystemOptions $options = null,
+    ): SystemRoot {
+        return self::system('', $f, $jac, $x0, $options);
+    }
+
+    /**
+     * Float form of solveSystemWithJacobian.
+     *
+     * @param callable(list<float>): list<float> $f
+     * @param callable(list<float>): list<float> $jac
+     * @param list<float|int> $x0
+     */
+    public static function solveSystemWithJacobianF32(
+        callable $f,
+        callable $jac,
+        array $x0,
+        ?SystemOptions $options = null,
+    ): SystemRoot {
+        return self::system('_f32', $f, $jac, $x0, $options);
+    }
+
+    /** @param list<float|int>|null $values */
+    private static function numbers(?array $values, string $what): ?array
+    {
+        if ($values === null) {
+            return null;
+        }
+        $r = [];
+        foreach ($values as $v) {
+            if (!is_int($v) && !is_float($v)) {
+                throw new RootsException(ErrorKind::InvalidInput, reason: $what . ' must hold numbers');
+            }
+            $r[] = (float) $v;
+        }
+        return $r;
+    }
+
+    /** A C array of the values (at least one element) and a pointer to it for an option field. */
+    private static function carray(\FFI $ffi, string $type, array $values): \FFI\CData
+    {
+        $a = $ffi->new($type . '[' . max(1, count($values)) . ']');
+        foreach ($values as $i => $v) {
+            $a[$i] = $v;
+        }
+        return $a;
+    }
+
+    /**
+     * Wrap the user functions as C callbacks. An exception is kept, the callback refuses the point
+     * so that the C library stops the solve, and the caller throws the exception again afterwards.
+     *
+     * @return array{0: \Closure, 1: \Closure, 2: \stdClass}
+     */
+    private static function systemCallbacks(int $n, callable $f, ?callable $jac): array
+    {
+        $state = new \stdClass();
+        $state->error = null;
+        $make = static function (?callable $fn, int $want) use ($n, $state): \Closure {
+            return static function ($x, $out, $ctx) use ($fn, $want, $n, $state): int {
+                if ($state->error !== null || $fn === null) {
+                    return 0;
+                }
+                try {
+                    $xs = [];
+                    for ($i = 0; $i < $n; $i++) {
+                        $xs[] = (float) $x[$i];
+                    }
+                    $r = $fn($xs);
+                    if (!is_array($r)) {
+                        throw new \TypeError('the function must return an array');
+                    }
+                    if (count($r) !== $want) {
+                        return 0;
+                    }
+                    $i = 0;
+                    foreach ($r as $v) {
+                        if (!is_int($v) && !is_float($v)) {
+                            throw new \TypeError('the function must return numbers');
+                        }
+                        $out[$i++] = (float) $v;
+                    }
+                    return 1;
+                } catch (\Throwable $e) {
+                    $state->error = $e;
+                    return 0;
+                }
+            };
+        };
+        return [$make($f, $n), $make($jac, $n * $n), $state];
+    }
+
+    /**
+     * @param list<float|int> $x0
+     */
+    private static function system(string $q, callable $f, ?callable $jac, array $x0, ?SystemOptions $options): SystemRoot
+    {
+        $ffi = self::ffi();
+        $t = $q === '' ? 'double' : 'float';
+        $options ??= self::systemDefaults($q);
+        $x0 = self::numbers($x0, 'x0');
+        $n = count($x0);
+        $scale = self::numbers($options->scale, 'scale');
+        $step = self::numbers($options->step, 'step');
+        foreach (['scale' => $scale, 'step' => $step] as $what => $v) {
+            if ($v !== null && count($v) !== $n) {
+                throw new RootsException(ErrorKind::InvalidInput, reason: $what . ' must hold n values');
+            }
+        }
+        // The binding makes the work array, with the length that the C function gives.
+        $workLen = self::systemWorkLen($n);
+        $x = self::carray($ffi, $t, $x0);
+        $fx = self::carray($ffi, $t, array_fill(0, max(1, $n), 0.0));
+        $work = self::carray($ffi, $t, array_fill(0, max(1, $workLen), 0.0));
+        $scaleC = $scale === null ? null : self::carray($ffi, $t, $scale);
+        $stepC = $step === null ? null : self::carray($ffi, $t, $step);
+        $o = $ffi->new("rm_roots_system_options{$q}");
+        $o->f_tol = $options->fTol;
+        $o->x_tol = $options->xTol;
+        $o->max_evals = self::count($options->maxEvals, 'maxEvals');
+        $o->scale = $scaleC === null ? null : $ffi->cast("const {$t} *", $scaleC);
+        $o->step = $stepC === null ? null : $ffi->cast("const {$t} *", $stepC);
+        $out = $ffi->new("rm_roots_system_result{$q}");
+        $detail = $ffi->new("rm_roots_error{$q}");
+        [$cf, $cj, $state] = self::systemCallbacks($n, $f, $jac);
+        $tail = [$ctx = null, $n, $x, $fx, \FFI::addr($o), $work, $workLen, \FFI::addr($out), \FFI::addr($detail)];
+        $status = $jac === null
+            ? $ffi->{"rm_roots_solve_system{$q}"}($cf, ...$tail)
+            : $ffi->{"rm_roots_solve_system_with_jacobian{$q}"}($cf, $cj, ...$tail);
+        if ($state->error !== null) {
+            throw $state->error;
+        }
+        if ($status !== 0) {
+            throw self::failure($detail, $status);
+        }
+        $rx = [];
+        $rf = [];
+        for ($i = 0; $i < $n; $i++) {
+            $rx[] = (float) $x[$i];
+            $rf[] = (float) $fx[$i];
+        }
+        return new SystemRoot(
+            $rx,
+            $rf,
+            SystemStop::from((int) $out->stop),
+            (float) $out->residual,
+            (float) $out->condition,
+            (int) $out->iterations,
+            (int) $out->evaluations,
+            (int) $out->jacobian_evaluations,
+        );
+    }
+
     private static function count(int $n, string $what): int
     {
         if ($n < 0 || $n > self::MAX_UINT32) {
