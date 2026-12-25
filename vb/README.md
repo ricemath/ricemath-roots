@@ -251,7 +251,7 @@ carries the fields of the C error detail. No separate method is needed.
 
 ## VBA functions
 
-`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 40 functions of the C header. The
+`RiceMathRoots.bas` has one `Declare PtrSafe` line for each of the 47 functions of the C header. The
 small public functions are `RootsBisect`, `RootsBrent`, `RootsToms748`, `RootsChandrupatla`,
 `RootsItp`, `RootsRidders`, `RootsNewton`, `RootsHalley`, `RootsExpandBracket`, `RootsOptionsDefault`,
 `RootsVersion`, `RootsStatusName` and `RootsErrorText`. They use the default options and Double.
@@ -278,6 +278,10 @@ overloads. `rm_roots_options_default_f32` is `OptionsDefaultF32`. `_detail` func
 the methods, so no separate method is needed in VB.NET.
 
 Not in this language: attach_derivative
+
+Not in Visual Basic: rm_roots_system_work_len rm_roots_system_options_default rm_roots_system_options_default_f32 rm_roots_solve_system rm_roots_solve_system_f32 rm_roots_solve_system_with_jacobian rm_roots_solve_system_with_jacobian_f32
+
+The systems of equations are not in this language yet: the page covers the scalar solvers only.
 
 The C header has no `attach_derivative` function.
 

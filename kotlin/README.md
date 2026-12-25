@@ -231,7 +231,14 @@ Use `copy(xtol = 1e-12)` to choose a different tolerance.
 
 ## C header coverage
 
-Every function in the C header has a Kotlin function. None is excluded.
+Every function in the C header has a Kotlin function, except the seven functions for systems of equations.
+Excluded: `rm_roots_system_work_len` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_system_options_default` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_system_options_default_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_solve_system` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_solve_system_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_solve_system_with_jacobian` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_solve_system_with_jacobian_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
 The `_f32` functions end in `F32`. The `_detail` functions are called with `detail = true`.
 
 Not in this language: attach_derivative
