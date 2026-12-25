@@ -8,19 +8,6 @@ A task that adds a function to the C header adds a line here for each language t
 
 | Language | C function | Reason |
 | --- | --- | --- |
-| Swift | `rm_roots_system_work_len` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_system_options_default` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_system_options_default_f32` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_solve_system` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_solve_system_f32` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_solve_system_with_jacobian` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| Swift | `rm_roots_solve_system_with_jacobian_f32` | The systems of equations are not in this language yet: the page covers the scalar solvers only. |
-| PHP | `rm_roots_system_options_default` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
-| PHP | `rm_roots_system_options_default_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
-| PHP | `rm_roots_solve_system` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
-| PHP | `rm_roots_solve_system_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
-| PHP | `rm_roots_solve_system_with_jacobian` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
-| PHP | `rm_roots_solve_system_with_jacobian_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
 | PHP | `rm_roots_bisect` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
 | PHP | `rm_roots_bisect_f32` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
 | PHP | `rm_roots_brent` | No call of its own: the PHP method of the same name uses the _detail entry, which gives more error data. |
