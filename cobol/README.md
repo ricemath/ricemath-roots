@@ -128,7 +128,7 @@ Coefficients are an array of 64-bit integers (`PIC S9(18) COMP-5`, constant term
 - `rm_roots_isolate_real_roots`: pairs of `COMP-2` (lo, hi) for each root.
 - `rm_roots_refine_real_roots`, `rm_roots_real_roots`: a table of pairs of `COMP-2` (root, width).
 
-Pass the arrays and results `BY REFERENCE` and the lengths and interval ends `BY VALUE`. The test replays `tests/fixtures_sturm/sturm.tsv` and checks one invalid input.
+Pass the arrays and results `BY REFERENCE` and the lengths and interval ends `BY VALUE`. The test replays the reference file of the Sturm tests and checks one invalid input.
 
 Not in COBOL: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
 

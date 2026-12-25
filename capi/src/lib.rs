@@ -2,9 +2,9 @@
 #[cfg(feature = "catalog")]
 pub mod catalog;
 mod sturm;
-pub use sturm::*;
 use core::ffi::{CStr, c_char, c_void};
 use ricemath_roots::{Error, Float, Options, Root, Stop};
+pub use sturm::*;
 /// C solver tolerances and iteration limit.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
