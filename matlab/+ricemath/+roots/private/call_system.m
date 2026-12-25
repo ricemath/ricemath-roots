@@ -56,7 +56,7 @@ function value = guard_vector(f, v, shape)
         value = f(v);
         if ~(isnumeric(value) && isreal(value) && isequal(size(value), shape))
             error('ricemath:roots:callback_result', ...
-                'Callback must return a real numeric array of size %dx%d', shape(1), shape(2));
+                  'Callback must return a real numeric array of size %dx%d', shape(1), shape(2));
         end
     catch err
         callback_error('set', err);
