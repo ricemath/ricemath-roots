@@ -329,6 +329,11 @@ func TestSystemDocExample(t *testing.T) {
 	doc := string(repoFile(t, "docs/go.md"))
 	src := readText(t, "system_test.go")
 	code := marked(src)
+	// The page is for users of the package, so it names the package.
+	if len(code) == 1 {
+		code[0] = strings.NewReplacer("SolveSystem(", "roots.SolveSystem(",
+			"DefaultSystemOptions[", "roots.DefaultSystemOptions[").Replace(code[0])
+	}
 	if len(code) != 1 || !strings.Contains(doc, "```go\n"+code[0]+"\n```") {
 		t.Fatal("docs/go.md does not hold the code of ExampleSolveSystem")
 	}
