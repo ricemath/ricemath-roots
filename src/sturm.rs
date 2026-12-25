@@ -87,8 +87,20 @@ fn sub(a: i128, b: i128) -> Res<i128> {
     a.checked_sub(b).ok_or(SturmError::Overflow)
 }
 
+const ZERO: SturmPoly = [0; LEN];
+
+fn at(p: &[i128], i: usize) -> i128 {
+    p.get(i).copied().unwrap_or(0)
+}
+
+fn put(p: &mut [i128], i: usize, v: i128) {
+    if let Some(x) = p.get_mut(i) {
+        *x = v;
+    }
+}
+
 fn degree(p: &SturmPoly) -> Option<usize> {
-    (0..LEN).rev().find(|&i| p[i] != 0)
+    (0..LEN).rev().find(|&i| at(p, i) != 0)
 }
 
 fn sign(x: i128) -> i32 {
@@ -104,6 +116,17 @@ fn gcd_u(mut a: u128, mut b: u128) -> u128 {
         (a, b) = (b, a % b);
     }
     a
+}
+
+/// Converts with the rounding of 4 limbs of 32 bits (no `as` cast of a wide integer).
+fn to_f64(x: i128) -> f64 {
+    let m = x.unsigned_abs();
+    let mut acc = 0.0f64;
+    for shift in [96u32, 64, 32, 0] {
+        let limb = u32::try_from((m >> shift) & 0xFFFF_FFFF).unwrap_or(0);
+        acc = acc * 4_294_967_296.0 + f64::from(limb);
+    }
+    if x < 0 { -acc } else { acc }
 }
 
 /// Divides by the content (a positive number). The sign stays.
@@ -128,8 +151,10 @@ fn load(c: &[i128]) -> Res<SturmPoly> {
     if c.len() > LEN {
         return bad("degree above 30");
     }
-    let mut p = [0i128; LEN];
-    p[..c.len()].copy_from_slice(c);
+    let mut p = ZERO;
+    for (d, &s) in p.iter_mut().zip(c) {
+        *d = s;
+    }
     if degree(&p).is_none() {
         return bad("zero polynomial");
     }
@@ -140,17 +165,23 @@ fn load_i64(c: &[i64]) -> Res<SturmPoly> {
     if c.len() > LEN {
         return bad("degree above 30");
     }
-    let mut v = [0i128; LEN];
+    let mut v = ZERO;
     for (d, &s) in v.iter_mut().zip(c) {
         *d = i128::from(s);
     }
-    load(&v[..c.len()])
+    load(v.get(..c.len()).unwrap_or(&[]))
+}
+
+fn negate(p: &mut SturmPoly) {
+    for x in p.iter_mut() {
+        *x = -*x;
+    }
 }
 
 fn derivative(p: &SturmPoly, d: usize) -> Res<SturmPoly> {
-    let mut q = [0i128; LEN];
+    let mut q = ZERO;
     for k in 1..=d {
-        q[k - 1] = mul(p[k], k as i128)?;
+        put(&mut q, k - 1, mul(at(p, k), k as i128)?);
     }
     Ok(q)
 }
@@ -165,33 +196,24 @@ fn prem(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         primitive(&mut r)?;
         return Ok(r);
     }
-    let lc = b[m];
+    let lc = at(b, m);
     let mut s = 1i32;
     for i in (m..=n).rev() {
-        let coef = r[i];
+        let coef = at(&r, i);
         if coef == 0 {
             continue;
         }
         s *= sign(lc);
         let shift = i - m;
         for j in 0..=i {
-            let t = if j >= shift {
-                mul(coef, b[j - shift])?
-            } else {
-                0
-            };
-            r[j] = sub(mul(lc, r[j])?, t)?;
+            let t = if j >= shift { mul(coef, at(b, j - shift))? } else { 0 };
+            put(&mut r, j, sub(mul(lc, at(&r, j))?, t)?);
         }
-        r[i] = 0;
-        for x in r.iter_mut().skip(i) {
-            *x = 0;
-        }
+        put(&mut r, i, 0);
         primitive(&mut r)?;
     }
     if s < 0 {
-        for x in r.iter_mut() {
-            *x = -*x;
-        }
+        negate(&mut r);
     }
     Ok(r)
 }
@@ -202,149 +224,23 @@ fn exact_div(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         return bad("zero polynomial in division");
     };
     let mut r = *a;
-    let mut q = [0i128; LEN];
+    let mut q = ZERO;
+    let lead = at(b, m);
     for i in (m..=n).rev() {
-        if r[i] == 0 {
+        let top = at(&r, i);
+        if top == 0 {
             continue;
         }
-        if r[i] % b[m] != 0 {
+        if top % lead != 0 {
             return Err(SturmError::Overflow);
         }
-        let f = r[i] / b[m];
-        q[i - m] = f;
+        let f = top / lead;
+        put(&mut q, i - m, f);
         for j in 0..=m {
-            r[i - m + j] = sub(r[i - m + j], mul(f, b[j])?)?;
+            put(&mut r, i - m + j, sub(at(&r, i - m + j), mul(f, at(b, j))?)?);
         }
     }
     Ok(q)
-}
-
-/// The square-free part (primitive, sign of the leading coefficient kept) and its degree, and
-/// the degree of the gcd of `p` and `p'`.
-fn sqfree(p: &SturmPoly) -> Res<(SturmPoly, usize, usize)> {
-    let d = degree(p).ok_or(SturmError::InvalidInput {
-        reason: "zero polynomial",
-    })?;
-    let mut a = *p;
-    primitive(&mut a)?;
-    if d == 0 {
-        return Ok((a, 0, 0));
-    }
-    let mut b = derivative(&a, d)?;
-    primitive(&mut b)?;
-    let mut g;
-    // Euclid with pseudo-remainders: the last nonzero member is the gcd.
-    let mut x = a;
-    let mut y = b;
-    loop {
-        let r = prem(&x, &y)?;
-        if degree(&r).is_none() {
-            g = y;
-            break;
-        }
-        x = y;
-        y = r;
-    }
-    let dg = degree(&g).unwrap_or(0);
-    if dg == 0 {
-        return Ok((a, d, 0));
-    }
-    if g[dg] < 0 {
-        for v in g.iter_mut() {
-            *v = -*v;
-        }
-    }
-    let mut q = exact_div(&a, &g)?;
-    primitive(&mut q)?;
-    Ok((q, d - dg, dg))
-}
-
-struct Seq {
-    p: [SturmPoly; LEN],
-    len: usize,
-}
-
-fn build(c: &SturmPoly) -> Res<Seq> {
-    let (s, d, _) = sqfree(c)?;
-    let mut seq = Seq {
-        p: [[0i128; LEN]; LEN],
-        len: 1,
-    };
-    seq.p[0] = s;
-    if d == 0 {
-        return Ok(seq);
-    }
-    let mut d1 = derivative(&s, d)?;
-    primitive(&mut d1)?;
-    seq.p[1] = d1;
-    seq.len = 2;
-    while seq.len < LEN {
-        let r = prem(&seq.p[seq.len - 2], &seq.p[seq.len - 1])?;
-        if degree(&r).is_none() {
-            break;
-        }
-        let mut n = r;
-        for v in n.iter_mut() {
-            *v = -*v;
-        }
-        seq.p[seq.len] = n;
-        seq.len += 1;
-    }
-    Ok(seq)
-}
-
-#[derive(Clone, Copy)]
-enum Pt {
-    NegInf,
-    PosInf,
-    /// `p / q` with `q > 0`.
-    Rat(i128, i128),
-}
-
-fn sign_at(p: &SturmPoly, x: Pt) -> Res<i32> {
-    let d = degree(p).unwrap_or(0);
-    Ok(match x {
-        Pt::PosInf => sign(p[d]),
-        Pt::NegInf => sign(p[d]) * if d % 2 == 0 { 1 } else { -1 },
-        Pt::Rat(num, den) => {
-            // Homogeneous Horner: sum c_k num^k den^(d-k).
-            let mut acc = p[d];
-            let mut qp = 1i128;
-            for k in (0..d).rev() {
-                qp = mul(qp, den)?;
-                acc = add(mul(acc, num)?, mul(p[k], qp)?)?;
-            }
-            sign(acc)
-        }
-    })
-}
-
-fn variations(seq: &Seq, x: Pt) -> Res<usize> {
-    let mut last = 0;
-    let mut v = 0;
-    for p in &seq.p[..seq.len] {
-        let s = sign_at(p, x)?;
-        if s == 0 {
-            continue;
-        }
-        if last != 0 && s != last {
-            v += 1;
-        }
-        last = s;
-    }
-    Ok(v)
-}
-
-fn count_between(seq: &Seq, a: Pt, b: Pt) -> Res<usize> {
-    Ok(variations(seq, a)?.saturating_sub(variations(seq, b)?))
-}
-
-fn rat(num: i64, den: i64) -> Res<(i128, i128)> {
-    if den == 0 {
-        return bad("zero denominator");
-    }
-    let (n, d) = (i128::from(num), i128::from(den));
-    Ok(if d < 0 { (-n, -d) } else { (n, d) })
 }
 
 /// The square-free part of `c` (the polynomial divided by the gcd of `c` and `c'`).
