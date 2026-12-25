@@ -238,26 +238,6 @@ Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function, dual-number type or slice argument.
 
-### Polynomial roots
-
-The Kotlin package has no polynomial functions yet. Use the Java class `Roots`, which has them.
-
-Excluded: `rm_roots_quadratic` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_cubic` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_polynomial` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_polynomial_errors` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_quadratic_f32` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_cubic_f32` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_polynomial_f32` — not wrapped in Kotlin yet; the Java binding has it.
-
-Excluded: `rm_roots_polynomial_errors_f32` — not wrapped in Kotlin yet; the Java binding has it.
-
 ## Release notes
 
 - 0.1.2: Kotlin package over the Java package for the desktop and server JVM (Java 22 or later). Eight solvers,
