@@ -13,6 +13,9 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
   `single = TRUE` for 32 bit arithmetic.
 
+- Not in R yet: the system solvers (`solve_system`, `solve_system_with_jacobian`, `_f32`). The C
+  export exists; the R wrapper is not written yet.
+
 ## Errors
 
 A bracket with no sign change does not stop R. By default the call raises an R error of

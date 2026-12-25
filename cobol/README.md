@@ -117,6 +117,8 @@ It fails when: the values at the ends have the same sign and neither is 0; an in
 **In plain words:** Looks for an interval with a sign change when you only know a place to start. It makes the interval wider again and again, around the same centre. Use it before `brent` or `bisect`.
 
 **COBOL:** `CALL "rm_roots_expand_bracket"`, also `_f32` and `_detail`.
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists; the COBOL copybook and call are not written yet.
+
 Not in this language: attach_derivative
 
 ## Release notes

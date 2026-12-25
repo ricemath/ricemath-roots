@@ -276,6 +276,15 @@ Every function in the C header has a Java method, except the system solvers list
 The `_f32` solver functions map to float overloads. The default-options functions
 use separate method names because Java cannot overload by return type.
 
+The system solvers (several equations, several unknowns) are not in Java yet. The Java package is written after the C library has them; its binding is the next step. Use the C library, Python, C# or Fortran for them.
+
+Excluded: `rm_roots_system_options_default` — not written in this Java release; the C export exists.
+Excluded: `rm_roots_system_options_default_f32` — not written in this Java release; the C export exists.
+Excluded: `rm_roots_solve_system` — not written in this Java release; the C export exists.
+Excluded: `rm_roots_solve_system_f32` — not written in this Java release; the C export exists.
+Excluded: `rm_roots_solve_system_with_jacobian` — not written in this Java release; the C export exists.
+Excluded: `rm_roots_solve_system_with_jacobian_f32` — not written in this Java release; the C export exists.
+
 Not in this language: attach_derivative
 
 The C header has no `attach_derivative` function, dual-number type or slice argument.

@@ -94,6 +94,8 @@ Each function has its own section below. Click a name in the table to go there.
 | [`expand_bracket`](#expand_bracket) | Looks for an interval with a sign change when you only know a place to start. |
 | [`default_options`](#default_options) | Gives you the standard settings. |
 
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists; the Perl binding is not written yet.
+
 Not in this language: attach_derivative, bisect_batch, chandrupatla_batch, batch_kernel, Options::tolerance, Options::converged, Options::validate.
 The Perl module has no batch functions, no function that gives the derivative of a root, and no separate settings object. The settings are a plain hash.
 
