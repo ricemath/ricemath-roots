@@ -85,7 +85,7 @@ These five functions take only numbers from cells, so they have an Excel form. T
 - `=ROOTS.POLYNOMIAL_ROOT_ERRORS(coefficients, roots)`: for each root, a bound for the distance to the nearest true root. `roots` is the block of two columns that `POLYNOMIAL_ROOTS` gave. The result has one row for each root.
 - `=ROOTS.POLYNOMIAL_ROOTS_WORK_LEN(degree)`: `3 * (degree + 1)`. It is for information: the add-in manages its own memory.
 
-Errors: an input that is not finite, `a = 0`, a wrong number of cells or a leading coefficient of 0 gives `#NUM!` (`invalid input (invalid_input)`). A root that does not stop gives `#VALUE!` (`roots error (iteration_limit)`). A cell cannot hold a callback, and these functions take none. `excel/tests/addin.test.ts` and the wasm test `wasm/tests/polynomial.mjs` replay the reference file `tests/fixtures_polynomial/polynomial_roots.tsv`.
+Errors: an input that is not finite, `a = 0`, a wrong number of cells or a leading coefficient of 0 gives `#NUM!` (`invalid input (invalid_input)`). A root that does not stop gives `#VALUE!` (`roots error (iteration_limit)`). A cell cannot hold a callback, and these functions take none. `excel/tests/addin.test.ts` and the wasm test `wasm/tests/polynomial.mjs` replay the common reference rows of the Rust tests.
 
 ### `solve_system` and `solve_system_with_jacobian`
 
