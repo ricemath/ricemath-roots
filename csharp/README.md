@@ -240,6 +240,17 @@ Create a new options value to choose other settings.
 The C `_detail` functions fill the error detail. The methods above call them, so every failure
 carries the fields of the C error detail. No separate method is needed.
 
+### SolveSystem
+
+`Roots.SolveSystem(f, x0, options)` finds `x` with `F(x) = 0` for `n` equations in `n` unknowns (1 to 50). The function `f(x, output)` reads `x`, writes the `n` residuals to `output` and returns `true`. It returns `false` to refuse a point. The result `SystemRoot` has `X`, `F`, `Stop`, `Residual`, `Condition`, `Iterations`, `Evaluations` and `JacobianEvaluations`. `Roots.SolveSystemWithJacobian(f, jac, x0, options)` also takes `jac`, which writes the `n * n` slopes by row. The overloads with `float` use f32. `Roots.SystemOptionsDefault()` gives the default `SystemOptions`. A refused point, a bad `n` or a bad option throws `RootsException` with kind `InvalidInput`. An exception in your function is kept and thrown again after the C call returns.
+
+```csharp
+var r = Roots.SolveSystem(
+    (x, o) => { o[0] = x[0] * x[0] + x[1] * x[1] - 4; o[1] = x[0] * x[1] - 1; return true; },
+    [2.0, 0.5]);
+Console.WriteLine($"{r.X[0]:F6} {r.X[1]:F6}");
+```
+
 ## C header coverage
 
 Every function of the C header has a C# method. A test reads the header and checks this.
