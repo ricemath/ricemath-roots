@@ -520,7 +520,6 @@ fn scaled_norm<T: Float>(x: &[T], sc: &[T]) -> T {
     x.iter().zip(sc).fold(T::ZERO, |s, (&a, &b)| s + (a / b) * (a / b)).sqrt()
 }
 
-#[allow(clippy::too_many_lines, reason = "one loop of the method; split would hide the state")]
 fn solve<T, F, G>(
     f: &mut F,
     mut jac: Option<&mut G>,
