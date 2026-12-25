@@ -65,7 +65,7 @@ final class RootsTests: XCTestCase {
             let listed = readme.range(of: "(?m)^Not in this language:.*\\b\(c)\\b", options: .regularExpression) != nil
             XCTAssertTrue(found || listed, "\(c): no function \(name) and no reason in the README")
         }
-        XCTAssertEqual(count, 46)
+        XCTAssertEqual(count, 54)
     }
 
     func testReplayOfTheFixtures() throws {
