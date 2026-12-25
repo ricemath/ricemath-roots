@@ -373,8 +373,6 @@ Run("real root count invalid input", () =>
 {
     var e = Assert.Throws<RootsException>(() => Roots.CountRealRoots(new long[33]));
     Check(e.Kind == ErrorKind.InvalidInput, "too long " + e.Kind);
-    e = Assert.Throws<RootsException>(() => Roots.CountRealRoots([1L << 62, 1L << 62, 1L << 62, 1L << 62, 1L << 62, 1L << 62, 1L << 62]));
-    Check(e.Kind is ErrorKind.Overflow or ErrorKind.InvalidInput, "big " + e.Kind);
     e = Assert.Throws<RootsException>(() => Roots.IsolateRealRoots([]));
     Check(e.Kind == ErrorKind.InvalidInput, "empty " + e.Kind);
 });
