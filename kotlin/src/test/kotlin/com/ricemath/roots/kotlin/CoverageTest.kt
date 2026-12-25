@@ -48,6 +48,17 @@ fun runCoverage() {
         call("halleyF32", d) { halleyF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
         call("expandBracketF32", d) { expandBracketF32(1.0f, 1.2f, detail = it, f = g) }
     }
+    call("systemWorkLen", false) { systemWorkLen(2) }
+    call("systemOptionsDefault", false) { systemOptionsDefault() }
+    call("systemOptionsDefaultF32", false) { systemOptionsDefaultF32() }
+    val sf = { x: DoubleArray, o: DoubleArray -> o[0] = x[0] - 1.0; true }
+    val sj = { _: DoubleArray, o: DoubleArray -> o[0] = 1.0; true }
+    val sf32 = { x: FloatArray, o: FloatArray -> o[0] = x[0] - 1.0f; true }
+    val sj32 = { _: FloatArray, o: FloatArray -> o[0] = 1.0f; true }
+    call("solveSystem", false) { solveSystem(doubleArrayOf(3.0), f = sf) }
+    call("solveSystemWithJacobian", false) { solveSystemWithJacobian(doubleArrayOf(3.0), jac = sj, f = sf) }
+    call("solveSystemF32", false) { solveSystemF32(floatArrayOf(3.0f), f = sf32) }
+    call("solveSystemWithJacobianF32", false) { solveSystemWithJacobianF32(floatArrayOf(3.0f), jac = sj32, f = sf32) }
     call("optionsDefault", false) { optionsDefault() }
     call("optionsDefaultF32", false) { optionsDefaultF32() }
     call("version", false) { version() }
@@ -62,9 +73,11 @@ fun runCoverage() {
     val header = Files.readString(Path.of(headerPath))
     val table = Files.readString(Path.of(tablePath))
     val tabled = Regex("(?m)^\\|\\s*Kotlin\\s*\\|\\s*`?(rm_roots_\\w+)`?\\s*\\|").findAll(table).map { it.groupValues[1] }.toSet()
-    val symbols = Regex("(?:int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
+    val symbols = Regex("(?:u?int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
     require(symbols.isNotEmpty(), "no declarations read")
-    val source = Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/Roots.kt"))
+    val source = listOf("Roots.kt", "Systems.kt").joinToString("\n") {
+        Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/$it"))
+    }
     val page = Files.readString(Path.of("kotlin/README.md"))
     for (symbol in symbols) {
         val name = kotlinName(symbol)
@@ -79,7 +92,7 @@ fun runCoverage() {
     )) require(page.contains(token), "missing page text: $token")
     for (name in listOf(
         "bisect", "brent", "toms748", "chandrupatla", "itp", "ridders", "newton", "halley", "expandBracket",
-        "optionsDefault", "version", "statusName",
+        "optionsDefault", "version", "statusName", "systemWorkLen", "systemOptionsDefault", "solveSystem", "solveSystemWithJacobian",
     )) require(page.contains("### $name"), "missing function section $name")
     println("Kotlin header and user page: ${symbols.size} functions covered")
 }
