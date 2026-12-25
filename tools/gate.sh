@@ -1313,7 +1313,7 @@ RICEMATH_ROOTS_REPO="$PWD" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_re
 python3 -I - target/swift/test.out <<'PY2'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
-if re.search(r"skipped", text, re.IGNORECASE) and re.search(r"Test Case .* skipped|\bskipped\b", text):
+if re.search(r"\bskipped\b", text, re.IGNORECASE):
     sys.exit("ERROR: the Swift tests have a skipped test")
 m = re.findall(r"Executed (\d+) tests?", text)
 if not m or int(m[-1]) == 0:

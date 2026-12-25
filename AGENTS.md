@@ -80,6 +80,8 @@
 
 13. The Kotlin package `kotlin/` (`com.ricemath.roots.kotlin`) wraps the Java classes of `java/` and does no calculation. It is for the desktop and server JVM (Java 22 or later), not Android. Kotlin rows edit `kotlin/`, `tools/gate.sh`, and the user pages and page checker for the document row; add at most 30 new files. Compile with `kotlinc -Werror`, run the plain test programs (`TestMainKt`) with `--enable-native-access=ALL-UNNAMED`. A missing `kotlinc` fails the gate; do not download or skip it.
 
+14. A task that adds a function to the C header (`capi/include/ricemath_roots.h`) adds a line to `docs/language-coverage.md` for each language that does not offer it. The coverage tests of Kotlin, PHP, Swift and Visual Basic read the header and that table, and fail on a function that has neither a call nor a line. No Swift test may skip: a missing variable or library throws an error, and the Swift step of `tools/gate.sh` fails on a skipped test or on zero executed tests.
+
 ## 6. Where things are
 
 | Path | Content |
