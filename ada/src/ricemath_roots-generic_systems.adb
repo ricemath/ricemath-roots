@@ -28,12 +28,16 @@ is
 
    function Is_Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
+
    function Rmax (A, B : Real) return Real
    is (if A /= A or else B > A then B else A);
+
    function Rmin (A, B : Real) return Real
    is (if A /= A or else B < A then B else A);
+
    function Sqrt (X : Real) return Real
    is (if X /= X then X else Math.Sqrt (X));
+
    function Update_Radius (D, Ratio, Pnorm : Real) return Real
    is (if Ratio < 0.25
        then Pnorm * 0.25
@@ -41,10 +45,35 @@ is
        then 2.0 * D
        else D);
 
+   function Default_Options return System_Options is separate;
+
+   function Dot (A, B : Vector; N : Natural) return Real;
+   function Dot (A, B : Vector; N : Natural) return Real is separate;
+
+   function Infinity return Real;
+   function Infinity return Real is separate;
+
+   function Max_Abs (A : Vector; N : Natural) return Real;
+   function Max_Abs (A : Vector; N : Natural) return Real is separate;
+
+   function Scaled_Norm (W : Workspace) return Real;
+   function Scaled_Norm (W : Workspace) return Real is separate;
 
    generic
       with procedure F (X : Vector; Fx : out Vector; Allowed : out Boolean);
       with procedure Jac (X : Vector; Jx : out Vector; Allowed : out Boolean);
       Use_Jac : Boolean;
+   function Solve (X0 : Vector; O : System_Options) return System_Outcome;
+
+   function Solve (X0 : Vector; O : System_Options) return System_Outcome
+   is separate;
+
+   function Solve_System
+     (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
+   is separate;
+
+   function Solve_System_With_Jacobian
+     (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
+   is separate;
 
 end Ricemath_Roots.Generic_Systems;
