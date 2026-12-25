@@ -197,24 +197,30 @@ for my $suffix ( '', '_f32' ) {
     );
 }
 for my $suffix ( '', '_f32' ) {
-    my $number = $suffix ? 'float' : 'double';
+    my $number = $suffix ? 'float'    : 'double';
     my $detail = $suffix ? 'Detail32' : 'Detail';
     $ffi->type( "record(Math::RiceMath::Roots::FFI::$detail)*" => "PolyDetail$suffix" );
     $ffi->attach( [ "rm_roots_quadratic$suffix" => "quadratic$suffix" ],
         [ $number, $number, $number, 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32' );
-    $ffi->attach( [ "rm_roots_cubic$suffix" => "cubic$suffix" ],
-        [ $number, $number, $number, $number, 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32' );
-    $ffi->attach( [ "rm_roots_polynomial$suffix" => "polynomial$suffix" ],
-        [   'opaque', 'size_t', 'opaque', 'opaque', 'opaque', 'size_t', 'uint32', 'opaque',
+    $ffi->attach(
+        [ "rm_roots_cubic$suffix" => "cubic$suffix" ],
+        [ $number, $number, $number, $number, 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32'
+    );
+    $ffi->attach(
+        [ "rm_roots_polynomial$suffix" => "polynomial$suffix" ],
+        [   'opaque', 'size_t', 'opaque', 'opaque',
+            'opaque', 'size_t', 'uint32', 'opaque',
             "PolyDetail$suffix"
         ] => 'sint32'
     );
-    $ffi->attach( [ "rm_roots_polynomial_errors$suffix" => "polynomial_errors$suffix" ],
-        [ 'opaque', 'size_t', 'opaque', 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32' );
+    $ffi->attach(
+        [ "rm_roots_polynomial_errors$suffix" => "polynomial_errors$suffix" ],
+        [ 'opaque', 'size_t', 'opaque', 'opaque', 'opaque', "PolyDetail$suffix" ] => 'sint32'
+    );
 }
 $ffi->attach( [ rm_roots_polynomial_work_len => 'polynomial_work_len' ], ['size_t'] => 'size_t' );
-$ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
-$ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
+$ffi->attach( [ rm_roots_status_name         => 'status_name' ],         ['sint32'] => 'string' );
+$ffi->attach( [ rm_roots_version             => 'version' ],             []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
 
 sub store {
@@ -261,10 +267,12 @@ my %shapes = ( f => 1, d1 => 2, d2 => 3 );
 for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
     for my $suffix ( q{}, '_f32' ) {
         my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs the public wrappers.
+        no strict 'refs'
+            ;  ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs the public wrappers.
         *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
 }
+
 # Polynomial roots: caller buffers are packed strings; no Perl code runs inside the C call.
 sub _poly_pack {
     my ( $suffix, $values ) = @_;
@@ -287,18 +295,18 @@ sub _poly_detail { return "Math::RiceMath::Roots::FFI::Detail" . ( $_[0] ? '32' 
 
 sub _poly_small {
     my ( $suffix, $name, $size, @args ) = @_;
-    my $zero   = pack( ( $suffix ? 'f' : 'd' ) . '*', (0) x $size );
-    my ( $re, $im ) = ( $zero, $zero );
-    my ( $rp,  undef ) = scalar_to_buffer($re);
-    my ( $ip,  undef ) = scalar_to_buffer($im);
+    my $zero = pack( ( $suffix ? 'f' : 'd' ) . '*', (0) x $size );
+    my ( $re, $im )   = ( $zero, $zero );
+    my ( $rp, undef ) = scalar_to_buffer($re);
+    my ( $ip, undef ) = scalar_to_buffer($im);
     my $detail = _poly_detail($suffix)->new;
     my $status = Math::RiceMath::Roots::FFI->can("$name$suffix")->( @args, $rp, $ip, $detail );
     _finish( $status, {}, $detail, undef );
     return _poly_pair( $suffix, $re, $im );
 }
 
-sub _quadratic { my ( $s, @a ) = @_; return _poly_small( $s, 'quadratic', 2, @a ); }
-sub _cubic     { my ( $s, @a ) = @_; return _poly_small( $s, 'cubic',     3, @a ); }
+sub _quadratic          { my ( $s, @a ) = @_; return _poly_small( $s, 'quadratic', 2, @a ); }
+sub _cubic              { my ( $s, @a ) = @_; return _poly_small( $s, 'cubic', 3, @a ); }
 sub quadratic_roots     { return _quadratic( q{},    @_ ); }
 sub quadratic_roots_f32 { return _quadratic( '_f32', @_ ); }
 sub cubic_roots         { return _cubic( q{},    @_ ); }
@@ -408,7 +416,8 @@ sub _finish {
     return;
 }
 
-sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner takes the solver kind and the public arguments.
+sub _solve
+{ ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner takes the solver kind and the public arguments.
     my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
     my @start   = $shape eq 'f' ? () : ( shift @rest );
     my $options = _setup( $suffix, {@rest} );
@@ -425,7 +434,8 @@ sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner ta
     return \%result;
 }
 
-sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
+sub _run_native
+{ ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
     my ( $method, $type, $fn_pointer, $ctx_pointer, $a, $b, @args ) = @_;
     my $suffix      = $type eq 'f32' ? '_f32'  : q{};
     my $width       = $suffix        ? '32'    : q{};

@@ -10,6 +10,7 @@ my $repo    = dirname( dirname( dirname( abs_path(__FILE__) ) ) );
 my $fixture = "$repo/tests/fixtures_polynomial/polynomial_roots.tsv";
 plan( skip_all => 'repository checkout required for the polynomial fixture' ) if !-f $fixture;
 my $loaded = eval { require Math::RiceMath::Roots; 1; };
+
 if ( !$loaded ) {
     my $error = $@;
     croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
@@ -34,10 +35,10 @@ sub read_rows {
         push @rows,
             {
             id    => $f[0],
-            c     => [ split /,/x, $f[3] ],
+            c     => [ split /,/x,                        $f[3] ],
             roots => [ map { [ split /:/x ] } split /;/x, $f[4] ],
-            kappa => [ split /;/x, $f[5] ],
-            mult  => [ split /;/x, $f[6] ],
+            kappa => [ split /;/x,                        $f[5] ],
+            mult  => [ split /;/x,                        $f[6] ],
             };
     }
     return @rows;
@@ -73,7 +74,7 @@ for my $row ( read_rows() ) {
     my $got = polynomial_roots($c);
     ok( matches( $row, $got ), "$row->{id} polynomial_roots" );
     my $bounds = polynomial_root_errors( $c, $got );
-    is( scalar @{$bounds}, scalar(@{$c}) - 1, "$row->{id} bounds count" );
+    is( scalar @{$bounds}, scalar( @{$c} ) - 1, "$row->{id} bounds count" );
     ok( matches( $row, quadratic_roots( @{$c}[ 2, 1, 0 ] ) ), "$row->{id} quadratic_roots" )
         if @{$c} == 3;
     ok( matches( $row, cubic_roots( @{$c}[ 3, 2, 1, 0 ] ) ), "$row->{id} cubic_roots" )
