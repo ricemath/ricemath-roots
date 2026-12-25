@@ -14,16 +14,7 @@ is
    type Eval_Kind is (Good, Refused, Not_Finite);
 
    type Workspace is record
-      N                    : Natural := 0;
-      X, Fv, Fnw, Xn       : Vector (1 .. Many) := [others => 0.0];
-      P, Pn, G, T, Jp      : Vector (1 .. Many) := [others => 0.0];
-      Beta, Rd, Sc         : Vector (1 .. Many) := [others => 0.0];
-      Jac, Qr              : Sq_Vector := [others => 0.0];
-      Perm                 : Perm_Array := [others => 1];
-      Evals, Jevals, Iters : Interfaces.Unsigned_32 := 0;
-      Fail                 : Status_Kind := Ok;
-      Reason               : System_Reason := Bad_Count;
-      Bad_X, Bad_Value     : Real := 0.0;
+      N : Natural := 0;
    end record;
 
    function Is_Finite (X : Real) return Boolean
