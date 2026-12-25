@@ -1,3 +1,125 @@
 {
-  "functions": []
+  "functions": [
+    {
+      "id": "QUADRATIC_ROOTS",
+      "name": "QUADRATIC_ROOTS",
+      "description": "Finds both roots of a x^2 + b x + c. Each row of the result holds the real part and the imaginary part of one root.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "The coefficient of x^2. It is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "The coefficient of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "The constant term.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUBIC_ROOTS",
+      "name": "CUBIC_ROOTS",
+      "description": "Finds the three roots of a x^3 + b x^2 + c x + d. Each row of the result holds the real part and the imaginary part of one root.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "The coefficient of x^3. It is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "The coefficient of x^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "The coefficient of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "The constant term.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POLYNOMIAL_ROOTS",
+      "name": "POLYNOMIAL_ROOTS",
+      "description": "Finds all roots of a polynomial, real and complex. Give the coefficients with the constant term first.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "The coefficients, constant term first, in one row or one column. At least 2 and at most 129 cells. The last one is not 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POLYNOMIAL_ROOT_ERRORS",
+      "name": "POLYNOMIAL_ROOT_ERRORS",
+      "description": "Gives, for each root, a bound for the distance to the nearest true root of the polynomial.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "The coefficients, constant term first, in one row or one column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "roots",
+          "description": "The roots, one row for each root: real part and imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POLYNOMIAL_ROOTS_WORK_LEN",
+      "name": "POLYNOMIAL_ROOTS_WORK_LEN",
+      "description": "Gives the length of the scratch memory that a polynomial of the given degree needs.",
+      "parameters": [
+        {
+          "name": "degree",
+          "description": "The degree of the polynomial, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
 }
