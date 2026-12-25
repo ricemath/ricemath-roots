@@ -12,7 +12,7 @@ from pathlib import Path
 import pyrmathroots as r
 import pytest
 from pyrmathroots import _native as native
-from pyrmathroots._solvers import Bracket, _run_native
+from pyrmathroots._solvers import _run_native
 from pyrmathroots._solvers import RootsError as SolverRootsError
 from test_bisect import _check
 
@@ -131,8 +131,9 @@ def _compare(fields: list, problem: list, *, python: bool) -> list[str]:
         keys = ("lo", "hi", "f_lo", "f_hi") if expansion else ("root", "value", "lo", "hi")
         actual += [_bits(getattr(result, key), precision) for key in keys]
         actual += (
+            # Branch on the request, not isinstance: the compiled module has its own Bracket class.
             [str(result.evaluations)]
-            if isinstance(result, Bracket)
+            if expansion
             else [
                 str(result.iterations),
                 str(result.evaluations),
