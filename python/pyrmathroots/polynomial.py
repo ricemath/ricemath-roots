@@ -8,16 +8,23 @@ Each function has an `_f32` twin. The roots come as a list of `complex`.
 
 import ctypes as ct
 from collections.abc import Sequence
+from itertools import starmap
+from typing import Any
 
 from . import _native as native
 from ._solvers import (
     InvalidInputError,
     IterationLimitError,
     RootsError,
-    _raise_status,  # noqa: PLC2701
+    _raise_status,
 )
 
 _USIZE = ct.c_size_t
+
+
+def _bind(function: Any, argtypes: list[Any], restype: Any) -> None:
+    function.argtypes = argtypes
+    function.restype = restype
 
 
 def _declare() -> None:
@@ -35,11 +42,8 @@ def _declare() -> None:
             ),
             ("polynomial_errors", [const, _USIZE, const, const, pointer]),
         ):
-            function = getattr(lib, f"rm_roots_{name}{suffix}")
-            function.argtypes = [*args, detail]
-            function.restype = ct.c_int32
-    lib.rm_roots_polynomial_work_len.argtypes = [_USIZE]
-    lib.rm_roots_polynomial_work_len.restype = _USIZE
+            _bind(getattr(lib, f"rm_roots_{name}{suffix}"), [*args, detail], ct.c_int32)
+    _bind(lib.rm_roots_polynomial_work_len, [_USIZE], _USIZE)
 
 
 _declare()
@@ -55,12 +59,12 @@ def _check(status: int, detail: ct.Structure) -> None:
     _raise_status(status, detail, _Counts(0, 0))  # type: ignore[arg-type]
 
 
-def _array(values: Sequence[float], scalar: type) -> ct.Array:
+def _array(values: Sequence[float], scalar: Any) -> ct.Array:
     return (scalar * len(values))(*values)
 
 
 def _pairs(re: ct.Array, im: ct.Array) -> list[complex]:
-    return [complex(a, b) for a, b in zip(re, im, strict=True)]
+    return list(starmap(complex, zip(re, im, strict=True)))
 
 
 def _small(name: str, suffix: str, count: int, values: Sequence[float]) -> list[complex]:
@@ -105,8 +109,8 @@ def _errors(
     detail = native.ABI[suffix][2]()
     count = len(coefficients)
     n = max(count - 1, 0)
-    re = _array([complex(z).real for z in roots], scalar)
-    im = _array([complex(z).imag for z in roots], scalar)
+    re = _array([z.real for z in roots], scalar)
+    im = _array([z.imag for z in roots], scalar)
     out = (scalar * n)()
     if len(roots) != n:
         raise InvalidInputError(3, reason="roots must have len(coefficients) - 1 elements")

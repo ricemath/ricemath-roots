@@ -1,12 +1,13 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the polynomial fixture, replay it through the ctypes binding with the Rust tolerance."""
 
 import math
 import sys
+from operator import itemgetter
 from pathlib import Path
 
 import pytest
+
 from pyrmathroots import polynomial as p
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures_polynomial/polynomial_roots.tsv"
@@ -41,13 +42,13 @@ def _match(row: dict, got: list[complex]) -> None:
     used: set[int] = set()
     for k, want in enumerate(row["roots"]):
         j, d = min(
-            ((j, abs(z - want)) for j, z in enumerate(got) if j not in used), key=lambda t: t[1]
+            ((j, abs(z - want)) for j, z in enumerate(got) if j not in used), key=itemgetter(1)
         )
         used.add(j)
         assert d <= _tolerance(row, k), (row["id"], k, d)
 
 
-@pytest.mark.parametrize("row", _rows(), ids=lambda r: r["id"])
+@pytest.mark.parametrize("row", _rows(), ids=itemgetter("id"))
 def test_fixture_rows(row: dict) -> None:
     """Given a fixture row, when the roots are computed, then each is within the tolerance."""
     c = row["c"]
@@ -66,7 +67,7 @@ def test_invalid_input() -> None:
     """Given invalid input, when called, then InvalidInputError carries a reason."""
     with pytest.raises(p.InvalidInputError) as error:
         p.quadratic_roots(0.0, 1.0, 1.0)
-    assert error.value.reason
+    assert error.value.args[1]["reason"]
     with pytest.raises(p.InvalidInputError):
         p.polynomial_roots([1.0, math.nan, 1.0])
     with pytest.raises(p.InvalidInputError):
