@@ -214,7 +214,9 @@ class Register:
 
     def ref_text(self, r: dict) -> str:
         """Return one plain line for a ref."""
-        w = self.works[r["work"]]
+        w = self.works.get(r.get("work"))
+        if w is None:
+            return f"unknown work {r.get('work')}"
         state = {"direct": "read directly", "none": "not read"}.get(r["read"], "")
         if r["read"] == "via":
             via = self.works.get(r.get("via"), {})

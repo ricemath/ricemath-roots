@@ -1,0 +1,9 @@
+["alpha"]
+kind = "textbook"
+method = "docs/methods/m.md#alpha"
+refs = [{ work = "smith2000", locator = "p. 1", read = "direct", role = "algorithm" }]
+
+["beta"]
+kind = "textbook"
+method = "docs/methods/m.md#beta"
+refs = [{ work = "smith2000", locator = "missing", read = "none", role = "algorithm" }]
