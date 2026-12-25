@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,10 +19,7 @@ type polyRow struct {
 
 func polyRows(t *testing.T) []polyRow {
 	t.Helper()
-	text, err := os.ReadFile("../tests/fixtures_polynomial/polynomial_roots.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := repoFile(t, "tests/fixtures_polynomial/polynomial_roots.tsv")
 	num := func(s string) float64 {
 		v, err := strconv.ParseFloat(s, 64)
 		if err != nil {
