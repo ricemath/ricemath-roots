@@ -24,3 +24,4 @@ committed split; gnatcheck still LSLOC 124 on parent; moving Default_Options, So
 LSLOC parent 100: nesting stubs (Check,Direction>Factor>Pivot/Reflect,Newton_Step,Dogleg>Segment,Accept_Step,Set_Scales into Solve subunit tree)
 style needs spec before each stub + alphabetical order; restructuring tree: Solve{Check,Eval,Finish,Round{Direction{Factor{Pivot,Reflect},Newton_Step},Refresh{Column},Steps{Accept_Step,Dogleg{Segment},Trial}},Set_Scales}
 files renamed into tree; fixing parent body decl/order
+gprbuild clean; running gnatcheck then gate
