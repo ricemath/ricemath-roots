@@ -1160,6 +1160,16 @@ env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
 
+step "PHP: php -l, header coverage, replay, loader, callbacks and user page (php/)"
+have php
+php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
+  || fail "PHP 8.2 or newer with the ffi extension is required"
+for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+  RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+    php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
+done
+
 step "C#: build with no package source, format check, header coverage, replay, callbacks, threads"
 have dotnet
 mkdir -p target/python target/csharp

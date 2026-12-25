@@ -13,7 +13,7 @@ _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
     "Java|java/README.md;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;COBOL|cobol/README.md;"
-    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|#excel;PHP|#php;"
+    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|#excel;PHP|php/README.md;"
     "Swift|#swift;Visual Basic|vb/README.md"
 )
 LANGUAGES = "**Languages:** " + " | ".join(
@@ -41,6 +41,7 @@ PAGES = [
     "wasm/js/README.md",
     "go/README.md",
     "java/README.md",
+    "php/README.md",
     "cobol/README.md",
     "csharp/README.md",
     "vb/README.md",
