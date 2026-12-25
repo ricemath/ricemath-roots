@@ -50,6 +50,10 @@ PAGES = [
 ]
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
+# Install commands that name a package registry. Until the packages are in the registries, a page
+# must not give these commands. A release task that publishes a package empties this list.
+REGISTRY_INSTALLS = ["composer require ricemath/", "dotnet add package RiceMath."]
+INSTALL_PAGES = ["php/README.md", "vb/README.md"]
 
 
 def norm(name: str) -> str:
@@ -135,6 +139,16 @@ def check_user_page(
     return faults
 
 
+def registry_faults(page: str, text: str, banned: list[str] = REGISTRY_INSTALLS) -> list[str]:
+    """Return one fault for each line of a page that gives an install command for a registry."""
+    return [
+        f"{page}:{n}: install command names a package registry: {cmd}"
+        for n, line in enumerate(text.splitlines(), 1)
+        for cmd in banned
+        if cmd in line
+    ]
+
+
 def run() -> list[str]:
     """Check the repository; return the faults."""
     funcs = crate_functions(Path("src/lib.rs").read_text(encoding="utf-8"))
@@ -143,6 +157,10 @@ def run() -> list[str]:
     fn_text = Path("docs/pages/functions.md").read_text(encoding="utf-8")
     faults, paras = check_functions(fn_text, funcs)
     out = [f"docs/pages/functions.md: {f}" for f in faults]
+    for p in INSTALL_PAGES:
+        path = Path(p)
+        if path.is_file():
+            out += registry_faults(p, path.read_text(encoding="utf-8"))
     files = sorted(
         {*PAGES, *map(str, Path("docs").glob("*.md")), *map(str, Path("docs/pages").glob("*.md"))}
     )
@@ -217,7 +235,13 @@ def self_test() -> None:
         == ["b", "c", "e"],
         "crate function names",
     )
-    print("check_pages self-test: 8 fault cases found, 3 correct cases accepted")
+    reg = "# Install\n\n```sh\ncomposer require ricemath/roots\n```\n"
+    hits = registry_faults("php/README.md", reg, ["composer require ricemath/"])
+    expect(hits == [f"php/README.md:4: install command names a package registry: composer require ricemath/"], "registry line named")
+    expect(registry_faults("vb/README.md", "dotnet add package RiceMath.Roots\n", ["dotnet add package RiceMath."]) != [], "dotnet registry line")
+    expect(registry_faults("php/README.md", "Use a Composer path repository.\n") == [], "path install accepted")
+    expect(registry_faults("php/README.md", reg, []) == [], "empty list accepts")
+    print("check_pages self-test: 10 fault cases found, 5 correct cases accepted")
 
 
 def main(argv: list[str]) -> None:
