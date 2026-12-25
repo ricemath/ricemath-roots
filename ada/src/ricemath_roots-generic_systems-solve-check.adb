@@ -1,7 +1,9 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve)
 function Check
   (X0 : Vector; O : System_Options; Reason : out System_Reason) return Boolean
 is
+   function Positive_Finite (V : Vector; N : Natural) return Boolean
+   is separate;
    N    : constant Natural := X0'Length;
    Good : Boolean := True;
 begin

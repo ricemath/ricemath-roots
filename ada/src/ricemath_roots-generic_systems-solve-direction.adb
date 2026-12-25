@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve)
 procedure Direction
   (W        : in out Workspace;
    Singular : out Boolean;
@@ -6,6 +6,10 @@ procedure Direction
    Gg       : out Real;
    Tt       : out Real)
 is
+   procedure Factor
+     (W : in out Workspace; Singular : out Boolean; Cond : out Real)
+   is separate;
+   procedure Newton_Step (W : in out Workspace) is separate;
    N : constant Natural := W.N;
    S : Real;
 begin

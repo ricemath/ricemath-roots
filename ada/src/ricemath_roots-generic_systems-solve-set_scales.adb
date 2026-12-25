@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve)
 procedure Set_Scales (W : in out Workspace; O : System_Options) is
 begin
    for J in 1 .. W.N loop

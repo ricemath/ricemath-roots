@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve.Direction.Factor)
 procedure Pivot (W : in out Workspace; K : Positive; Best_Sq : out Real) is
    N    : constant Natural := W.N;
    Best : Positive := K;

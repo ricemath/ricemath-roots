@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve.Dogleg)
 procedure Segment (W : in out Workspace; D : Real) is
    N                  : constant Natural := W.N;
    A, B, C, Disc, Tau : Real;

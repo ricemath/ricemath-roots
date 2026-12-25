@@ -36,31 +36,6 @@ is
    function Dot (A, B : Vector; N : Natural) return Real is separate;
    function Max_Abs (A : Vector; N : Natural) return Real is separate;
    function Scaled_Norm (W : Workspace) return Real is separate;
-   function Positive_Finite (V : Vector; N : Natural) return Boolean
-   is separate;
-   function Check
-     (X0 : Vector; O : System_Options; Reason : out System_Reason)
-      return Boolean
-   is separate;
-   procedure Pivot (W : in out Workspace; K : Positive; Best_Sq : out Real)
-   is separate;
-   procedure Reflect (W : in out Workspace; K : Positive) is separate;
-   procedure Factor
-     (W : in out Workspace; Singular : out Boolean; Cond : out Real)
-   is separate;
-   procedure Newton_Step (W : in out Workspace) is separate;
-   procedure Segment (W : in out Workspace; D : Real) is separate;
-   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
-   is separate;
-   procedure Direction
-     (W        : in out Workspace;
-      Singular : out Boolean;
-      Cond     : out Real;
-      Gg       : out Real;
-      Tt       : out Real)
-   is separate;
-   procedure Accept_Step (W : in out Workspace) is separate;
-   procedure Set_Scales (W : in out Workspace; O : System_Options) is separate;
 
    generic
       with procedure F (X : Vector; Fx : out Vector; Allowed : out Boolean);

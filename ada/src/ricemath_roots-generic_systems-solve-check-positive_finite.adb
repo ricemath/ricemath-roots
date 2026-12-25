@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems)
+separate (Ricemath_Roots.Generic_Systems.Solve.Check)
 function Positive_Finite (V : Vector; N : Natural) return Boolean is
    Ok_All : Boolean := True;
 begin
