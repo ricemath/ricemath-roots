@@ -285,7 +285,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc dotnet
+            perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet
 
 step "crates.io package: file list and size"
 check_package
@@ -1150,6 +1150,31 @@ env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
 
+step "Kotlin: package over the Java classes, warnings as errors, header coverage, replay, errors and user page"
+have kotlinc
+KOTLIN_STDLIB="$(dirname "$(readlink -f "$(command -v kotlinc)")")/../lib/kotlin-stdlib.jar"
+[ -f "$KOTLIN_STDLIB" ] || fail "kotlin-stdlib.jar not found next to kotlinc"
+mkdir -p target/kotlin/classes
+kotlinc -Werror -jvm-target 22 -cp "target/java/classes:$KOTLIN_STDLIB" -d target/kotlin/classes \
+  kotlin/src/main/kotlin/com/ricemath/roots/kotlin/*.kt kotlin/src/test/kotlin/com/ricemath/roots/kotlin/*.kt \
+  kotlin/src/test/kotlin/com/ricemath/roots/*.kt
+for test in coverage errors "replay target/python/catalog_results.tsv" documentation; do
+  # shellcheck disable=SC2086
+  java --enable-native-access=ALL-UNNAMED \
+    -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
+    -cp "target/java/classes:target/kotlin/classes:$KOTLIN_STDLIB" com.ricemath.roots.kotlin.TestMainKt $test
+done
+
+step "PHP: php -l, header coverage, replay, loader, callbacks and user page (php/)"
+have php
+php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
+  || fail "PHP 8.2 or newer with the ffi extension is required"
+for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
+for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest; do
+  RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+    php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
+done
+
 step "C#: build with no package source, format check, header coverage, replay, callbacks, threads"
 have dotnet
 mkdir -p target/python target/csharp
@@ -1162,6 +1187,20 @@ dotnet format csharp/tests/RiceMath.Roots.Tests.csproj --verify-no-changes --no-
 dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
   target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
   "$PWD/target/python/release/libricemath_roots_capi.so"
+
+step "Visual Basic: VB.NET over the C# assembly (warnings as errors), header coverage, replay, example, VBA module from the header"
+have dotnet
+python3 -I tools/vb/gen_vba.py --check
+dotnet restore vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --configfile csharp/nuget.config
+dotnet restore vb/net/example/Example.vbproj --configfile csharp/nuget.config
+dotnet build vb/net/tests/RiceMath.Roots.Vb.Tests.vbproj --no-restore -c Release -warnaserror
+dotnet build vb/net/example/Example.vbproj --no-restore -c Release -warnaserror
+dotnet target/vb/bin/RiceMath.Roots.Vb.Tests/Release/net10.0/RiceMath.Roots.Vb.Tests.dll \
+  target/python/catalog_results.tsv capi/include/ricemath_roots.h vb/README.md \
+  "$PWD/target/python/release/libricemath_roots_capi.so"
+RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
+  dotnet target/vb/bin/Example/Release/net10.0/Example.dll > target/vb/example_output.txt
+python3 -I tools/vb/check_example.py vb/README.md vb/net/example/Program.vb target/vb/example_output.txt
 
 step "C#: pack for this platform, check the package fields, replay from the package alone"
 case "$(uname -s)-$(uname -m)" in
