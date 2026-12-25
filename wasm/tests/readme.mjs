@@ -25,7 +25,7 @@ test('sections are in the order of the row', () => {
     if (!fence && /^#{1,2} /.test(l)) found.push(l);
   }
   assert.deepEqual(found, SECTIONS);
-  const fns = ['defaults', 'bisect', 'brent', 'toms748', 'chandrupatla', 'itp', 'ridders', 'newton', 'halley', 'expandBracket'];
+  const fns = ['defaults', 'bisect', 'brent', 'toms748', 'chandrupatla', 'itp', 'ridders', 'newton', 'halley', 'expandBracket', 'solveSystem', 'solveSystemWithJacobian'];
   const heads = lines.filter(l => l.startsWith('### `')).map(l => l.slice(5, -1));
   assert.deepEqual(heads, fns);
   for (const f of fns.slice(1)) {
@@ -71,7 +71,7 @@ test('each example on the page runs on the built package and prints the shown ou
     copyFileSync(join(jsDir, 'roots.js'), join(dir, 'roots.js'));
     copyFileSync(wasm, join(dir, 'roots.wasm'));
     const blocks = jsBlocks('## Quick start', '## Errors').filter(code => code.some(l => /^\s*\/\/ => /.test(l)));
-    assert.ok(blocks.length >= 12, 'two quick start blocks and eleven function blocks');
+    assert.ok(blocks.length >= 14, 'two quick start blocks and thirteen function blocks');
     for (const code of blocks) {
       const expected = code.filter(l => /^\s*\/\/ => /.test(l)).map(l => l.replace(/^\s*\/\/ => /, ''));
       const head = code.some(l => l.startsWith('import ')) ? [] :

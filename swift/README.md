@@ -190,9 +190,9 @@ The `_f32` functions are the calls with `Float`. The `_detail` functions fill th
 every call uses them, so every failure carries the fields of the C error detail.
 `rm_roots_options_default` and `rm_roots_options_default_f32` are `defaultOptions(for:)`.
 
-Not in this language: attach_derivative rm_roots_system_work_len rm_roots_system_options_default rm_roots_system_options_default_f32 rm_roots_solve_system rm_roots_solve_system_f32 rm_roots_solve_system_with_jacobian rm_roots_solve_system_with_jacobian_f32 rm_roots_quadratic rm_roots_quadratic_f32 rm_roots_cubic rm_roots_cubic_f32 rm_roots_polynomial rm_roots_polynomial_f32 rm_roots_polynomial_errors rm_roots_polynomial_errors_f32 rm_roots_polynomial_work_len
+Not in this language: attach_derivative
 
-The C header has no `attach_derivative` function. The systems of equations are not in this language yet: the page covers the scalar solvers only. The roots of a polynomial are not in this language yet: use the Java package of this repository.
+The C header has no `attach_derivative` function. The systems of equations are not in this language yet; [docs/language-coverage.md](../docs/language-coverage.md) lists each missing C function.
 
 ## Source
 

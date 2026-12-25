@@ -11,11 +11,13 @@ use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
-    rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
-    rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
-    rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
-    rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders, rm_roots_ridders_f32,
-    rm_roots_status_name, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+    RmRootsSystemOptions, RmRootsSystemResult, rm_roots_bisect, rm_roots_bisect_f32,
+    rm_roots_brent, rm_roots_brent_f32, rm_roots_chandrupatla, rm_roots_chandrupatla_f32,
+    rm_roots_expand_bracket, rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32,
+    rm_roots_itp, rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders,
+    rm_roots_ridders_f32, rm_roots_solve_system, rm_roots_solve_system_with_jacobian,
+    rm_roots_status_name, rm_roots_system_options_default, rm_roots_system_work_len,
+    rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
 };
 
 #[cfg(feature = "catalog")]
@@ -244,6 +246,205 @@ exports!(f32, rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32, rm_roots_wasm_r
     rm_roots_wasm_default_max_iter_f32, rm_roots_options_default_f32, 1, 3, value_f32, d1_f32, d2_f32,
     rm_roots_expand_bracket_f32; 0 => rm_roots_bisect_f32, 1 => rm_roots_brent_f32, 2 => rm_roots_toms748_f32,
     3 => rm_roots_chandrupatla_f32, 4 => rm_roots_itp_f32, 5 => rm_roots_ridders_f32; rm_roots_newton_f32, rm_roots_halley_f32);
+// Systems of equations. The host callback is the same import as for one unknown: it gets the
+// handle and the kind (0 residual, 1 Jacobian) in `x`, reads the point from the `x_in` buffer,
+// writes the values into the `out` buffer and sets slot 0 of its answer to 1 (allowed) or 0
+// (point refused). A throw in the host callback is held by the host and ends in a refused point,
+// so no exception crosses the C call. One system solve at a time: a callback must not start
+// another system solve.
+const SYS_MAX: usize = 50;
+#[repr(C)]
+struct SystemBuffers {
+    n: usize,
+    x: [f64; SYS_MAX],
+    fx: [f64; SYS_MAX],
+    scale: [f64; SYS_MAX],
+    step: [f64; SYS_MAX],
+    x_in: [f64; SYS_MAX],
+    out: [f64; SYS_MAX * SYS_MAX],
+    work: [f64; 2 * SYS_MAX * SYS_MAX + 11 * SYS_MAX],
+    result: RmRootsSystemResult<f64>,
+}
+struct SystemStorage(UnsafeCell<SystemBuffers>);
+// SAFETY: each instance has one thread; native callers must serialize all access.
+unsafe impl Sync for SystemStorage {}
+// SAFETY: the buffers hold only floats and integers; zero is valid for every field.
+static SYSTEM: SystemStorage = SystemStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
+macro_rules! system_field {
+    ($field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        addr32(unsafe { core::ptr::addr_of!((*SYSTEM.0.get()).$field) } as usize)
+    };
+}
+/// Returns the address of a system buffer: 0 x, 1 fx, 2 scale, 3 step, 4 `x_in`, 5 out, 6 result.
+/// The result holds residual and condition (f64), then `iterations`, `evaluations`,
+/// `jacobian_evaluations` (u32) and stop (i32). An unknown index gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_ptr(which: u32) -> u32 {
+    match which {
+        0 => system_field!(x),
+        1 => system_field!(fx),
+        2 => system_field!(scale),
+        3 => system_field!(step),
+        4 => system_field!(x_in),
+        5 => system_field!(out),
+        6 => system_field!(result),
+        _ => 0,
+    }
+}
+/// Returns `2 n^2 + 11 n`, or 0 for n outside 1 to 50.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_work_len(n: u32) -> u32 {
+    rm_roots_system_work_len(n)
+}
+fn system_defaults() -> RmRootsSystemOptions<f64> {
+    let mut o = RmRootsSystemOptions {
+        f_tol: 0.0,
+        x_tol: 0.0,
+        max_evals: 0,
+        scale: core::ptr::null(),
+        step: core::ptr::null(),
+    };
+    // SAFETY: `o` is a live, aligned, writable options value.
+    unsafe { rm_roots_system_options_default(&raw mut o) };
+    o
+}
+/// Returns the default `f_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_f_tol() -> f64 {
+    system_defaults().f_tol
+}
+/// Returns the default `x_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_x_tol() -> f64 {
+    system_defaults().x_tol
+}
+/// Returns the default call limit of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_max_evals() -> u32 {
+    system_defaults().max_evals
+}
+/// Raw pointer to a float array field of the system buffers.
+macro_rules! system_ptr {
+    ($field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).$field) }.cast::<f64>()
+    };
+}
+/// Copies `len` floats; the two ranges are distinct buffers.
+fn copy_floats(from: *const f64, to: *mut f64, len: usize) {
+    // SAFETY: the callers pass buffers of at least `len` floats that do not overlap, and no
+    // reference to them is live.
+    unsafe { core::ptr::copy_nonoverlapping(from, to, len) };
+}
+fn system_count_ptr() -> *mut usize {
+    // SAFETY: only an address is formed; the static lives for the whole run.
+    unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).n) }
+}
+fn system_count() -> usize {
+    // SAFETY: the pointer is to the live static; no reference spans a host call.
+    unsafe { system_count_ptr().read() }
+}
+/// Calls the host for kind 0 (residual) or 1 (Jacobian); copies the answer to `out`.
+fn system_host(kind: f64, x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    let n = system_count();
+    let len = if kind.to_bits() == 1.0_f64.to_bits() {
+        n * n
+    } else {
+        n
+    };
+    copy_floats(x, system_ptr!(x_in), n);
+    let answer = host_call(addr32(ctx.addr()), kind);
+    if answer[0].to_bits() != 1.0_f64.to_bits() {
+        return 0;
+    }
+    copy_floats(system_ptr!(out), out, len);
+    1
+}
+unsafe extern "C" fn system_f(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(0.0, x, out, ctx)
+}
+unsafe extern "C" fn system_jac(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(1.0, x, out, ctx)
+}
+/// Solves a system of `n` equations. The `x` buffer holds the start and receives the root, `fx`
+/// the residual. `jacobian` 1 uses the Jacobian of the host. `use_scale` and `use_step` 1 read
+/// the `scale` and `step` buffers. Returns the C status; the result buffer is written on status 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_solve(
+    jacobian: u32,
+    handle: u32,
+    n: u32,
+    f_tol: f64,
+    x_tol: f64,
+    max_evals: u32,
+    use_scale: u32,
+    use_step: u32,
+) -> i32 {
+    // SAFETY: single-thread access; the count is written before the solver runs.
+    unsafe { system_count_ptr().write((n as usize).min(SYS_MAX)) };
+    let options = RmRootsSystemOptions {
+        f_tol,
+        x_tol,
+        max_evals,
+        scale: if use_scale == 1 {
+            system_ptr!(scale).cast_const()
+        } else {
+            core::ptr::null()
+        },
+        step: if use_step == 1 {
+            system_ptr!(step).cast_const()
+        } else {
+            core::ptr::null()
+        },
+    };
+    let mut result = RmRootsSystemResult::<f64>::default();
+    let ctx = handle as usize as *mut c_void;
+    let work_len = rm_roots_system_work_len(n);
+    let (x, fx, work) = (system_ptr!(x), system_ptr!(fx), system_ptr!(work));
+    let status = if jacobian == 1 {
+        // SAFETY: the buffers are live statics that hold the 2 n^2 + 11 n values for n <= 50 (a
+        // larger n gives work_len 0 and is refused); the callbacks do not unwind.
+        unsafe {
+            rm_roots_solve_system_with_jacobian(
+                Some(system_f),
+                Some(system_jac),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len,
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        }
+    } else {
+        // SAFETY: as above.
+        unsafe {
+            rm_roots_solve_system(
+                Some(system_f),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len,
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        }
+    };
+    if status == RM_ROOTS_OK {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        let slot = unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).result) };
+        // SAFETY: single-thread access; the result is copied after the solve has ended.
+        unsafe { slot.write(result) };
+    }
+    status
+}
 /// Returns the address of a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {

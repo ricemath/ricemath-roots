@@ -19,7 +19,17 @@
  * @property {(f: FnD2, a: number, b: number, x0: number, options?: Options) => Root} halley
  * @property {(f: Fn, a: number, b: number, factor: number, maxSteps: number) => Bracket} expandBracket
  */
-/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers}} Roots */
+/** @typedef {(x: number[]) => ArrayLike<number> | null | false} SystemFn */
+/** @typedef {{fTol?: number, xTol?: number, maxEvals?: number, scale?: ArrayLike<number>,
+ * step?: ArrayLike<number>}} SystemOptions */
+/** @typedef {{x: number[], f: number[], stop: string, residual: number, condition: number,
+ * iterations: number, evaluations: number, jacobianEvaluations: number}} SystemRoot */
+/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers,
+ * systemWorkLen: (n: number) => number,
+ * systemDefaults: () => {fTol: number, xTol: number, maxEvals: number},
+ * solveSystem: (f: SystemFn, x0: ArrayLike<number>, options?: SystemOptions) => SystemRoot,
+ * solveSystemWithJacobian: (f: SystemFn, jac: SystemFn, x0: ArrayLike<number>,
+ * options?: SystemOptions) => SystemRoot}} Roots */
 
 /** @typedef {Fn | FnD1 | FnD2} Callback */
 /** @typedef {{thrown: boolean, error: unknown}} CallFrame */
@@ -234,6 +244,80 @@ export async function load(source, options = {}) {
       },
     };
   };
+  /**
+   * Solves a system of n equations in n unknowns (1 to 50). The result has x, f, stop and the
+   * counters. A callback that returns null or false refuses the point; a callback that throws
+   * ends the run and the error is thrown here after the C call has returned.
+   * @param {boolean} withJacobian
+   * @param {SystemFn} f
+   * @param {SystemFn | null} jac
+   * @param {ArrayLike<number>} x0
+   * @param {SystemOptions} options
+   * @returns {SystemRoot}
+   */
+  const solveSystemWith = (withJacobian, f, jac, x0, options = {}) => {
+    const n = x0 === null || x0 === undefined ? 0 : x0.length;
+    if (!Number.isInteger(n) || n < 1 || n > 50) throw invalid();
+    const { scale, step, maxEvals } = options;
+    if (maxEvals !== undefined) checkCount(maxEvals);
+    for (const list of [scale, step]) {
+      if (list !== undefined && list.length !== n) throw invalid();
+    }
+    const ptr = /** @type {(i: number) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_ptr));
+    const view = (/** @type {number} */ i, /** @type {number} */ count) =>
+      new Float64Array(exports.memory.buffer, ptr(i) >>> 0, count);
+    view(0, n).set(Array.from(x0));
+    if (scale !== undefined) view(2, n).set(Array.from(scale));
+    if (step !== undefined) view(3, n).set(Array.from(step));
+    const systemCallback = (/** @type {number} */ kind) => {
+      const fn = kind === 1 ? jac : f;
+      const value = /** @type {SystemFn} */ (fn)(Array.from(view(4, n)));
+      if (value === null || value === undefined || value === false) return 0;
+      const need = kind === 1 ? n * n : n;
+      if (typeof value !== 'object' || value.length !== need) {
+        throw new RangeError(`the system callback must return ${need} numbers`);
+      }
+      view(5, need).set(Array.from(value, Number));
+      return 1;
+    };
+    const call = (/** @type {number} */ handle) => /** @type {(...a: number[]) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_solve))(
+      withJacobian ? 1 : 0, handle, n,
+      options.fTol ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_f_tol))(),
+      options.xTol ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_x_tol))(),
+      maxEvals ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_max_evals))(),
+      scale === undefined ? 0 : 1, step === undefined ? 0 : 1);
+    const read = () => {
+      const base = ptr(6) >>> 0;
+      const [residual, condition] = new Float64Array(exports.memory.buffer, base, 2);
+      const [iterations, evaluations, jacobianEvaluations] =
+        new Uint32Array(exports.memory.buffer, base + 16, 3);
+      const [stop] = new Int32Array(exports.memory.buffer, base + 28, 1);
+      return { x: Array.from(view(0, n)), f: Array.from(view(1, n)),
+        stop: ['none', 'residual', 'step', 'no_progress', 'evaluation_limit'][stop],
+        residual, condition, iterations, evaluations, jacobianEvaluations };
+    };
+    return /** @type {SystemRoot} */ (/** @type {unknown} */ (
+      invoke(/** @type {Callback} */ (/** @type {unknown} */ (systemCallback)), call,
+        /** @type {() => Root} */ (/** @type {unknown} */ (read)))));
+  };
+  const systemDefaults = () => ({
+    fTol: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_f_tol))(),
+    xTol: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_x_tol))(),
+    maxEvals: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_max_evals))(),
+  });
   return { version: text(exports.rm_roots_wasm_version()), exports,
-    f64: solvers(false), f32: solvers(true) };
+    f64: solvers(false), f32: solvers(true),
+    systemWorkLen: (/** @type {number} */ n) => /** @type {(n: number) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_work_len))(n),
+    systemDefaults,
+    solveSystem: (f, x0, options) => solveSystemWith(false, f, null, x0, options),
+    solveSystemWithJacobian: (f, jac, x0, options) => solveSystemWith(true, f, jac, x0, options) };
 }

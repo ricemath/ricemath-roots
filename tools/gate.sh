@@ -687,6 +687,7 @@ else
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
   node --test wasm/tests/readme.mjs
+  RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/system.mjs
   RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/typescript/consumer.mjs
 fi
 
@@ -1305,9 +1306,20 @@ cargo build --offline --locked $J --release -p ricemath-roots-capi --features ca
 cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
 SW_LIB="$PWD/target/python/release"
 SW_FLAGS=(--package-path swift --scratch-path "$PWD/target/swift" -Xlinker "-L$SW_LIB" -Xlinker -rpath -Xlinker "$SW_LIB")
+SW_WARN=(-Xswiftc -warnings-as-errors)
 RICEMATH_ROOTS_REPO="$PWD" RICEMATH_ROOTS_CATALOG="$PWD/target/python/catalog_results.tsv" \
-  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}"
-nice -n 10 swift run "${SW_FLAGS[@]}" RiceMathRootsExample > target/swift/example.out
+  RICEMATH_ROOTS_LIB="$SW_LIB/libricemath_roots_capi.so" nice -n 10 swift test "${SW_FLAGS[@]}" "${SW_WARN[@]}" 2>&1 | tee target/swift/test.out
+# A skipped test or a run with no executed test is a failure: the gate may not be green with no Swift test run.
+python3 -I - target/swift/test.out <<'PY2'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+if re.search(r"\bskipped\b", text, re.IGNORECASE):
+    sys.exit("ERROR: the Swift tests have a skipped test")
+m = re.findall(r"Executed (\d+) tests?", text)
+if not m or int(m[-1]) == 0:
+    sys.exit("ERROR: the Swift tests executed no test")
+PY2
+nice -n 10 swift run "${SW_FLAGS[@]}" "${SW_WARN[@]}" RiceMathRootsExample > target/swift/example.out
 python3 -I - target/swift/example.out <<'PY'
 # The Swift block and the text block of the example in swift/README.md must equal the example program and its output.
 import re
