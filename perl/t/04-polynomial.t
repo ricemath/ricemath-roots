@@ -89,3 +89,4 @@ ok( length $@->reason, 'reason is set' );
 eval { polynomial_roots( [ 1, 'nan' + 0, 1 ] ); };
 ok( $@, 'NaN coefficient fails' );
 done_testing();
+1;
