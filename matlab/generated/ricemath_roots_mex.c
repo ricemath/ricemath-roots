@@ -680,7 +680,7 @@ static void invoke_sturm_isolate_real_roots(int count, const mxArray **in, mxArr
     int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
-    double pairs[62] = {0}; double lo[31]; double hi[31]; size_t found = 0;
+    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0}; size_t found = 0;
     status = rm_roots_isolate_real_roots(c0, n0, pairs, 31, &found, &detail);
     for (size_t i = 0; i < found && i < 31; ++i) { lo[i] = pairs[2 * i]; hi[i] = pairs[2 * i + 1]; }
     out[0] = mxCreateString(rm_roots_status_name(status));
