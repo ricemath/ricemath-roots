@@ -35,7 +35,7 @@ contains
     real(dp) :: pairs(6)
     type(rm_roots_refined) :: rr(3)
     type(rm_roots_error) :: d
-    integer(c_size_t) :: cnt
+    integer(c_size_t) :: cnt, found
     c = [1_c_int64_t, -3_c_int64_t, 0_c_int64_t, 1_c_int64_t]
     st = rm_roots_count_real_roots(c, 4_c_size_t, out, d)
     call expect(st == 0 .and. out == 3, 'count_real_roots x^3-3x+1')
@@ -63,8 +63,9 @@ contains
       0_c_int64_t, 1_c_int64_t, 1_c_int64_t, 1_c_int64_t, out, d)
     call expect(st == 0 .and. out == 1, 'count_real_roots_in_rational')
     st = rm_roots_isolate_real_roots(c, 4_c_size_t, pairs, 3_c_size_t, cnt, d)
+    found = cnt
     call expect(st == 0 .and. cnt == 3, 'isolate_real_roots')
-    st = rm_roots_refine_real_roots(c, 4_c_size_t, pairs, cnt, 1.0e-12_dp, rr, 3_c_size_t, cnt, d)
+    st = rm_roots_refine_real_roots(c, 4_c_size_t, pairs, found, 1.0e-12_dp, rr, 3_c_size_t, cnt, d)
     call expect(st == 0 .and. cnt == 3 .and. abs(rr(1)%root + 1.879385241571817_dp) < 1.0e-9_dp, 'refine_real_roots')
     st = rm_roots_real_roots(c, 4_c_size_t, rr, 3_c_size_t, cnt, d)
     call expect(st == 0 .and. cnt == 3 .and. abs(rr(3)%root - 1.532088886237956_dp) < 1.0e-9_dp, 'real_roots')
