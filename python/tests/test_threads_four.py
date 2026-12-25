@@ -22,9 +22,7 @@ def test_four_threads_equal_serial_bits() -> None:
         for fields in records
         if not python or problems[fields[2]][1] in ARITHMETIC
     ]
-    serial = [
-        _compare(fields, problem, python=python) for fields, problem, python in jobs
-    ]
+    serial = [_compare(fields, problem, python=python) for fields, problem, python in jobs]
     _check(condition=all(result == [] for result in serial))
     barrier = Barrier(THREADS)
 
