@@ -23,7 +23,7 @@ SCALAR = {
     "size_t": "ByVal {n} As LongPtr",
 }
 # Caller buffers of the real root functions cross as raw pointers.
-BUFFERS = {"size_t", "int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined", "rm_roots_interval"}
+BUFFERS = {"size_t", "int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined"}
 STRUCTS = {
     "rm_roots_options": "RmOptions",
     "rm_roots_options_f32": "RmOptionsF32",
