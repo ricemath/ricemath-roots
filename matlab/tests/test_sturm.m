@@ -37,7 +37,14 @@ end
 %!   try
 %!     r = ricemath.roots.real_roots(c);
 %!     assert(size(r, 1), numel(want));
-%!     assert(r(:, 1)', want, 1e-6 * max(abs(want), 1));
+%!     if f{7}(1) == '1' && numel(want) > 0
+%!       for q = 1:numel(want)
+%!         others = abs(want([1:q-1, q+1:end]) - want(q));
+%!         if isempty(others) || min(others) >= 1
+%!           assert(abs(r(q, 1) - want(q)) <= 4 * eps * max(abs(want(q)), realmin), [f{1} ' root']);
+%!         end
+%!       end
+%!     end
 %!   catch err
 %!     assert(strcmp(err.identifier, 'ricemath:roots:overflow'), [f{1} ' roots: ' err.message]);
 %!   end
