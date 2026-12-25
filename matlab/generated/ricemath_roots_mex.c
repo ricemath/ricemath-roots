@@ -576,7 +576,7 @@ const rm_entry rm_table_f32[] = {
 };
 static void invoke_sturm_count_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     uint32_t value = 0;
@@ -587,7 +587,7 @@ static void invoke_sturm_count_real_roots(int count, const mxArray **in, mxArray
 }
 static void invoke_sturm_count_positive_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     uint32_t value = 0;
@@ -598,7 +598,7 @@ static void invoke_sturm_count_positive_roots(int count, const mxArray **in, mxA
 }
 static void invoke_sturm_count_negative_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     uint32_t value = 0;
@@ -609,7 +609,7 @@ static void invoke_sturm_count_negative_roots(int count, const mxArray **in, mxA
 }
 static void invoke_sturm_sign_changes(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     uint32_t value = 0;
@@ -620,7 +620,7 @@ static void invoke_sturm_sign_changes(int count, const mxArray **in, mxArray **o
 }
 static void invoke_sturm_has_multiple_root(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     int32_t value = 0;
@@ -631,7 +631,7 @@ static void invoke_sturm_has_multiple_root(int count, const mxArray **in, mxArra
 }
 static void invoke_sturm_root_bound(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     double value = 0;
@@ -642,7 +642,7 @@ static void invoke_sturm_root_bound(int count, const mxArray **in, mxArray **out
 }
 static void invoke_sturm_count_real_roots_rational(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL; size_t n1 = 0; int64_t *c1 = NULL;
+    const int64_t *c0 = NULL; size_t n1 = 0; const int64_t *c1 = NULL;
     rm_require(count == 3, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     c1 = rm_int64_array(in[2], &n1);
@@ -654,7 +654,7 @@ static void invoke_sturm_count_real_roots_rational(int count, const mxArray **in
 }
 static void invoke_sturm_count_real_roots_in(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 6, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     uint32_t value = 0;
@@ -665,7 +665,7 @@ static void invoke_sturm_count_real_roots_in(int count, const mxArray **in, mxAr
 }
 static void invoke_sturm_count_real_roots_in_rational(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL; size_t n1 = 0; int64_t *c1 = NULL;
+    const int64_t *c0 = NULL; size_t n1 = 0; const int64_t *c1 = NULL;
     rm_require(count == 7, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     c1 = rm_int64_array(in[2], &n1);
@@ -677,7 +677,7 @@ static void invoke_sturm_count_real_roots_in_rational(int count, const mxArray *
 }
 static void invoke_sturm_isolate_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0}; size_t found = 0;
@@ -689,7 +689,7 @@ static void invoke_sturm_isolate_real_roots(int count, const mxArray **in, mxArr
 }
 static void invoke_sturm_refine_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 4, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     size_t m = mxGetM(in[2]); size_t i0; const double *iv = mxGetPr(in[2]);
@@ -708,7 +708,7 @@ static void invoke_sturm_refine_real_roots(int count, const mxArray **in, mxArra
 }
 static void invoke_sturm_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
-    int64_t *c0 = NULL;
+    const int64_t *c0 = NULL;
     rm_require(count == 2, "Wrong argument count");
     c0 = rm_int64_array(in[1], &n0);
     rm_roots_refined refined[31]; double *a; double *b; size_t found = 0;

@@ -84,8 +84,8 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
     args = arrays + scalars + (2 if kind == "refine" else 0)
     code = [f"static void invoke_sturm_{name}(int count, const mxArray **in, mxArray **out) {{",
             "    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;",
-            "    int64_t *c0 = NULL;"
-            + (" size_t n1 = 0; int64_t *c1 = NULL;" if arrays == 2 else ""),
+            "    const int64_t *c0 = NULL;"
+            + (" size_t n1 = 0; const int64_t *c1 = NULL;" if arrays == 2 else ""),
             f'    rm_require(count == {args + 1}, "Wrong argument count");',
             "    c0 = rm_int64_array(in[1], &n0);"]
     call = ["c0", "n0"]
