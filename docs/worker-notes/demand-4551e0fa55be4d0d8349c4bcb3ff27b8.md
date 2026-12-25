@@ -1,2 +1,3 @@
 - Plan: check matlab/ for solve_system and solve_system_with_jacobian; add missing functions with tests, coverage test, docs, CHANGELOG; commit per language.
 - Found: both functions already in matlab/, coverage test exists (commit be428ab1). Verifying test + gate.
+- Gate failed only on ruff baseline: gen_mex.py F541/PLC0207; fixed in tools/matlab/gen_mex.py; rerunning gate.

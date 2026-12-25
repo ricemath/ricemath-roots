@@ -91,14 +91,14 @@ def system(name: str, arguments: str) -> tuple[str, str]:
             '    rm_require(work_len > 0, "System size must be 1 to 50");',
             f"    options.f_tol = rm_scalar(in[{first + 1}]); options.x_tol = rm_scalar(in[{first + 2}]);",
             f"    options.max_evals = rm_integer(in[{first + 3}]); options.scale = NULL; options.step = NULL;",
-            f"    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);",
-            f"    work = mxCalloc(work_len, sizeof(double));",
+            "    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);",
+            "    work = mxCalloc(work_len, sizeof(double));",
             f"    memcpy(mxGetPr(x), mxGetPr(in[{first}]), n * sizeof(double));",
             "    context.handle = mxDuplicateArray(in[1]);",
             *(["    context.jacobian = mxDuplicateArray(in[2]);"] if jacobian else []),
             "    context.size = n;",
-            f"    status = rm_roots_{name}({callbacks.split(', ')[0]}, " +
-            (f"{callbacks.split(', ')[1]}, " if jacobian else "") +
+            f"    status = rm_roots_{name}({callbacks.split(', ', 1)[0]}, " +
+            (f"{callbacks.split(', ', 1)[1]}, " if jacobian else "") +
             "&context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);",
             "    mxFree(work); mxDestroyArray(context.handle);",
             *(["    mxDestroyArray(context.jacobian);"] if jacobian else []),
