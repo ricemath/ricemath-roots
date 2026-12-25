@@ -10,6 +10,8 @@ if ( !$loaded ) {
     croak $error if $ENV{RICEMATH_ROOTS_LIB} || "$error" !~ /LibraryNotFound/x;
     plan( skip_all => 'native library is not installed' );
 }
+plan( skip_all => 'repository checkout required for the reference data' )
+    if !-r 'tests/systems_data/systems.tsv';
 Math::RiceMath::Roots->import(
     qw(solve_system solve_system_f32 solve_system_with_jacobian solve_system_with_jacobian_f32
         system_work_len system_default_options system_default_options_f32)
