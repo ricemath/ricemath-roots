@@ -37,7 +37,7 @@ fun runCoverage() {
         call("ridders", d) { ridders(0.0, 2.0, detail = it, f = f) }
         call("newton", d) { newton(0.0, 2.0, 1.0, detail = it, f = s) }
         call("halley", d) { halley(0.0, 2.0, 1.0, detail = it, f = s) }
-        call("expandBracket", d) { expandBracket(0.0, 0.5, detail = it, f = f) }
+        call("expandBracket", d) { expandBracket(1.0, 1.2, detail = it, f = f) }
         call("bisectF32", d) { bisectF32(0.0f, 2.0f, detail = it, f = g) }
         call("brentF32", d) { brentF32(0.0f, 2.0f, detail = it, f = g) }
         call("toms748F32", d) { toms748F32(0.0f, 2.0f, detail = it, f = g) }
@@ -46,7 +46,7 @@ fun runCoverage() {
         call("riddersF32", d) { riddersF32(0.0f, 2.0f, detail = it, f = g) }
         call("newtonF32", d) { newtonF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
         call("halleyF32", d) { halleyF32(0.0f, 2.0f, 1.0f, detail = it, f = t) }
-        call("expandBracketF32", d) { expandBracketF32(0.0f, 0.5f, detail = it, f = g) }
+        call("expandBracketF32", d) { expandBracketF32(1.0f, 1.2f, detail = it, f = g) }
     }
     call("optionsDefault", false) { optionsDefault() }
     call("optionsDefaultF32", false) { optionsDefaultF32() }
