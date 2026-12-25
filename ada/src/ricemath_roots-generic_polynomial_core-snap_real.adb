@@ -24,7 +24,10 @@ begin
          Best_Dist := 0.0;
          for J in 0 .. Z'Length - 1 loop
             if Z (Z0 + J).Im < 0.0 and then Flags (F0 + J) = 0.0 then
-               Dist := Cabs (Sub (Z (Z0 + J), Conj (Z (Z0 + K))));
+               Dist :=
+                 Cabs
+                   ((Z (Z0 + J).Re - Z (Z0 + K).Re,
+                     Z (Z0 + J).Im + Z (Z0 + K).Im));
                if Best < 0 or else Dist < Best_Dist then
                   Best := J;
                   Best_Dist := Dist;
@@ -37,9 +40,9 @@ begin
             Base :=
               (if Cabs (Rk) <= Cabs (Rj)
                then Z (Z0 + K)
-               else Conj (Z (Z0 + Best)));
+               else (Z (Z0 + Best).Re, -Z (Z0 + Best).Im));
             Z (Z0 + K) := Base;
-            Z (Z0 + Best) := Conj (Base);
+            Z (Z0 + Best) := (Base.Re, -Base.Im);
             Flags (F0 + K) := 1.0;
             Flags (F0 + Best) := 1.0;
          end if;

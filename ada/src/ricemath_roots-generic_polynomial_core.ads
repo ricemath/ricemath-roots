@@ -40,7 +40,6 @@ package Ricemath_Roots.Generic_Polynomial_Core with SPARK_Mode => Off is
    function Mul (A, B : Complex) return Complex;
    function Div (A, D : Complex) return Complex;
    function Cabs (A : Complex) return Real;
-   function Conj (A : Complex) return Complex;
    function Fail (Reason : Invalid_Reason) return Outcome;
    function Fail (E : Error_Info) return Outcome;
    --  Value, derivative and error-bound sum of a polynomial at Z (Horner).
