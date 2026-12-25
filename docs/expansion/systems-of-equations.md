@@ -41,6 +41,10 @@ the Powell singular function (slow, linear convergence: more than 15 steps, erro
 `f_tol = 1e-8`); a system without a root (`NoProgress`); a refused point; the call limit; 50
 unknowns; `f32`.
 
+## Languages that have the functions now
+
+C (`capi/include/ricemath_roots.h`), Python (ctypes), C# (`Roots.SolveSystem`), Fortran, Java (`Roots.solveSystem`), Perl (`solve_system`) and R (`roots_solve_system`). Not yet: the compiled Python module (pyo3), MATLAB and Octave, COBOL and the Excel add-in (the repository has no `excel-xll/` folder; the Excel add-in is in `excel/`). The C exports take caller buffers: `x` (start and root), `fx`, `work` of `rm_roots_system_work_len(n)` numbers, and a callback that returns 0 to refuse a point.
+
 ## Left out, with the reason
 
 - Uncertainty versions (`_u`, `_propagate`): the crate has none, and for a system the first-order

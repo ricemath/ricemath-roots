@@ -129,7 +129,7 @@ FFI::Platypus->VERSION('2.00');
 require FFI::Platypus::Record;
 require FFI::Platypus::Buffer;
 require FFI::Platypus::Memory;
-FFI::Platypus::Buffer->import('scalar_to_buffer');
+FFI::Platypus::Buffer->import(qw(scalar_to_buffer buffer_to_scalar));
 FFI::Platypus::Memory->import('memcpy');
 my $ffi    = FFI::Platypus->new( api => 2, lib => $library );
 my $layout = \&FFI::Platypus::Record::record_layout_1;
@@ -196,6 +196,24 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
+$ffi->type( '(opaque,opaque,opaque)->sint32' => 'SystemCallback' );
+$ffi->attach( [ rm_roots_system_work_len => 'system_work_len' ], ['uint32'] => 'uint32' );
+for my $suffix ( '', '_f32' ) {
+    $ffi->attach( [ "rm_roots_system_options_default$suffix" => "system_defaults$suffix" ],
+        ['opaque'] => 'sint32' );
+    my @tail = (
+        'opaque', 'uint32', 'opaque', 'opaque', 'opaque', 'opaque',
+        'uint32', 'opaque', "Detail$suffix"
+    );
+    $ffi->attach(
+        [ "rm_roots_solve_system$suffix" => "solve_system$suffix" ],
+        [ 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
+    );
+    $ffi->attach(
+        [ "rm_roots_solve_system_with_jacobian$suffix" => "solve_system_jac$suffix" ],
+        [ 'SystemCallback', 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
+    );
+}
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
@@ -203,6 +221,20 @@ sub closure { return $ffi->closure( $_[0] ); }
 sub store {
     my ( $ptr, $format, $value ) = @_;
     my $buf = pack $format, $value;
+    my ( $src, $size ) = scalar_to_buffer($buf);
+    memcpy( $ptr, $src, $size );
+    return;
+}
+
+sub load_numbers {
+    my ( $ptr, $format, $count ) = @_;
+    my $size = $format eq 'f' ? 4 : 8;
+    return unpack "$format$count", buffer_to_scalar( $ptr, $size * $count );
+}
+
+sub store_numbers {
+    my ( $ptr, $format, @values ) = @_;
+    my $buf = pack $format . scalar(@values), @values;
     my ( $src, $size ) = scalar_to_buffer($buf);
     memcpy( $ptr, $src, $size );
     return;
@@ -219,7 +251,9 @@ use Carp         qw(croak);
 ## no critic (Subroutines::RequireArgUnpacking) -- Forwarding wrappers and record accessors preserve argument lists.
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
-    newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32);
+    newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32
+    system_work_len system_default_options system_default_options_f32
+    solve_system solve_system_f32 solve_system_with_jacobian solve_system_with_jacobian_f32);
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
@@ -349,6 +383,114 @@ sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::P
     $result{stop} = (qw(none exact_zero tolerance no_progress))[ $out->stop ];
     return \%result;
 }
+
+sub system_work_len { return Math::RiceMath::Roots::FFI::system_work_len( $_[0] ); }
+
+# Options record: f_tol, x_tol, max_evals, then the scale and step pointers (64-bit pointers).
+sub _system_pack {
+    my ( $suffix, $opt, $n, $keep ) = @_;
+    my $format = $suffix ? 'f' : 'd';
+    my %o      = %{$opt};
+    for my $key ( keys %o ) {
+        croak "Unknown option: $key\n" if $key !~ /\A(?:f_tol|x_tol|max_evals|scale|step)\z/x;
+    }
+    my @pointer;
+    for my $key (qw(scale step)) {
+        if ( !defined $o{$key} ) { push @pointer, 0; next; }
+        croak "Option $key needs $n numbers\n" if @{ $o{$key} } != $n;
+        my $buf = pack "$format$n", @{ $o{$key} };
+        push @{$keep}, $buf;
+        push @pointer, ( Math::RiceMath::Roots::FFI::scalar_to_buffer($buf) )[0];
+    }
+    my $d = _system_defaults($suffix);
+    $o{$_} //= $d->{$_} for qw(f_tol x_tol max_evals);
+    return pack "$format$format L x![J] J J", @o{qw(f_tol x_tol max_evals)}, @pointer;
+}
+
+sub _system_defaults {
+    my ($suffix) = @_;
+    my $format   = $suffix ? 'f' : 'd';
+    my $buf      = "\0" x 40;
+    my ($ptr)    = Math::RiceMath::Roots::FFI::scalar_to_buffer($buf);
+    my $status   = Math::RiceMath::Roots::FFI->can("system_defaults$suffix")->($ptr);
+    croak "System default options failed\n" if $status;
+    my @v = unpack "$format$format L", $buf;
+    return { f_tol => $v[0], x_tol => $v[1], max_evals => $v[2] };
+}
+sub system_default_options     { return _system_defaults(q{}); }
+sub system_default_options_f32 { return _system_defaults('_f32'); }
+
+sub _system_closure {
+    my ( $suffix, $n, $count, $f, $state ) = @_;
+    my $format = $suffix ? 'f' : 'd';
+    return Math::RiceMath::Roots::FFI::closure(
+        sub {
+            my ( $xp, $op ) = @_;
+            return 0 if $state->{failed};
+            my $ok = eval {
+                my @x = Math::RiceMath::Roots::FFI::load_numbers( $xp, $format, $n );
+                my $v = $f->( \@x );
+                return 0 if !defined $v;
+                croak "Callback returned a wrong count of numbers; expected $count\n"
+                    if ref $v ne 'ARRAY' || @{$v} != $count;
+                croak "Callback returned a non-numeric value\n"
+                    if grep { !looks_like_number($_) } @{$v};
+                Math::RiceMath::Roots::FFI::store_numbers( $op, $format, @{$v} );
+                1;
+            };
+            if ( !defined $ok ) {
+                ( $state->{exception}, $state->{failed} ) = ( $@, 1 );
+                return 0;
+            }
+            return $ok;
+        }
+    );
+}
+
+sub _solve_system {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner for four public functions.
+    my ( $suffix, $f, $jac, $x0, %opt ) = @_;
+    croak "Start point must be an array reference\n" if ref $x0 ne 'ARRAY';
+    my $n      = scalar @{$x0};
+    my $format = $suffix ? 'f' : 'd';
+    my $size   = $suffix ? 4   : 8;
+    my @keep;
+    my $options = _system_pack( $suffix, \%opt, $n, \@keep );
+    my $x       = pack "$format$n", @{$x0};
+    my $fx      = "\0" x ( $size * ( $n || 1 ) );
+    my $work_n  = Math::RiceMath::Roots::FFI::system_work_len($n);
+    my $work    = "\0" x ( $size * ( $work_n || 1 ) );
+    my $out     = "\0" x 32;
+    my $detail
+        = (
+        $suffix ? 'Math::RiceMath::Roots::FFI::Detail32' : 'Math::RiceMath::Roots::FFI::Detail' )
+        ->new;
+    my $state     = {};
+    my @callbacks = ( _system_closure( $suffix, $n, $n, $f, $state ) );
+    push @callbacks, _system_closure( $suffix, $n, $n * $n, $jac, $state ) if $jac;
+    my ( $xp, $fxp, $op, $wp, $rp )
+        = map { ( Math::RiceMath::Roots::FFI::scalar_to_buffer($_) )[0] } $x, $fx, $options, $work,
+        $out;
+    my $name   = $jac ? 'solve_system_jac' : 'solve_system';
+    my $status = Math::RiceMath::Roots::FFI->can("$name$suffix")
+        ->( @callbacks, undef, $n, $xp, $fxp, $op, $wp, $work_n, $rp, $detail );
+    _finish( $status, $state, $detail, undef );
+    my ( $residual, $condition, $iterations, $evaluations, $jacobian_evaluations, $stop )
+        = unpack( ( $suffix ? 'ff' : 'dd' ) . ' L L L l', $out );
+    return {
+        x                    => [ unpack "$format$n", $x ],
+        f                    => [ unpack "$format$n", $fx ],
+        stop                 => (qw(none residual step no_progress evaluation_limit))[$stop],
+        residual             => $residual,
+        condition            => $condition,
+        iterations           => $iterations,
+        evaluations          => $evaluations,
+        jacobian_evaluations => $jacobian_evaluations,
+    };
+}
+sub solve_system                   { return _solve_system( q{},    $_[0], undef, @_[ 1 .. $#_ ] ); }
+sub solve_system_f32               { return _solve_system( '_f32', $_[0], undef, @_[ 1 .. $#_ ] ); }
+sub solve_system_with_jacobian     { return _solve_system( q{},    @_ ); }
+sub solve_system_with_jacobian_f32 { return _solve_system( '_f32', @_ ); }
 
 sub _expand {
     my ( $suffix, $f, $a, $b, %opt ) = @_;
@@ -601,6 +743,42 @@ It throws C<NoSignChange> when no sign change appears within C<max_steps> steps.
 
 The single-precision twin of L</expand_bracket>.
 Call: C<expand_bracket_f32($f, $a, $b, %opt)>.
+
+=head2 solve_system
+
+    my $r = solve_system( sub { my ($x) = @_; return [ ... ] }, \@x0, f_tol => 1e-10 );
+
+Finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50). The callback gets an
+array reference of n numbers and returns an array reference of n residuals, or C<undef> to refuse
+the point. Options: C<f_tol>, C<x_tol>, C<max_evals>, C<scale>, C<step>. Returns a hash reference
+with C<x>, C<f>, C<stop>, C<residual>, C<condition>, C<iterations>, C<evaluations> and
+C<jacobian_evaluations>. Dies with C<InvalidInput> for a bad n, a refused point or a bad option.
+
+=head2 solve_system_f32
+
+Single precision form of C<solve_system>.
+
+=head2 solve_system_with_jacobian
+
+    my $r = solve_system_with_jacobian( $f, $jac, \@x0 );
+
+Like C<solve_system>, with a Jacobian callback that returns n*n numbers row by row.
+
+=head2 solve_system_with_jacobian_f32
+
+Single precision form of C<solve_system_with_jacobian>.
+
+=head2 system_default_options
+
+Returns the default C<f_tol>, C<x_tol> and C<max_evals> as a hash reference.
+
+=head2 system_default_options_f32
+
+Single precision form of C<system_default_options>.
+
+=head2 system_work_len
+
+Returns C<2 n^2 + 11 n> for n from 1 to 50, or 0 for other n.
 
 =head2 default_options
 

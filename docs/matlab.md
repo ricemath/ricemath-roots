@@ -99,6 +99,8 @@ brent: status=1 (no_sign_change) f(lo)=2 f(hi)=2
 | [`default_options`](#default_options) | The standard settings | `o = ricemath.roots.default_options()` |
 | [`version`](#version) | The version of the core library | `v = ricemath.roots.version()` |
 
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists and the generated gateway has the result records; the MATLAB functions are not written yet.
+
 Not in this language: attach_derivative
 
 The argument `opts` is optional in each solver. The words U and V mean the unit of the input `x` and the unit of the output `f(x)`. The library does not check units.

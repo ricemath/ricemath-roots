@@ -13,6 +13,14 @@ An R package that finds roots of a function. It calls the C library in `capi/`
 - Helpers `roots_options_default`, `roots_status_name`, `roots_version`. All solvers take
   `single = TRUE` for 32 bit arithmetic.
 
+- Systems of n equations in n unknowns (n from 1 to 50): `roots_solve_system(f, x0)` and
+  `roots_solve_system_with_jacobian(f, jac, x0)`. `f(x)` returns the n residuals; `jac(x)` returns the n*n
+  Jacobian row by row. Options `f_tol`, `x_tol`, `max_evals`, `scale`, `step`; `single = TRUE` gives 32 bit
+  arithmetic (the `_f32` twin). The result is a list with `x`, `f`, `stop`, `residual`, `condition` and the
+  counters. An R error in `f` or a wrong count of numbers is a refused point (status 3, class
+  `ricemath_roots_error`); it never crosses the C call. Helpers: `roots_system_options_default`,
+  `roots_system_work_len`.
+
 ## Errors
 
 A bracket with no sign change does not stop R. By default the call raises an R error of

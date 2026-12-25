@@ -94,6 +94,8 @@ Each function has its own section below. Click a name in the table to go there.
 | [`expand_bracket`](#expand_bracket) | Looks for an interval with a sign change when you only know a place to start. |
 | [`default_options`](#default_options) | Gives you the standard settings. |
 
+Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists; the Perl binding is not written yet.
+
 Not in this language: attach_derivative, bisect_batch, chandrupatla_batch, batch_kernel, Options::tolerance, Options::converged, Options::validate.
 The Perl module has no batch functions, no function that gives the derivative of a root, and no separate settings object. The settings are a plain hash.
 
@@ -513,6 +515,63 @@ printf "%.10g %.10g %d\n", @{$s}{qw(xtol rtol max_iter)};
 ```text
 2e-12 8.881784197e-16 100
 1.999999992e-12 4.768371582e-07 100
+```
+
+## Systems of equations
+
+`solve_system($f, \@x0, %options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
+`solve_system_with_jacobian($f, $jac, \@x0, %options)` does the same with your own Jacobian.
+Single precision twins: `solve_system_f32` and `solve_system_with_jacobian_f32`.
+
+- Inputs: `$f` takes an array reference of n numbers and returns an array reference of n residuals.
+  `$jac` returns n*n numbers, row by row (`dF_i/dx_j` at index `i*n+j`). A callback that returns `undef`
+  refuses the point. Options: `f_tol`, `x_tol`, `max_evals`, and `scale` and `step` (array references of n numbers above 0).
+- Result: a hash reference with `x`, `f` (the residuals at `x`), `stop` (`residual`, `step`, `no_progress`
+  or `evaluation_limit`), `residual`, `condition`, `iterations`, `evaluations` and `jacobian_evaluations`.
+- Errors: `Math::RiceMath::Roots::Error::InvalidInput` for n outside 1 to 50, a refused point or a bad option.
+  A `die` in your callback is kept and thrown again after the C call returns; it never crosses the C call.
+
+### `solve_system`
+
+Finds the root of a system with a difference Jacobian. Twin: `solve_system_f32`.
+
+### `solve_system_f32`
+
+Single precision form of `solve_system`.
+
+### `solve_system_with_jacobian`
+
+Finds the root of a system with your own Jacobian. Twin: `solve_system_with_jacobian_f32`.
+
+### `solve_system_with_jacobian_f32`
+
+Single precision form of `solve_system_with_jacobian`.
+
+### `system_default_options`
+
+Returns the default `f_tol`, `x_tol` and `max_evals`. Twin: `system_default_options_f32`.
+
+### `system_default_options_f32`
+
+Single precision form of `system_default_options`.
+
+### `system_work_len`
+
+`system_work_len($n)` returns `2 n^2 + 11 n` for n from 1 to 50, or 0 for other n. The binding allocates the C work buffer for you.
+
+Example:
+
+```perl
+use Math::RiceMath::Roots qw(solve_system);
+my $r = solve_system(
+    sub { my ($x) = @_; return [ 10 * ( $x->[1] - $x->[0]**2 ), 1 - $x->[0] ]; },
+    [ -1.2, 1.0 ] );
+printf "root %.6f %.6f\n", @{ $r->{x} };
+```
+
+<!-- systems example output -->
+```text
+root 1.000000 1.000000
 ```
 
 ## Errors
