@@ -45,6 +45,9 @@ go get ricemath.com/roots@latest
 | `expand_bracket` | `ExpandBracket` |
 | `system::solve_system`, `system::solve_system_with_jacobian` | `SolveSystem`, `SolveSystemWithJacobian` |
 | `SystemOptions`, `SystemRoot`, `SystemStop` | `SystemOptions[T]`, `SystemRoot[T]`, `SystemStop` |
+| `polynomial::quadratic_roots`, `polynomial::cubic_roots` | `QuadraticRoots`, `CubicRoots` |
+| `polynomial::polynomial_roots`, `polynomial::polynomial_root_errors`, `polynomial::polynomial_roots_work_len` | `PolynomialRoots`, `PolynomialRootErrors`, `PolynomialRootsWorkLen` |
+| `Complex`, `SmallRoots` | `Complex[T]` (`Re`, `Im`), `SmallRoots[T]` (slices `Re`, `Im`) |
 | `Options`, `Options::default()` | `Options[T]`, `DefaultOptions[T]()` |
 | `Root` | `Root[T]` |
 | `Bracket` | `Bracket[T]` |
@@ -162,6 +165,45 @@ fmt.Printf("stop %v\n", r.Stop)
 ```text
 x 1.93185165 y 0.51763809
 stop Residual
+```
+
+## All roots of a polynomial
+
+These functions are ports of `ricemath_roots::polynomial`. They find the real and complex roots of a polynomial with real coefficients.
+The plain call comes first: `QuadraticRoots(a, b, c)` and `CubicRoots(a, b, c, d)` take the usual names, `a` is the leading coefficient. They return a
+`SmallRoots[T]` with the slices `Re` and `Im`. `PolynomialRoots(coefficients, roots, work, opts)` takes the coefficients with the constant term first
+(ascending powers), at least 2 values, all finite, the last one not 0. `roots` is a slice of `Complex[T]` with `len(coefficients)-1` elements. `work` has at least
+`PolynomialRootsWorkLen(degree)` values (`3 * (degree + 1)`). It returns the number of sweeps. Only `opts.MaxIter` is read.
+`PolynomialRootErrors(coefficients, roots, errors)` fills `errors` with a bound of the distance of each root to the nearest true root.
+The unit of a root is the unit of `x`. The errors are `ErrInvalidInput` (a wrong length, a value that is not finite, `a = 0`) and
+`ErrIterationLimit` (a root did not stop within `MaxIter` sweeps). The package is pure Go, so a callback never crosses a C call (these functions take no callback).
+
+The example is the marked part of `go/polynomial_test.go`. `go test` keeps it equal to this document.
+
+```go
+// x^2 - 3x + 2 = 0, then x^2 + 2x + 5 = 0 (constant term first).
+q, err := roots.QuadraticRoots(1.0, -3.0, 2.0)
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("%.1f %.1f\n", q.Re[0], q.Re[1])
+c := []float64{5, 2, 1}
+z := make([]roots.Complex[float64], len(c)-1)
+work := make([]float64, roots.PolynomialRootsWorkLen(len(c)-1))
+if _, err := roots.PolynomialRoots(c, z, work, roots.DefaultOptions[float64]()); err != nil {
+	fmt.Println("error:", err)
+	return
+}
+for _, r := range z {
+	fmt.Printf("%.6f %+.6fi\n", r.Re, r.Im)
+}
+```
+
+```text
+1.0 2.0
+-1.000000 +2.000000i
+-1.000000 -2.000000i
 ```
 
 ## cgo package

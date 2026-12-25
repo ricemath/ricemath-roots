@@ -129,6 +129,25 @@ def check_polynomial_spec(errors: list[str]) -> None:
         errors.append("spec/polynomial/polynomial.yaml: test file or citation read value missing")
 
 
+def check_sturm_spec(errors: list[str]) -> None:
+    """Check spec/sturm/sturm.yaml: one spec for the functions of src/sturm.rs."""
+    text = (ROOT / "spec" / "sturm" / "sturm.yaml").read_text(encoding="utf-8")
+    src = (ROOT / "src" / "sturm.rs").read_text(encoding="utf-8")
+    listed = re.findall(r"^  - (\w+)$", text.split("signatures:")[0], re.MULTILINE)
+    for name in sorted(set(re.findall(r"^pub fn (\w+)", src, re.MULTILINE))):
+        if name not in listed:
+            errors.append(f"spec/sturm/sturm.yaml: function {name} missing")
+        if f"pub fn {name}(" not in text:
+            errors.append(f"spec/sturm/sturm.yaml: signature of {name} missing")
+    errors += [
+        f"spec/sturm/sturm.yaml: key {key} missing"
+        for key in ("formula", "range", "citations", "validation")
+        if f"\n{key}:" not in text
+    ]
+    if not (ROOT / "tests" / "sturm.rs").is_file() or "read: none" not in text:
+        errors.append("spec/sturm/sturm.yaml: test file or citation read value missing")
+
+
 def main() -> None:
     """Report inconsistent specs and exit with a failing status if any exist."""
     errors: list[str] = []
@@ -136,6 +155,7 @@ def main() -> None:
     seen = set()
     check_helper_spec(errors)
     check_polynomial_spec(errors)
+    check_sturm_spec(errors)
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
         if spec.stem == "implicit":
             continue
