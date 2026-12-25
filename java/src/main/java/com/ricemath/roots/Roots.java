@@ -197,7 +197,8 @@ public final class Roots {
         /** Iteration budget exhausted. */ ITERATION_LIMIT,
         /** Missing pointer. */ NULL_POINTER,
         /** Native panic. */ PANIC,
-        /** Unknown native error. */ UNKNOWN_ERROR
+        /** Unknown native error. */ UNKNOWN_ERROR,
+        /** Overflow of the exact integer arithmetic of the root count. */ OVERFLOW
     }
     /** Unchecked C error, including all fields of its detail structure.
      * Unused numeric fields are NaN. No native status number escapes the binding.
@@ -1061,5 +1062,196 @@ public final class Roots {
     public static String statusName(ErrorKind kind) {
         return ((MemorySegment) invoke("status_name", FunctionDescriptor.of(P, I),
                 Objects.requireNonNull(kind).ordinal())).reinterpret(256).getString(0);
+    }
+
+    /** A refined real root and the width of its bracket.
+     *
+     * @param root root in input units
+     * @param width bracket width in input units
+     */
+    public record RefinedRoot(double root, double width) {}
+    /** An isolating interval (lo, hi].
+     *
+     * @param lo lower end, excluded
+     * @param hi upper end, included
+     */
+    public record Interval(double lo, double hi) {}
+
+    private static final long DETAIL_SIZE = 128;
+    private static final int MAX_ROOTS = 31;
+
+    private static MemorySegment longs(Arena arena, long[] c) {
+        return arena.allocateFrom(ValueLayout.JAVA_LONG, c);
+    }
+    private static long countOne(String name, long[] c) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), out = arena.allocate(8, 8);
+            int status = (int) invoke(name, FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, c), (long) c.length, out, detail);
+            check(status, detail, false);
+            return out.get(ValueLayout.JAVA_INT, 0) & 0xffff_ffffL;
+        }
+    }
+    private static RefinedRoot[] refined(MemorySegment out, long n) {
+        RefinedRoot[] r = new RefinedRoot[(int) n];
+        for (int i = 0; i < r.length; i++) r[i] = new RefinedRoot(out.get(D, 16L * i), out.get(D, 16L * i + 8));
+        return r;
+    }
+
+    /** Count the distinct real roots of a polynomial. The coefficients start with the constant term; degree 30 at most.
+     * @param c integer coefficients
+     * @return the count
+     * @throws RootsException for invalid input, or OVERFLOW when the exact arithmetic overflows
+     */
+    public static int countRealRoots(long[] c) { return (int) countOne("count_real_roots", c); }
+    /** Count the distinct positive real roots.
+     * @param c integer coefficients, constant term first
+     * @return the count
+     * @throws RootsException for invalid input or overflow
+     */
+    public static int countPositiveRoots(long[] c) { return (int) countOne("count_positive_roots", c); }
+    /** Count the distinct negative real roots.
+     * @param c integer coefficients, constant term first
+     * @return the count
+     * @throws RootsException for invalid input or overflow
+     */
+    public static int countNegativeRoots(long[] c) { return (int) countOne("count_negative_roots", c); }
+    /** Count the sign changes of the coefficients.
+     * @param c integer coefficients, constant term first
+     * @return the count
+     * @throws RootsException for invalid input
+     */
+    public static int signChanges(long[] c) { return (int) countOne("sign_changes", c); }
+    /** Tell whether the polynomial has a multiple root.
+     * @param c integer coefficients, constant term first
+     * @return true for a multiple root
+     * @throws RootsException for invalid input or overflow
+     */
+    public static boolean hasMultipleRoot(long[] c) { return countOne("has_multiple_root", c) != 0; }
+    /** Bound B so that every real root lies in [-B, B].
+     * @param c integer coefficients, constant term first
+     * @return the bound, in input units
+     * @throws RootsException for invalid input or overflow
+     */
+    public static double rootBound(long[] c) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), out = arena.allocate(8, 8);
+            int status = (int) invoke("root_bound", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, c), (long) c.length, out, detail);
+            check(status, detail, false);
+            return out.get(D, 0);
+        }
+    }
+    /** Count the distinct real roots of num/den.
+     * @param num numerator coefficients, constant term first
+     * @param den denominator coefficients, constant term first
+     * @return the count
+     * @throws RootsException for invalid input or overflow
+     */
+    public static int countRealRootsRational(long[] num, long[] den) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), out = arena.allocate(8, 8);
+            int status = (int) invoke("count_real_roots_rational",
+                    FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P, ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, num), (long) num.length, longs(arena, den), (long) den.length, out, detail);
+            check(status, detail, false);
+            return out.get(ValueLayout.JAVA_INT, 0);
+        }
+    }
+    /** Count the distinct real roots in (a, b] with a = aNum/aDen and b = bNum/bDen.
+     * @param c integer coefficients, constant term first
+     * @param aNum numerator of a
+     * @param aDen denominator of a
+     * @param bNum numerator of b
+     * @param bDen denominator of b
+     * @return the count
+     * @throws RootsException for invalid input or overflow
+     */
+    public static int countRealRootsIn(long[] c, long aNum, long aDen, long bNum, long bDen) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), out = arena.allocate(8, 8);
+            int status = (int) invoke("count_real_roots_in", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG,
+                    ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, c), (long) c.length, aNum, aDen, bNum, bDen, out, detail);
+            check(status, detail, false);
+            return out.get(ValueLayout.JAVA_INT, 0);
+        }
+    }
+    /** Count the distinct real roots of num/den in (a, b].
+     * @param num numerator coefficients, constant term first
+     * @param den denominator coefficients, constant term first
+     * @param aNum numerator of a
+     * @param aDen denominator of a
+     * @param bNum numerator of b
+     * @param bDen denominator of b
+     * @return the count
+     * @throws RootsException for invalid input or overflow
+     */
+    public static int countRealRootsInRational(long[] num, long[] den, long aNum, long aDen, long bNum, long bDen) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), out = arena.allocate(8, 8);
+            int status = (int) invoke("count_real_roots_in_rational", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG,
+                    P, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG,
+                    ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, num), (long) num.length, longs(arena, den), (long) den.length,
+                    aNum, aDen, bNum, bDen, out, detail);
+            check(status, detail, false);
+            return out.get(ValueLayout.JAVA_INT, 0);
+        }
+    }
+    /** Isolate the distinct real roots: one interval (lo, hi] for each root, in increasing order.
+     * @param c integer coefficients, constant term first
+     * @return the intervals
+     * @throws RootsException for invalid input or overflow
+     */
+    public static Interval[] isolateRealRoots(long[] c) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), pairs = arena.allocate(16L * MAX_ROOTS, 8),
+                    count = arena.allocate(8, 8);
+            int status = (int) invoke("isolate_real_roots", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P,
+                    ValueLayout.JAVA_LONG, P, P), longs(arena, c), (long) c.length, pairs, (long) MAX_ROOTS, count, detail);
+            check(status, detail, false);
+            Interval[] r = new Interval[(int) count.get(ValueLayout.JAVA_LONG, 0)];
+            for (int i = 0; i < r.length; i++) r[i] = new Interval(pairs.get(D, 16L * i), pairs.get(D, 16L * i + 8));
+            return r;
+        }
+    }
+    /** Refine isolating intervals.
+     * @param c integer coefficients, constant term first
+     * @param intervals intervals from isolateRealRoots
+     * @param tolerance relative tolerance
+     * @return the roots with the bracket widths
+     * @throws RootsException for invalid input or overflow
+     */
+    public static RefinedRoot[] refineRealRoots(long[] c, Interval[] intervals, double tolerance) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), count = arena.allocate(8, 8);
+            int m = intervals.length, cap = Math.max(m, 1);
+            MemorySegment pairs = arena.allocate(16L * cap, 8), out = arena.allocate(16L * cap, 8);
+            for (int i = 0; i < m; i++) {
+                pairs.set(D, 16L * i, intervals[i].lo());
+                pairs.set(D, 16L * i + 8, intervals[i].hi());
+            }
+            int status = (int) invoke("refine_real_roots", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P,
+                    ValueLayout.JAVA_LONG, D, P, ValueLayout.JAVA_LONG, P, P),
+                    longs(arena, c), (long) c.length, pairs, (long) m, tolerance, out, (long) cap, count, detail);
+            check(status, detail, false);
+            return refined(out, count.get(ValueLayout.JAVA_LONG, 0));
+        }
+    }
+    /** Find all distinct real roots, in increasing order.
+     * @param c integer coefficients, constant term first
+     * @return the roots with the bracket widths
+     * @throws RootsException for invalid input or overflow
+     */
+    public static RefinedRoot[] realRoots(long[] c) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment detail = arena.allocate(DETAIL_SIZE, 8), count = arena.allocate(8, 8),
+                    out = arena.allocate(16L * MAX_ROOTS, 8);
+            int status = (int) invoke("real_roots", FunctionDescriptor.of(I, P, ValueLayout.JAVA_LONG, P,
+                    ValueLayout.JAVA_LONG, P, P), longs(arena, c), (long) c.length, out, (long) MAX_ROOTS, count, detail);
+            check(status, detail, false);
+            return refined(out, count.get(ValueLayout.JAVA_LONG, 0));
+        }
     }
 }
