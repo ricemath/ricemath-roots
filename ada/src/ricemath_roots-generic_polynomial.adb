@@ -2,6 +2,17 @@ package body Ricemath_Roots.Generic_Polynomial
   with SPARK_Mode => Off
 is
    use type Interfaces.Unsigned_64;
+   --  Free floating inputs include NaN and infinities, as in Rust.
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   Split_Factor : constant Real :=
+     Real'Scaling (1.0, (Real'Machine_Mantissa + 1) / 2) + 1.0;
+   function Is_Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+   function Add (A, B : Complex) return Complex
+   is ((A.Re + B.Re, A.Im + B.Im));
+   function Sub (A, B : Complex) return Complex
+   is ((A.Re - B.Re, A.Im - B.Im));
+
    procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is separate;
 
