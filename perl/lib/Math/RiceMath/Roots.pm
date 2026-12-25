@@ -267,7 +267,7 @@ my %shapes = ( f => 1, d1 => 2, d2 => 3 );
 for my $name (qw(bisect brent toms748 chandrupatla itp ridders newton halley)) {
     for my $suffix ( q{}, '_f32' ) {
         my $shape = $name eq 'newton' ? 'd1' : $name eq 'halley' ? 'd2' : 'f';
-        no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs wrappers.
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Installs wrappers.
         *{"$name$suffix"} = sub { return _solve( $suffix, $name, $shape, @_ ); };
     }
 }
@@ -415,8 +415,7 @@ sub _finish {
     return;
 }
 
-sub _solve
-{ ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner takes the solver kind and the public arguments.
+sub _solve {    ## no critic (Subroutines::ProhibitManyArgs) -- Shared runner takes the solver kind and the public arguments.
     my ( $suffix, $name, $shape, $f, $a, $b, @rest ) = @_;
     my @start   = $shape eq 'f' ? () : ( shift @rest );
     my $options = _setup( $suffix, {@rest} );
@@ -433,8 +432,7 @@ sub _solve
     return \%result;
 }
 
-sub _run_native
-{ ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
+sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitUnusedPrivateSubroutines) -- Test-only native entry accepts callback and context pointers with solver arguments.
     my ( $method, $type, $fn_pointer, $ctx_pointer, $a, $b, @args ) = @_;
     my $suffix      = $type eq 'f32' ? '_f32'  : q{};
     my $width       = $suffix        ? '32'    : q{};
