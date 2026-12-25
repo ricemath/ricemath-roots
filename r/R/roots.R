@@ -59,7 +59,6 @@ roots_expand_bracket <- function(f, a, b, factor = 1.6, max_steps = 50L, single 
   .run(3L, 0L, f, c(a, b, factor), max_steps, single, on_error[1],
        c("lo", "hi", "f_lo", "f_hi", "evaluations"))
 }
-<<<<<<< HEAD
 # Real root count and isolation. Coefficients are whole numbers, constant term first, degree at
 # most 30. Status 8 (overflow of the exact arithmetic) raises class ricemath_roots_overflow.
 .sturm <- function(op, c, den = numeric(0), ends = numeric(0), tol = 0, pairs = numeric(0)) {
@@ -89,7 +88,6 @@ roots_isolate_real_roots <- function(c) .pairs(.sturm(9L, c), c("lo", "hi"))
 roots_refine_real_roots <- function(c, intervals, tolerance = 1e-12)
   .pairs(.sturm(10L, c, tol = tolerance, pairs = t(as.matrix(intervals))), c("root", "width"))
 roots_real_roots <- function(c) .pairs(.sturm(11L, c), c("root", "width"))
-=======
 # Polynomial roots. Coefficients start with the constant term, except quadratic and cubic, which
 # take a, b, c (, d) with a the leading one. The result is list(re, im), or the bounds for the errors.
 .poly <- function(op, coef, re = numeric(0), im = numeric(0), single = FALSE, max_iter = 100L,
@@ -169,4 +167,3 @@ roots_solve_system_with_jacobian <- function(f, jac, x0, f_tol = NULL, x_tol = N
   stopifnot(is.function(jac))
   .system(f, jac, x0, f_tol, x_tol, max_evals, scale, step, single, on_error[1])
 }
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9

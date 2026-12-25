@@ -13,13 +13,9 @@ $header = file_get_contents($headerPath);
 preg_match_all('/^(?:int32_t|const char \*)\s*(rm_roots_\w+)\(/m', (string) $header, $m);
 $declared = array_values(array_unique($m[1]));
 sort($declared);
-<<<<<<< HEAD
-check(count($declared) === 52, 'header function count is ' . count($declared));
-=======
 check(count($declared) > 0, 'no function found in the header');
 preg_match_all('/^\|\s*PHP\s*\|\s*`?(rm_roots_\w+)`?\s*\|/m', (string) file_get_contents($tablePath), $t);
 $tabled = $t[1];
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 $called = Roots::nativeFunctions();
 

@@ -125,13 +125,11 @@ module ricemath_roots
     character(kind=c_char) :: reason(64)
   end type
 
-<<<<<<< HEAD
   ! Result of refine_real_roots and real_roots: a root and the width of its final interval.
   type, bind(C) :: rm_roots_refined
     real(c_double) :: root, width
   end type
 
-=======
   integer(c_int32_t), parameter :: RM_ROOTS_MAX_UNKNOWNS = 50
 
   ! System solvers: the callback reads n values at x, writes n residuals (or the row-major n*n
@@ -238,7 +236,6 @@ module ricemath_roots
     end function
   end interface
 
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
   interface
     function rm_roots_options_default(out) bind(C, name="rm_roots_options_default") result(status)
       import
@@ -676,7 +673,6 @@ module ricemath_roots
       import
       type(c_ptr) :: p
     end function
-<<<<<<< HEAD
     function rm_roots_count_real_roots(c, n, out, detail) &
       bind(C, name="rm_roots_count_real_roots") result(status)
       import
@@ -797,7 +793,6 @@ module ricemath_roots
       integer(c_size_t), intent(out) :: count
       type(rm_roots_error), intent(inout) :: detail
       integer(c_int32_t) :: status
-=======
     function rm_roots_quadratic(a, b, c, re, im, detail) bind(C, name="rm_roots_quadratic") result(status)
       import
       real(c_double), value :: a, b, c
@@ -874,7 +869,6 @@ module ricemath_roots
       import
       integer(c_size_t), value :: degree
       integer(c_size_t) :: n
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
     end function
   end interface
 

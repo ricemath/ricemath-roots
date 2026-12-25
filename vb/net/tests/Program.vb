@@ -87,11 +87,7 @@ Module Tests
             Dim listed = Regex.IsMatch(table, "^\|\s*Visual Basic\s*\|\s*`?" & c & "`?\s*\|", RegexOptions.Multiline)
             Check(found OrElse listed, c & " has no method " & name & " and no line in docs/language-coverage.md")
         Next
-<<<<<<< HEAD
-        Check(count = 52, "header function count " & count.ToString(CultureInfo.InvariantCulture))
-=======
         Check(count > 0, "no function found in the header")
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
     End Sub
 
     Private Sub Replay(catalogPath As String, headerPath As String)

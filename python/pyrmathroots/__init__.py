@@ -81,7 +81,6 @@ else:
 
     BACKEND = "ctypes"
 
-<<<<<<< HEAD
 from ._sturm import (
     count_negative_roots,
     count_positive_roots,
@@ -95,7 +94,7 @@ from ._sturm import (
     refine_real_roots,
     root_bound,
     sign_changes,
-=======
+)
 # The system solvers always use ctypes over the C library; the compiled module has no system
 # functions yet (see docs/python.md).
 from ._system import (
@@ -108,7 +107,6 @@ from ._system import (
     solve_system_f32,
     solve_system_with_jacobian,
     solve_system_with_jacobian_f32,
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 )
 
 __all__ = [
@@ -155,15 +153,12 @@ __all__ = [
     "refine_real_roots",
     "ridders",
     "ridders_f32",
-<<<<<<< HEAD
     "root_bound",
     "sign_changes",
-=======
     "solve_system",
     "solve_system_f32",
     "solve_system_with_jacobian",
     "solve_system_with_jacobian_f32",
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
     "toms748",
     "toms748_f32",
 ]

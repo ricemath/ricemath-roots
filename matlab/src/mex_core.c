@@ -193,16 +193,13 @@ void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
         plhs[0] = strcmp(type, "single") == 0 ? copy_rm_roots_options_f32(&single) :
                  copy_rm_roots_options(&options); return;
     }
-<<<<<<< HEAD
+    if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
     for (entry = rm_table_sturm; entry->name != NULL; ++entry) {
         if (strcmp(name, entry->name) == 0) {
             rm_require(nlhs == 3, "Counts return status, value, detail");
             entry->invoke(nrhs, prhs, plhs); return;
         }
     }
-=======
-    if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
     rm_require(nrhs >= 4 && nlhs == 3, "Solvers return status, result, detail");
     rm_require((mxIsSingle(prhs[2]) || mxIsDouble(prhs[2])) &&
                mxGetClassID(prhs[2]) == mxGetClassID(prhs[3]), "Ends must have the same float type");

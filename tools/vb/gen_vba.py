@@ -19,17 +19,13 @@ SCALAR = {
     "int32_t": "ByVal {n} As Long",
     "uint32_t": "ByVal {n} As Long",
     "void *": "ByVal {n} As LongPtr",
-<<<<<<< HEAD
     "int64_t": "ByVal {n} As LongLong",
-    "size_t": "ByVal {n} As LongPtr",
-=======
     "size_t": "ByVal {n} As LongPtr",
     "double *": "ByVal {n} As LongPtr",
     "const double *": "ByVal {n} As LongPtr",
     "float *": "ByVal {n} As LongPtr",
     "const float *": "ByVal {n} As LongPtr",
     "uint32_t *": "ByVal {n} As LongPtr",
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 }
 # Caller buffers of the real root functions cross as raw pointers.
 BUFFERS = {"size_t", "int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined"}

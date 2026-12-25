@@ -70,11 +70,7 @@ final class RootsTests: XCTestCase {
             let listed = table.range(of: "(?m)^\\|\\s*Swift\\s*\\|\\s*`?\(c)`?\\s*\\|", options: .regularExpression) != nil
             XCTAssertTrue(found || listed, "\(c): no function \(name) and no line in docs/language-coverage.md")
         }
-<<<<<<< HEAD
-        XCTAssertEqual(count, 52)
-=======
         XCTAssertGreaterThan(count, 0, "no function found in the header")
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
     }
 
     func testReplayOfTheFixtures() throws {

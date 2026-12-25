@@ -182,7 +182,6 @@ int32_t rm_roots_expand_bracket_detail(rm_roots_fn f, void *ctx, double a, doubl
     double factor, uint32_t max_steps, rm_roots_bracket *out, rm_roots_error *detail);
 int32_t rm_roots_expand_bracket_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
     float factor, uint32_t max_steps, rm_roots_bracket_f32 *out, rm_roots_error_f32 *detail);
-<<<<<<< HEAD
 
 /* Real root count and isolation. Coefficients are an int64_t array with its length n,
  * constant term first, degree at most 30. Every function takes a nullable detail (see
@@ -213,7 +212,6 @@ int32_t rm_roots_real_roots(const int64_t *c, size_t n, rm_roots_refined *out, s
     size_t *count, rm_roots_error *detail);
 /* Not exported: sturm_sequence and square_free_part (results are 128-bit integers, which the
  * C ABI does not carry). */
-=======
 /* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
 int32_t rm_roots_quadratic(double a, double b, double c, double *re, double *im, rm_roots_error *detail);
 /* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */
@@ -286,7 +284,6 @@ int32_t rm_roots_solve_system_with_jacobian_f32(rm_roots_system_fn_f32 f,
     rm_roots_system_fn_f32 jac, void *ctx, uint32_t n, float *x, float *fx,
     const rm_roots_system_options_f32 *options, float *work, uint32_t work_len,
     rm_roots_system_result_f32 *out, rm_roots_error_f32 *detail);
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 /* Returns the static status name, or "unknown" for an unrecognized code. */
 const char *rm_roots_status_name(int32_t status);
 /* Returns the static, nonempty core version string. */

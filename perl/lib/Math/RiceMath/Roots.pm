@@ -199,7 +199,6 @@ for my $suffix ( '', '_f32' ) {
         ] => 'sint32'
     );
 }
-<<<<<<< HEAD
 my @i64   = ( qw(sint64) x 4 );
 my %sturm = (
     count_real_roots             => [qw(opaque size_t opaque Detail)],
@@ -219,7 +218,6 @@ for my $name ( sort keys %sturm ) {
     $ffi->attach( [ "rm_roots_$name" => "n_$name" ], $sturm{$name} => 'sint32' );
 }
 sub buffer { return scalar_to_buffer( $_[0] ); }
-=======
 for my $suffix ( '', '_f32' ) {
     my $number = $suffix ? 'float'    : 'double';
     my $detail = $suffix ? 'Detail32' : 'Detail';
@@ -261,7 +259,6 @@ for my $suffix ( '', '_f32' ) {
         [ 'SystemCallback', 'SystemCallback', 'opaque', @tail[ 1 .. $#tail ] ] => 'sint32'
     );
 }
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 $ffi->attach( [ rm_roots_status_name => 'status_name' ], ['sint32'] => 'string' );
 $ffi->attach( [ rm_roots_version     => 'version' ],     []         => 'string' );
 sub closure { return $ffi->closure( $_[0] ); }
@@ -301,17 +298,14 @@ use Carp         qw(croak);
 our @EXPORT_OK = qw(default_options default_options_f32 bisect bisect_f32 brent brent_f32
     toms748 toms748_f32 chandrupatla chandrupatla_f32 itp itp_f32 ridders ridders_f32
     newton newton_f32 halley halley_f32 expand_bracket expand_bracket_f32
-<<<<<<< HEAD
     count_real_roots count_positive_roots count_negative_roots has_multiple_root
     sign_changes root_bound count_real_roots_rational count_real_roots_in
-    count_real_roots_in_rational isolate_real_roots refine_real_roots real_roots);
-=======
+    count_real_roots_in_rational isolate_real_roots refine_real_roots real_roots
     quadratic_roots quadratic_roots_f32 cubic_roots cubic_roots_f32
     polynomial_roots polynomial_roots_f32 polynomial_root_errors polynomial_root_errors_f32
     polynomial_roots_work_len
     system_work_len system_default_options system_default_options_f32
     solve_system solve_system_f32 solve_system_with_jacobian solve_system_with_jacobian_f32);
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 my $native = Math::RiceMath::Roots::FFI::version();
 croak "C library version $native differs from distribution $VERSION\n" if "v$native" ne $VERSION;
 
@@ -533,7 +527,6 @@ sub _run_native {    ## no critic (Subroutines::ProhibitManyArgs, Subroutines::P
     return \%result;
 }
 
-<<<<<<< HEAD
 sub _invalid {
     my ($reason) = @_;
     my $name = Math::RiceMath::Roots::FFI::status_name(3);
@@ -662,7 +655,6 @@ sub real_roots {
     _sturm_call( 'real_roots', $ptr, $n, $optr, 31, $cptr );
     return _roots( $out, unpack( 'Q', ${$cnt} ) );
 }
-=======
 sub system_work_len { return Math::RiceMath::Roots::FFI::system_work_len( $_[0] ); }
 
 # Options record: f_tol, x_tol, max_evals, then the scale and step pointers (64-bit pointers).
@@ -770,7 +762,6 @@ sub solve_system                   { return _solve_system( q{},    $_[0], undef,
 sub solve_system_f32               { return _solve_system( '_f32', $_[0], undef, @_[ 1 .. $#_ ] ); }
 sub solve_system_with_jacobian     { return _solve_system( q{},    @_ ); }
 sub solve_system_with_jacobian_f32 { return _solve_system( '_f32', @_ ); }
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 sub _expand {
     my ( $suffix, $f, $a, $b, %opt ) = @_;
@@ -1079,7 +1070,6 @@ Call: C<default_options_f32()>.
 The values are rounded to single precision.
 C<rtol> is 4 times the single-precision epsilon.
 
-<<<<<<< HEAD
 =head2 count_real_roots
 
 Counts the distinct real roots of a polynomial with whole-number coefficients, exactly.
@@ -1144,7 +1134,6 @@ It returns an array reference of hash references with the keys C<root> and C<wid
  printf "%.9f\n", real_roots( [ 1, -3, 0, 1 ] )->[0]{root};
 
  # -1.879385242
-=======
 =head2 quadratic_roots
 
 Finds both roots of C<a*x^2 + b*x + c>, real or complex.
@@ -1204,7 +1193,6 @@ The single-precision twin of L</polynomial_root_errors>.
 Gives the number of scratch values that the C library needs for a polynomial of a given degree.
 Call: C<polynomial_roots_work_len($degree)>.
 It returns a whole number.
->>>>>>> c8a046fde3c07ce05ca4fb894a18274af549bfa9
 
 =head1 ERRORS
 
