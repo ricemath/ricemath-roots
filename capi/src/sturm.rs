@@ -174,10 +174,9 @@ pub unsafe extern "C" fn rm_roots_sign_changes(
         if out.is_null() {
             return Ok(RM_ROOTS_NULL_POINTER);
         }
+        let v = u32::try_from(sturm::sign_changes(c)).map_err(|_| SturmError::Overflow)?;
         // SAFETY: non-null checked above; writable by the export contract.
-        unsafe {
-            out.write(u32::try_from(sturm::sign_changes(c)).map_err(|_| SturmError::Overflow)?)
-        };
+        unsafe { out.write(v) };
         Ok(RM_ROOTS_OK)
     })
 }
@@ -332,7 +331,8 @@ pub unsafe extern "C" fn rm_roots_isolate_real_roots(
         for (i, &(lo, hi)) in buf.iter().take(k).enumerate() {
             // SAFETY: index below the checked capacity.
             unsafe { put(pairs, 2 * i, lo) };
-            pairs.add(2 * i + 1).write(hi);
+            // SAFETY: index below the checked capacity.
+            unsafe { put(pairs, 2 * i + 1, hi) };
         }
         // SAFETY: non-null checked above; writable by the export contract.
         unsafe { count.write(k) };
@@ -373,8 +373,10 @@ pub unsafe extern "C" fn rm_roots_refine_real_roots(
             });
         }
         let mut iv = [(0.0f64, 0.0f64); sturm::MAX_DEGREE];
-        for i in 0..m {
-            iv[i] = (p[2 * i], p[2 * i + 1]);
+        for (slot, w) in iv.iter_mut().zip(p.chunks_exact(2)) {
+            if let [lo, hi] = *w {
+                *slot = (lo, hi);
+            }
         }
         let mut buf = [RefinedRoot {
             root: 0.0,
@@ -391,8 +393,8 @@ pub unsafe extern "C" fn rm_roots_refine_real_roots(
                         root: r.root,
                         width: r.width,
                     },
-                )
-            };
+                );
+            }
         }
         // SAFETY: non-null checked above; writable by the export contract.
         unsafe { count.write(k) };
@@ -440,8 +442,8 @@ pub unsafe extern "C" fn rm_roots_real_roots(
                         root: r.root,
                         width: r.width,
                     },
-                )
-            };
+                );
+            }
         }
         // SAFETY: non-null checked above; writable by the export contract.
         unsafe { count.write(k) };
