@@ -874,6 +874,88 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 **How it fits:** It reports on [bisect_batch](#bisect_batch) and [chandrupatla_batch](#chandrupatla_batch). It does not take part in any solve.
 
+## Systems of equations
+
+These functions are in the module `ricemath_roots::system`, not at the crate root. They solve `n` equations with `n` unknowns, `1 <= n <= 50`. You give the work memory: a slice of `work_len(n)` numbers.
+
+### solve_system
+
+**In plain words:** Finds the point where several equations are all zero at the same time. Use it when you have a few unknowns and no formula for the slopes.
+
+**Inputs:**
+- `f`: your function. It takes the point `x` (unit U for each unknown) and fills the slice `out` with the `n` residuals (unit V). It returns `false` when the point is not allowed.
+- `x`: the first guess (unit U), `n` finite numbers. It receives the result.
+- `options`: `SystemOptions::default()` or your own: `f_tol` and `x_tol` (finite, at least 0), `max_evals` (at least 1), and optional `scale` and `step` (`n` finite numbers above 0).
+- `work`: `work_len(n)` numbers of memory.
+
+**Result:** The root (unit U), the residual there (unit V), the number of steps, the number of calls of `f`, an estimate of the condition of the Jacobian, and the reason that the search stopped: `Residual`, `Step`, `NoProgress` (the point may be a local minimum of the residual and no root) or `EvaluationLimit`.
+
+**It fails when:** `n` is 0 or above 50; `work` is too short; the start point is not finite or not allowed; an option is not valid; `f` returns NaN or an infinite value at the start or in a difference step.
+
+**Method:** Powell's dogleg step with Broyden updates, and a forward difference Jacobian solved by QR with column pivoting. Near a root where the Jacobian is singular, such as the Powell singular function, the search is slow.
+
+**More detail:** Each step is a mix of the Newton step and the steepest descent step, inside a trust radius that grows and shrinks with the success of the last step. A [Broyden update](https://en.wikipedia.org/wiki/Broyden%27s_method) saves calls of `f`. Example: `x^2 + y^2 = 4` and `x y = 1` from `(2, 0.5)` gives `x = 1.93185...` and `y = 0.51763...`.
+
+```rust
+use ricemath_roots::system::{solve_system, work_len, SystemOptions};
+let mut x = [2.0_f64, 0.5];
+let mut work = vec![0.0_f64; work_len(2)];
+let r = solve_system(
+    |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] * x[0] + x[1] * x[1] - 4.0;
+        out[1] = x[0] * x[1] - 1.0;
+        true
+    },
+    &mut x,
+    &SystemOptions::default(),
+    &mut work,
+)
+.unwrap();
+assert!(r.residual < 1e-9);
+```
+
+**How it fits:** Use [solve_system_with_jacobian](#solve_system_with_jacobian) when you can give the slopes. For one equation with one unknown use [brent](#brent) or [newton](#newton).
+
+### solve_system_with_jacobian
+
+**In plain words:** The same as solve_system, for the case that you can write the slopes of all equations.
+
+**Inputs:**
+- `f`, `x`, `options` and `work`: as for solve_system. `step` is not used.
+- `jac`: your function for the slopes. It takes the point `x` and fills the row-major `n * n` slice `out` with `out[i * n + j]` = the slope of equation `i` with respect to unknown `j` (unit V per U). It returns `false` when the point is not allowed.
+
+**Result:** The same as solve_system. The calls of `jac` are counted in `jacobian_evaluations`.
+
+**It fails when:** the cases of solve_system apply, or `jac` refuses a point, or it gives a NaN or infinite slope.
+
+**Method:** The same as solve_system, without difference steps.
+
+**More detail:** With an exact Jacobian a linear system needs one Newton step. The module `docs/expansion/systems-of-equations.md` of the repository has the signatures and the measured accuracy.
+
+```rust
+use ricemath_roots::system::{solve_system_with_jacobian, work_len, SystemOptions};
+let mut x = [1.0_f64, 1.0];
+let mut work = vec![0.0_f64; work_len(2)];
+let r = solve_system_with_jacobian(
+    |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] * x[0] + x[1] * x[1] - 4.0;
+        out[1] = x[0] * x[1] - 1.0;
+        true
+    },
+    |x: &[f64], out: &mut [f64]| {
+        out.copy_from_slice(&[2.0 * x[0], 2.0 * x[1], x[1], x[0]]);
+        true
+    },
+    &mut x,
+    &SystemOptions::default(),
+    &mut work,
+)
+.unwrap();
+assert!(r.residual < 1e-9);
+```
+
+**How it fits:** It saves the `n` calls of `f` for each difference Jacobian of [solve_system](#solve_system).
+
 ## Roots that depend on a parameter
 
 Use this function when your problem has a parameter and you also want to know how the root changes with it.
