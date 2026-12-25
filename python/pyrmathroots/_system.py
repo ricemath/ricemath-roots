@@ -145,9 +145,12 @@ def _array(scalar: Any, values: Sequence[float]) -> ct.Array:
 
 def _flatten(rows: object, n: int) -> object:
     """Turn n rows of n values into one list; pass anything else through for the checker."""
-    if isinstance(rows, (list, tuple)) and len(rows) == n:
-        if all(isinstance(r, (list, tuple)) for r in rows):
-            return list(chain.from_iterable(rows))
+    if (
+        isinstance(rows, (list, tuple))
+        and len(rows) == n
+        and all(isinstance(r, (list, tuple)) for r in rows)
+    ):
+        return list(chain.from_iterable(rows))
     return rows
 
 
