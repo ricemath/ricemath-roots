@@ -10,3 +10,4 @@ Plan: kotlin/php/swift/vb now allowed; fix gate exit 2 (perl step: manifest Carg
 - 2026-12-25T12:43:38Z launcher: no commit for 60 s; 665 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
 - 2026-12-25T12:44:38Z launcher: no commit for 60 s; 726 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md.
 tidied Roots.pm; rerun gate
+- 2026-12-25T12:46:39Z launcher: no commit for 60 s; 846 s elapsed. Files changed so far: docs/worker-notes/demand-5b51dccafb73450b888dd323af3ab83e.md, perl/lib/Math/RiceMath/Roots.pm.
