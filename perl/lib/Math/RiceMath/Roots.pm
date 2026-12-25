@@ -728,6 +728,40 @@ It throws C<NoSignChange> when no sign change appears within C<max_steps> steps.
 The single-precision twin of L</expand_bracket>.
 Call: C<expand_bracket_f32($f, $a, $b, %opt)>.
 
+=head2 solve_system
+
+    my $r = solve_system( sub { my ($x) = @_; return [ ... ] }, \@x0, f_tol => 1e-10 );
+
+Finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50). The callback gets an
+array reference of n numbers and returns an array reference of n residuals, or C<undef> to refuse
+the point. Options: C<f_tol>, C<x_tol>, C<max_evals>, C<scale>, C<step>. Returns a hash reference
+with C<x>, C<f>, C<stop>, C<residual>, C<condition>, C<iterations>, C<evaluations> and
+C<jacobian_evaluations>. Dies with C<InvalidInput> for a bad n, a refused point or a bad option.
+
+=head2 solve_system_f32
+
+Single precision form of C<solve_system>.
+
+=head2 solve_system_with_jacobian
+
+    my $r = solve_system_with_jacobian( $f, $jac, \@x0 );
+
+Like C<solve_system>, with a Jacobian callback that returns n*n numbers row by row.
+
+=head2 solve_system_with_jacobian_f32
+
+Single precision form of C<solve_system_with_jacobian>.
+
+=head2 system_default_options
+
+=head2 system_default_options_f32
+
+Return the default C<f_tol>, C<x_tol> and C<max_evals> as a hash reference.
+
+=head2 system_work_len
+
+Returns C<2 n^2 + 11 n> for n from 1 to 50, or 0 for other n.
+
 =head2 default_options
 
 Gives you the standard settings as a new hash reference.

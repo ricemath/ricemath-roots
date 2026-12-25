@@ -517,6 +517,35 @@ printf "%.10g %.10g %d\n", @{$s}{qw(xtol rtol max_iter)};
 1.999999992e-12 4.768371582e-07 100
 ```
 
+## Systems of equations
+
+`solve_system($f, \@x0, %options)` finds x with F(x) = 0 for n equations in n unknowns (n from 1 to 50).
+`solve_system_with_jacobian($f, $jac, \@x0, %options)` does the same with your own Jacobian.
+Each has an `_f32` twin: `solve_system_f32` and `solve_system_with_jacobian_f32`.
+`system_default_options` and `system_default_options_f32` return the defaults.
+`system_work_len($n)` returns the size of the C work buffer; the binding allocates it for you.
+
+- Inputs: `$f` takes an array reference of n numbers and returns an array reference of n residuals.
+  `$jac` returns n*n numbers, row by row (`dF_i/dx_j` at index `i*n+j`). A callback that returns `undef`
+  refuses the point. Options: `f_tol`, `x_tol`, `max_evals`, and `scale` and `step` (array references of n numbers above 0).
+- Result: a hash reference with `x`, `f` (the residuals at `x`), `stop` (`residual`, `step`, `no_progress`
+  or `evaluation_limit`), `residual`, `condition`, `iterations`, `evaluations` and `jacobian_evaluations`.
+- Errors: `Math::RiceMath::Roots::Error::InvalidInput` for n outside 1 to 50, a refused point or a bad option.
+  A `die` in your callback is kept and thrown again after the C call returns; it never crosses the C call.
+
+```perl
+use Math::RiceMath::Roots qw(solve_system);
+my $r = solve_system(
+    sub { my ($x) = @_; return [ 10 * ( $x->[1] - $x->[0]**2 ), 1 - $x->[0] ]; },
+    [ -1.2, 1.0 ] );
+printf "root %.6f %.6f\n", @{ $r->{x} };
+```
+
+<!-- expected output of the systems example -->
+```text
+root 1.000000 1.000000
+```
+
 ## Errors
 
 Every error from a solver is an object. Catch it with `eval`, save `$@` at once, and test its class with `isa`. The classes are below `Math::RiceMath::Roots::Error`.
