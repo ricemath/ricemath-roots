@@ -126,7 +126,7 @@ fn a_name_that_is_not_in_src_fails() {
                 r,
                 "docs/bibliography/functions.toml",
                 "\n[\"delta\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n",
-            )
+            );
         },
         "delta: entry names no public function",
     );
@@ -142,7 +142,7 @@ fn a_ref_that_names_no_work_fails() {
                 "docs/bibliography/functions.toml",
                 "work = \"smith2000\"",
                 "work = \"jones1999\"",
-            )
+            );
         },
         "ref names no work",
     );
@@ -158,7 +158,7 @@ fn a_via_ref_without_via_fails() {
                 "docs/bibliography/functions.toml",
                 "read = \"direct\"",
                 "read = \"via\"",
-            )
+            );
         },
         "needs `via`",
     );
@@ -174,7 +174,7 @@ fn a_missing_heading_fails() {
                 "docs/bibliography/functions.toml",
                 "m.md#alpha",
                 "m.md#nothing",
-            )
+            );
         },
         "method section",
     );
@@ -190,7 +190,7 @@ fn a_direct_ref_without_a_locator_fails() {
                 "docs/bibliography/functions.toml",
                 "locator = \"p. 1\", ",
                 "",
-            )
+            );
         },
         "needs a locator",
     );
