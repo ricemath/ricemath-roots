@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
-from collections.abc import Sequence
 from typing import TypeAlias
 
 
