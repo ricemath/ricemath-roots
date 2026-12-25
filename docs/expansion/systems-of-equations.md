@@ -43,7 +43,7 @@ unknowns; `f32`.
 
 ## Languages that have the functions now
 
-C (`capi/include/ricemath_roots.h`), Python (ctypes), C# (`Roots.SolveSystem`) and Fortran. Not yet: the compiled Python module (pyo3), Java, Perl, MATLAB and Octave, R, COBOL and the Excel add-in. The C exports take caller buffers: `x` (start and root), `fx`, `work` of `rm_roots_system_work_len(n)` numbers, and a callback that returns 0 to refuse a point.
+C (`capi/include/ricemath_roots.h`), Python (ctypes), C# (`Roots.SolveSystem`), Fortran, Java (`Roots.solveSystem`), Perl (`solve_system`) and R (`roots_solve_system`). Not yet: the compiled Python module (pyo3), MATLAB and Octave, COBOL and the Excel add-in (the repository has no `excel-xll/` folder; the Excel add-in is in `excel/`). The C exports take caller buffers: `x` (start and root), `fx`, `work` of `rm_roots_system_work_len(n)` numbers, and a callback that returns 0 to refuse a point.
 
 ## Left out, with the reason
 

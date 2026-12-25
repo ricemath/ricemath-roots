@@ -417,7 +417,7 @@ These functions solve many intervals in one call. Each interval gives the same b
 
 These functions are in the module `ricemath_roots::system`, not at the crate root. They solve `n` equations with `n` unknowns, `1 <= n <= 50`. You give the work memory: a slice of `work_len(n)` numbers.
 
-**Other languages:** C (`rm_roots_solve_system`, `rm_roots_solve_system_with_jacobian`, with `_f32` twins), Python (`solve_system`, `solve_system_with_jacobian`, with `_f32` twins, over the C library), C# (`Roots.SolveSystem`, `Roots.SolveSystemWithJacobian`) and Fortran (the same names as C) have these functions. Java, Perl, MATLAB and Octave, R, COBOL and the Excel add-in do not have them yet. The compiled Python module (pyo3) does not have them: Python uses the C library for them.
+**Other languages:** C (`rm_roots_solve_system`, `rm_roots_solve_system_with_jacobian`, with `_f32` twins), Python (`solve_system`, `solve_system_with_jacobian`, with `_f32` twins, over the C library), C# (`Roots.SolveSystem`, `Roots.SolveSystemWithJacobian`), Fortran (the same names as C), Java (`Roots.solveSystem`, `Roots.solveSystemWithJacobian`, float overloads), Perl (`solve_system`, `solve_system_with_jacobian`, with `_f32` twins) and R (`roots_solve_system`, `roots_solve_system_with_jacobian`, `single = TRUE`) have these functions. MATLAB and Octave, COBOL and the Excel add-in do not have them yet: their pages say so. The compiled Python module (pyo3) does not have them: Python uses the C library for them.
 
 ### solve_system
 
