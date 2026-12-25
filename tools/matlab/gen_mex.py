@@ -97,10 +97,11 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
     if kind in CTYPE:
         code.append(f"    {CTYPE[kind]} value = 0;")
         call.append("&value")
-        result = "rm_number((double)value, mxDOUBLE_CLASS)"
+        result = ("rm_number(value, mxDOUBLE_CLASS)" if kind == "f64"
+                  else "rm_number((double)value, mxDOUBLE_CLASS)")
         post = []
     elif kind == "isolate":
-        code += ["    double pairs[62] = {0}, lo[31], hi[31]; size_t found = 0;"]
+        code += ["    double pairs[62] = {0}; double lo[31]; double hi[31]; size_t found = 0;"]
         call += ["pairs", "31", "&found"]
         post = [
             ("    for (size_t i = 0; i < found && i < 31; ++i) {"
@@ -109,9 +110,9 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
         result = "rm_pairs(lo, hi, found < 31 ? found : 31)"
     else:
         if kind == "refine":
-            code += ["    size_t m = mxGetM(in[2]), i0; const double *iv = mxGetPr(in[2]);",
-                     ("    double *pairs; rm_roots_refined *refined; double *a, *b; size_t"
-                     " found = 0;"),
+            code += ["    size_t m = mxGetM(in[2]); size_t i0; const double *iv = mxGetPr(in[2]);",
+                     ("    double *pairs; rm_roots_refined *refined; double *a; double *b;"
+                     " size_t found = 0;"),
                      ('    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]) &&'
                      ' mxGetN(in[2]) == 2, "Expected an m-by-2 matrix");'),
                      "    pairs = (double *)mxMalloc((2 * m + 2) * sizeof(double));",
@@ -121,7 +122,7 @@ def sturm(name: str, arrays: int, scalars: int, kind: str) -> tuple[str, str]:
                      " i0 + 1] = iv[i0 + m]; }")]
             call += ["pairs", "m", "rm_scalar(in[3])", "refined", "m + 1", "&found"]
         else:
-            code += ["    rm_roots_refined refined[31]; double *a, *b; size_t found = 0;"]
+            code += ["    rm_roots_refined refined[31]; double *a; double *b; size_t found = 0;"]
             call += ["refined", "31", "&found"]
         post = ["    a = (double *)mxMalloc((found + 1) * sizeof(double));",
                 "    b = (double *)mxMalloc((found + 1) * sizeof(double));",
