@@ -45,6 +45,7 @@ pub mod itp;
 pub mod newton;
 pub mod polynomial;
 pub mod ridders;
+pub mod sturm;
 pub mod system;
 pub mod toms748;
 
