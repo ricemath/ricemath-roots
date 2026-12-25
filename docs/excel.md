@@ -35,7 +35,7 @@ The cell shows `1.41421356237` (12 significant digits). To see how an error look
 
 The cell shows `#NUM!`. Hover over the cell to read `invalid input (no_sign_change)`. To catch the error in a sheet, write `=IFERROR(ROOTS.BRENT(2, 3), "no root here")`.
 
-This script prints the cells that an Excel user sees: five values with 12 significant digits and two error cells.
+This script prints the cells that an Excel user sees: five values with 12 significant digits and two error cells. The last two lines are results that fill several cells: one row for each root, with the real part and then the imaginary part.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
@@ -47,6 +47,8 @@ formula | cell
 =ROOTS.HALLEY(0, 2, 1) | 1.41421356237
 =ROOTS.BRENT(2, 3) | #NUM! invalid input (no_sign_change)
 =ROOTS.BISECT(0, 2, 1) | #VALUE! roots error (iteration_limit)
+=ROOTS.QUADRATIC_ROOTS(1, -3, 2) | 1.000000 0.000000; 2.000000 0.000000
+=ROOTS.POLYNOMIAL_ROOTS(A1:C1) | -1.000000 2.000000; -1.000000 -2.000000
 ```
 
 ## Functions
@@ -63,10 +65,27 @@ Every function uses double precision only (`f64`). Excel has no `f32` form. Unit
 | [`ridders`](#ridders) | `=ROOTS.RIDDERS(...)` | Finds a root in an interval with a smooth, steady search. |
 | [`newton`](#newton) | `=ROOTS.NEWTON(...)` | Finds a root when you can also give the slope of the function. |
 | [`halley`](#halley) | `=ROOTS.HALLEY(...)` | Finds a root when you can give the slope and the slope of the slope. |
+| [`QUADRATIC_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.QUADRATIC_ROOTS(a, b, c)` | Finds both roots of a quadratic, real or complex. |
+| [`CUBIC_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.CUBIC_ROOTS(a, b, c, d)` | Finds the three roots of a cubic, real or complex. |
+| [`POLYNOMIAL_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOTS(coefficients)` | Finds all roots of a polynomial of any degree. |
+| [`POLYNOMIAL_ROOT_ERRORS`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOT_ERRORS(coefficients, roots)` | Gives a distance bound for each root. |
+| [`POLYNOMIAL_ROOTS_WORK_LEN`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOTS_WORK_LEN(degree)` | Gives the length of the work memory. |
 
 A cell cannot hold a callback. A function that needs your own code has no Excel form. The batch functions and the `Options` methods have no Excel form.
 
 Not in this language: expand_bracket, attach_derivative
+
+## All roots of a polynomial
+
+These five functions take only numbers from cells, so they have an Excel form. They find the real and complex roots of a polynomial with real coefficients. A result with several roots fills one row for each root: the real part, then the imaginary part. Units: a root has the unit of `x`. The checked example is the last two lines of the output block in [Quick start](#quick-start).
+
+- `=ROOTS.QUADRATIC_ROOTS(a, b, c)`: the roots of `a x^2 + b x + c`. `a` is the leading coefficient and is not 0. The result has two rows. Example: `=ROOTS.QUADRATIC_ROOTS(1, -3, 2)` shows `1 0` and `2 0`.
+- `=ROOTS.CUBIC_ROOTS(a, b, c, d)`: the roots of `a x^3 + b x^2 + c x + d`. `a` is not 0. The result has three rows; the real root is first.
+- `=ROOTS.POLYNOMIAL_ROOTS(coefficients)`: all roots. Give the coefficients in one row or one column, with the constant term first (ascending powers): 2 to 129 cells, all finite, the last one not 0. The result has one row for each root. Example: with `5`, `2` and `1` in `A1:C1`, `=ROOTS.POLYNOMIAL_ROOTS(A1:C1)` shows `-1 2` and `-1 -2`.
+- `=ROOTS.POLYNOMIAL_ROOT_ERRORS(coefficients, roots)`: for each root, a bound for the distance to the nearest true root. `roots` is the block of two columns that `POLYNOMIAL_ROOTS` gave. The result has one row for each root.
+- `=ROOTS.POLYNOMIAL_ROOTS_WORK_LEN(degree)`: `3 * (degree + 1)`. It is for information: the add-in manages its own memory.
+
+Errors: an input that is not finite, `a = 0`, a wrong number of cells or a leading coefficient of 0 gives `#NUM!` (`invalid input (invalid_input)`). A root that does not stop gives `#VALUE!` (`roots error (iteration_limit)`). A cell cannot hold a callback, and these functions take none. `excel/tests/addin.test.ts` and the wasm test `wasm/tests/polynomial.mjs` replay the reference file `tests/fixtures_polynomial/polynomial_roots.tsv`.
 
 ### `solve_system` and `solve_system_with_jacobian`
 
@@ -376,6 +395,7 @@ import { readFileSync } from "node:fs";
 import { load } from "../../wasm/js/roots.js";
 import type { Fn, Root } from "../../wasm/js/roots.d.ts";
 import { call, engine, setEngine } from "../src/engine.ts";
+import { polynomialRoots, quadraticRoots } from "../src/functions.ts";
 
 const path = process.argv[2];
 if (path === undefined) {
@@ -403,6 +423,17 @@ for (const [formula, run] of rows) {
     cell = e instanceof Error ? e.message : String(e);
   }
   console.log(`${formula} | ${cell}`);
+}
+
+const spills: [string, () => number[][]][] = [
+  ["=ROOTS.QUADRATIC_ROOTS(1, -3, 2)", () => quadraticRoots(1, -3, 2)],
+  ["=ROOTS.POLYNOMIAL_ROOTS(A1:C1)", () => polynomialRoots([[5, 2, 1]])],
+];
+for (const [formula, run] of spills) {
+  const text = run()
+    .map((row) => row.map((v) => v.toFixed(6)).join(" "))
+    .join("; ");
+  console.log(`${formula} | ${text}`);
 }
 ```
 

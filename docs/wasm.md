@@ -89,6 +89,14 @@ NaN rather than throwing through WebAssembly frames, which would leave the modul
 stack pointer unrestored. After the export returns, the wrapper rethrows that
 same value. Result objects copy the shared buffers before another call can change them.
 
+## All roots of a polynomial
+
+The object that `load` returns has five more functions, in double precision only. They find the real and complex roots of a polynomial with real coefficients. They take no callback, so no error or exception crosses the WebAssembly call from your code.
+
+The plain call comes first: `roots.quadraticRoots(a, b, c)` and `roots.cubicRoots(a, b, c, d)` take the usual names (`a` is the leading coefficient and is not 0). They return `{ re, im }`, two arrays with the real and the imaginary parts of the roots. `roots.polynomialRoots(coefficients, options?)` takes the coefficients with the constant term first (ascending powers), 2 to 129 numbers, all finite, the last one not 0. It returns `{ re, im, sweeps }` with one entry per root. Only `options.maxIter` is read. `roots.polynomialRootErrors(coefficients, re, im)` returns an array with, for each root, a bound for the distance to the nearest true root. `roots.polynomialRootsWorkLen(degree)` returns `3 * (degree + 1)`, the length of the work memory that the module uses; you do not need it. Units: a root has the unit of `x`.
+
+Errors: invalid input (a value that is not finite, `a = 0`, a wrong length) throws `RootsError` with the code `invalid_input`. A root that does not stop within `maxIter` sweeps throws `RootsError` with the code `iteration_limit`. The example is in the [Example](#example) section: the gate runs it and compares the printed lines. `wasm/tests/polynomial.mjs` replays the reference file `tests/fixtures_polynomial/polynomial_roots.tsv` with the tolerance of the Rust test and tests invalid input.
+
 ## Use from Node
 
 Load the module bytes with Node's standard library. Run this ES module from the
@@ -123,7 +131,7 @@ The complete ES module is [wasm/js/example.mjs](../wasm/js/example.mjs).
 It solves `x*x*x - 2*x - 5` on `[2, 3]` with Brent (f64) and ITP (f32), then
 `x*x - 2` on `[0, 2]` with Newton, derivative `2*x` and `x0 = 1`.
 The last call catches `RootsError` for `x*x + 1` on `[-1, 1]` and prints its
-status and code. The callbacks use JavaScript arithmetic only.
+status and code. It then finds the roots of `x^2 - 3x + 2` with `quadraticRoots` and the roots of `x^2 + 2x + 5` with `polynomialRoots`. The callbacks use JavaScript arithmetic only.
 
 After the gate has copied the default module, run:
 
@@ -139,6 +147,8 @@ brent: root=2.09455148154275 evaluations=19 stop=tolerance
 itp_f32: root=2.09455 evaluations=8 stop=tolerance
 newton: root=1.41421356237309 evaluations=38 stop=tolerance
 bisect: status=1 code=no_sign_change
+quadratic: re=1 2 im=0 0
+polynomial: re=-1.000000 -1.000000 im=2.000000 -2.000000
 ```
 
 ## Tests
