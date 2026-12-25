@@ -19,7 +19,11 @@ SCALAR = {
     "int32_t": "ByVal {n} As Long",
     "uint32_t": "ByVal {n} As Long",
     "void *": "ByVal {n} As LongPtr",
+    "int64_t": "ByVal {n} As LongLong",
+    "size_t": "ByVal {n} As LongPtr",
 }
+# Caller buffers of the real root functions cross as raw pointers.
+BUFFERS = {"int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined", "rm_roots_interval"}
 STRUCTS = {
     "rm_roots_options": "RmOptions",
     "rm_roots_options_f32": "RmOptionsF32",
@@ -47,6 +51,9 @@ def vba_param(ctype: str, name: str) -> str:
     m = re.fullmatch(r"(?:const )?(rm_roots_\w+) \*", ctype)
     if m and m.group(1) in STRUCTS:
         return f"ByRef {name} As {STRUCTS[m.group(1)]}"
+    m = re.fullmatch(r"(?:const )?(\w+) \*", ctype)
+    if m and m.group(1) in BUFFERS:
+        return f"ByVal {name} As LongPtr"
     fail(f"ERROR: gen_vba: no VBA type for the C type '{ctype}' of {name}")
 
 
