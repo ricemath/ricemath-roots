@@ -95,13 +95,14 @@ Run("header coverage", () =>
         }
 
         string name = string.Concat(core.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
-        if (single && core == "options_default")
+        bool optionsDefault = core.EndsWith("options_default", StringComparison.Ordinal);
+        if (single && optionsDefault)
         {
             name += "F32";
         }
 
         bool found = methods.Any(x => x.Name == name
-            && (!single || core == "options_default"
+            && (!single || optionsDefault
                 || x.GetParameters().Any(p => p.ParameterType == typeof(float) || p.ParameterType.ToString().Contains("Single"))));
         bool listed = Regex.IsMatch(readme, @"^Not in C#:.*\b" + c + @"\b", RegexOptions.Multiline);
         Check(found || listed, $"{c} has no method {name} and no reason in the README");
@@ -375,12 +376,12 @@ Run("systems of equations", () =>
 
     var root = Col("rosenbrock", 4);
     var start = Col("rosenbrock", 2);
-    var plain = Systems.SolveSystem(Rosen, start);
-    var withJac = Systems.SolveSystemWithJacobian(Rosen, RosenJac, start);
+    var plain = Roots.SolveSystem(Rosen, start);
+    var withJac = Roots.SolveSystemWithJacobian(Rosen, RosenJac, start);
     Check(plain.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9), "rosenbrock root");
     Check(withJac.X.Zip(root).All(p => Math.Abs(p.First - p.Second) < 1e-9) && withJac.JacobianEvaluations > 0, "rosenbrock jacobian root");
     var c64 = Col("circle_hyperbola", 4);
-    var c32 = Systems.SolveSystemF32(
+    var c32 = Roots.SolveSystem(
         (x, o) =>
         {
             o[0] = x[0] * x[0] + x[1] * x[1] - 4f;
@@ -389,10 +390,10 @@ Run("systems of equations", () =>
         },
         Col("circle_hyperbola", 2).Select(v => (float)v).ToArray());
     Check(c32.X.Zip(c64).All(p => Math.Abs(p.First - p.Second) < 1e-3), "circle f32 root");
-    var refused = Assert.Throws<RootsException>(() => Systems.SolveSystem((_, _) => false, [1.0, 1.0]));
+    var refused = Assert.Throws<RootsException>(() => Roots.SolveSystem((_, _) => false, [1.0, 1.0]));
     Check(refused.Kind == ErrorKind.InvalidInput, "refused point kind " + refused.Kind);
-    Check(Assert.Throws<RootsException>(() => Systems.SolveSystem(Rosen, [])).Kind == ErrorKind.InvalidInput, "n = 0");
-    Assert.Throws<ArithmeticException>(() => Systems.SolveSystem((_, _) => throw new ArithmeticException("callback"), [1.0, 1.0]));
+    Check(Assert.Throws<RootsException>(() => Roots.SolveSystem(Rosen, [])).Kind == ErrorKind.InvalidInput, "n = 0");
+    Assert.Throws<ArithmeticException>(() => Roots.SolveSystem((_, _) => throw new ArithmeticException("callback"), [1.0, 1.0]));
 });
 
 Console.WriteLine(failures == 0 ? "C# tests passed" : $"C# tests failed: {failures}");
