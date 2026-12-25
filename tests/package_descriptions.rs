@@ -50,7 +50,10 @@ fn js_description() -> String {
         .lines()
         .find(|l| l.trim_start().starts_with("\"description\""))
         .expect("no description line in package.json");
-    line.split('"').nth(3).expect("no description value").to_string()
+    line.split('"')
+        .nth(3)
+        .expect("no description value")
+        .to_string()
 }
 
 #[test]
@@ -77,7 +80,11 @@ fn given_rust_keywords_when_counted_then_at_most_five_and_crates_io_valid() {
     for k in &keys {
         assert!(k.chars().count() <= 20, "{k}");
         assert!(k.starts_with(|c: char| c.is_ascii_alphabetic()), "{k}");
-        assert!(k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'), "{k}");
+        assert!(
+            k.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+            "{k}"
+        );
     }
 }
 
@@ -85,7 +92,14 @@ fn given_rust_keywords_when_counted_then_at_most_five_and_crates_io_valid() {
 fn given_each_description_when_read_then_it_names_its_groups() {
     // Given the Rust description, when read, then it names the scalar, polynomial, count, and system groups.
     let r = rust_description();
-    for word in ["Brent", "polynomial", "quadratic", "cubic", "real-root", "systems of equations"] {
+    for word in [
+        "Brent",
+        "polynomial",
+        "quadratic",
+        "cubic",
+        "real-root",
+        "systems of equations",
+    ] {
         assert!(r.contains(word), "Rust description lacks {word}: {r}");
     }
     // Given the Python description, when read, then it names the scalar, polynomial and system groups.
@@ -105,7 +119,10 @@ fn given_each_description_when_read_then_it_claims_no_missing_group() {
     // Given the JavaScript module has no polynomial or system solver, when its description is read,
     // then it names neither.
     let j = js_description().to_lowercase();
-    assert!(!j.contains("polynomial") && !j.contains("system") && !j.contains("quadratic"), "{j}");
+    assert!(
+        !j.contains("polynomial") && !j.contains("system") && !j.contains("quadratic"),
+        "{j}"
+    );
     // Given the Python package has no real-root counting, when its description is read, then it names none.
     let p = python_description().to_lowercase();
     assert!(!p.contains("count") && !p.contains("isolat"), "{p}");
