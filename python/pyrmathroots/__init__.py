@@ -81,7 +81,30 @@ else:
 
     BACKEND = "ctypes"
 
+# The system solvers always use ctypes over the C library; the compiled module has no system
+# functions yet (see docs/python.md).
+from ._system import (  # noqa: E402
+    SystemOptions,
+    SystemRoot,
+    SystemStop,
+    default_system_options,
+    default_system_options_f32,
+    solve_system,
+    solve_system_f32,
+    solve_system_with_jacobian,
+    solve_system_with_jacobian_f32,
+)
+
 __all__ = [
+    "SystemOptions",
+    "SystemRoot",
+    "SystemStop",
+    "default_system_options",
+    "default_system_options_f32",
+    "solve_system",
+    "solve_system_f32",
+    "solve_system_with_jacobian",
+    "solve_system_with_jacobian_f32",
     "Bracket",
     "InvalidInputError",
     "IterationLimitError",
