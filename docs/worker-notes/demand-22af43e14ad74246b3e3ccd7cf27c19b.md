@@ -11,3 +11,4 @@
 - 2026-12-25T17:35:05Z launcher: no commit for 60 s; 425 s elapsed. Files changed so far: docs/validation/itp.md, docs/worker-notes/demand-22af43e14ad74246b3e3ccd7cf27c19b.md, spec/itp.yaml, src/itp.rs, src/system.rs.
 - 2026-12-25T17:36:06Z launcher: no commit for 60 s; 486 s elapsed. Files changed so far: docs/validation/itp.md, docs/worker-notes/demand-22af43e14ad74246b3e3ccd7cf27c19b.md, spec/itp.yaml, src/itp.rs, src/system.rs.
 - 2026-12-25T17:37:07Z launcher: no commit for 60 s; 547 s elapsed. Files changed so far: docs/validation/itp.md, docs/worker-notes/demand-22af43e14ad74246b3e3ccd7cf27c19b.md, spec/itp.yaml, src/itp.rs, src/system.rs.
+- Gate GREEN (exit 0). Committing. Left: src/outcome.rs etc. 'Design point ... of PLAN.md' comments not in the 18 lines; reported, not changed.
