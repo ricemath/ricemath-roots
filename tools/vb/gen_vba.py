@@ -19,6 +19,12 @@ SCALAR = {
     "int32_t": "ByVal {n} As Long",
     "uint32_t": "ByVal {n} As Long",
     "void *": "ByVal {n} As LongPtr",
+    "size_t": "ByVal {n} As LongPtr",
+    "double *": "ByVal {n} As LongPtr",
+    "const double *": "ByVal {n} As LongPtr",
+    "float *": "ByVal {n} As LongPtr",
+    "const float *": "ByVal {n} As LongPtr",
+    "uint32_t *": "ByVal {n} As LongPtr",
 }
 STRUCTS = {
     "rm_roots_options": "RmOptions",
