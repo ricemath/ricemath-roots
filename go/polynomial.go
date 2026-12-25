@@ -13,12 +13,15 @@ func (a Complex[T]) isZero() bool { return a.Re == 0 && a.Im == 0 }
 func (a Complex[T]) add(o Complex[T]) Complex[T] {
 	return Complex[T]{a.Re + o.Re, a.Im + o.Im}
 }
+
 func (a Complex[T]) sub(o Complex[T]) Complex[T] {
 	return Complex[T]{a.Re - o.Re, a.Im - o.Im}
 }
+
 func (a Complex[T]) mul(o Complex[T]) Complex[T] {
 	return Complex[T]{T(a.Re*o.Re) - T(a.Im*o.Im), T(a.Re*o.Im) + T(a.Im*o.Re)}
 }
+
 func (a Complex[T]) div(d Complex[T]) Complex[T] {
 	if fabs(d.Re) >= fabs(d.Im) {
 		r := d.Im / d.Re
