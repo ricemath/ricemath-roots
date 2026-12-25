@@ -205,6 +205,52 @@ int32_t rm_roots_polynomial_errors_f32(const float *coefficients, size_t count, 
     const float *im, float *errors, rm_roots_error_f32 *detail);
 /* Work buffer length in elements for a polynomial of the given degree. */
 size_t rm_roots_polynomial_work_len(size_t degree);
+/* Systems of n equations in n unknowns (n from 1 to 50).
+ * A system callback reads n values at x, writes n residuals (or the row-major
+ * n*n Jacobian, out[i*n+j] = dF_i/dx_j) at out, and returns nonzero; it returns 0
+ * when the point is not allowed (status 3). The solver writes the root into the
+ * caller's x buffer and the residuals into fx (may be null). work holds
+ * rm_roots_system_work_len(n) values. scale and step in the options are null or
+ * hold n values above 0. Status 0 writes *out; stop is 1 residual, 2 step,
+ * 3 no progress, 4 evaluation limit. A non-null detail is written for every status.
+ * The callback must not unwind or longjmp out of the library. */
+#define RM_ROOTS_MAX_UNKNOWNS 50
+typedef int32_t (*rm_roots_system_fn)(const double *x, double *out, void *ctx);
+typedef int32_t (*rm_roots_system_fn_f32)(const float *x, float *out, void *ctx);
+typedef struct rm_roots_system_options {
+    double f_tol; double x_tol; uint32_t max_evals; const double *scale; const double *step;
+} rm_roots_system_options;
+typedef struct rm_roots_system_options_f32 {
+    float f_tol; float x_tol; uint32_t max_evals; const float *scale; const float *step;
+} rm_roots_system_options_f32;
+typedef struct rm_roots_system_result {
+    double residual; double condition;
+    uint32_t iterations; uint32_t evaluations; uint32_t jacobian_evaluations; int32_t stop;
+} rm_roots_system_result;
+typedef struct rm_roots_system_result_f32 {
+    float residual; float condition;
+    uint32_t iterations; uint32_t evaluations; uint32_t jacobian_evaluations; int32_t stop;
+} rm_roots_system_result_f32;
+/* Work buffer length 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
+uint32_t rm_roots_system_work_len(uint32_t n);
+/* Writes default system options. Statuses: 0, 5. */
+int32_t rm_roots_system_options_default(rm_roots_system_options *out);
+int32_t rm_roots_system_options_default_f32(rm_roots_system_options_f32 *out);
+/* Solves F(x) = 0 with a difference Jacobian. Statuses: 0, 2, 3, 5, 6, 7. */
+int32_t rm_roots_solve_system(rm_roots_system_fn f, void *ctx, uint32_t n, double *x,
+    double *fx, const rm_roots_system_options *options, double *work, uint32_t work_len,
+    rm_roots_system_result *out, rm_roots_error *detail);
+int32_t rm_roots_solve_system_f32(rm_roots_system_fn_f32 f, void *ctx, uint32_t n, float *x,
+    float *fx, const rm_roots_system_options_f32 *options, float *work, uint32_t work_len,
+    rm_roots_system_result_f32 *out, rm_roots_error_f32 *detail);
+/* Solves F(x) = 0 with the Jacobian of the caller. Statuses: 0, 2, 3, 5, 6, 7. */
+int32_t rm_roots_solve_system_with_jacobian(rm_roots_system_fn f, rm_roots_system_fn jac,
+    void *ctx, uint32_t n, double *x, double *fx, const rm_roots_system_options *options,
+    double *work, uint32_t work_len, rm_roots_system_result *out, rm_roots_error *detail);
+int32_t rm_roots_solve_system_with_jacobian_f32(rm_roots_system_fn_f32 f,
+    rm_roots_system_fn_f32 jac, void *ctx, uint32_t n, float *x, float *fx,
+    const rm_roots_system_options_f32 *options, float *work, uint32_t work_len,
+    rm_roots_system_result_f32 *out, rm_roots_error_f32 *detail);
 /* Returns the static status name, or "unknown" for an unrecognized code. */
 const char *rm_roots_status_name(int32_t status);
 /* Returns the static, nonempty core version string. */

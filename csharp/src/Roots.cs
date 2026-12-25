@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace RiceMath.Roots;
 
 /// <summary>Root finding over the C library ricemath_roots_capi.</summary>
-public static unsafe class Roots
+public static unsafe partial class Roots
 {
     private sealed class Context<TFunc>(TFunc function)
         where TFunc : Delegate

@@ -96,3 +96,45 @@ roots_polynomial_errors <- function(coefficients, re, im, single = FALSE,
   .poly(3L, coefficients, re, im, single = single, on_error = on_error)
 }
 roots_polynomial_work_len <- function(degree) .Call(rm_r_poly_work_len, as.integer(degree))
+
+# Systems of n equations in n unknowns (n from 1 to 50). f(x) returns the n residuals, jac(x) the
+# n*n Jacobian row by row; an R error or a wrong length is reported as a refused point.
+roots_system_options_default <- function(single = FALSE) {
+  stats::setNames(.Call(rm_r_system_options_default, isTRUE(single)), c("f_tol", "x_tol", "max_evals"))
+}
+roots_system_work_len <- function(n) .Call(rm_r_system_work_len, as.integer(n))
+.system <- function(f, jac, x0, f_tol, x_tol, max_evals, scale, step, single, on_error) {
+  stopifnot(is.function(f), is.null(jac) || is.function(jac))
+  on_error <- match.arg(on_error, c("stop", "status"))
+  o <- roots_system_options_default(single)
+  if (!is.null(f_tol)) o[["f_tol"]] <- f_tol
+  if (!is.null(x_tol)) o[["x_tol"]] <- x_tol
+  if (!is.null(max_evals)) o[["max_evals"]] <- max_evals
+  x0 <- as.numeric(x0)
+  n <- length(x0)
+  raw <- .Call(rm_r_solve_system, f, jac, x0, as.numeric(o),
+               if (is.null(scale)) NULL else as.numeric(scale),
+               if (is.null(step)) NULL else as.numeric(step), isTRUE(single))
+  st <- raw[[1]]
+  v <- raw[[2]]
+  out <- list(status = st, status_name = roots_status_name(st),
+              x = v[seq_len(n)], f = v[n + seq_len(n)],
+              stop = c("residual", "step", "no_progress", "evaluation_limit")[v[2 * n + 6]],
+              residual = v[2 * n + 1], condition = v[2 * n + 2], iterations = v[2 * n + 3],
+              evaluations = v[2 * n + 4], jacobian_evaluations = v[2 * n + 5], reason = raw[[3]])
+  if (st == 0L || on_error == "status") return(out)
+  msg <- if (isTRUE(raw[[4]])) "the R callback failed or returned a wrong count of numbers" else
+    paste0("system solver status ", st, " (", out$status_name, ")")
+  stop(structure(class = c("ricemath_roots_error", "error", "condition"),
+                 list(message = msg, call = NULL, status = st, result = out)))
+}
+roots_solve_system <- function(f, x0, f_tol = NULL, x_tol = NULL, max_evals = NULL, scale = NULL,
+                               step = NULL, single = FALSE, on_error = c("stop", "status")) {
+  .system(f, NULL, x0, f_tol, x_tol, max_evals, scale, step, single, on_error[1])
+}
+roots_solve_system_with_jacobian <- function(f, jac, x0, f_tol = NULL, x_tol = NULL,
+                                             max_evals = NULL, scale = NULL, step = NULL,
+                                             single = FALSE, on_error = c("stop", "status")) {
+  stopifnot(is.function(jac))
+  .system(f, jac, x0, f_tol, x_tol, max_evals, scale, step, single, on_error[1])
+}

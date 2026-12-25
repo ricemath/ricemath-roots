@@ -38,6 +38,10 @@ STRUCTS = {
 }
 
 
+# The VBA module has no system solver yet: the struct types of these calls have no VBA form.
+NOT_IN_VBA = re.compile(r"rm_roots_(solve_system\w*|system_options_default\w*)")
+
+
 def fail(message: str) -> NoReturn:
     """Stop with a message."""
     raise SystemExit(message)
@@ -75,7 +79,8 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
                         mm.group(2),
                     )
                 )
-        out.append((m.group(2), m.group(1).strip(), params))
+        if not NOT_IN_VBA.fullmatch(m.group(2)):
+            out.append((m.group(2), m.group(1).strip(), params))
     return out
 
 

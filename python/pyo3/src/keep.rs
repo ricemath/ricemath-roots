@@ -3,7 +3,11 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function, so the linker keeps the exports.
 #[used]
+<<<<<<< HEAD
 pub(crate) static KEEP: [AtomicPtr<()>; 48] = [
+=======
+pub(crate) static KEEP: [AtomicPtr<()>; 46] = [
+>>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_options_default_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_bisect as *mut ()),
@@ -42,6 +46,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 48] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_halley_detail_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_expand_bracket_detail_f32 as *mut ()),
+<<<<<<< HEAD
     AtomicPtr::new(ricemath_roots_capi::rm_roots_quadratic as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_cubic as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial as *mut ()),
@@ -50,6 +55,14 @@ pub(crate) static KEEP: [AtomicPtr<()>; 48] = [
     AtomicPtr::new(ricemath_roots_capi::rm_roots_cubic_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial_f32 as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_polynomial_errors_f32 as *mut ()),
+=======
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_system_options_default as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_system_options_default_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_solve_system as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_solve_system_f32 as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_solve_system_with_jacobian as *mut ()),
+    AtomicPtr::new(ricemath_roots_capi::rm_roots_solve_system_with_jacobian_f32 as *mut ()),
+>>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
     AtomicPtr::new(ricemath_roots_capi::rm_roots_status_name as *mut ()),
     AtomicPtr::new(ricemath_roots_capi::rm_roots_version as *mut ()),
 ];

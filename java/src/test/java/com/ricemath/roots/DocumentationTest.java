@@ -21,8 +21,8 @@ public final class DocumentationTest {
         int count = 0;
         while (blocks.find()) {
             String code = blocks.group(1), expected = blocks.group(2);
-            String name = count == 0 ? "Example" : "ErrorExample";
-            if (count > 0) code = "import com.ricemath.roots.Roots;\npublic class " + name
+            String name = count == 0 ? "Example" : count == 1 ? "ErrorExample" : "SystemExample";
+            if (count == 1) code = "import com.ricemath.roots.Roots;\npublic class " + name
                     + " { public static void main(String[] args) {\n" + code + "\n}}\n";
             Path source = folder.resolve(name + ".java"); Files.writeString(source, code);
             int status = ToolProvider.getSystemJavaCompiler().run(null, null, null, "--release", "22",

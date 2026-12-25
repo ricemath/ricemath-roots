@@ -16,8 +16,12 @@ ERRORS += ("InvalidInputError", "IterationLimitError")
 
 
 def public_names() -> list[str]:
-    """Return the public names of the ctypes layer that both backends serve."""
-    return [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
+    """Return the public names both backends serve (the system solvers are ctypes only)."""
+    return [
+        name
+        for name in pyrmathroots.__all__
+        if name != "LibraryNotFoundError" and "system" not in name.lower()
+    ]
 
 
 def parameters(value: Callable[..., object]) -> list[tuple[str, object, object]]:

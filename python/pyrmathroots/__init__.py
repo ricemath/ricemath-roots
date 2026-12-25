@@ -81,6 +81,20 @@ else:
 
     BACKEND = "ctypes"
 
+# The system solvers always use ctypes over the C library; the compiled module has no system
+# functions yet (see docs/python.md).
+from ._system import (
+    SystemOptions,
+    SystemRoot,
+    SystemStop,
+    default_system_options,
+    default_system_options_f32,
+    solve_system,
+    solve_system_f32,
+    solve_system_with_jacobian,
+    solve_system_with_jacobian_f32,
+)
+
 __all__ = [
     "Bracket",
     "InvalidInputError",
@@ -92,6 +106,9 @@ __all__ = [
     "Root",
     "RootsError",
     "Stop",
+    "SystemOptions",
+    "SystemRoot",
+    "SystemStop",
     "bisect",
     "bisect_f32",
     "brent",
@@ -100,6 +117,8 @@ __all__ = [
     "chandrupatla_f32",
     "default_options",
     "default_options_f32",
+    "default_system_options",
+    "default_system_options_f32",
     "expand_bracket",
     "expand_bracket_f32",
     "halley",
@@ -110,6 +129,10 @@ __all__ = [
     "newton_f32",
     "ridders",
     "ridders_f32",
+    "solve_system",
+    "solve_system_f32",
+    "solve_system_with_jacobian",
+    "solve_system_with_jacobian_f32",
     "toms748",
     "toms748_f32",
 ]

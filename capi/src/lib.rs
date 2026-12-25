@@ -468,6 +468,7 @@ expansion_export!(
     rm_roots_expand_bracket_f32,
     rm_roots_expand_bracket_detail_f32
 );
+<<<<<<< HEAD
 // The caller guarantees that each non-null pointer is aligned, valid for the stated count and
 // free of data races. Polynomial exports: no callback; the detail is nullable.
 unsafe fn poly_slice<'a, T>(p: *const T, n: usize) -> Option<&'a [T]> {
@@ -648,11 +649,166 @@ macro_rules! polynomial_exports {
                             .collect();
                         ricemath_roots::polynomial::polynomial_root_errors(c, &roots, errors)
                     })
+=======
+/// System callback: reads n values at `x`, writes n values (or n*n for a Jacobian) at `out`,
+/// returns nonzero, or 0 when the point is not allowed. It must not unwind.
+pub type RmRootsSystemFn<T> =
+    Option<unsafe extern "C" fn(x: *const T, out: *mut T, ctx: *mut c_void) -> i32>;
+/// C options of the system solvers; null `scale` and `step` use the defaults.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmRootsSystemOptions<T> {
+    /// Residual tolerance.
+    pub f_tol: T,
+    /// Step tolerance.
+    pub x_tol: T,
+    /// Limit of calls of f.
+    pub max_evals: u32,
+    /// Null or n scale values above 0.
+    pub scale: *const T,
+    /// Null or n difference steps above 0.
+    pub step: *const T,
+}
+/// C result of the system solvers (the root is in the caller's x buffer).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmRootsSystemResult<T> {
+    /// Largest absolute residual.
+    pub residual: T,
+    /// Condition estimate of the scaled Jacobian.
+    pub condition: T,
+    /// Step count.
+    pub iterations: u32,
+    /// Calls of f.
+    pub evaluations: u32,
+    /// Calls of the Jacobian.
+    pub jacobian_evaluations: u32,
+    /// Stop code: 1 residual, 2 step, 3 no progress, 4 evaluation limit.
+    pub stop: i32,
+}
+/// Most unknowns of a system.
+pub const RM_ROOTS_MAX_UNKNOWNS: u32 = 50;
+/// Length of the work buffer for `n` unknowns (0 for n outside 1 to 50).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_system_work_len(n: u32) -> u32 {
+    if (1..=RM_ROOTS_MAX_UNKNOWNS).contains(&n) {
+        2 * n * n + 11 * n
+    } else {
+        0
+    }
+}
+fn system_stop_code(stop: ricemath_roots::system::SystemStop) -> i32 {
+    use ricemath_roots::system::SystemStop;
+    match stop {
+        SystemStop::Residual => 1,
+        SystemStop::Step => 2,
+        SystemStop::NoProgress => 3,
+        SystemStop::EvaluationLimit => 4,
+        _ => 0,
+    }
+}
+macro_rules! system_exports {
+    ($t:ty, $defaults:ident, $solve:ident, $jac:ident) => {
+        /// Writes default system options (null scale and step).
+        /// # Safety
+        /// A non-null out must be aligned and writable for one options value.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $defaults(out: *mut RmRootsSystemOptions<$t>) -> i32 {
+            if out.is_null() {
+                return RM_ROOTS_NULL_POINTER;
+            }
+            let o = ricemath_roots::system::SystemOptions::<$t>::default();
+            // SAFETY: the caller guarantees a valid output pointer.
+            unsafe {
+                out.write(RmRootsSystemOptions {
+                    f_tol: o.f_tol,
+                    x_tol: o.x_tol,
+                    max_evals: o.max_evals,
+                    scale: core::ptr::null(),
+                    step: core::ptr::null(),
+                })
+            };
+            RM_ROOTS_OK
+        }
+        /// Solves F(x) = 0 with a difference Jacobian. x holds n start values and
+        /// receives the root; fx (may be null) receives n residuals; work has
+        /// `work_len` values. Writes out on status 0 only. A non-null detail is always written.
+        /// # Safety
+        /// Pointers must be valid for their sizes, aligned and free of races; scale
+        /// and step hold n values when not null. The callback must not unwind.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $solve(
+            f: RmRootsSystemFn<$t>,
+            ctx: *mut c_void,
+            n: u32,
+            x: *mut $t,
+            fx: *mut $t,
+            options: *const RmRootsSystemOptions<$t>,
+            work: *mut $t,
+            work_len: u32,
+            out: *mut RmRootsSystemResult<$t>,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            // SAFETY: the export's caller guarantees the pointer and callback contracts.
+            unsafe {
+                system_run(&SystemCall {
+                    f,
+                    jac: None,
+                    ctx,
+                    n,
+                    x,
+                    fx,
+                    options,
+                    work,
+                    work_len,
+                    out,
+                    detail,
+                })
+            }
+        }
+        /// Like the function without a Jacobian, with the row-major n*n Jacobian
+        /// from `jac` (`out[i*n+j] = dF_i/dx_j`).
+        /// # Safety
+        /// The contracts of the function without a Jacobian apply to both callbacks.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $jac(
+            f: RmRootsSystemFn<$t>,
+            jac: RmRootsSystemFn<$t>,
+            ctx: *mut c_void,
+            n: u32,
+            x: *mut $t,
+            fx: *mut $t,
+            options: *const RmRootsSystemOptions<$t>,
+            work: *mut $t,
+            work_len: u32,
+            out: *mut RmRootsSystemResult<$t>,
+            detail: *mut RmRootsError<$t>,
+        ) -> i32 {
+            if jac.is_none() {
+                // SAFETY: detail validity is guaranteed by the caller.
+                return unsafe { with_detail(detail, |_| RM_ROOTS_NULL_POINTER) };
+            }
+            // SAFETY: the export's caller guarantees the pointer and callback contracts.
+            unsafe {
+                system_run(&SystemCall {
+                    f,
+                    jac,
+                    ctx,
+                    n,
+                    x,
+                    fx,
+                    options,
+                    work,
+                    work_len,
+                    out,
+                    detail,
+>>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
                 })
             }
         }
     };
 }
+<<<<<<< HEAD
 polynomial_exports!(
     f64,
     rm_roots_quadratic,
@@ -671,6 +827,124 @@ polynomial_exports!(
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_polynomial_work_len(degree: usize) -> usize {
     ricemath_roots::polynomial::polynomial_roots_work_len(degree)
+=======
+system_exports!(
+    f64,
+    rm_roots_system_options_default,
+    rm_roots_solve_system,
+    rm_roots_solve_system_with_jacobian
+);
+system_exports!(
+    f32,
+    rm_roots_system_options_default_f32,
+    rm_roots_solve_system_f32,
+    rm_roots_solve_system_with_jacobian_f32
+);
+/// The arguments of one system solver export.
+struct SystemCall<T: Float> {
+    f: RmRootsSystemFn<T>,
+    jac: RmRootsSystemFn<T>,
+    ctx: *mut c_void,
+    n: u32,
+    x: *mut T,
+    fx: *mut T,
+    options: *const RmRootsSystemOptions<T>,
+    work: *mut T,
+    work_len: u32,
+    out: *mut RmRootsSystemResult<T>,
+    detail: *mut RmRootsError<T>,
+}
+// The caller guarantees valid pointers and callable callbacks, as for the exports.
+unsafe fn system_run<T: Float>(call: &SystemCall<T>) -> i32 {
+    use ricemath_roots::system::{SystemOptions, solve_system, solve_system_with_jacobian};
+    let SystemCall {
+        f,
+        jac,
+        ctx,
+        n,
+        x,
+        fx,
+        options,
+        work,
+        work_len,
+        out,
+        detail,
+    } = *call;
+    let body = |data: &mut RmRootsError<T>| {
+        let Some(f) = f else {
+            return RM_ROOTS_NULL_POINTER;
+        };
+        if x.is_null() || options.is_null() || out.is_null() || work.is_null() {
+            return RM_ROOTS_NULL_POINTER;
+        }
+        if !(1..=RM_ROOTS_MAX_UNKNOWNS).contains(&n) {
+            return error_detail(
+                data,
+                Error::InvalidInput {
+                    reason: "n outside 1 to 50",
+                },
+            );
+        }
+        let len = n as usize;
+        // SAFETY: non-null options points to an initialized, aligned caller value.
+        let input = unsafe { *options };
+        // SAFETY: scale and step hold n values when not null (caller contract).
+        let scale = (!input.scale.is_null())
+            .then(|| unsafe { core::slice::from_raw_parts(input.scale, len) });
+        // SAFETY: as above.
+        let step = (!input.step.is_null())
+            .then(|| unsafe { core::slice::from_raw_parts(input.step, len) });
+        let mut o = SystemOptions::<T>::default();
+        o.f_tol = input.f_tol;
+        o.x_tol = input.x_tol;
+        o.max_evals = input.max_evals;
+        o.scale = scale;
+        o.step = step;
+        // SAFETY: x holds n values and work holds work_len values (caller contract).
+        let xs = unsafe { core::slice::from_raw_parts_mut(x, len) };
+        // SAFETY: as above.
+        let ws = unsafe { core::slice::from_raw_parts_mut(work, work_len as usize) };
+        let call_f = |p: &[T], q: &mut [T]| {
+            // SAFETY: the callback contract; p has n values and q has room for n.
+            unsafe { f(p.as_ptr(), q.as_mut_ptr(), ctx) != 0 }
+        };
+        let run = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| match jac {
+            Some(g) => solve_system_with_jacobian(
+                call_f,
+                // SAFETY: the callback contract; q has room for n*n values.
+                |p: &[T], q: &mut [T]| unsafe { g(p.as_ptr(), q.as_mut_ptr(), ctx) != 0 },
+                xs,
+                &o,
+                ws,
+            ),
+            None => solve_system(call_f, xs, &o, ws),
+        }));
+        match run {
+            Ok(Ok(r)) => {
+                if !fx.is_null() {
+                    // SAFETY: fx holds n values when not null (caller contract).
+                    unsafe { core::slice::from_raw_parts_mut(fx, len) }.copy_from_slice(r.f());
+                }
+                // SAFETY: non-null out is aligned and writable.
+                unsafe {
+                    out.write(RmRootsSystemResult {
+                        residual: r.residual,
+                        condition: r.condition,
+                        iterations: r.iterations,
+                        evaluations: r.evaluations,
+                        jacobian_evaluations: r.jacobian_evaluations,
+                        stop: system_stop_code(r.stop),
+                    });
+                }
+                RM_ROOTS_OK
+            }
+            Ok(Err(e)) => error_detail(data, e),
+            Err(_) => RM_ROOTS_PANIC,
+        }
+    };
+    // SAFETY: the caller guarantees valid detail storage.
+    unsafe { with_detail(detail, body) }
+>>>>>>> a778b3a24cb96e66de9ddd9f57a23f00ce165d22
 }
 /// Returns a static nul-terminated status name.
 #[unsafe(no_mangle)]
