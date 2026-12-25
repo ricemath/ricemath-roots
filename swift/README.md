@@ -190,9 +190,9 @@ The `_f32` functions are the calls with `Float`. The `_detail` functions fill th
 every call uses them, so every failure carries the fields of the C error detail.
 `rm_roots_options_default` and `rm_roots_options_default_f32` are `defaultOptions(for:)`.
 
-Not in this language: attach_derivative
+Not in this language: attach_derivative rm_roots_quadratic rm_roots_cubic rm_roots_polynomial rm_roots_polynomial_errors rm_roots_quadratic_f32 rm_roots_cubic_f32 rm_roots_polynomial_f32 rm_roots_polynomial_errors_f32
 
-The C header has no `attach_derivative` function.
+The C header has no `attach_derivative` function. The Swift package does not wrap the polynomial functions yet; the Java, C#, Python and Perl packages have them.
 
 ## Source
 
