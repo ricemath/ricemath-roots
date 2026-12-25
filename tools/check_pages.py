@@ -12,7 +12,8 @@ U = R + "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
-    "Java|java/README.md;Ada|docs/ada.md;Kotlin|kotlin/README.md;Fortran|#fortran;COBOL|cobol/README.md;"
+    "Java|java/README.md;Ada|docs/ada.md;Kotlin|kotlin/README.md;Fortran|#fortran;"
+    "COBOL|cobol/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;Excel|#excel;PHP|php/README.md;"
     "Swift|swift/README.md;Visual Basic|vb/README.md"
 )
@@ -237,8 +238,10 @@ def self_test() -> None:
     )
     reg = "# Install\n\n```sh\ncomposer require ricemath/roots\n```\n"
     hits = registry_faults("php/README.md", reg, ["composer require ricemath/"])
-    expect(hits == ["php/README.md:4: install command names a package registry: composer require ricemath/"], "registry line named")
-    expect(registry_faults("vb/README.md", "dotnet add package RiceMath.Roots\n", ["dotnet add package RiceMath."]) != [], "dotnet registry line")
+    want = "php/README.md:4: install command names a package registry: composer require ricemath/"
+    expect(hits == [want], "registry line named")
+    dotnet = "dotnet add package RiceMath.Roots\n"
+    expect(registry_faults("vb/README.md", dotnet, ["dotnet add package RiceMath."]) != [], "dotnet")
     expect(registry_faults("php/README.md", "Use a Composer path repository.\n") == [], "path install accepted")
     expect(registry_faults("php/README.md", reg, []) == [], "empty list accepts")
     print("check_pages self-test: 10 fault cases found, 5 correct cases accepted")
