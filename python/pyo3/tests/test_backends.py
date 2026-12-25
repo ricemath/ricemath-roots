@@ -17,7 +17,7 @@ ERRORS += ("InvalidInputError", "IterationLimitError")
 
 
 def public_names() -> list[str]:
-    """Return the public names both backends serve (the Sturm functions and the system solvers are ctypes only)."""
+    """Return the public names both backends serve (Sturm and system functions are ctypes only)."""
     names = [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
     return [
         n

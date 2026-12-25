@@ -95,6 +95,7 @@ from ._sturm import (
     root_bound,
     sign_changes,
 )
+
 # The system solvers always use ctypes over the C library; the compiled module has no system
 # functions yet (see docs/python.md).
 from ._system import (
