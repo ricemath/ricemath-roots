@@ -1,6 +1,8 @@
 #ifndef RICEMATH_MEX_CORE_H
 #define RICEMATH_MEX_CORE_H
 #include <mex.h>
+#include <string.h>
+#include <math.h>
 #include "ricemath_roots.h"
 typedef struct { mxArray *handle; int failed; } rm_context;
 typedef struct {

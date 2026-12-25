@@ -1,0 +1,16 @@
+function varargout = solve_system(f, x0, varargin)
+    % SOLVE_SYSTEM Usage: [x, fx, info] = ricemath.roots.solve_system(f, x0, opts).
+    % Output: solution, residual vector, info struct. Errors: core status or callback exception.
+    % Copyright (c) 2026 Kevin J. Rice
+    if exist('OCTAVE_VERSION', 'builtin')
+        saved_path = path();
+        cleanup = onCleanup(@() path(saved_path));
+        addpath(fullfile(fileparts(mfilename('fullpath')), 'private'));
+    end
+    if isempty(varargin)
+        opts = ricemath_roots_mex('system_default_options');
+    else
+        opts = varargin{1};
+    end
+    [varargout{1:nargout}] = call_system('solve_system', f, x0, opts);
+end
