@@ -687,6 +687,7 @@ else
   node tools/wasm-replay/check-types.mjs target/wasm/ricemath_roots_wasm.wasm
   node tools/wasm-replay/smoke.mjs target/wasm/ricemath_roots_wasm.wasm
   node --test wasm/tests/readme.mjs
+  RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/system.mjs
   RICEMATH_ROOTS_WASM="$PWD/target/wasm/ricemath_roots_wasm.wasm" node --test wasm/tests/typescript/consumer.mjs
 fi
 
