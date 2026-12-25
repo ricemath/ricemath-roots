@@ -113,13 +113,13 @@ internal static unsafe partial class Native
         float* x, float* fx, SystemOptionsF32C* options, float* work, uint workLen, SystemResultF32C* output, ErrorF32* detail);
 }
 
-/// <summary>Systems of n nonlinear equations in n unknowns (n from 1 to 50).</summary>
-public static unsafe class Systems
+// Systems of n nonlinear equations in n unknowns (n from 1 to 50), part of the Roots class.
+public static unsafe partial class Roots
 {
     /// <summary>The largest number of unknowns.</summary>
     public const int MaxUnknowns = 50;
 
-    private sealed class Context<T>(int n, Delegate f, Delegate? jac)
+    private sealed class SysContext<T>(int n, Delegate f, Delegate? jac)
     {
         public readonly int N = n;
         public readonly Delegate F = f;
@@ -127,14 +127,14 @@ public static unsafe class Systems
         public Exception? Failure;
     }
 
-    private static Context<T> Target<T>(void* ctx) => (Context<T>)GCHandle.FromIntPtr((IntPtr)ctx).Target!;
+    private static SysContext<T> SysTarget<T>(void* ctx) => (SysContext<T>)GCHandle.FromIntPtr((IntPtr)ctx).Target!;
 
-    private static int Run<T>(void* ctx, T* x, T* output, bool jacobian, Func<Context<T>, int, int> call)
+    private static int Run<T>(void* ctx, T* x, T* output, bool jacobian, Func<SysContext<T>, int, int> call)
         where T : unmanaged
     {
         _ = x;
         _ = output;
-        var c = Target<T>(ctx);
+        var c = SysTarget<T>(ctx);
         if (c.Failure is not null)
         {
             return 0;
@@ -168,7 +168,7 @@ public static unsafe class Systems
         ((SystemFunctionF32)c.Jac!)(new ReadOnlySpan<float>(x, c.N), new Span<float>(output, rows)) ? 1 : 0);
 
     /// <summary>Returns the default system options of the C library (double).</summary>
-    public static SystemOptions OptionsDefault()
+    public static SystemOptions SystemOptionsDefault()
     {
         LibraryLoader.Install();
         Native.SystemOptionsC o = default;
@@ -177,7 +177,7 @@ public static unsafe class Systems
     }
 
     /// <summary>Returns the default system options of the C library (float).</summary>
-    public static SystemOptionsF32 OptionsDefaultF32()
+    public static SystemOptionsF32 SystemOptionsDefaultF32()
     {
         LibraryLoader.Install();
         Native.SystemOptionsF32C o = default;
@@ -185,10 +185,10 @@ public static unsafe class Systems
         return new SystemOptionsF32(o.FTol, o.XTol, o.MaxEvals);
     }
 
-    private static RootsException Invalid(string reason) =>
+    private static RootsException SysInvalid(string reason) =>
         new(ErrorKind.InvalidInput, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, reason);
 
-    private static void Fail(int status, int kind, double x, double value, string reason) =>
+    private static void SysFail(int status, int kind, double x, double value, string reason) =>
         throw new RootsException(RootsException.FromKind(kind), x, value, double.NaN, double.NaN, double.NaN, double.NaN, reason);
 
     private static string ReasonOf(byte* reason)
@@ -217,19 +217,19 @@ public static unsafe class Systems
         int n = x0.Length;
         if (n is < 1 or > MaxUnknowns)
         {
-            throw Invalid("n outside 1 to 50");
+            throw SysInvalid("n outside 1 to 50");
         }
 
-        var v = options ?? OptionsDefault();
+        var v = options ?? SystemOptionsDefault();
         if (v.Scale is { } sc && sc.Length != n || v.Step is { } st && st.Length != n)
         {
-            throw Invalid("scale and step need n values");
+            throw SysInvalid("scale and step need n values");
         }
 
         var x = (double[])x0.Clone();
         var fx = new double[n];
         var work = new double[Native.SystemWorkLen((uint)n)];
-        var ctx = new Context<double>(n, f, jac);
+        var ctx = new SysContext<double>(n, f, jac);
         var handle = GCHandle.Alloc(ctx);
         try
         {
@@ -252,7 +252,7 @@ public static unsafe class Systems
 
             if (status != 0)
             {
-                Fail(status, status, e.X, e.Value, ReasonOf(e.Reason));
+                SysFail(status, status, e.X, e.Value, ReasonOf(e.Reason));
             }
 
             return new SystemRoot(x, fx, (SystemStop)r.Stop, r.Residual, r.Condition, r.Iterations, r.Evaluations, r.JacobianEvaluations);
@@ -264,11 +264,11 @@ public static unsafe class Systems
     }
 
     /// <summary>Solves F(x) = 0 in float with a difference Jacobian.</summary>
-    public static SystemRootF32 SolveSystemF32(SystemFunctionF32 f, float[] x0, SystemOptionsF32? options = null) =>
+    public static SystemRootF32 SolveSystem(SystemFunctionF32 f, float[] x0, SystemOptionsF32? options = null) =>
         SolveF32(f, null, x0, options);
 
     /// <summary>Solves F(x) = 0 in float with the Jacobian of the caller.</summary>
-    public static SystemRootF32 SolveSystemWithJacobianF32(SystemFunctionF32 f, SystemFunctionF32 jac, float[] x0, SystemOptionsF32? options = null)
+    public static SystemRootF32 SolveSystemWithJacobian(SystemFunctionF32 f, SystemFunctionF32 jac, float[] x0, SystemOptionsF32? options = null)
     {
         ArgumentNullException.ThrowIfNull(jac);
         return SolveF32(f, jac, x0, options);
@@ -282,19 +282,19 @@ public static unsafe class Systems
         int n = x0.Length;
         if (n is < 1 or > MaxUnknowns)
         {
-            throw Invalid("n outside 1 to 50");
+            throw SysInvalid("n outside 1 to 50");
         }
 
-        var v = options ?? OptionsDefaultF32();
+        var v = options ?? SystemOptionsDefaultF32();
         if (v.Scale is { } sc && sc.Length != n || v.Step is { } st && st.Length != n)
         {
-            throw Invalid("scale and step need n values");
+            throw SysInvalid("scale and step need n values");
         }
 
         var x = (float[])x0.Clone();
         var fx = new float[n];
         var work = new float[Native.SystemWorkLen((uint)n)];
-        var ctx = new Context<float>(n, f, jac);
+        var ctx = new SysContext<float>(n, f, jac);
         var handle = GCHandle.Alloc(ctx);
         try
         {
@@ -317,7 +317,7 @@ public static unsafe class Systems
 
             if (status != 0)
             {
-                Fail(status, status, e.X, e.Value, ReasonOf(e.Reason));
+                SysFail(status, status, e.X, e.Value, ReasonOf(e.Reason));
             }
 
             return new SystemRootF32(x, fx, (SystemStop)r.Stop, r.Residual, r.Condition, r.Iterations, r.Evaluations, r.JacobianEvaluations);
