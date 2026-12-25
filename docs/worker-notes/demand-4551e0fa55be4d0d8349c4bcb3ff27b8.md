@@ -17,3 +17,4 @@
 - 2026-12-25T14:56:55Z launcher: no commit for 60 s; 1020 s elapsed. Files changed so far: docs/worker-notes/demand-4551e0fa55be4d0d8349c4bcb3ff27b8.md, tools/matlab/gen_mex.py.
 - 2026-12-25T14:57:57Z launcher: no commit for 61 s; 1082 s elapsed. Files changed so far: docs/worker-notes/demand-4551e0fa55be4d0d8349c4bcb3ff27b8.md, tools/matlab/gen_mex.py.
 - MISS_HIT: renamed x0->x_start in solve_system*.m (naming scheme), wrapped 2 long lines; rerunning gate
+- 2026-12-25T14:59:37Z launcher: no commit for 61 s; 1182 s elapsed. Files changed so far: docs/worker-notes/demand-4551e0fa55be4d0d8349c4bcb3ff27b8.md, matlab/+ricemath/+roots/private/call_system.m, matlab/+ricemath/+roots/solve_system.m, matlab/+ricemath/+roots/solve_system_with_jacobian.m, tools/matlab/gen_mex.py.
