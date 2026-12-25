@@ -90,7 +90,7 @@ fn polynomial_export_matches_the_fixture() -> Fallible {
                 work.as_mut_ptr(),
                 work.len(),
                 100,
-                &mut sweeps,
+                core::ptr::addr_of_mut!(sweeps),
                 e.as_mut_ptr(),
             )
         };
@@ -113,9 +113,9 @@ fn polynomial_export_matches_the_fixture() -> Fallible {
         if n == 2 || n == 3 {
             let c = &row.c;
             let (mut qr, mut qi) = ([0.0; 3], [0.0; 3]);
-            // SAFETY: every pointer is valid for the stated count; detail may be null.
-            let s = unsafe {
-                if n == 2 {
+            let s = if n == 2 {
+                // SAFETY: re and im have room for 2 values; detail may be null.
+                unsafe {
                     rm_roots_quadratic(
                         c[2],
                         c[1],
@@ -124,7 +124,10 @@ fn polynomial_export_matches_the_fixture() -> Fallible {
                         qi.as_mut_ptr(),
                         core::ptr::null_mut(),
                     )
-                } else {
+                }
+            } else {
+                // SAFETY: re and im have room for 3 values; detail may be null.
+                unsafe {
                     rm_roots_cubic(
                         c[3],
                         c[2],
