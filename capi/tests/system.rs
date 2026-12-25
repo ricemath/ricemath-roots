@@ -1,25 +1,46 @@
 //! C exports of the system solvers against the reference roots of `tests/systems_data`.
+use core::error::Error;
 use core::ffi::c_void;
+use core::mem::MaybeUninit;
 use core::ptr::{null, null_mut};
+use core::slice::{from_raw_parts, from_raw_parts_mut};
+use core::str::FromStr;
 use ricemath_roots_capi::*;
+
+type Res = Result<(), Box<dyn Error>>;
 
 const DATA: &str = include_str!("../../tests/systems_data/systems.tsv");
 
-fn floats(s: &str) -> Vec<f64> {
+fn floats<T: FromStr>(s: &str) -> Result<Vec<T>, Box<dyn Error>> {
     s.split(';')
         .filter(|t| !t.is_empty())
-        .map(|t| t.parse().expect("float"))
+        .map(|t| t.parse::<T>().map_err(|_| "bad float".into()))
         .collect()
 }
 
-/// The start point, the data and the root of a named case.
-fn case(name: &str) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+/// The start point and the root of a named case.
+fn case<T: FromStr>(name: &str) -> Result<(Vec<T>, Vec<f64>), Box<dyn Error>> {
     let line = DATA
         .lines()
         .find(|l| l.split('\t').next() == Some(name))
-        .expect("case");
-    let c: Vec<&str> = line.split('\t').collect();
-    (floats(c[2]), floats(c[3]), floats(c[4]))
+        .ok_or("case")?;
+    let mut c = line.split('\t').skip(2);
+    let start = floats(c.next().ok_or("start")?)?;
+    let _data = c.next().ok_or("data")?;
+    let root = floats(c.next().ok_or("root")?)?;
+    Ok((start, root))
+}
+
+/// Views of the input and output values of a callback.
+///
+/// # Safety
+/// `x` must be readable for `nx` values and `out` writable for `no` values.
+unsafe fn views<'a, T>(x: *const T, nx: usize, out: *mut T, no: usize) -> (&'a [T], &'a mut [T]) {
+    // SAFETY: the caller guarantees nx readable values.
+    let xs = unsafe { from_raw_parts(x, nx) };
+    // SAFETY: the caller guarantees no writable values.
+    let os = unsafe { from_raw_parts_mut(out, no) };
+    (xs, os)
 }
 
 unsafe extern "C" fn rosenbrock(x: *const f64, out: *mut f64, _ctx: *mut c_void) -> i32 {
