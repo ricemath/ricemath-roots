@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems.Solve)
+separate (Ricemath_Roots.Generic_Systems.Solve.Round.Steps)
 procedure Accept_Step (W : in out Workspace) is
    N  : constant Natural := W.N;
    Pp : constant Real := Dot (W.P, W.P, N);

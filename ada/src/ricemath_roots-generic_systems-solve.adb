@@ -1,20 +1,4 @@
 separate (Ricemath_Roots.Generic_Systems)
-function Solve (X0 : Vector; O : System_Options) return System_Outcome is
-   function Check
-     (X0 : Vector; O : System_Options; Reason : out System_Reason)
-      return Boolean
-   is separate;
-   procedure Set_Scales (W : in out Workspace; O : System_Options) is separate;
-   procedure Accept_Step (W : in out Workspace) is separate;
-   procedure Direction
-     (W        : in out Workspace;
-      Singular : out Boolean;
-      Cond     : out Real;
-      Gg       : out Real;
-      Tt       : out Real)
-   is separate;
-   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
-   is separate;
    --  State of the outer loop.
    type Loop_State is record
       Done      : Boolean := False;
@@ -28,33 +12,6 @@ function Solve (X0 : Vector; O : System_Options) return System_Outcome is
       Gg, Tt    : Real := 0.0;
    end record;
 
-   --  Calls F at Pt. A value that is not finite is Not_Finite.
-   procedure Eval
-     (W    : in out Workspace;
-      Pt   : Vector;
-      Res  : out Vector;
-      Kind : out Eval_Kind)
-   is separate;
-   procedure Column
-     (W    : in out Workspace;
-      O    : System_Options;
-      J    : Positive;
-      Done : out Boolean)
-   is separate;
-   procedure Refresh
-     (W : in out Workspace; O : System_Options; Proceed : out Boolean)
-   is separate;
-   procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real)
-   is separate;
-   function Small_Stop (W : Workspace; O : System_Options) return System_Stop;
-   function Finish (W : Workspace; S : Loop_State) return System_Outcome
-   is separate;
-   procedure Steps
-     (W : in out Workspace; O : System_Options; S : in out Loop_State)
-   is separate;
-   procedure Round
-     (W : in out Workspace; O : System_Options; S : in out Loop_State)
-   is separate;
    function Small_Stop (W : Workspace; O : System_Options) return System_Stop
    is (if Max_Abs (W.Fv, W.N) <= Sqrt (Rmax (O.F_Tol, Eps))
        then Step

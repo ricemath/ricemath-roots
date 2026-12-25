@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems.Solve.Direction)
+separate (Ricemath_Roots.Generic_Systems.Solve.Round.Direction)
 procedure Newton_Step (W : in out Workspace) is
    N : constant Natural := W.N;
    S : Real;

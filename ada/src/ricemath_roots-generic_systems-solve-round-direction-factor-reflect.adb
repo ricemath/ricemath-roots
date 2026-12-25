@@ -1,4 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems.Solve.Direction.Factor)
+separate (Ricemath_Roots.Generic_Systems.Solve.Round.Direction.Factor)
 procedure Reflect (W : in out Workspace; K : Positive) is
    N : constant Natural := W.N;
    S : Real;

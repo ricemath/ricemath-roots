@@ -1,6 +1,4 @@
-separate (Ricemath_Roots.Generic_Systems.Solve)
-procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real) is
-   procedure Segment (W : in out Workspace; D : Real) is separate;
+separate (Ricemath_Roots.Generic_Systems.Solve.Round.Steps)
    N     : constant Natural := W.N;
    Gnorm : constant Real := Sqrt (Gg);
    Alpha : constant Real := Gg / Tt;
