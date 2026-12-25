@@ -11,6 +11,9 @@ use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
+    RmRootsSystemOptions, RmRootsSystemResult, rm_roots_solve_system,
+    rm_roots_solve_system_with_jacobian, rm_roots_system_options_default,
+    rm_roots_system_work_len,
     rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
     rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
     rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
@@ -244,6 +247,191 @@ exports!(f32, rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32, rm_roots_wasm_r
     rm_roots_wasm_default_max_iter_f32, rm_roots_options_default_f32, 1, 3, value_f32, d1_f32, d2_f32,
     rm_roots_expand_bracket_f32; 0 => rm_roots_bisect_f32, 1 => rm_roots_brent_f32, 2 => rm_roots_toms748_f32,
     3 => rm_roots_chandrupatla_f32, 4 => rm_roots_itp_f32, 5 => rm_roots_ridders_f32; rm_roots_newton_f32, rm_roots_halley_f32);
+// Systems of equations. The host callback is the same import as for one unknown: it gets the
+// handle and the kind (0 residual, 1 Jacobian) in `x`, reads the point from the `x_in` buffer,
+// writes the values into the `out` buffer and sets slot 0 of its answer to 1 (allowed) or 0
+// (point refused). A throw in the host callback is held by the host and ends in a refused point,
+// so no exception crosses the C call. One system solve at a time: a callback must not start
+// another system solve.
+const SYS_MAX: usize = 50;
+#[repr(C)]
+struct SystemBuffers {
+    n: usize,
+    x: [f64; SYS_MAX],
+    fx: [f64; SYS_MAX],
+    scale: [f64; SYS_MAX],
+    step: [f64; SYS_MAX],
+    x_in: [f64; SYS_MAX],
+    out: [f64; SYS_MAX * SYS_MAX],
+    work: [f64; 2 * SYS_MAX * SYS_MAX + 11 * SYS_MAX],
+    result: RmRootsSystemResult<f64>,
+}
+struct SystemStorage(UnsafeCell<SystemBuffers>);
+// SAFETY: each instance has one thread; native callers must serialize all access.
+unsafe impl Sync for SystemStorage {}
+// SAFETY: the buffers hold only floats and integers; zero is valid for every field.
+static SYSTEM: SystemStorage = SystemStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
+macro_rules! system_field {
+    ($field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        addr32(unsafe { core::ptr::addr_of!((*SYSTEM.0.get()).$field) } as usize)
+    };
+}
+/// Returns the address of a system buffer: 0 x, 1 fx, 2 scale, 3 step, 4 x_in, 5 out, 6 result.
+/// The result holds residual and condition (f64), then iterations, evaluations,
+/// jacobian_evaluations (u32) and stop (i32). An unknown index gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_ptr(which: u32) -> u32 {
+    match which {
+        0 => system_field!(x),
+        1 => system_field!(fx),
+        2 => system_field!(scale),
+        3 => system_field!(step),
+        4 => system_field!(x_in),
+        5 => system_field!(out),
+        6 => system_field!(result),
+        _ => 0,
+    }
+}
+/// Returns `2 n^2 + 11 n`, or 0 for n outside 1 to 50.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_work_len(n: u32) -> u32 {
+    rm_roots_system_work_len(n)
+}
+fn system_defaults() -> RmRootsSystemOptions<f64> {
+    let mut o = RmRootsSystemOptions {
+        f_tol: 0.0,
+        x_tol: 0.0,
+        max_evals: 0,
+        scale: core::ptr::null(),
+        step: core::ptr::null(),
+    };
+    // SAFETY: `o` is a live, aligned, writable options value.
+    unsafe { rm_roots_system_options_default(&raw mut o) };
+    o
+}
+/// Returns the default `f_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_f_tol() -> f64 {
+    system_defaults().f_tol
+}
+/// Returns the default `x_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_x_tol() -> f64 {
+    system_defaults().x_tol
+}
+/// Returns the default call limit of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_max_evals() -> u32 {
+    system_defaults().max_evals
+}
+/// Calls the host for kind 0 (residual) or 1 (Jacobian); copies the answer to `out`.
+fn system_host(kind: f64, x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    let base = SYSTEM.0.get();
+    // SAFETY: only the count is read; no reference spans the host call.
+    let n = unsafe { (*base).n };
+    let len = if kind == 1.0 { n * n } else { n };
+    // SAFETY: the solver passes n readable values; x_in holds 50; the copy is done before the
+    // host call, and no reference to the static is held while the host runs.
+    unsafe {
+        core::ptr::copy_nonoverlapping(x, core::ptr::addr_of_mut!((*base).x_in).cast::<f64>(), n);
+    }
+    let answer = host_call(addr32(ctx.addr()), kind);
+    if answer[0] != 1.0 {
+        return 0;
+    }
+    // SAFETY: `out` holds `len` writable values; the host wrote `len` values into the buffer.
+    unsafe {
+        core::ptr::copy_nonoverlapping(core::ptr::addr_of!((*base).out).cast::<f64>(), out, len);
+    }
+    1
+}
+unsafe extern "C" fn system_f(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(0.0, x, out, ctx)
+}
+unsafe extern "C" fn system_jac(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(1.0, x, out, ctx)
+}
+/// Solves a system of `n` equations. `x` buffer holds the start and receives the root, `fx` the
+/// residual. `jacobian` 1 uses the Jacobian of the host. `use_scale` and `use_step` 1 read the
+/// `scale` and `step` buffers. Returns the C status; the result buffer is written on status 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_solve(
+    jacobian: u32,
+    handle: u32,
+    n: u32,
+    f_tol: f64,
+    x_tol: f64,
+    max_evals: u32,
+    use_scale: u32,
+    use_step: u32,
+) -> i32 {
+    let base = SYSTEM.0.get();
+    let n_used = (n as usize).min(SYS_MAX);
+    // SAFETY: single-thread access; only raw pointers into the static are formed.
+    unsafe {
+        (*base).n = n_used;
+    }
+    let options = RmRootsSystemOptions {
+        f_tol,
+        x_tol,
+        max_evals,
+        // SAFETY: only addresses are formed.
+        scale: if use_scale == 1 {
+            unsafe { core::ptr::addr_of!((*base).scale) }.cast::<f64>()
+        } else {
+            core::ptr::null()
+        },
+        step: if use_step == 1 {
+            unsafe { core::ptr::addr_of!((*base).step) }.cast::<f64>()
+        } else {
+            core::ptr::null()
+        },
+    };
+    let mut result = RmRootsSystemResult::<f64>::default();
+    // SAFETY: the buffers are live statics of the sizes that the C library needs for n <= 50
+    // (a larger n is refused there, because `n` is passed as given); the callbacks do not unwind.
+    let status = unsafe {
+        let ctx = handle as usize as *mut c_void;
+        let x = core::ptr::addr_of_mut!((*base).x).cast::<f64>();
+        let fx = core::ptr::addr_of_mut!((*base).fx).cast::<f64>();
+        let work = core::ptr::addr_of_mut!((*base).work).cast::<f64>();
+        let work_len = u32::try_from(SYS_MAX * SYS_MAX * 2 + 11 * SYS_MAX).unwrap_or(0);
+        if jacobian == 1 {
+            rm_roots_solve_system_with_jacobian(
+                Some(system_f),
+                Some(system_jac),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len.min(rm_roots_system_work_len(n)),
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        } else {
+            rm_roots_solve_system(
+                Some(system_f),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len.min(rm_roots_system_work_len(n)),
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        }
+    };
+    if status == RM_ROOTS_OK {
+        // SAFETY: single-thread access; the result is copied after the solve ends.
+        unsafe { (*base).result = result };
+    }
+    status
+}
 /// Returns the address of a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
