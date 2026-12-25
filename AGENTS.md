@@ -8,8 +8,8 @@
    the behaviour and route X; mpmath for the oracle). To add one: check its licence, then add a row first.
 2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or text), the ACM
    TOMS algorithm 748 Fortran code (ACM licence), GSL and any other GPL or LGPL code, the source of Boost
-   (Boost.Math root finders included). The papers of the methods may be read. SciPy (BSD-3-Clause) and
-   MINPACK (BSD-like) are allowed.
+   (Boost.Math root finders included). The papers of the methods may be read, under rule 6. SciPy
+   (BSD-3-Clause) and MINPACK (BSD-like) are allowed.
 3. Write the Rust code new from the description of the method. SciPy is a reference for behaviour and for
    the oracle, not a text to translate line by line.
 4. Dependencies of the library: `libm` (approved 2026-11-28, owner decision) and `ricemath-core`
@@ -18,6 +18,12 @@
    Tests may call `libm` and `ricemath-core` (normal dependencies).
 5. Code and comments name no build box, no person other than the copyright holder, and no development
    branch.
+6. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source
+   works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and
+   others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace
+   each formula and number to a source that was read; a number from memory is not a source. A free paper
+   gives us the formula, not the right to copy its text, tables or figures. The formula is published in
+   the paper; the paper does not make its text public domain.
 
 ## 2. Fixture rule
 
