@@ -948,7 +948,7 @@ fn horner(c: &[f64], x: f64) -> f64 {
     c.iter().rev().fold(0.0, |acc, &k| acc * x + k)
 }
 
-/// Refines isolating intervals to roots with [`brent`] on the `f64` Horner value of the
+/// Refines isolating intervals to roots with [`crate::brent()`] on the `f64` Horner value of the
 /// square-free part of `c`.
 ///
 /// Each interval is `(lo, hi]` with one simple root, as given by [`isolate_real_roots`].
