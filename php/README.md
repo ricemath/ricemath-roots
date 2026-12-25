@@ -8,11 +8,28 @@ It uses the C library through the PHP FFI extension. It needs PHP 8.2 or newer w
 
 ## Install
 
-Install the package with Composer. It has one requirement, the PHP extension `ext-ffi`, and no other package:
+Build the C library first, from a checkout of the repository:
 
 ```sh
-composer require ricemath/roots
+cargo build --release -p ricemath-roots-capi
 ```
+
+Then add the `php/` folder of the checkout to your project with a Composer path repository. In your
+`composer.json`, put the path to that folder in `url`:
+
+```json
+{
+    "repositories": [
+        { "type": "path", "url": "/path/to/ricemath-roots/php" }
+    ],
+    "require": {
+        "ricemath/roots": "*"
+    }
+}
+```
+
+Then run `composer install`. The package has one requirement, the PHP extension `ext-ffi`, and no other
+package. A package in the Composer registry comes with a later release; until then use the path repository.
 
 The package does not hold the C library. Put the C library for your operating system where the
 loader can find it. The file is `libricemath_roots_capi.so` on Linux, `libricemath_roots_capi.dylib`
