@@ -70,17 +70,14 @@ is( $@, "boom\n", 'callback exception kept' );
 open my $doc, '<', 'docs/perl.md' or croak "perl.md: $!";
 my $text = do { local $/ = undef; <$doc> };
 close $doc or croak $!;
-my ( $code, $want )
-    = $text
-    =~ /```perl\n(use[ ]Math::RiceMath::Roots[ ]qw\(solve_system\);.*?)```\s*<!--[ ]systems[ ]example[ ]output[ ]-->\s*```text\n(.*?)```/sx;
+my $start   = qr/use[ ]Math::RiceMath::Roots[ ]qw\(solve_system\);/x;
+my $opening = qr/```perl\n($start.*?)```\s*/sx;
+my $marker  = qr/<!--[ ]systems[ ]example[ ]output[ ]-->\s*```text\n(.*?)```/sx;
+my ( $code, $want ) = $text =~ /$opening$marker/x;
 ok( defined $code, 'document has the systems example' );
-my $got = q{};
-{
-    open my $out, '>', \$got or croak $!;
-    my $old = select $out;
-    eval "$code; 1" or croak $@;    ## no critic (BuiltinFunctions::ProhibitStringyEval) -- Runs the documented example.
-    select $old;
-    close $out or croak $!;
-}
+open my $pipe, '-|', $^X, '-Iperl/lib', '-e', $code or croak $!;
+my $got = do { local $/ = undef; <$pipe> };
+close $pipe or croak $!;
 is( $got, $want, 'documented output' );
 done_testing();
+1;
