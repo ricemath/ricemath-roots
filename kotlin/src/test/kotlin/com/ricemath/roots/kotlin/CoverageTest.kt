@@ -57,15 +57,19 @@ fun runCoverage() {
     val seen = called.map { it.replace(Regex("^(\\w+?)(F32)?(Detail)?$")) { m ->
         m.groupValues[1] + m.groupValues[3] + m.groupValues[2]
     } }.toSet()
-    val header = Files.readString(Path.of("capi/include/ricemath_roots.h"))
+    val headerPath = System.getenv("RICEMATH_ROOTS_HEADER") ?: "capi/include/ricemath_roots.h"
+    val tablePath = System.getenv("RICEMATH_ROOTS_COVERAGE_TABLE") ?: "docs/language-coverage.md"
+    val header = Files.readString(Path.of(headerPath))
+    val table = Files.readString(Path.of(tablePath))
+    val tabled = Regex("(?m)^\\|\\s*Kotlin\\s*\\|\\s*`?(rm_roots_\\w+)`?\\s*\\|").findAll(table).map { it.groupValues[1] }.toSet()
     val symbols = Regex("(?:int32_t|const char \\*)\\s*(rm_roots_\\w+)\\s*\\(").findAll(header).map { it.groupValues[1] }.toList()
     require(symbols.isNotEmpty(), "no declarations read")
     val source = Files.readString(Path.of("kotlin/src/main/kotlin/com/ricemath/roots/kotlin/Roots.kt"))
     val page = Files.readString(Path.of("kotlin/README.md"))
     for (symbol in symbols) {
         val name = kotlinName(symbol)
-        val excluded = page.contains("Excluded: `$symbol` — ")
-        require(excluded || name in seen, "no Kotlin call and no named reason for $symbol")
+        val excluded = symbol in tabled
+        require(excluded || name in seen, "no Kotlin call and no line in docs/language-coverage.md for $symbol")
         val base = name.replace("Detail", "")
         require(excluded || source.contains("fun $base(") || source.contains("fun ${base.removeSuffix("F32")}F32("), "no Kotlin function for $symbol")
     }

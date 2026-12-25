@@ -279,7 +279,7 @@ the methods, so no separate method is needed in VB.NET.
 
 Not in this language: attach_derivative
 
-Not in Visual Basic: rm_roots_system_work_len rm_roots_system_options_default rm_roots_system_options_default_f32 rm_roots_solve_system rm_roots_solve_system_f32 rm_roots_solve_system_with_jacobian rm_roots_solve_system_with_jacobian_f32
+The functions for systems of equations are not in this language yet; [docs/language-coverage.md](../docs/language-coverage.md) lists each missing C function.
 
 The systems of equations are not in this language yet: the page covers the scalar solvers only.
 
