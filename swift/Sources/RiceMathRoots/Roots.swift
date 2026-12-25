@@ -1,3 +1,5 @@
+import CRiceMathRoots
+
 /// The default options of the C library for `Double` or `Float`.
 public func defaultOptions<T: RootsFloat>(for type: T.Type = T.self) -> RootsOptions<T> {
     T._defaultOptions()
