@@ -17,12 +17,16 @@ well_separated (1 when all roots are real and 1 or more apart).
 
 import hashlib
 import itertools
-from decimal import Decimal, getcontext
+import operator
+from collections.abc import Sequence
+from decimal import Context, Decimal, setcontext
 from fractions import Fraction
 from pathlib import Path
+from typing import TypeVar
 
-getcontext().prec = 40
-SQUARES = {i * i for i in range(50)}
+T = TypeVar("T")
+
+setcontext(Context(prec=40))
 NONSQ = [2, 3, 5, 6, 7, 8, 10]
 
 
@@ -46,12 +50,12 @@ class Rng:
         """Return a float in 0 .. 1."""
         return self.below(1_000_000) / 1_000_000
 
-    def choice(self, items: list[str]) -> str:
+    def choice(self, items: Sequence[T]) -> T:
         """Return one item."""
         return items[self.below(len(items))]
 
 
-Roots = dict[tuple[str, Fraction | tuple[int, int]], Decimal]
+Roots = dict[tuple[str, int, int], Decimal]
 
 
 def polymul(a: list[int], b: list[int]) -> list[int]:
@@ -63,14 +67,14 @@ def polymul(a: list[int], b: list[int]) -> list[int]:
     return out
 
 
-def root_le(kind: str, val: Fraction | tuple[int, int], r: Fraction) -> bool:
-    """Tell if a root is at most r; kind 'q' is a Fraction, kind 's' is (sign, m)."""
+def root_le(key: tuple[str, int, int], r: Fraction) -> bool:
+    """Tell if a root is at most r. Key (q, k, 2): root k/2. Key (s, sign, m): sign*sqrt(m)."""
+    kind, x, y = key
     if kind == "q":
-        return val <= r
-    sign, m = val
-    if sign > 0:
-        return r >= 0 and m <= r * r
-    return r >= 0 or m >= r * r
+        return Fraction(x, y) <= r
+    if x > 0:
+        return r >= 0 and y <= r * r
+    return r >= 0 or y >= r * r
 
 
 def make(rng: Rng) -> tuple[list[int], Roots, bool]:
@@ -88,12 +92,12 @@ def make(rng: Rng) -> tuple[list[int], Roots, bool]:
             if choice in ("lin", "rep"):
                 k = rng.randint(-6, 6)
                 poly = polymul(poly, [-k, 2])
-                roots[("q", Fraction(k, 2))] = Decimal(k) / 2
+                roots[("q", k, 2)] = Decimal(k) / 2
             elif choice == "irr" and room >= 2:
                 m = rng.choice(NONSQ)
                 poly = polymul(poly, [-m, 0, 1])
                 for s in (1, -1):
-                    roots[("s", (s, m))] = s * Decimal(m).sqrt()
+                    roots[("s", s, m)] = s * Decimal(m).sqrt()
             elif choice == "quad" and room >= 2:
                 b = rng.randint(-4, 4)
                 c = rng.randint(b * b // 4 + 1, b * b // 4 + 6)
@@ -105,7 +109,7 @@ def make(rng: Rng) -> tuple[list[int], Roots, bool]:
 
 def count_in(roots: Roots, a: Fraction, b: Fraction) -> int:
     """Count the distinct roots in (a, b]."""
-    return sum(1 for kind, val in roots if root_le(kind, val, b) and not root_le(kind, val, a))
+    return sum(1 for key in roots if root_le(key, b) and not root_le(key, a))
 
 
 def main() -> None:
@@ -114,13 +118,15 @@ def main() -> None:
     rows = []
     for i in range(100):
         poly, roots, has_quad = make(rng)
-        ordered = sorted(roots.items(), key=lambda kv: kv[1])
+        ordered = sorted(roots.items(), key=operator.itemgetter(1))
         ivs = []
         for _ in range(3):
             a = Fraction(rng.randint(-40, 39), rng.randint(1, 4))
             b = a + Fraction(rng.randint(1, 60), rng.randint(1, 4))
             n = count_in(roots, a, b)
-            ivs.append(f"{a.numerator}/{a.denominator},{b.numerator}/{b.denominator}:{n}")
+            ivs.append(
+                f"{a.numerator}/{a.denominator},{b.numerator}/{b.denominator}:{n}"
+            )
         vals = [v for _, v in ordered]
         gaps_ok = all(y - x >= 1 for x, y in itertools.pairwise(vals))
         well = "1" if (gaps_ok and not has_quad) else "0"

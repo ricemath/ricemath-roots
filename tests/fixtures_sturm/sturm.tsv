@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_sturm.py 1.0; seed 20261225; generator sha256 194e9e28f755d0077371cafeb67cabda672178110fc82379b41838cb565c4bd4
+# generator: tools/oracle/gen_sturm.py 1.0; seed 20261225; generator sha256 0c30208295d098e941a5815c9dbd5d9a001d0d9e084364e8537239ad789f1b95
 id	degree	coefficients	distinct_real_roots	real_roots	intervals	well_separated
 sturm-000	2	7,4,1	0		-7/3,-2/1:0;9/4,37/4:0;16/1,76/3:0	0
 sturm-001	3	14,-14,-2,2	3	-2.645751311064590590501615753639;1.000000000000000000000000000000;2.645751311064590590501615753639	-4/1,7/1:3;5/2,85/6:1;27/4,173/12:0	1
