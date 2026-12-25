@@ -58,37 +58,72 @@ unsafe fn guard(
     }
 }
 
-macro_rules! count_export {
-    ($(#[$m:meta])* $name:ident, $call:path) => {
-        $(#[$m])*
-        /// # Safety
-        /// `c` must be valid for `n` reads (null only when `n` is 0); non-null `out` and
-        /// `detail` must be aligned and writable without races. Null `out` returns 5.
-        #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(c: *const i64, n: usize, out: *mut u32,
-            detail: *mut RmRootsError<f64>) -> i32 {
-            // SAFETY: the caller guarantees the pointer contracts.
-            unsafe { guard(detail, |data| {
-                let _ = data;
-                let Some(c) = slice(c, n) else { return Ok(RM_ROOTS_NULL_POINTER) };
-                if out.is_null() { return Ok(RM_ROOTS_NULL_POINTER); }
-                let v = $call(c)?;
-                let v = u32::try_from(v).map_err(|_| SturmError::Overflow)?;
-                out.write(v);
-                Ok(RM_ROOTS_OK)
-            }) }
-        }
-    };
+// Writes the count of `call` over the coefficient array to `out`.
+unsafe fn count_one(
+    c: *const i64,
+    n: usize,
+    out: *mut u32,
+    detail: *mut RmRootsError<f64>,
+    call: fn(&[i64]) -> Result<usize, SturmError>,
+) -> i32 {
+    // SAFETY: the caller guarantees the pointer contracts.
+    unsafe {
+        guard(detail, |_| {
+            let Some(c) = slice(c, n) else {
+                return Ok(RM_ROOTS_NULL_POINTER);
+            };
+            if out.is_null() {
+                return Ok(RM_ROOTS_NULL_POINTER);
+            }
+            let v = call(c)?;
+            out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?);
+            Ok(RM_ROOTS_OK)
+        })
+    }
 }
-count_export!(
-    /// Counts the distinct real roots of the polynomial.
-    rm_roots_count_real_roots, sturm::count_real_roots);
-count_export!(
-    /// Counts the distinct positive real roots.
-    rm_roots_count_positive_roots, sturm::count_positive_roots);
-count_export!(
-    /// Counts the distinct negative real roots.
-    rm_roots_count_negative_roots, sturm::count_negative_roots);
+
+/// Counts the distinct real roots of the polynomial.
+/// # Safety
+/// `c` must be valid for `n` reads (null only when `n` is 0); non-null `out` and `detail`
+/// must be aligned and writable without races. Null `out` returns 5.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_roots_count_real_roots(
+    c: *const i64,
+    n: usize,
+    out: *mut u32,
+    detail: *mut RmRootsError<f64>,
+) -> i32 {
+    // SAFETY: the caller guarantees the pointer contracts.
+    unsafe { count_one(c, n, out, detail, sturm::count_real_roots) }
+}
+
+/// Counts the distinct positive real roots.
+/// # Safety
+/// As for `rm_roots_count_real_roots`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_roots_count_positive_roots(
+    c: *const i64,
+    n: usize,
+    out: *mut u32,
+    detail: *mut RmRootsError<f64>,
+) -> i32 {
+    // SAFETY: the caller guarantees the pointer contracts.
+    unsafe { count_one(c, n, out, detail, sturm::count_positive_roots) }
+}
+
+/// Counts the distinct negative real roots.
+/// # Safety
+/// As for `rm_roots_count_real_roots`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_roots_count_negative_roots(
+    c: *const i64,
+    n: usize,
+    out: *mut u32,
+    detail: *mut RmRootsError<f64>,
+) -> i32 {
+    // SAFETY: the caller guarantees the pointer contracts.
+    unsafe { count_one(c, n, out, detail, sturm::count_negative_roots) }
+}
 
 /// Writes 1 in `out` when the polynomial has a multiple root, else 0.
 /// # Safety
