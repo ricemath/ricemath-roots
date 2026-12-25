@@ -7,6 +7,7 @@ checked here against the C types. The small functions below the Declare lines ar
 
 import re
 import sys
+from itertools import starmap
 from pathlib import Path
 from typing import NoReturn
 
@@ -93,7 +94,7 @@ def declares(funcs: list[tuple[str, str, list[tuple[str, str]]]]) -> list[str]:
     """Return one Declare PtrSafe line for each C function."""
     lines = []
     for name, ret, params in funcs:
-        args = ", ".join(vba_param(t, n) for t, n in params)
+        args = ", ".join(starmap(vba_param, params))
         result = "LongPtr" if ret == "const char *" else "Long"
         lines.append(f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}')
     return lines
