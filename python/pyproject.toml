@@ -46,6 +46,5 @@ manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathroots._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathroots"]
-features = ["pyo3/abi3-py311"]
 locked = true
 exclude = ["pyrmathroots/_lib/**"]
