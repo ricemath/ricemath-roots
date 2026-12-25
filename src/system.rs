@@ -516,7 +516,7 @@ where
 ///
 /// ```
 /// use ricemath_roots::system::{solve_system_with_jacobian, SystemOptions};
-/// let mut x = [1.0_f64, 1.0];
+/// let mut x = [2.0_f64, 0.5];
 /// let mut work = [0.0_f64; 2 * 4 + 22];
 /// // x^2 + y^2 = 4 and x y = 1.
 /// let r = solve_system_with_jacobian(
