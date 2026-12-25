@@ -28,11 +28,9 @@ def test_replay_counts_and_roots() -> None:
     """Replay the reference rows: exact counts or Overflow, roots within tolerance."""
     exact = 0
     for name, c, count, roots, ivs in _rows():
-        try:
+        with suppress(OverflowError):
             assert r.count_real_roots(c) == count, name
             exact += 1
-        except OverflowError:
-            pass
         for a, b, n in ivs:
             with suppress(OverflowError):
                 assert r.count_real_roots_in(c, a, b) == n, name

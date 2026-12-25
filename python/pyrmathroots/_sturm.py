@@ -8,6 +8,7 @@ Coefficients are a list of `int`, constant term first, degree at most 30. The st
 import ctypes as ct
 import importlib
 from collections.abc import Sequence
+from itertools import chain
 
 from ._solvers import InvalidInputError, RootsError
 
@@ -165,7 +166,7 @@ def refine_real_roots(
     """Refine isolating intervals; return (root, width) for each."""
     arr, n = _coeffs(c)
     m = len(intervals)
-    flat = (ct.c_double * max(2 * m, 1))(*[v for pair in intervals for v in pair])
+    flat = (ct.c_double * max(2 * m, 1))(*chain.from_iterable(intervals))
     out = (_Refined * _CAP)()
     count = ct.c_size_t(0)
     types = [
