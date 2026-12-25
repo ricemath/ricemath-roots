@@ -2,6 +2,7 @@ package roots
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -298,5 +299,41 @@ func TestSystemInvalidInputs(t *testing.T) {
 	}
 	if WorkLen(2) != 30 {
 		t.Error("WorkLen")
+	}
+}
+
+func ExampleSolveSystem() {
+	// docs:start
+	// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+	f := func(x, out []float64) bool {
+		out[0] = x[0]*x[0] + x[1]*x[1] - 4
+		out[1] = x[0]*x[1] - 1
+		return true
+	}
+	x := []float64{2, 0.5}
+	r, err := SolveSystem(f, x, DefaultSystemOptions[float64]())
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+	fmt.Printf("stop %v\n", r.Stop)
+	// docs:end
+	// Output:
+	// x 1.93185165 y 0.51763809
+	// stop Residual
+}
+
+// Given docs/go.md, Then its systems example is the marked part of this file and shows the output.
+func TestSystemDocExample(t *testing.T) {
+	doc := string(repoFile(t, "docs/go.md"))
+	src := readText(t, "system_test.go")
+	code := marked(src)
+	if len(code) != 1 || !strings.Contains(doc, "```go\n"+code[0]+"\n```") {
+		t.Fatal("docs/go.md does not hold the code of ExampleSolveSystem")
+	}
+	want := "```text\n" + strings.Join(outputOf(src, "ExampleSolveSystem"), "\n") + "\n```"
+	if !strings.Contains(doc, want) {
+		t.Fatalf("docs/go.md does not hold the output %q", want)
 	}
 }
