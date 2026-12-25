@@ -55,7 +55,7 @@ func idx[T Float](t T, limit int) int {
 // For a complex pair the positive imaginary part is first.
 // It returns *InvalidInputError for a bad coefficient.
 func QuadraticRoots[T Float](a, b, c T) (SmallRoots[T], error) {
-	if !(isFinite(a) && isFinite(b) && isFinite(c)) {
+	if !isFinite(a) || !isFinite(b) || !isFinite(c) {
 		return SmallRoots[T]{}, badInput("the coefficients must be finite")
 	}
 	if a == 0 {
@@ -94,7 +94,7 @@ func fma[T Float](x, y, z T) T { return T(math.FMA(float64(x), float64(y), float
 // CubicRoots gives the three roots of a x^3 + b x^2 + c x + d: one real root, then the quadratic.
 // The real root comes first. It returns *InvalidInputError for a bad coefficient.
 func CubicRoots[T Float](a, b, c, d T) (SmallRoots[T], error) {
-	if !(isFinite(a) && isFinite(b) && isFinite(c) && isFinite(d)) {
+	if !isFinite(a) || !isFinite(b) || !isFinite(c) || !isFinite(d) {
 		return SmallRoots[T]{}, badInput("the coefficients must be finite")
 	}
 	if a == 0 {
