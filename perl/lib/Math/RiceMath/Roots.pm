@@ -232,6 +232,7 @@ sub store {
 }
 
 package Math::RiceMath::Roots;
+FFI::Platypus::Buffer->import('scalar_to_buffer');
 use strict;
 use warnings;
 use Exporter     qw(import);
@@ -735,6 +736,66 @@ The single-precision twin of L</default_options>.
 Call: C<default_options_f32()>.
 The values are rounded to single precision.
 C<rtol> is 4 times the single-precision epsilon.
+
+=head2 quadratic_roots
+
+Finds both roots of C<a*x^2 + b*x + c>, real or complex.
+Call: C<quadratic_roots($a, $b, $c)>.
+The inputs are finite numbers.
+C<$a> must not be 0.
+It returns an array reference of two C<[re, im]> pairs.
+It throws C<InvalidInput> with a C<reason> for a zero leading coefficient or a non-finite input.
+
+ my $r = quadratic_roots( 1, 0, 1 );    # roots i and -i
+
+=head2 quadratic_roots_f32
+
+The single-precision twin of L</quadratic_roots>.
+
+=head2 cubic_roots
+
+Finds the three roots of C<a*x^3 + b*x^2 + c*x + d>, real or complex.
+Call: C<cubic_roots($a, $b, $c, $d)>.
+It returns an array reference of three C<[re, im]> pairs.
+Errors are as for L</quadratic_roots>.
+
+=head2 cubic_roots_f32
+
+The single-precision twin of L</cubic_roots>.
+
+=head2 polynomial_roots
+
+Finds all roots of a polynomial of any degree, real and complex.
+Call: C<polynomial_roots($coefficients, $max_iter)>.
+C<$coefficients> is an array reference with the highest power first.
+It needs at least two values, all finite, and the first must not be 0.
+C<$max_iter> is optional (default 100).
+It returns an array reference of C<[re, im]> pairs, one for each degree.
+It throws C<InvalidInput> for bad input and C<IterationLimit> when the iteration does not converge.
+
+ my $r = polynomial_roots( [ 1, -3, 2 ] );    # roots 1 and 2
+
+=head2 polynomial_roots_f32
+
+The single-precision twin of L</polynomial_roots>.
+
+=head2 polynomial_root_errors
+
+Gives a bound for the distance from each given root to the nearest true root.
+Call: C<polynomial_root_errors($coefficients, $roots)>.
+C<$roots> is the result of L</polynomial_roots>.
+It needs one root for each degree.
+It returns an array reference of numbers.
+
+=head2 polynomial_root_errors_f32
+
+The single-precision twin of L</polynomial_root_errors>.
+
+=head2 polynomial_roots_work_len
+
+Gives the number of scratch values that the C library needs for a polynomial of a given degree.
+Call: C<polynomial_roots_work_len($degree)>.
+It returns a whole number.
 
 =head1 ERRORS
 
