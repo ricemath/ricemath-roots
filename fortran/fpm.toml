@@ -13,3 +13,8 @@ link = ["ricemath_roots_capi", "dl", "pthread", "m"]
 name = "check"
 source-dir = "test"
 main = "check.f90"
+
+[[test]]
+name = "sturm"
+source-dir = "test"
+main = "sturm.f90"
