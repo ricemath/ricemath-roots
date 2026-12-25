@@ -27,6 +27,9 @@ final class Roots
         $names = ['rm_roots_status_name', 'rm_roots_version'];
         foreach (['', '_f32'] as $sfx) {
             $names[] = "rm_roots_options_default{$sfx}";
+            $names[] = "rm_roots_system_options_default{$sfx}";
+            $names[] = "rm_roots_solve_system{$sfx}";
+            $names[] = "rm_roots_solve_system_with_jacobian{$sfx}";
             foreach ([...self::BRACKETING, 'newton', 'halley', 'expand_bracket'] as $n) {
                 $names[] = "rm_roots_{$n}_detail{$sfx}";
             }
@@ -58,9 +61,22 @@ final class Roots
             $s .= "int32_t rm_roots_newton_detail{$q}(rm_roots_fn_d1{$q} f, void *ctx, {$t} a, {$t} b, {$t} x0, {$tail}"
                 . "int32_t rm_roots_halley_detail{$q}(rm_roots_fn_d2{$q} f, void *ctx, {$t} a, {$t} b, {$t} x0, {$tail}"
                 . "int32_t rm_roots_expand_bracket_detail{$q}(rm_roots_fn{$q} f, void *ctx, {$t} a, {$t} b,"
-                . " {$t} factor, uint32_t max_steps, rm_roots_bracket{$q} *out, rm_roots_error{$q} *detail);";
+                . " {$t} factor, uint32_t max_steps, rm_roots_bracket{$q} *out, rm_roots_error{$q} *detail);"
+                . "typedef int32_t (*rm_roots_system_fn{$q})(const {$t} *x, {$t} *out, void *ctx);"
+                . "typedef struct rm_roots_system_options{$q} { {$t} f_tol; {$t} x_tol; uint32_t max_evals;"
+                . " const {$t} *scale; const {$t} *step; } rm_roots_system_options{$q};"
+                . "typedef struct rm_roots_system_result{$q} { {$t} residual; {$t} condition; uint32_t iterations;"
+                . " uint32_t evaluations; uint32_t jacobian_evaluations; int32_t stop; } rm_roots_system_result{$q};"
+                . "int32_t rm_roots_system_options_default{$q}(rm_roots_system_options{$q} *out);"
+                . "int32_t rm_roots_solve_system{$q}(rm_roots_system_fn{$q} f, void *ctx, uint32_t n, {$t} *x,"
+                . " {$t} *fx, const rm_roots_system_options{$q} *options, {$t} *work, uint32_t work_len,"
+                . " rm_roots_system_result{$q} *out, rm_roots_error{$q} *detail);"
+                . "int32_t rm_roots_solve_system_with_jacobian{$q}(rm_roots_system_fn{$q} f,"
+                . " rm_roots_system_fn{$q} jac, void *ctx, uint32_t n, {$t} *x, {$t} *fx,"
+                . " const rm_roots_system_options{$q} *options, {$t} *work, uint32_t work_len,"
+                . " rm_roots_system_result{$q} *out, rm_roots_error{$q} *detail);";
         }
-        return $s . 'const char *rm_roots_status_name(int32_t status); const char *rm_roots_version(void);';
+        return $s . 'uint32_t rm_roots_system_work_len(uint32_t n);' . 'const char *rm_roots_status_name(int32_t status); const char *rm_roots_version(void);';
     }
 
     private static function libraryFile(): string
