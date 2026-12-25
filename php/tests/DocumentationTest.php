@@ -7,7 +7,7 @@ require __DIR__ . '/bootstrap.php';
 
 $page = (string) file_get_contents(__DIR__ . '/../README.md');
 $count = preg_match_all('/```php\n(<\?php\n(?:(?!```).)*)```\s*\nOutput:\s*\n\s*```text\n(.*?)```/s', $page, $blocks, PREG_SET_ORDER);
-check($count === 2, "expected 2 runnable examples, found $count");
+check($count === 3, "expected 3 runnable examples, found $count");
 
 $dir = sys_get_temp_dir() . '/ricemath-php-doc-' . getmypid();
 mkdir($dir . '/vendor', 0o700, true);
@@ -31,4 +31,4 @@ foreach ($blocks as $i => [, $code, $expected]) {
 unlink($dir . '/vendor/autoload.php');
 rmdir($dir . '/vendor');
 rmdir($dir);
-echo "PHP user page: both examples run and print the documented output\n";
+echo "PHP user page: all examples run and print the documented output\n";

@@ -306,6 +306,78 @@ Run("callback exception crosses back unchanged", () =>
     Check(Roots.Brent(x => x - 0.25, 0.0, 1.0).Root == 0.25, "library works after a failure");
 });
 
+Run("real root count and isolation replay", () =>
+{
+    string tsv = Path.Combine(Path.GetDirectoryName(headerPath)!, "..", "..", "tests", "fixtures_sturm", "sturm.tsv");
+    var rows = File.ReadAllLines(tsv).Where(l => !l.StartsWith('#')).Skip(1);
+    int exact = 0;
+    foreach (var line in rows)
+    {
+        var f = line.Split('\t');
+        long[] c = f[2].Split(',').Select(x => long.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        int count = int.Parse(f[3], CultureInfo.InvariantCulture);
+        double[] want = f[4].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        try
+        {
+            Check(Roots.CountRealRoots(c) == count, f[0] + " count");
+            exact++;
+        }
+        catch (RootsException e)
+        {
+            Check(e.Kind == ErrorKind.Overflow, f[0] + " count error " + e.Kind);
+        }
+
+        foreach (var part in f[5].Split(';'))
+        {
+            var sp = part.Split(':');
+            var ends = sp[0].Split(',').Select(x => x.Split('/').Select(y => long.Parse(y, CultureInfo.InvariantCulture)).ToArray()).ToArray();
+            try
+            {
+                Check(Roots.CountRealRootsIn(c, ends[0][0], ends[0][1], ends[1][0], ends[1][1]) == int.Parse(sp[1], CultureInfo.InvariantCulture), f[0] + " in");
+            }
+            catch (RootsException e)
+            {
+                Check(e.Kind == ErrorKind.Overflow, f[0] + " in error " + e.Kind);
+            }
+        }
+
+        try
+        {
+            var got = Roots.RealRoots(c);
+            Check(got.Length == want.Length, f[0] + " root count");
+            for (int i = 0; i < Math.Min(got.Length, want.Length); i++)
+            {
+                Check(Math.Abs(got[i].Root - want[i]) <= 1e-6 * Math.Max(Math.Abs(want[i]), 1.0), f[0] + " root");
+            }
+        }
+        catch (RootsException e)
+        {
+            Check(e.Kind == ErrorKind.Overflow, f[0] + " roots error " + e.Kind);
+        }
+    }
+
+    Check(exact >= 80, "exact rows " + exact);
+    long[] cubic = [1, -3, 0, 1];
+    Check(Roots.CountRealRoots(cubic) == 3, "cubic");
+    Check(Roots.CountPositiveRoots(cubic) == 2 && Roots.CountNegativeRoots(cubic) == 1, "signs");
+    Check(Roots.SignChanges(cubic) == 2, "sign changes");
+    Check(Roots.HasMultipleRoot([2, -3, 0, 1]), "multiple");
+    Check(Roots.RootBound(cubic) == 4.0, "bound");
+    Check(Roots.CountRealRootsRational([-1, 0, 1], [4, 1, 1]) == 2, "rational");
+    Check(Roots.CountRealRootsInRational([-1, 0, 1], [4, 1, 1], 0, 1, 1, 1) == 1, "rational in");
+    var ivs = Roots.IsolateRealRoots(cubic);
+    Check(ivs.Length == 3, "isolate");
+    Check(Math.Abs(Roots.RefineRealRoots(cubic, ivs, 1e-12)[0].Root + 1.879385241571817) < 1e-9, "refine");
+});
+
+Run("real root count invalid input", () =>
+{
+    var e = Assert.Throws<RootsException>(() => Roots.CountRealRoots(new long[33]));
+    Check(e.Kind == ErrorKind.InvalidInput, "too long " + e.Kind);
+    e = Assert.Throws<RootsException>(() => Roots.IsolateRealRoots([]));
+    Check(e.Kind == ErrorKind.InvalidInput, "empty " + e.Kind);
+});
+
 Run("four threads", () =>
 {
     var results = new double[4];

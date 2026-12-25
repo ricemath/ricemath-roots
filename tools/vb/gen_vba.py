@@ -7,6 +7,7 @@ checked here against the C types. The small functions below the Declare lines ar
 
 import re
 import sys
+from itertools import starmap
 from pathlib import Path
 from typing import NoReturn
 
@@ -19,6 +20,7 @@ SCALAR = {
     "int32_t": "ByVal {n} As Long",
     "uint32_t": "ByVal {n} As Long",
     "void *": "ByVal {n} As LongPtr",
+    "int64_t": "ByVal {n} As LongLong",
     "size_t": "ByVal {n} As LongPtr",
     "double *": "ByVal {n} As LongPtr",
     "const double *": "ByVal {n} As LongPtr",
@@ -26,6 +28,8 @@ SCALAR = {
     "const float *": "ByVal {n} As LongPtr",
     "uint32_t *": "ByVal {n} As LongPtr",
 }
+# Caller buffers of the real root functions cross as raw pointers.
+BUFFERS = {"size_t", "int64_t", "uint32_t", "int32_t", "double", "rm_roots_refined"}
 STRUCTS = {
     "rm_roots_options": "RmOptions",
     "rm_roots_options_f32": "RmOptionsF32",
@@ -57,6 +61,9 @@ def vba_param(ctype: str, name: str) -> str:
     m = re.fullmatch(r"(?:const )?(rm_roots_\w+) \*", ctype)
     if m and m.group(1) in STRUCTS:
         return f"ByRef {name} As {STRUCTS[m.group(1)]}"
+    m = re.fullmatch(r"(?:const )?(\w+) \*", ctype)
+    if m and m.group(1) in BUFFERS:
+        return f"ByVal {name} As LongPtr"
     fail(f"ERROR: gen_vba: no VBA type for the C type '{ctype}' of {name}")
 
 
@@ -75,7 +82,9 @@ def parse(header: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
                     fail(f"ERROR: gen_vba: cannot read parameter '{p}'")
                 params.append(
                     (
-                        mm.group(1).rstrip() if mm.group(1).endswith("*") else mm.group(1).strip(),
+                        mm.group(1).rstrip()
+                        if mm.group(1).endswith("*")
+                        else mm.group(1).strip(),
                         mm.group(2),
                     )
                 )
@@ -87,9 +96,11 @@ def declares(funcs: list[tuple[str, str, list[tuple[str, str]]]]) -> list[str]:
     """Return one Declare PtrSafe line for each C function."""
     lines = []
     for name, ret, params in funcs:
-        args = ", ".join(vba_param(t, n) for t, n in params)
+        args = ", ".join(starmap(vba_param, params))
         result = "LongPtr" if ret == "const char *" else "Long"
-        lines.append(f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}')
+        lines.append(
+            f'Private Declare PtrSafe Function {name} Lib "{LIB}" ({args}) As {result}'
+        )
     return lines
 
 
@@ -311,8 +322,12 @@ def main(argv: list[str]) -> None:
     if argv[1:] == ["--check"]:
         have = OUT.read_bytes().decode("utf-8") if OUT.is_file() else ""
         if have != text:
-            fail(f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py")
-        print(f"{OUT}: {text.count('Function rm_roots_')} Declare lines match the header")
+            fail(
+                f"ERROR: {OUT} differs from the header: run python3 -I tools/vb/gen_vba.py"
+            )
+        print(
+            f"{OUT}: {text.count('Function rm_roots_')} Declare lines match the header"
+        )
         return
     OUT.write_bytes(text.encode("utf-8"))
 

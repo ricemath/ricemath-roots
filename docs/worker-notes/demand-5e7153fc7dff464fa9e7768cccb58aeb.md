@@ -1,0 +1,2 @@
+- Plan: resolve 4 merge conflicts (matlab mex_core.c/.h, generated mex.c, tools/matlab/gen_mex.py) keeping both sides; no markers; commit; run focused checks.
+- resolved all 4 files by keeping both sides; header externs merged; next: py compile, gen check, commit

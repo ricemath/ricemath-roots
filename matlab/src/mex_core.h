@@ -9,7 +9,7 @@ typedef struct {
     const char *name; const char *shape;
     void (*invoke)(int count, const mxArray **in, mxArray **out);
 } rm_entry;
-extern const rm_entry rm_table[], rm_table_f32[], rm_system_table[];
+extern const rm_entry rm_table[], rm_table_f32[], rm_system_table[], rm_table_sturm[];
 /* System callbacks: the vector x goes to the handle; the value vector comes back in out. */
 typedef struct { mxArray *handle; mxArray *jacobian; int failed; uint32_t size; } rm_system_context;
 int32_t rm_system_callback(const double *x, double *out, void *ctx);
@@ -18,6 +18,9 @@ void rm_require(int condition, const char *message);
 double rm_scalar(const mxArray *value);
 uint32_t rm_integer(const mxArray *value);
 mxArray *rm_number(double value, mxClassID kind);
+int64_t rm_int64_scalar(const mxArray *value);
+int64_t *rm_int64_array(const mxArray *value, size_t *length);
+mxArray *rm_pairs(const double *first, const double *second, size_t rows);
 mxArray *copy_rm_roots_options(const rm_roots_options *value);
 mxArray *copy_rm_roots_options_f32(const rm_roots_options_f32 *value);
 mxArray *copy_rm_roots_error(const rm_roots_error *value);

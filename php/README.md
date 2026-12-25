@@ -285,10 +285,74 @@ Create a new `Options` object to choose different tolerances.
 `Roots::statusName(int $status)` calls `rm_roots_status_name` and returns the text name of a status code.
 It returns `unknown` for a code that the C library does not know.
 
+## Systems of equations
+
+A system has n equations in n unknowns (n from 1 to 50). Your PHP function takes an array of the `n` unknowns
+(unit U for each) and returns an array of the `n` residuals (unit V for each). The binding makes the work array
+with the length that `systemWorkLen` gives. Each method has an `F32` form for single precision.
+
+### systemWorkLen
+
+`Roots::systemWorkLen(int $n)` calls `rm_roots_system_work_len`. It returns 2 n^2 + 11 n, or 0 for `n` outside
+1 to 50. You do not need it to solve a system.
+
+### systemOptionsDefault
+
+`Roots::systemOptionsDefault()` calls `rm_roots_system_options_default` and `Roots::systemOptionsDefaultF32()`
+calls the `_f32` form. Each returns a `SystemOptions` object: `fTol` (residual tolerance, unit V), `xTol`
+(step tolerance, unit U), `maxEvals` (a count) and `scale` and `step` (null, or `n` values above 0 each).
+
+### solveSystem
+
+**What it does:** finds x with F(x) = 0, using a difference Jacobian.
+
+**Inputs:** `$f`, a PHP function from an array of floats to an array of numbers; `$x0`, the start point, an
+array of 1 to 50 numbers; `$options`, a `SystemOptions` or `null` for the defaults.
+
+**Result:** a `SystemRoot` object with `x`, `f` (the residuals at the root), `stop` (the enum `SystemStop`:
+`Residual`, `Step`, `NoProgress` or `EvaluationLimit`), `residual`, `condition` (estimate for the Jacobian),
+`iterations`, `evaluations` and `jacobianEvaluations`.
+
+**It fails when:** `$x0` has 0 or more than 50 values, `scale` or `step` has not `n` values, an option is not
+valid, or your function returns an array of the wrong length: it throws `RootsException` with kind
+`InvalidInput`. If a residual at the start is not finite, the kind is `NonFiniteValue`. If your function throws,
+the solve stops and the same exception reaches you; the process does not stop.
+
+Example: two equations, `x^2 + y^2 = 4` and `x y = 1`, from the start point (2, 0.5):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use RiceMath\Roots\Roots;
+
+$r = Roots::solveSystem(
+    static fn (array $v): array => [$v[0] * $v[0] + $v[1] * $v[1] - 4.0, $v[0] * $v[1] - 1.0],
+    [2.0, 0.5],
+);
+printf("x = %.6f, y = %.6f\n", $r->x[0], $r->x[1]);
+```
+
+Output:
+
+```text
+x = 1.931852, y = 0.517638
+```
+
+### solveSystemWithJacobian
+
+`Roots::solveSystemWithJacobian($f, $jac, $x0, $options)` does the same with your Jacobian. `$jac` takes the
+array of unknowns and returns a flat array of the `n * n` derivatives row by row: element `i * n + j` is the
+derivative of equation `i` by unknown `j`. Inputs, result and errors are as for `solveSystem`; an exception
+thrown by `$jac` reaches you too. For the two equations above, `$jac` returns `[2 * $x, 2 * $y, $y, $x]`.
+
 ## C header coverage
 
 Every solver method calls the `_detail` entry of the C library, so that every failure has its error data.
-Some C functions have no call of their own: the PHP method of the same name uses the `_detail` entry. The table in
+The system methods call the system functions of the C header. Some C functions have no call of their own: the PHP method of the same name uses the `_detail` entry. The table in
 [docs/language-coverage.md](../docs/language-coverage.md) lists each one with its reason.
 
 The roots of a polynomial are not in this language yet: the PHP page covers the scalar solvers only.
@@ -303,6 +367,22 @@ Use the Java package of this repository for these functions:
 - `rm_roots_polynomial_errors`
 - `rm_roots_polynomial_errors_f32`
 - `rm_roots_polynomial_work_len`
+
+The PHP binding does not offer the real root count and isolation functions yet, so these C functions have no PHP call.
+Use the C or C# binding for them:
+
+- `rm_roots_count_real_roots`
+- `rm_roots_count_positive_roots`
+- `rm_roots_count_negative_roots`
+- `rm_roots_has_multiple_root`
+- `rm_roots_sign_changes`
+- `rm_roots_root_bound`
+- `rm_roots_count_real_roots_rational`
+- `rm_roots_count_real_roots_in`
+- `rm_roots_count_real_roots_in_rational`
+- `rm_roots_isolate_real_roots`
+- `rm_roots_refine_real_roots`
+- `rm_roots_real_roots`
 
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.

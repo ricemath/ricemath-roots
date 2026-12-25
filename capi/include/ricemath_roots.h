@@ -7,6 +7,7 @@
  * RM_ROOTS_NULL_POINTER (5): null required pointer or callback.
  * RM_ROOTS_PANIC (6): caught Rust panic.
  * RM_ROOTS_UNKNOWN_ERROR (7): unrecognized core error.
+ * RM_ROOTS_OVERFLOW (8): exact integer arithmetic overflowed (real root count functions).
  * Output: status 0 writes *out. Solver status 4 writes the best estimate,
  * with value NaN and stop 0. Every other status leaves *out unchanged.
  * A non-null detail is written once for every status, including 5: status is set,
@@ -38,6 +39,7 @@ extern "C" {
 #define RM_ROOTS_NULL_POINTER 5
 #define RM_ROOTS_PANIC 6
 #define RM_ROOTS_UNKNOWN_ERROR 7
+#define RM_ROOTS_OVERFLOW 8
 #define RM_ROOTS_STOP_NONE 0
 #define RM_ROOTS_STOP_EXACT_ZERO 1
 #define RM_ROOTS_STOP_TOLERANCE 2
@@ -179,6 +181,36 @@ int32_t rm_roots_expand_bracket_detail(rm_roots_fn f, void *ctx, double a, doubl
     double factor, uint32_t max_steps, rm_roots_bracket *out, rm_roots_error *detail);
 int32_t rm_roots_expand_bracket_detail_f32(rm_roots_fn_f32 f, void *ctx, float a, float b,
     float factor, uint32_t max_steps, rm_roots_bracket_f32 *out, rm_roots_error_f32 *detail);
+
+/* Real root count and isolation. Coefficients are an int64_t array with its length n,
+ * constant term first, degree at most 30. Every function takes a nullable detail (see
+ * rm_roots_error) as its last argument. Statuses: 0, 3 (invalid input, or a buffer too
+ * small), 5, 6, 7, 8 (overflow of the exact arithmetic). An out value is written only
+ * for status 0. Intervals are (lo, hi]; a root at the end is the point interval (x, x). */
+typedef struct rm_roots_refined { double root; double width; } rm_roots_refined;
+int32_t rm_roots_count_real_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_positive_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_negative_roots(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_has_multiple_root(const int64_t *c, size_t n, int32_t *out, rm_roots_error *detail);
+int32_t rm_roots_sign_changes(const int64_t *c, size_t n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_root_bound(const int64_t *c, size_t n, double *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_rational(const int64_t *num, size_t num_n,
+    const int64_t *den, size_t den_n, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_in(const int64_t *c, size_t n, int64_t a_num, int64_t a_den,
+    int64_t b_num, int64_t b_den, uint32_t *out, rm_roots_error *detail);
+int32_t rm_roots_count_real_roots_in_rational(const int64_t *num, size_t num_n,
+    const int64_t *den, size_t den_n, int64_t a_num, int64_t a_den, int64_t b_num, int64_t b_den,
+    uint32_t *out, rm_roots_error *detail);
+/* pairs: 2*cap doubles (lo, hi); *count receives the number of intervals. */
+int32_t rm_roots_isolate_real_roots(const int64_t *c, size_t n, double *pairs, size_t cap,
+    size_t *count, rm_roots_error *detail);
+/* pairs: 2*m doubles from isolate; out: cap (at least m) refined roots. */
+int32_t rm_roots_refine_real_roots(const int64_t *c, size_t n, const double *pairs, size_t m,
+    double tolerance, rm_roots_refined *out, size_t cap, size_t *count, rm_roots_error *detail);
+int32_t rm_roots_real_roots(const int64_t *c, size_t n, rm_roots_refined *out, size_t cap,
+    size_t *count, rm_roots_error *detail);
+/* Not exported: sturm_sequence and square_free_part (results are 128-bit integers, which the
+ * C ABI does not carry). */
 /* Roots of a x^2 + b x + c. re, im: 2 elements each. Statuses: 0, 3, 5-7. detail may be null. */
 int32_t rm_roots_quadratic(double a, double b, double c, double *re, double *im, rm_roots_error *detail);
 /* Roots of a x^3 + b x^2 + c x + d. re, im: 3 elements each. Statuses: 0, 3, 5-7. */

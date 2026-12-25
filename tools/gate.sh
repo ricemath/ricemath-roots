@@ -1148,7 +1148,7 @@ javac --release 22 -Xlint:all -Werror -d target/java/classes \
   java/src/main/java/com/ricemath/roots/*.java java/src/test/java/com/ricemath/roots/*.java
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc \
   java/src/main/java/com/ricemath/roots/*.java
-for test in CoverageTest PolynomialTest BindingTest ReplayTest LoaderTest DocumentationTest SystemTest; do
+for test in CoverageTest PolynomialTest BindingTest ReplayTest SturmTest LoaderTest DocumentationTest SystemTest; do
   java --enable-native-access=ALL-UNNAMED \
     -Dricemath.roots.lib="$PWD/target/python/release/libricemath_roots_capi.so" \
     -cp target/java/classes "com.ricemath.roots.$test" target/python/catalog_results.tsv
@@ -1192,7 +1192,7 @@ have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
   || fail "PHP 8.2 or newer with the ffi extension is required"
 for f in $(find php -name '*.php' | sort); do php -l "$f" >/dev/null; done
-for test in CoverageTest BindingTest ReplayTest LoaderTest DocumentationTest InstallTest; do
+for test in CoverageTest BindingTest SystemTest ReplayTest LoaderTest DocumentationTest InstallTest; do
   RICEMATH_ROOTS_LIB="$PWD/target/python/release/libricemath_roots_capi.so" \
     php -d ffi.enable=1 "php/tests/$test.php" target/python/catalog_results.tsv
 done

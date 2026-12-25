@@ -207,6 +207,28 @@ batch call, each processing 10 000 lanes):
 
 Machine: x86_64, Python 3.14.4, batch kernel x86-64-v3 avx2
 
+## Real roots of an integer polynomial
+
+`pyrmathroots` has `count_real_roots`, `count_positive_roots`, `count_negative_roots`, `sign_changes`, `has_multiple_root`, `root_bound`, `count_real_roots_rational`, `count_real_roots_in`, `count_real_roots_in_rational`, `isolate_real_roots`, `refine_real_roots` and `real_roots`. They use ctypes over the C library with both backends. The plain call comes first: `count_real_roots(c)` and `real_roots(c)`.
+
+- **Inputs:** `c` is a list of `int`, constant term first, degree at most 30. Interval ends are `(numerator, denominator)` pairs. The unit of `c[i]` is the unit of `p` divided by the unit of `x` to the power `i`.
+- **Result:** `int` counts, a `float` bound, a list of `(lo, hi)` intervals in the unit of `x`, or a list of `(root, width)`.
+- **Errors:** `InvalidInputError` for degree above 30, an empty polynomial or a zero denominator. `OverflowError` when the exact arithmetic does not fit (status 8 of the C library) or an `int` does not fit in 64 bits.
+- Not offered: `sturm_sequence` and `square_free_part` (the results are 128-bit integers, which the C ABI does not carry). The pyo3 module has none of these functions; the ctypes functions work with both.
+
+```python
+import pyrmathroots as r
+print(r.count_real_roots([1, -3, 0, 1]))
+print([round(x, 6) for x, _ in r.real_roots([1, -3, 0, 1])])
+```
+
+```text
+3
+[-1.879385, 0.347296, 1.532089]
+```
+
+The tests `python/tests/test_sturm.py` replay `tests/fixtures_sturm/sturm.tsv`.
+
 ## Example
 
 The complete program is [python/examples/example.py](../python/examples/example.py).

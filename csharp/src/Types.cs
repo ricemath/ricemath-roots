@@ -24,6 +24,9 @@ public enum ErrorKind
 
     /// <summary>The C library reported an unknown error.</summary>
     UnknownError = 7,
+
+    /// <summary>The exact integer arithmetic of the root count overflowed.</summary>
+    Overflow = 8,
 }
 
 /// <summary>The reason a solver stopped.</summary>
@@ -55,6 +58,9 @@ public readonly record struct Result(
 /// <summary>Result of a float solver.</summary>
 public readonly record struct ResultF32(
     float Root, float Value, float Lo, float Hi, uint Iterations, uint Evaluations, StopReason Stop);
+
+/// <summary>A refined real root and the width of the bracket that holds it.</summary>
+public readonly record struct RefinedRoot(double Root, double Width);
 
 /// <summary>A bracket with a sign change, in double.</summary>
 public readonly record struct Bracket(double Lo, double Hi, double FLo, double FHi, uint Evaluations);
@@ -104,7 +110,7 @@ public sealed class RootsException : Exception
     public string Reason { get; }
 
     internal static ErrorKind FromKind(int status) =>
-        status is >= 1 and <= 7 ? (ErrorKind)status : ErrorKind.UnknownError;
+        status is >= 1 and <= 8 ? (ErrorKind)status : ErrorKind.UnknownError;
 
     private static string Describe(ErrorKind kind, double x, double value, double lo, double hi, double fLo, double fHi, string reason)
     {
