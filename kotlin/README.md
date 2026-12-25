@@ -231,7 +231,7 @@ Use `copy(xtol = 1e-12)` to choose a different tolerance.
 
 ## C header coverage
 
-Every function in the C header has a Kotlin function, except the seven functions for systems of equations.
+Every function in the C header has a Kotlin function, except the seven functions for systems of equations and the nine functions for the roots of a polynomial.
 Excluded: `rm_roots_system_work_len` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
 Excluded: `rm_roots_system_options_default` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
 Excluded: `rm_roots_system_options_default_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
@@ -239,6 +239,15 @@ Excluded: `rm_roots_solve_system` — The systems of equations are not in this l
 Excluded: `rm_roots_solve_system_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
 Excluded: `rm_roots_solve_system_with_jacobian` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
 Excluded: `rm_roots_solve_system_with_jacobian_f32` — The systems of equations are not in this language yet: the page covers the scalar solvers only.
+Excluded: `rm_roots_quadratic` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_quadratic_f32` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_cubic` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_cubic_f32` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_polynomial` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_polynomial_f32` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_polynomial_errors` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_polynomial_errors_f32` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
+Excluded: `rm_roots_polynomial_work_len` — The roots of a polynomial are not in this language yet: the page covers the scalar solvers only. Use the Java package of this repository.
 The `_f32` functions end in `F32`. The `_detail` functions are called with `detail = true`.
 
 Not in this language: attach_derivative
