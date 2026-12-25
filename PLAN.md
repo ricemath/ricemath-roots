@@ -18,7 +18,7 @@ One-dimensional root finding for `f32` and `f64`:
 Owner rules: licence `MIT OR Apache-2.0`, copyright holder Kevin J. Rice; all transcendental math through
 `libm`; `no_std` with the default feature `std`; no unsafe code; `publish = false` until the owner publishes.
 
-Later, not in 0.1: polynomial roots (Aberth-Ehrlich, companion matrix), systems of equations
+Later, not in 0.1: polynomial roots by the companion matrix, systems of equations
 (multidimensional Newton, Broyden, Powell hybrid from MINPACK), complex roots, a Python package (its own
 repository, per D25), other languages, the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).

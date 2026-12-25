@@ -279,6 +279,141 @@ Use this function when you have no interval yet.
 
 **How it fits:** Give `lo` and `hi` to [brent](#brent), [bisect](#bisect) or another solver. For [newton](#newton) and [halley](#halley), also choose a start point `x0` inside the interval.
 
+## Find all roots of a polynomial
+
+These functions are in the Rust module `ricemath_roots::polynomial`. They find real and complex roots of a polynomial with real coefficients. Give the coefficients of `polynomial_roots` with the constant term first (ascending powers): `c[0] + c[1] x + ... + c[n] x^n`. `quadratic_roots` and `cubic_roots` use the usual names: `a x^2 + b x + c` and `a x^3 + b x^2 + c x + d`. Nothing is allocated: you give the output and work slices. They work for `f32` and `f64`.
+
+### quadratic_roots
+
+**In plain words:** Finds the two roots of `a x^2 + b x + c`, real or complex. Use it for degree 2.
+
+**Inputs:**
+- `a`, `b` and `c`: the coefficients. They are finite. `a` is not 0. The roots have the unit of `x`.
+
+**Result:** Two real parts `re` and two imaginary parts `im` (unit of `x`). Real roots come in ascending order. A complex pair has the positive imaginary part first.
+
+**It fails when:** a coefficient is not finite, `a` is 0, or `a` is so small against `b` and `c` that the root is beyond the float range.
+
+**Method:** `q = -(b + sign(b) sqrt(D)) / 2` with `D = b^2 - 4ac`. The roots are `q / a` and `c / q`, so no digits are lost by cancellation. `D` uses an exact product split, and a power of 2 scales the coefficients so `D` cannot overflow.
+
+**More detail:** The same method is in many textbooks on [numerical stability](https://en.wikipedia.org/wiki/Quadratic_equation#Numerical_calculation).
+
+**How it fits:** Use [cubic_roots](#cubic_roots) for degree 3 and [polynomial_roots](#polynomial_roots) for any degree.
+
+```rust
+use ricemath_roots::polynomial::quadratic_roots;
+let r = quadratic_roots(1.0_f64, -3.0, 2.0).unwrap();
+assert_eq!((r.re, r.im), ([1.0, 2.0], [0.0, 0.0]));
+```
+
+### cubic_roots
+
+**In plain words:** Finds the three roots of `a x^3 + b x^2 + c x + d`, real or complex. Use it for degree 3.
+
+**Inputs:**
+- `a`, `b`, `c` and `d`: the coefficients. They are finite. `a` is not 0.
+
+**Result:** Three real parts `re` and three imaginary parts `im` (unit of `x`). The real root comes first.
+
+**It fails when:** a coefficient is not finite, `a` is 0, or the coefficients are so large that a bound is beyond the float range.
+
+**Method:** It finds one real root in a bracket (`brent`), polishes it, divides the cubic by `(x - root)` and solves the quadratic that remains. A complex pair is refined against the whole cubic.
+
+**More detail:** The bracket is `[-R, R]` with `R = 1 + max |coefficient / a|` (the Cauchy bound), and the cubic changes sign there.
+
+**How it fits:** It calls [quadratic_roots](#quadratic_roots). Use [polynomial_roots](#polynomial_roots) for higher degrees.
+
+```rust
+use ricemath_roots::polynomial::cubic_roots;
+let r = cubic_roots(1.0_f64, -6.0, 11.0, -6.0).unwrap();
+let mut x = r.re;
+x.sort_by(f64::total_cmp);
+assert!((x[0] - 1.0).abs() < 1e-12 && (x[2] - 3.0).abs() < 1e-12);
+```
+
+### polynomial_roots
+
+**In plain words:** Finds all roots of a polynomial of any degree, real and complex, at the same time. Use it when the degree is 4 or more.
+
+**Inputs:**
+- `coefficients`: constant term first, at least 2 values, all finite. The last one is not 0.
+- `roots`: the output, exactly `coefficients.len() - 1` values (unit of `x`).
+- `work`: scratch memory with at least `polynomial_roots_work_len(degree)` values.
+- `options`: only `max_iter` is used (a count, at least 1).
+
+**Result:** The roots in `roots`, and the number of sweeps. Roots at 0 come last and are exact. Complex roots come as exact conjugate pairs.
+
+**It fails when:** the lengths are wrong, a coefficient is not finite, the last coefficient is 0, `max_iter` is 0, or a root has not stopped after `max_iter` sweeps.
+
+**Method:** Aberth-Ehrlich iteration. With `N_k = p(z_k) / p'(z_k)`, each root moves by `w_k = N_k / (1 - N_k * sum of 1 / (z_k - z_j))`. The start values lie on circles whose radii come from the upper convex hull of `(i, ln |c_i|)`. A root stops when `|p(z)|` is at or below `4 n eps` times the Horner sum of `|c_i| |z|^i`.
+
+**More detail:** A double root has about half of the digits. The source is the article [Aberth method](https://en.wikipedia.org/wiki/Aberth_method).
+
+**How it fits:** Use [polynomial_root_errors](#polynomial_root_errors) to see how far each root can be from the true root.
+
+```rust
+use ricemath_roots::Options;
+use ricemath_roots::polynomial::{Complex, polynomial_roots, polynomial_roots_work_len};
+let c = [2.0_f64, -3.0, 1.0]; // x^2 - 3x + 2
+let mut roots = [Complex::new(0.0, 0.0); 2];
+let mut work = [0.0; 9];
+assert_eq!(work.len(), polynomial_roots_work_len(2));
+polynomial_roots(&c, &mut roots, &mut work, &Options::default()).unwrap();
+let mut re = [roots[0].re, roots[1].re];
+re.sort_by(f64::total_cmp);
+assert!((re[0] - 1.0).abs() < 1e-14 && (re[1] - 2.0).abs() < 1e-14);
+```
+
+### polynomial_root_errors
+
+**In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `polynomial_roots`.
+
+**Inputs:**
+- `coefficients`: as for `polynomial_roots`.
+- `roots`: the roots to check (`coefficients.len() - 1` values).
+- `errors`: the output, the same length (unit of `x`).
+
+**Result:** `n |p(z) / p'(z)|` for each root. It is 0 when `p(z)` is exactly 0 and infinite when `p'(z)` is 0.
+
+**It fails when:** the lengths are wrong, a coefficient is not finite, or the last coefficient is 0.
+
+**Method:** The sum of `1 / (z - root_i)` is `p'(z) / p(z)`, so the nearest root is at most `n |p(z) / p'(z)|` away.
+
+**More detail:** The value is a bound for the true polynomial in exact arithmetic; the rounding of `p(z)` adds a small term.
+
+**How it fits:** It takes the output of [polynomial_roots](#polynomial_roots).
+
+```rust
+use ricemath_roots::polynomial::{Complex, polynomial_root_errors};
+let c = [2.0_f64, -3.0, 1.0];
+let roots = [Complex::new(1.0, 0.0), Complex::new(2.0 + 1e-9, 0.0)];
+let mut errors = [0.0; 2];
+polynomial_root_errors(&c, &roots, &mut errors).unwrap();
+assert_eq!(errors[0], 0.0);
+assert!(errors[1] > 1e-9 && errors[1] < 3e-9);
+```
+
+### polynomial_roots_work_len
+
+**In plain words:** Tells you how long the `work` slice of `polynomial_roots` must be.
+
+**Inputs:**
+- `degree`: the degree of the polynomial (a count, 1 or more).
+
+**Result:** `3 * (degree + 1)` values of the float type. It cannot fail.
+
+**It fails when:** never.
+
+**Method:** The start values need the logarithms of the coefficients, the hull indices and one flag for each root.
+
+**More detail:** The work is the only memory besides your own slices.
+
+**How it fits:** Make a slice of this length and give it to [polynomial_roots](#polynomial_roots).
+
+```rust
+assert_eq!(ricemath_roots::polynomial::polynomial_roots_work_len(4), 15);
+```
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.

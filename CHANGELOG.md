@@ -7,6 +7,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- New module `ricemath_roots::polynomial`: all roots of a real polynomial (Aberth-Ehrlich), `quadratic_roots`, `cubic_roots`, `polynomial_root_errors` and `polynomial_roots_work_len`; no allocation.
 - Each C archive has `lib/pkgconfig/ricemath_roots.pc` and a CMake package (`ricemath::roots`, `ricemath::roots_static`), so `pkg-config` and `find_package` give the flags. The archive folder can be moved.
 - The NuGet package `RiceMath.Roots` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so a .NET user adds one package and installs no C library. The workflow `nuget.yml` builds it; only a `v*` tag publishes.
 - WebAssembly can select a supplied SIMD128 module at run time. The npm package keeps one normal build because the pilot did not reach 1.2x; both builds give equal result bits.
