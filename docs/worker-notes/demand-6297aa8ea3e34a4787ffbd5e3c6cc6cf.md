@@ -1,1 +1,2 @@
 Start: inspect state of branch, see what languages done vs note; continue.
+R bindings written (roots.c, roots.R, NAMESPACE); next: R test, man, COBOL, matlab doc

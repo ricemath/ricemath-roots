@@ -84,3 +84,48 @@ test_that("status names and version come from the C library", {
   expect_true(nzchar(roots_version()))
   expect_equal(roots_status_name(99L), "unknown")
 })
+
+test_that("the Sturm fixtures replay: counts, intervals and roots match or overflow", {
+  p <- Sys.getenv("RICEMATH_ROOTS_STURM_FIXTURES", "")
+  for (up in c("../../..", "../../../..", "..")) {
+    cand <- file.path(up, "tests", "fixtures_sturm", "sturm.tsv")
+    if (!nzchar(p) && file.exists(cand)) p <- cand
+  }
+  skip_if(!nzchar(p), "no Sturm fixture file")
+  lines <- grep("^#|^id\\t", readLines(p), invert = TRUE, value = TRUE)
+  exact <- 0
+  overflow <- function(e) inherits(e, "ricemath_roots_overflow")
+  for (ln in lines) {
+    f <- strsplit(ln, "\t")[[1]]
+    c <- as.numeric(strsplit(f[3], ",")[[1]])
+    got <- tryCatch(roots_count_real_roots(c), ricemath_roots_overflow = function(e) NULL)
+    if (!is.null(got)) { expect_equal(got, as.integer(f[4]), label = f[1]); exact <- exact + 1 }
+    for (part in strsplit(f[6], ";")[[1]]) {
+      pn <- strsplit(part, ":")[[1]]
+      e <- strsplit(pn[1], ",")[[1]]
+      a <- as.numeric(strsplit(e[1], "/")[[1]]); b <- as.numeric(strsplit(e[2], "/")[[1]])
+      got <- tryCatch(roots_count_real_roots_in(c, a[1], a[2], b[1], b[2]),
+                      ricemath_roots_overflow = function(e) NULL)
+      if (!is.null(got)) expect_equal(got, as.integer(pn[2]), label = f[1])
+    }
+    want <- as.numeric(strsplit(f[5], ";")[[1]])
+    r <- tryCatch(roots_real_roots(c), ricemath_roots_overflow = function(e) NULL)
+    if (!is.null(r)) {
+      expect_equal(nrow(r), length(want), label = f[1])
+      expect_true(all(abs(r[, 1] - want) <= 1e-6 * pmax(abs(want), 1)), label = f[1])
+    }
+  }
+  expect_gte(exact, 80)
+})
+test_that("the Sturm functions give the plain results and reject invalid input", {
+  c <- c(1, -3, 0, 1)
+  expect_equal(roots_count_real_roots(c), 3L)
+  expect_equal(c(roots_count_positive_roots(c), roots_count_negative_roots(c)), c(2L, 1L))
+  expect_equal(roots_sign_changes(c), 2L)
+  expect_true(roots_has_multiple_root(c(2, -3, 0, 1)))
+  iv <- roots_isolate_real_roots(c)
+  expect_equal(dim(iv), c(3L, 2L))
+  expect_equal(roots_refine_real_roots(c, iv, 1e-12)[1, 1], -1.879385241571817, tolerance = 1e-9)
+  expect_error(roots_count_real_roots(numeric(0)), class = "ricemath_roots_invalid_input")
+  expect_error(roots_count_real_roots(c(1, 0.5)), class = "ricemath_roots_invalid_input")
+})
