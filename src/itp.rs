@@ -4,7 +4,7 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-ITP-SOLVER`; tests in `tests/itp.rs`, spec in `spec/itp.yaml`.
+//! The specification is in `spec/itp.yaml` and the tests are in `tests/itp.rs`.
 //!
 //! Signature to write:
 //!

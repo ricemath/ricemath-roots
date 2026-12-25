@@ -38,8 +38,8 @@
 //! with [`crate::implicit::attach_derivative`] for one unknown. The `_f32` versions are the same
 //! functions with `T = f32`.
 //!
-//! Citations: Powell's hybrid method (dogleg with rank one updates; `read: via` the task
-//! `ROOTS-SYSTEMS-OF-EQUATIONS-RS`, locator `missing`); Householder QR with column pivoting and
+//! Citations: Powell's hybrid method (dogleg with rank one updates; `read: via`, locator
+//! `missing`); Householder QR with column pivoting and
 //! Broyden's update (classical, `read: none`).
 //!
 //! ```

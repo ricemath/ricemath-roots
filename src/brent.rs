@@ -3,8 +3,8 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-BRENT-SOLVER`; validated by `tests/brent.rs`
-//! and `spec/brent.yaml`.
+//! The specification is in `spec/brent.yaml` and the tests are in
+//! `tests/brent.rs`.
 //!
 //! Signature to write:
 //!
