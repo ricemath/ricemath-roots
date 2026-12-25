@@ -20,8 +20,14 @@ const RENAMED: &[(&str, &str)] = &[
 
 /// C names with no MATLAB file, each with its reason.
 const EXCEPTIONS: &[(&str, &str)] = &[
-    ("status_name", "the status is returned as text by every call"),
-    ("system_work_len", "the MEX gateway sizes the work buffer, so the caller passes none"),
+    (
+        "status_name",
+        "the status is returned as text by every call",
+    ),
+    (
+        "system_work_len",
+        "the MEX gateway sizes the work buffer, so the caller passes none",
+    ),
     (
         "system_options_default",
         "the default system options are read by solve_system when no options are given",
@@ -67,7 +73,10 @@ fn missing_in_folder(header: &BTreeSet<String>, folder: &BTreeSet<String>) -> Ve
             }
             // Detail variants: the error identifier and status of the same call carry the detail.
             let base = name.strip_suffix("_detail").unwrap_or(name);
-            if EXCEPTIONS.iter().any(|(exempt, _)| *exempt == name.as_str()) {
+            if EXCEPTIONS
+                .iter()
+                .any(|(exempt, _)| *exempt == name.as_str())
+            {
                 return false;
             }
             let target = RENAMED
