@@ -293,6 +293,17 @@ less error data, so the PHP method of the same name uses the `_detail` entry:
 - `rm_roots_expand_bracket`
 - `rm_roots_expand_bracket_f32`
 
+The polynomial functions are not wrapped in PHP yet. Use another language for them:
+
+- `rm_roots_quadratic`
+- `rm_roots_cubic`
+- `rm_roots_polynomial`
+- `rm_roots_polynomial_errors`
+- `rm_roots_quadratic_f32`
+- `rm_roots_cubic_f32`
+- `rm_roots_polynomial_f32`
+- `rm_roots_polynomial_errors_f32`
+
 All other functions of the C header are called: the options defaults, the status name, the version
 and the `_detail` solvers.
 
