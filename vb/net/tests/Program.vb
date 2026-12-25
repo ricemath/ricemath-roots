@@ -229,8 +229,8 @@ Module Tests
 
     ' VB cannot name Span types, so each system function is a lambda whose parameter types come from the delegate.
     Private ReadOnly Rosen As SystemFunction = Function(x, o)
-                                                   o(0) = 10.0 * (x(1) - x(0) * x(0))
-                                                   o(1) = 1.0 - x(0)
+                                                   Dim v = x.ToArray()
+                                                   (New Double() {10.0 * (v(1) - v(0) * v(0)), 1.0 - v(0)}).AsSpan().CopyTo(o)
                                                    Return True
                                                End Function
 
