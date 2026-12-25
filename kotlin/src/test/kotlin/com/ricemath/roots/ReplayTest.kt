@@ -121,9 +121,9 @@ private fun verify(r: Found, index: Int, row: List<String>, single: Boolean, met
         val fHi = round(evaluate(index, r.hi).value)
         require(fLo == 0.0 || fHi == 0.0 || Math.copySign(1.0, fLo) != Math.copySign(1.0, fHi), "$context sign")
         if (r.stop == StopReason.TOLERANCE) {
-            val tolerance = if (single) {
+            val tolerance: Double = if (single) {
                 val o = optionsDefaultF32()
-                o.xtol + o.rtol * abs(r.x.toFloat())
+                (o.xtol + o.rtol * abs(r.x.toFloat())).toDouble()
             } else {
                 val o = optionsDefault()
                 o.xtol + o.rtol * abs(r.x)
