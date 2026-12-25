@@ -110,7 +110,7 @@ def check_helper_spec(errors: list[str]) -> None:
 
 
 def check_polynomial_spec(errors: list[str]) -> None:
-    """Check spec/polynomial/polynomial.yaml: one spec for the five public functions of src/polynomial.rs."""
+    """Check spec/polynomial/polynomial.yaml: one spec for the five functions of src/polynomial.rs."""
     text = (ROOT / "spec" / "polynomial" / "polynomial.yaml").read_text(encoding="utf-8")
     src = (ROOT / "src" / "polynomial.rs").read_text(encoding="utf-8")
     for name in (
