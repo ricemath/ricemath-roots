@@ -227,33 +227,30 @@ Module Tests
         Check(Roots.StatusName(ErrorKind.NoSignChange).Length > 0 AndAlso Roots.Version().Length > 0, "names")
     End Sub
 
-    ' VB cannot name Span types, so each system function is a lambda whose parameter types come from the delegate.
+    ' VB cannot name or index the Span types of the delegates. Each system function reads x with ToArray and
+    ' writes its output with AsSpan().CopyTo.
     Private ReadOnly Rosen As SystemFunction = Function(x, o)
-                                                   Dim v = x.ToArray()
-                                                   (New Double() {10.0 * (v(1) - v(0) * v(0)), 1.0 - v(0)}).AsSpan().CopyTo(o)
-                                                   Return True
+                                                  Dim v = x.ToArray()
+                                                  Call (New Double() {10.0 * (v(1) - v(0) * v(0)), 1.0 - v(0)}).AsSpan().CopyTo(o)
+                                                  Return True
                                                End Function
 
     Private ReadOnly RosenJac As SystemFunction = Function(x, o)
-                                                      o(0) = -20.0 * x(0)
-                                                      o(1) = 10.0
-                                                      o(2) = -1.0
-                                                      o(3) = 0.0
-                                                      Return True
+                                                     Dim v = x.ToArray()
+                                                     Call (New Double() {-20.0 * v(0), 10.0, -1.0, 0.0}).AsSpan().CopyTo(o)
+                                                     Return True
                                                   End Function
 
     Private ReadOnly Circle32 As SystemFunctionF32 = Function(x, o)
-                                                         o(0) = x(0) * x(0) + x(1) * x(1) - 4.0F
-                                                         o(1) = x(0) * x(1) - 1.0F
-                                                         Return True
+                                                        Dim v = x.ToArray()
+                                                        Call (New Single() {v(0) * v(0) + v(1) * v(1) - 4.0F, v(0) * v(1) - 1.0F}).AsSpan().CopyTo(o)
+                                                        Return True
                                                      End Function
 
     Private ReadOnly CircleJac32 As SystemFunctionF32 = Function(x, o)
-                                                            o(0) = 2.0F * x(0)
-                                                            o(1) = 2.0F * x(1)
-                                                            o(2) = x(1)
-                                                            o(3) = x(0)
-                                                            Return True
+                                                           Dim v = x.ToArray()
+                                                           Call (New Single() {2.0F * v(0), 2.0F * v(1), v(1), v(0)}).AsSpan().CopyTo(o)
+                                                           Return True
                                                         End Function
 
     Private ReadOnly Refuse As SystemFunction = Function(x, o) False
