@@ -30,6 +30,14 @@ unsafe fn slice<'a, T>(p: *const T, n: usize) -> Option<&'a [T]> {
     Some(unsafe { core::slice::from_raw_parts(p, n) })
 }
 
+// Writes `v` at element `i` of the buffer `p`.
+unsafe fn put<T>(p: *mut T, i: usize, v: T) {
+    // SAFETY: the caller guarantees element i is inside the buffer.
+    let q = unsafe { p.add(i) };
+    // SAFETY: q is valid and aligned for one write.
+    unsafe { q.write(v) };
+}
+
 fn map_err(data: &mut RmRootsError<f64>, e: SturmError) -> i32 {
     match e {
         SturmError::InvalidInput { reason } => {
@@ -42,11 +50,11 @@ fn map_err(data: &mut RmRootsError<f64>, e: SturmError) -> i32 {
 }
 
 // Runs body behind catch_unwind, mapping its result to a status.
-unsafe fn guard(
+fn guard(
     detail: *mut RmRootsError<f64>,
     body: impl FnOnce(&mut RmRootsError<f64>) -> Result<i32, SturmError>,
 ) -> i32 {
-    // SAFETY: the caller guarantees valid detail storage.
+    // SAFETY: the callers of the exports guarantee valid detail storage.
     unsafe {
         with_detail(detail, |data| {
             match std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| body(data))) {
@@ -66,20 +74,19 @@ unsafe fn count_one(
     detail: *mut RmRootsError<f64>,
     call: fn(&[i64]) -> Result<usize, SturmError>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let v = call(c)?;
-            out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let v = call(c)?;
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Counts the distinct real roots of the polynomial.
@@ -135,19 +142,18 @@ pub unsafe extern "C" fn rm_roots_has_multiple_root(
     out: *mut i32,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            out.write(i32::from(sturm::has_multiple_root(c)?));
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(i32::from(sturm::has_multiple_root(c)?)) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Writes the number of sign changes of the coefficient sequence (Descartes' rule).
@@ -160,19 +166,20 @@ pub unsafe extern "C" fn rm_roots_sign_changes(
     out: *mut u32,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            out.write(u32::try_from(sturm::sign_changes(c)).map_err(|_| SturmError::Overflow)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe {
+            out.write(u32::try_from(sturm::sign_changes(c)).map_err(|_| SturmError::Overflow)?)
+        };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Writes a bound B so that every real root x has |x| < B.
@@ -185,19 +192,18 @@ pub unsafe extern "C" fn rm_roots_root_bound(
     out: *mut f64,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            out.write(sturm::root_bound(c)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(sturm::root_bound(c)?) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Counts the distinct real roots of `num/den` (two coefficient arrays).
@@ -212,20 +218,23 @@ pub unsafe extern "C" fn rm_roots_count_real_roots_rational(
     out: *mut u32,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let (Some(a), Some(b)) = (slice(num, num_n), slice(den, den_n)) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let v = sturm::count_real_roots_rational(a, b)?;
-            out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        let (Some(a), Some(b)) = (
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(num, num_n) },
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(den, den_n) },
+        ) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let v = sturm::count_real_roots_rational(a, b)?;
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Counts the distinct real roots in the interval (a, b], with a = `a_num/a_den`, b = `b_num/b_den`.
@@ -242,20 +251,19 @@ pub unsafe extern "C" fn rm_roots_count_real_roots_in(
     out: *mut u32,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let v = sturm::count_real_roots_in(c, a_num, a_den, b_num, b_den)?;
-            out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let v = sturm::count_real_roots_in(c, a_num, a_den, b_num, b_den)?;
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Counts the distinct real roots of `num/den` in the interval (a, b].
@@ -274,20 +282,23 @@ pub unsafe extern "C" fn rm_roots_count_real_roots_in_rational(
     out: *mut u32,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let (Some(a), Some(b)) = (slice(num, num_n), slice(den, den_n)) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if out.is_null() {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let v = sturm::count_real_roots_in_rational(a, b, a_num, a_den, b_num, b_den)?;
-            out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        let (Some(a), Some(b)) = (
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(num, num_n) },
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(den, den_n) },
+        ) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if out.is_null() {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let v = sturm::count_real_roots_in_rational(a, b, a_num, a_den, b_num, b_den)?;
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { out.write(u32::try_from(v).map_err(|_| SturmError::Overflow)?) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Isolates the real roots: writes `*count` pairs (lo, hi) as 2*count doubles into `pairs`
@@ -303,30 +314,30 @@ pub unsafe extern "C" fn rm_roots_isolate_real_roots(
     count: *mut usize,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            };
-            if count.is_null() || (cap > 0 && pairs.is_null()) {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let mut buf = [(0.0f64, 0.0f64); sturm::MAX_DEGREE];
-            let k = sturm::isolate_real_roots(c, &mut buf)?;
-            if k > cap {
-                return Err(SturmError::InvalidInput {
-                    reason: "output buffer too small",
-                });
-            }
-            for (i, &(lo, hi)) in buf[..k].iter().enumerate() {
-                pairs.add(2 * i).write(lo);
-                pairs.add(2 * i + 1).write(hi);
-            }
-            count.write(k);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if count.is_null() || (cap > 0 && pairs.is_null()) {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let mut buf = [(0.0f64, 0.0f64); sturm::MAX_DEGREE];
+        let k = sturm::isolate_real_roots(c, &mut buf)?;
+        if k > cap {
+            return Err(SturmError::InvalidInput {
+                reason: "output buffer too small",
+            });
+        }
+        for (i, &(lo, hi)) in buf.iter().take(k).enumerate() {
+            // SAFETY: index below the checked capacity.
+            unsafe { put(pairs, 2 * i, lo) };
+            pairs.add(2 * i + 1).write(hi);
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { count.write(k) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Refines isolating intervals (`m` pairs of doubles) to the relative tolerance `tolerance`.
@@ -344,39 +355,49 @@ pub unsafe extern "C" fn rm_roots_refine_real_roots(
     count: *mut usize,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let (Some(c), Some(p)) = (slice(c, n), slice(pairs, m.saturating_mul(2))) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
+    guard(detail, |_| {
+        let (Some(c), Some(p)) = (
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(c, n) },
+            // SAFETY: pointer contract of the export.
+            unsafe { slice(pairs, m.saturating_mul(2)) },
+        ) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if count.is_null() || (cap > 0 && out.is_null()) {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        if m > sturm::MAX_DEGREE || cap < m {
+            return Err(SturmError::InvalidInput {
+                reason: "interval count or output buffer",
+            });
+        }
+        let mut iv = [(0.0f64, 0.0f64); sturm::MAX_DEGREE];
+        for i in 0..m {
+            iv[i] = (p[2 * i], p[2 * i + 1]);
+        }
+        let mut buf = [RefinedRoot {
+            root: 0.0,
+            width: 0.0,
+        }; sturm::MAX_DEGREE];
+        let k = sturm::refine_real_roots(c, iv.get(..m).unwrap_or(&[]), tolerance, &mut buf)?;
+        for (i, r) in buf.iter().take(k).enumerate() {
+            // SAFETY: index below the checked capacity.
+            unsafe {
+                put(
+                    out,
+                    i,
+                    RmRootsRefined {
+                        root: r.root,
+                        width: r.width,
+                    },
+                )
             };
-            if count.is_null() || (cap > 0 && out.is_null()) {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            if m > sturm::MAX_DEGREE || cap < m {
-                return Err(SturmError::InvalidInput {
-                    reason: "interval count or output buffer",
-                });
-            }
-            let mut iv = [(0.0f64, 0.0f64); sturm::MAX_DEGREE];
-            for i in 0..m {
-                iv[i] = (p[2 * i], p[2 * i + 1]);
-            }
-            let mut buf = [RefinedRoot {
-                root: 0.0,
-                width: 0.0,
-            }; sturm::MAX_DEGREE];
-            let k = sturm::refine_real_roots(c, &iv[..m], tolerance, &mut buf)?;
-            for (i, r) in buf[..k].iter().enumerate() {
-                out.add(i).write(RmRootsRefined {
-                    root: r.root,
-                    width: r.width,
-                });
-            }
-            count.write(k);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { count.write(k) };
+        Ok(RM_ROOTS_OK)
+    })
 }
 
 /// Finds all distinct real roots (isolation, then refinement), in increasing order.
@@ -391,33 +412,39 @@ pub unsafe extern "C" fn rm_roots_real_roots(
     count: *mut usize,
     detail: *mut RmRootsError<f64>,
 ) -> i32 {
-    // SAFETY: the caller guarantees the pointer contracts.
-    unsafe {
-        guard(detail, |_| {
-            let Some(c) = slice(c, n) else {
-                return Ok(RM_ROOTS_NULL_POINTER);
+    guard(detail, |_| {
+        // SAFETY: pointer contract of the export.
+        let Some(c) = (unsafe { slice(c, n) }) else {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        };
+        if count.is_null() || (cap > 0 && out.is_null()) {
+            return Ok(RM_ROOTS_NULL_POINTER);
+        }
+        let mut buf = [RefinedRoot {
+            root: 0.0,
+            width: 0.0,
+        }; sturm::MAX_DEGREE];
+        let k = sturm::real_roots(c, &mut buf)?;
+        if k > cap {
+            return Err(SturmError::InvalidInput {
+                reason: "output buffer too small",
+            });
+        }
+        for (i, r) in buf.iter().take(k).enumerate() {
+            // SAFETY: index below the checked capacity.
+            unsafe {
+                put(
+                    out,
+                    i,
+                    RmRootsRefined {
+                        root: r.root,
+                        width: r.width,
+                    },
+                )
             };
-            if count.is_null() || (cap > 0 && out.is_null()) {
-                return Ok(RM_ROOTS_NULL_POINTER);
-            }
-            let mut buf = [RefinedRoot {
-                root: 0.0,
-                width: 0.0,
-            }; sturm::MAX_DEGREE];
-            let k = sturm::real_roots(c, &mut buf)?;
-            if k > cap {
-                return Err(SturmError::InvalidInput {
-                    reason: "output buffer too small",
-                });
-            }
-            for (i, r) in buf[..k].iter().enumerate() {
-                out.add(i).write(RmRootsRefined {
-                    root: r.root,
-                    width: r.width,
-                });
-            }
-            count.write(k);
-            Ok(RM_ROOTS_OK)
-        })
-    }
+        }
+        // SAFETY: non-null checked above; writable by the export contract.
+        unsafe { count.write(k) };
+        Ok(RM_ROOTS_OK)
+    })
 }
