@@ -267,6 +267,111 @@ public static unsafe partial class Roots
         }
     }
 
+    /// <summary>Roots of a x^2 + b x + c, as 2 complex numbers. Throws RootsException for a = 0 or a non finite input.</summary>
+    public static System.Numerics.Complex[] Quadratic(double a, double b, double c)
+    {
+        LibraryLoader.Install();
+        var re = new double[2];
+        var im = new double[2];
+        Native.Error e = default;
+        int status;
+        fixed (double* pr = re, pi = im)
+        {
+            status = Native.Quadratic(a, b, c, pr, pi, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>Roots of a x^3 + b x^2 + c x + d, as 3 complex numbers. Throws RootsException for a = 0 or a non finite input.</summary>
+    public static System.Numerics.Complex[] Cubic(double a, double b, double c, double d)
+    {
+        LibraryLoader.Install();
+        var re = new double[3];
+        var im = new double[3];
+        Native.Error e = default;
+        int status;
+        fixed (double* pr = re, pi = im)
+        {
+            status = Native.Cubic(a, b, c, d, pr, pi, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>All roots of the polynomial; the constant term comes first. Throws RootsException (IterationLimit) when maxIter sweeps are not enough.</summary>
+    public static System.Numerics.Complex[] Polynomial(double[] coefficients, uint maxIter = 100)
+    {
+        ArgumentNullException.ThrowIfNull(coefficients);
+        LibraryLoader.Install();
+        int n = Math.Max(coefficients.Length - 1, 0);
+        var re = new double[n];
+        var im = new double[n];
+        var work = new double[(int)Native.PolynomialWorkLen((nuint)n)];
+        Native.Error e = default;
+        int status;
+        fixed (double* pc = coefficients, pr = re, pi = im, pw = work)
+        {
+            status = Native.Polynomial(pc, (nuint)coefficients.Length, pr, pi, pw, (nuint)work.Length, maxIter, null, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>For each given root, a bound of its distance to the nearest true root.</summary>
+    public static double[] PolynomialErrors(double[] coefficients, System.Numerics.Complex[] roots)
+    {
+        ArgumentNullException.ThrowIfNull(coefficients);
+        ArgumentNullException.ThrowIfNull(roots);
+        LibraryLoader.Install();
+        var re = new double[roots.Length];
+        var im = new double[roots.Length];
+        for (int k = 0; k < roots.Length; k++)
+        {
+            re[k] = roots[k].Real;
+            im[k] = roots[k].Imaginary;
+        }
+
+        var errors = new double[roots.Length];
+        Native.Error e = default;
+        int status;
+        fixed (double* pc = coefficients, pr = re, pi = im, pe = errors)
+        {
+            status = Native.PolynomialErrors(pc, (nuint)coefficients.Length, pr, pi, pe, &e);
+        }
+
+        Check(status, &e);
+        return errors;
+    }
+
+    /// <summary>Length in elements of the work buffer for a polynomial of the given degree.</summary>
+    public static nuint PolynomialWorkLen(nuint degree) => Native.PolynomialWorkLen(degree);
+
+    private static System.Numerics.Complex[] Pair(double[] re, double[] im)
+    {
+        var r = new System.Numerics.Complex[re.Length];
+        for (int k = 0; k < r.Length; k++)
+        {
+            r[k] = new System.Numerics.Complex(re[k], im[k]);
+        }
+
+        return r;
+    }
+
+    private static ComplexF32[] Pair(float[] re, float[] im)
+    {
+        var r = new ComplexF32[re.Length];
+        for (int k = 0; k < r.Length; k++)
+        {
+            r[k] = new ComplexF32(re[k], im[k]);
+        }
+
+        return r;
+    }
+
     /// <summary>Returns the default options of the C library.</summary>
     public static OptionsF32 OptionsDefaultF32()
     {
@@ -491,5 +596,85 @@ public static unsafe partial class Roots
         {
             handle.Free();
         }
+    }
+
+    /// <summary>Roots of a x^2 + b x + c, as 2 complex numbers. Throws RootsException for a = 0 or a non finite input.</summary>
+    public static ComplexF32[] Quadratic(float a, float b, float c)
+    {
+        LibraryLoader.Install();
+        var re = new float[2];
+        var im = new float[2];
+        Native.ErrorF32 e = default;
+        int status;
+        fixed (float* pr = re, pi = im)
+        {
+            status = Native.QuadraticF32(a, b, c, pr, pi, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>Roots of a x^3 + b x^2 + c x + d, as 3 complex numbers. Throws RootsException for a = 0 or a non finite input.</summary>
+    public static ComplexF32[] Cubic(float a, float b, float c, float d)
+    {
+        LibraryLoader.Install();
+        var re = new float[3];
+        var im = new float[3];
+        Native.ErrorF32 e = default;
+        int status;
+        fixed (float* pr = re, pi = im)
+        {
+            status = Native.CubicF32(a, b, c, d, pr, pi, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>All roots of the polynomial; the constant term comes first. Throws RootsException (IterationLimit) when maxIter sweeps are not enough.</summary>
+    public static ComplexF32[] Polynomial(float[] coefficients, uint maxIter = 100)
+    {
+        ArgumentNullException.ThrowIfNull(coefficients);
+        LibraryLoader.Install();
+        int n = Math.Max(coefficients.Length - 1, 0);
+        var re = new float[n];
+        var im = new float[n];
+        var work = new float[(int)Native.PolynomialWorkLen((nuint)n)];
+        Native.ErrorF32 e = default;
+        int status;
+        fixed (float* pc = coefficients, pr = re, pi = im, pw = work)
+        {
+            status = Native.PolynomialF32(pc, (nuint)coefficients.Length, pr, pi, pw, (nuint)work.Length, maxIter, null, &e);
+        }
+
+        Check(status, &e);
+        return Pair(re, im);
+    }
+
+    /// <summary>For each given root, a bound of its distance to the nearest true root.</summary>
+    public static float[] PolynomialErrors(float[] coefficients, ComplexF32[] roots)
+    {
+        ArgumentNullException.ThrowIfNull(coefficients);
+        ArgumentNullException.ThrowIfNull(roots);
+        LibraryLoader.Install();
+        var re = new float[roots.Length];
+        var im = new float[roots.Length];
+        for (int k = 0; k < roots.Length; k++)
+        {
+            re[k] = roots[k].Re;
+            im[k] = roots[k].Im;
+        }
+
+        var errors = new float[roots.Length];
+        Native.ErrorF32 e = default;
+        int status;
+        fixed (float* pc = coefficients, pr = re, pi = im, pe = errors)
+        {
+            status = Native.PolynomialErrorsF32(pc, (nuint)coefficients.Length, pr, pi, pe, &e);
+        }
+
+        Check(status, &e);
+        return errors;
     }
 }

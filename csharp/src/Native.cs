@@ -171,6 +171,35 @@ internal static unsafe partial class Native
     internal static partial int ExpandBracketF32(delegate* unmanaged[Cdecl]<float, void*, float> f, void* ctx, float a, float b,
         float factor, uint maxSteps, BracketF32* output, ErrorF32* detail);
 
+    [LibraryImport(Library, EntryPoint = "rm_roots_quadratic")]
+    internal static partial int Quadratic(double a, double b, double c, double* re, double* im, Error* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_cubic")]
+    internal static partial int Cubic(double a, double b, double c, double d, double* re, double* im, Error* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_polynomial")]
+    internal static partial int Polynomial(double* coefficients, nuint count, double* re, double* im, double* work, nuint workLen,
+        uint maxIter, uint* sweeps, Error* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_polynomial_errors")]
+    internal static partial int PolynomialErrors(double* coefficients, nuint count, double* re, double* im, double* errors, Error* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_quadratic_f32")]
+    internal static partial int QuadraticF32(float a, float b, float c, float* re, float* im, ErrorF32* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_cubic_f32")]
+    internal static partial int CubicF32(float a, float b, float c, float d, float* re, float* im, ErrorF32* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_polynomial_f32")]
+    internal static partial int PolynomialF32(float* coefficients, nuint count, float* re, float* im, float* work, nuint workLen,
+        uint maxIter, uint* sweeps, ErrorF32* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_polynomial_errors_f32")]
+    internal static partial int PolynomialErrorsF32(float* coefficients, nuint count, float* re, float* im, float* errors, ErrorF32* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_roots_polynomial_work_len")]
+    internal static partial nuint PolynomialWorkLen(nuint degree);
+
     [LibraryImport(Library, EntryPoint = "rm_roots_status_name")]
     internal static partial IntPtr StatusName(int status);
 

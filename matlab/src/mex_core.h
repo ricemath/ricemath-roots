@@ -14,6 +14,8 @@ uint32_t rm_integer(const mxArray *value);
 mxArray *rm_number(double value, mxClassID kind);
 mxArray *copy_rm_roots_options(const rm_roots_options *value);
 mxArray *copy_rm_roots_options_f32(const rm_roots_options_f32 *value);
+mxArray *copy_rm_roots_error(const rm_roots_error *value);
+mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value);
 mxArray *copy_rm_roots_system_options(const rm_roots_system_options *value);
 mxArray *copy_rm_roots_system_options_f32(const rm_roots_system_options_f32 *value);
 mxArray *copy_rm_roots_system_result(const rm_roots_system_result *value);

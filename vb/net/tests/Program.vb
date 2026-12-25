@@ -83,7 +83,7 @@ Module Tests
             Dim name = String.Concat(core.Split("_"c).Select(Function(p) Char.ToUpperInvariant(p(0)) & p.Substring(1)))
             If isSingle AndAlso core = "options_default" Then name &= "F32"
             Dim found = methods.Any(Function(x) x.Name = name AndAlso (Not isSingle OrElse core = "options_default" _
-                OrElse x.GetParameters().Any(Function(p) p.ParameterType Is GetType(Single))))
+                OrElse x.GetParameters().Any(Function(p) p.ParameterType Is GetType(Single) OrElse p.ParameterType Is GetType(Single()))))
             Dim listed = Regex.IsMatch(table, "^\|\s*Visual Basic\s*\|\s*`?" & c & "`?\s*\|", RegexOptions.Multiline)
             Check(found OrElse listed, c & " has no method " & name & " and no line in docs/language-coverage.md")
         Next
