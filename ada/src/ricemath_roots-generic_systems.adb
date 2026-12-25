@@ -1,27 +1,29 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 
-package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
+package body Ricemath_Roots.Generic_Systems
+  with SPARK_Mode => Off
+is
    --  The method is the dogleg method of src/system.rs: Householder QR with
    --  column pivoting, a trust region and Broyden updates.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    use type Interfaces.Unsigned_64;
-   Eps      : constant Real := Real'Model_Epsilon;
-   Many     : constant := Max_Unknowns;
+   Eps  : constant Real := Real'Model_Epsilon;
+   Many : constant := Max_Unknowns;
    subtype Sq_Vector is Vector (1 .. Many * Many);
    type Perm_Array is array (1 .. Many) of Positive;
    type Eval_Kind is (Good, Refused, Not_Finite);
 
    type Workspace is record
-      N                   : Natural := 0;
-      X, Fv, Fnw, Xn      : Vector (1 .. Many) := [others => 0.0];
-      P, Pn, G, T, Jp     : Vector (1 .. Many) := [others => 0.0];
-      Beta, Rd, Sc        : Vector (1 .. Many) := [others => 0.0];
-      Jac, Qr             : Sq_Vector := [others => 0.0];
-      Perm                : Perm_Array := [others => 1];
+      N                    : Natural := 0;
+      X, Fv, Fnw, Xn       : Vector (1 .. Many) := [others => 0.0];
+      P, Pn, G, T, Jp      : Vector (1 .. Many) := [others => 0.0];
+      Beta, Rd, Sc         : Vector (1 .. Many) := [others => 0.0];
+      Jac, Qr              : Sq_Vector := [others => 0.0];
+      Perm                 : Perm_Array := [others => 1];
       Evals, Jevals, Iters : Interfaces.Unsigned_32 := 0;
-      Fail                : Status_Kind := Ok;
-      Reason              : System_Reason := Bad_Count;
-      Bad_X, Bad_Value    : Real := 0.0;
+      Fail                 : Status_Kind := Ok;
+      Reason               : System_Reason := Bad_Count;
+      Bad_X, Bad_Value     : Real := 0.0;
    end record;
 
    function Is_Finite (X : Real) return Boolean;
@@ -42,11 +44,13 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
      (W : in out Workspace; Singular : out Boolean; Cond : out Real);
    procedure Newton_Step (W : in out Workspace);
    procedure Segment (W : in out Workspace; D : Real);
-   procedure Dogleg
-     (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real);
+   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real);
    procedure Direction
-     (W  : in out Workspace; Singular : out Boolean; Cond : out Real;
-      Gg : out Real; Tt : out Real);
+     (W        : in out Workspace;
+      Singular : out Boolean;
+      Cond     : out Real;
+      Gg       : out Real;
+      Tt       : out Real);
    procedure Accept_Step (W : in out Workspace);
    function Update_Radius (D, Ratio, Pnorm : Real) return Real;
    procedure Set_Scales (W : in out Workspace; O : System_Options);
@@ -86,20 +90,24 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
             end if;
          end loop;
          if Good
-           and then (not Is_Finite (O.F_Tol) or else O.F_Tol < 0.0
-                     or else not Is_Finite (O.X_Tol) or else O.X_Tol < 0.0)
+           and then (not Is_Finite (O.F_Tol)
+                     or else O.F_Tol < 0.0
+                     or else not Is_Finite (O.X_Tol)
+                     or else O.X_Tol < 0.0)
          then
             Good := False;
             Reason := Bad_Tolerance;
          elsif Good and then O.Max_Evals = 0 then
             Good := False;
             Reason := Bad_Max_Evals;
-         elsif Good and then O.Has_Scale
+         elsif Good
+           and then O.Has_Scale
            and then not Positive_Finite (O.Scale, N)
          then
             Good := False;
             Reason := Bad_Scale;
-         elsif Good and then O.Has_Step
+         elsif Good
+           and then O.Has_Step
            and then not Positive_Finite (O.Step, N)
          then
             Good := False;
@@ -118,8 +126,11 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
        Step      => [others => 1.0]);
    --  Factors J, computes the Newton step, g = J^T F and Jp = J g.
    procedure Direction
-     (W  : in out Workspace; Singular : out Boolean; Cond : out Real;
-      Gg : out Real; Tt : out Real)
+     (W        : in out Workspace;
+      Singular : out Boolean;
+      Cond     : out Real;
+      Gg       : out Real;
+      Tt       : out Real)
    is
       N : constant Natural := W.N;
       S : Real;
@@ -147,8 +158,7 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
    end Direction;
    --  Fills W.P with the dogleg step of trust radius D. Gg = |g|^2,
    --  Tt = |J g|^2.
-   procedure Dogleg
-     (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
+   procedure Dogleg (W : in out Workspace; Newton : Boolean; D, Gg, Tt : Real)
    is
       N     : constant Natural := W.N;
       Gnorm : constant Real := Sqrt (Gg);
@@ -210,8 +220,7 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
          Big   : constant Real := abs W.Rd (1);
          Small : constant Real := abs W.Rd (N);
       begin
-         Singular :=
-           Small /= Small or else Small <= Real (N) * Eps * Big;
+         Singular := Small /= Small or else Small <= Real (N) * Eps * Big;
          Cond := (if Singular then Infinity else Big / Small);
       end;
    end Factor;
@@ -339,7 +348,7 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
    --  The point on the segment from the Cauchy point to the Newton point
    --  with length D.
    procedure Segment (W : in out Workspace; D : Real) is
-      N    : constant Natural := W.N;
+      N                  : constant Natural := W.N;
       A, B, C, Disc, Tau : Real;
    begin
       for I in 1 .. N loop
@@ -386,47 +395,55 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
    function Solve (X0 : Vector; O : System_Options) return System_Outcome is
       --  State of the outer loop.
       type Loop_State is record
-         Done            : Boolean := False;
-         Stop            : System_Stop := Residual;
-         Need_Jac        : Boolean := True;
-         Rejects         : Natural := 0;
-         Updates         : Natural := 0;
-         Fnorm2, D       : Real := 0.0;
-         Cond            : Real := 0.0;
-         Singular        : Boolean := False;
-         Gg, Tt          : Real := 0.0;
+         Done      : Boolean := False;
+         Stop      : System_Stop := Residual;
+         Need_Jac  : Boolean := True;
+         Rejects   : Natural := 0;
+         Updates   : Natural := 0;
+         Fnorm2, D : Real := 0.0;
+         Cond      : Real := 0.0;
+         Singular  : Boolean := False;
+         Gg, Tt    : Real := 0.0;
       end record;
 
       --  Calls F at Pt. A value that is not finite is Not_Finite.
       procedure Eval
-        (W : in out Workspace; Pt : Vector; Res : out Vector;
+        (W    : in out Workspace;
+         Pt   : Vector;
+         Res  : out Vector;
          Kind : out Eval_Kind);
-      procedure Column (W : in out Workspace; O : System_Options;
-                        J : Positive; Done : out Boolean);
-      procedure Refresh (W : in out Workspace; O : System_Options;
-                         Proceed : out Boolean);
+      procedure Column
+        (W    : in out Workspace;
+         O    : System_Options;
+         J    : Positive;
+         Done : out Boolean);
+      procedure Refresh
+        (W : in out Workspace; O : System_Options; Proceed : out Boolean);
       procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real);
-      function Small_Stop (W : Workspace; O : System_Options)
-        return System_Stop;
-      procedure Steps (W : in out Workspace; O : System_Options;
-                       S : in out Loop_State);
-      procedure Round (W : in out Workspace; O : System_Options;
-                       S : in out Loop_State);
+      function Small_Stop
+        (W : Workspace; O : System_Options) return System_Stop;
+      procedure Steps
+        (W : in out Workspace; O : System_Options; S : in out Loop_State);
+      procedure Round
+        (W : in out Workspace; O : System_Options; S : in out Loop_State);
       --  One difference column; Done is false when both steps are refused.
-      procedure Column (W : in out Workspace; O : System_Options;
-                        J : Positive; Done : out Boolean)
+      procedure Column
+        (W    : in out Workspace;
+         O    : System_Options;
+         J    : Positive;
+         Done : out Boolean)
       is
-         N     : constant Natural := W.N;
-         Xj    : constant Real := W.X (J);
-         H0    : constant Real :=
+         N    : constant Natural := W.N;
+         Xj   : constant Real := W.X (J);
+         H0   : constant Real :=
            (if O.Has_Step
             then O.Step (J)
             else Sqrt (Eps) * Rmax (abs Xj, W.Sc (J)));
-         H     : Real;
-         Pt    : Vector (1 .. N);
-         Res   : Vector (1 .. N);
-         Kind  : Eval_Kind;
-         Try   : Natural := 0;
+         H    : Real;
+         Pt   : Vector (1 .. N);
+         Res  : Vector (1 .. N);
+         Kind : Eval_Kind;
+         Try  : Natural := 0;
       begin
          Done := False;
          while not Done and then Try < 2 and then W.Fail = Ok loop
@@ -448,7 +465,9 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
          end loop;
       end Column;
       procedure Eval
-        (W : in out Workspace; Pt : Vector; Res : out Vector;
+        (W    : in out Workspace;
+         Pt   : Vector;
+         Res  : out Vector;
          Kind : out Eval_Kind)
       is
          Allowed : Boolean;
@@ -470,17 +489,17 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
       end Eval;
       --  Computes J at x. Ok is false when the call limit or an error stops
       --  the run (an error sets W.Fail).
-      procedure Refresh (W : in out Workspace; O : System_Options;
-                         Proceed : out Boolean)
+      procedure Refresh
+        (W : in out Workspace; O : System_Options; Proceed : out Boolean)
       is
-         N : constant Natural := W.N;
+         N    : constant Natural := W.N;
          Done : Boolean;
       begin
          Proceed := True;
          if Use_Jac then
             declare
-               Pt : constant Vector := W.X (1 .. N);
-               Jx : Vector (1 .. N * N);
+               Pt      : constant Vector := W.X (1 .. N);
+               Jx      : Vector (1 .. N * N);
                Allowed : Boolean;
             begin
                W.Jevals := W.Jevals + 1;
@@ -499,7 +518,7 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
                Proceed := W.Fail = Ok;
             end;
          elsif Interfaces.Unsigned_64 (W.Evals) + Interfaces.Unsigned_64 (N)
-               > Interfaces.Unsigned_64 (O.Max_Evals)
+           > Interfaces.Unsigned_64 (O.Max_Evals)
          then
             Proceed := False;
          else
@@ -518,8 +537,8 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
          end if;
       end Refresh;
       --  One round of the outer loop.
-      procedure Round (W : in out Workspace; O : System_Options;
-                       S : in out Loop_State)
+      procedure Round
+        (W : in out Workspace; O : System_Options; S : in out Loop_State)
       is
          Jac_Ok : Boolean := True;
       begin
@@ -548,17 +567,18 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
             end if;
          end if;
       end Round;
-      function Small_Stop (W : Workspace; O : System_Options)
-        return System_Stop
+      function Small_Stop
+        (W : Workspace; O : System_Options) return System_Stop
       is (if Max_Abs (W.Fv, W.N) <= Sqrt (Rmax (O.F_Tol, Eps))
-          then Step else No_Progress);
+          then Step
+          else No_Progress);
       --  The steps of one Jacobian, until it is time for a new one or the
       --  run ends.
-      procedure Steps (W : in out Workspace; O : System_Options;
-                       S : in out Loop_State)
+      procedure Steps
+        (W : in out Workspace; O : System_Options; S : in out Loop_State)
       is
-         N      : constant Natural := W.N;
-         Leave  : Boolean := False;
+         N                        : constant Natural := W.N;
+         Leave                    : Boolean := False;
          Pnorm, Ratio, Tiny, Fmax : Real;
       begin
          while not Leave and then not S.Done loop
@@ -605,11 +625,11 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
       --  the step is refused).
       procedure Trial (W : in out Workspace; Fnorm2 : Real; Ratio : out Real)
       is
-         N    : constant Natural := W.N;
-         Pt   : Vector (1 .. N);
-         Res  : Vector (1 .. N);
-         Kind : Eval_Kind;
-         S    : Real;
+         N                        : constant Natural := W.N;
+         Pt                       : Vector (1 .. N);
+         Res                      : Vector (1 .. N);
+         Kind                     : Eval_Kind;
+         S                        : Real;
          Pred, Actual, Pred_Norm2 : Real;
       begin
          for J in 1 .. N loop
@@ -662,8 +682,8 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
       if Kind = Refused then
          return (Status => Invalid_Input, Reason => Start_Refused);
       elsif Kind = Not_Finite then
-         return (Status => Non_Finite_Value, X => W.Bad_X,
-                 Value => W.Bad_Value);
+         return
+           (Status => Non_Finite_Value, X => W.Bad_X, Value => W.Bad_Value);
       end if;
       S.Fnorm2 := Dot (W.Fv, W.Fv, W.N);
       S.D := 100.0 * Rmax (Scaled_Norm (W), 1.0);
@@ -674,15 +694,20 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
       if W.Fail = Invalid_Input then
          return (Status => Invalid_Input, Reason => W.Reason);
       elsif W.Fail = Non_Finite_Value then
-         return (Status => Non_Finite_Value, X => W.Bad_X,
-                 Value => W.Bad_Value);
+         return
+           (Status => Non_Finite_Value, X => W.Bad_X, Value => W.Bad_Value);
       end if;
       declare
          Root : System_Root :=
-           (Stop => S.Stop, Residual => Max_Abs (W.Fv, W.N),
-            Condition => S.Cond, Iterations => W.Iters,
-            Evaluations => W.Evals, Jacobian_Evaluations => W.Jevals,
-            N => W.N, X => [others => 0.0], F => [others => 0.0]);
+           (Stop                 => S.Stop,
+            Residual             => Max_Abs (W.Fv, W.N),
+            Condition            => S.Cond,
+            Iterations           => W.Iters,
+            Evaluations          => W.Evals,
+            Jacobian_Evaluations => W.Jevals,
+            N                    => W.N,
+            X                    => [others => 0.0],
+            F                    => [others => 0.0]);
       begin
          Root.X (1 .. W.N) := W.X (1 .. W.N);
          Root.F (1 .. W.N) := W.Fv (1 .. W.N);
@@ -691,9 +716,9 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
    end Solve;
 
    function Solve_System
-     (X0 : Vector; O : System_Options := Default_Options)
-      return System_Outcome
+     (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
    is
+      procedure No_Jac (X : Vector; Jx : out Vector; Allowed : out Boolean);
       procedure No_Jac (X : Vector; Jx : out Vector; Allowed : out Boolean) is
       begin
          Jx := [others => 0.0];
@@ -705,8 +730,7 @@ package body Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
    end Solve_System;
 
    function Solve_System_With_Jacobian
-     (X0 : Vector; O : System_Options := Default_Options)
-      return System_Outcome
+     (X0 : Vector; O : System_Options := Default_Options) return System_Outcome
    is
       function Run is new Solve (F, Jac, True);
    begin

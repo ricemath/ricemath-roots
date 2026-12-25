@@ -37,25 +37,24 @@ package Ricemath_Roots.Generic_Systems with SPARK_Mode => Off is
          when Step_Refused        =>
            "a difference step leaves the allowed region",
          when Jacobian_Refused    => "the Jacobian refuses the point",
-         when Jacobian_Not_Finite =>
-           "the Jacobian has a non-finite entry");
+         when Jacobian_Not_Finite => "the Jacobian has a non-finite entry");
    --  Scale and Step are used when Has_Scale or Has_Step is true; their
    --  first n entries must be finite and above 0.
    type System_Options is record
-      F_Tol, X_Tol       : Real;
-      Max_Evals          : Interfaces.Unsigned_32;
+      F_Tol, X_Tol        : Real;
+      Max_Evals           : Interfaces.Unsigned_32;
       Has_Scale, Has_Step : Boolean;
-      Scale, Step        : Vector (1 .. Max_Unknowns);
+      Scale, Step         : Vector (1 .. Max_Unknowns);
    end record;
    function Default_Options return System_Options;
    --  X and F hold N values; the rest is zero.
    type System_Root is record
-      Stop                      : System_Stop;
-      Residual, Condition       : Real;
-      Iterations, Evaluations   : Interfaces.Unsigned_32;
-      Jacobian_Evaluations      : Interfaces.Unsigned_32;
-      N                         : Natural;
-      X, F                      : Vector (1 .. Max_Unknowns);
+      Stop                    : System_Stop;
+      Residual, Condition     : Real;
+      Iterations, Evaluations : Interfaces.Unsigned_32;
+      Jacobian_Evaluations    : Interfaces.Unsigned_32;
+      N                       : Natural;
+      X, F                    : Vector (1 .. Max_Unknowns);
    end record;
    --  Errors: Invalid_Input (a reason) and Non_Finite_Value (x, value).
    type System_Outcome (Status : Status_Kind := Ok) is record
