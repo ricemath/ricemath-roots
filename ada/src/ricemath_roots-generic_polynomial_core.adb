@@ -2,6 +2,25 @@ package body Ricemath_Roots.Generic_Polynomial_Core
   with SPARK_Mode => Off
 is
    use type Interfaces.Unsigned_64;
+
+   function Is_Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+
+   function Add (A, B : Complex) return Complex
+   is ((A.Re + B.Re, A.Im + B.Im));
+
+   function Sub (A, B : Complex) return Complex
+   is ((A.Re - B.Re, A.Im - B.Im));
+
+   function Conj (A : Complex) return Complex
+   is ((A.Re, -A.Im));
+
+   function Is_Zero (A : Complex) return Boolean
+   is (A.Re = 0.0 and then A.Im = 0.0);
+
+   function Is_Finite_C (A : Complex) return Boolean
+   is (Is_Finite (A.Re) and then Is_Finite (A.Im));
+
    procedure Aberth_Step (Z : in out Complex_Array; K : Natural; Nk : Complex)
    is separate;
 
