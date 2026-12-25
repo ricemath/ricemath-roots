@@ -206,7 +206,11 @@ fn prem(a: &SturmPoly, b: &SturmPoly) -> Res<SturmPoly> {
         s *= sign(lc);
         let shift = i - m;
         for j in 0..=i {
-            let t = if j >= shift { mul(coef, at(b, j - shift))? } else { 0 };
+            let t = if j >= shift {
+                mul(coef, at(b, j - shift))?
+            } else {
+                0
+            };
             let v = sub(mul(lc, at(&r, j))?, t)?;
             put(&mut r, j, v);
         }
@@ -581,7 +585,13 @@ pub fn count_real_roots_in_rational(
     b_den: i64,
 ) -> Result<usize, SturmError> {
     let (v, n) = clear_denominators(num, den)?;
-    count_in_seq(&load(v.get(..n).unwrap_or(&[]))?, a_num, a_den, b_num, b_den)
+    count_in_seq(
+        &load(v.get(..n).unwrap_or(&[]))?,
+        a_num,
+        a_den,
+        b_num,
+        b_den,
+    )
 }
 
 /// The number of distinct real roots in `(0, +infinity)`. Errors as [`square_free_part`].

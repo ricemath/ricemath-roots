@@ -13,7 +13,7 @@ struct Row {
     c: Vec<i64>,
     count: usize,
     roots: Vec<f64>,
-    ivs: Vec<[i64; 5]>,
+    ivs: Vec<([i64; 4], usize)>,
     well: bool,
 }
 
@@ -32,7 +32,7 @@ fn rows() -> Vec<Row> {
                     let (an, ad) = a.split_once('/').unwrap();
                     let (bn, bd) = b.split_once('/').unwrap();
                     let p = |x: &str| x.parse::<i64>().unwrap();
-                    [p(an), p(ad), p(bn), p(bd), p(n)]
+                    ([p(an), p(ad), p(bn), p(bd)], n.parse::<usize>().unwrap())
                 })
                 .collect();
             Row {
@@ -134,9 +134,9 @@ fn fixture_counts_exact() {
             }
             Err(e) => assert_eq!(e, SturmError::Overflow, "{}", r.id),
         }
-        for iv in &r.ivs {
+        for (iv, want) in &r.ivs {
             match count_real_roots_in(&r.c, iv[0], iv[1], iv[2], iv[3]) {
-                Ok(n) => assert_eq!(n, iv[4] as usize, "{} {:?}", r.id, iv),
+                Ok(n) => assert_eq!(n, *want, "{} {:?}", r.id, iv),
                 Err(e) => assert_eq!(e, SturmError::Overflow, "{}", r.id),
             }
         }
@@ -160,7 +160,9 @@ fn fixture_isolation_and_refinement() {
             let inside: Vec<_> = r
                 .roots
                 .iter()
-                .filter(|&&x| (lo < x && x <= hi) || (lo == hi && x == lo))
+                .filter(|&&x| {
+                    (lo < x && x <= hi) || (lo.total_cmp(&hi).is_eq() && x.total_cmp(&lo).is_eq())
+                })
                 .collect();
             assert_eq!(inside.len(), 1, "{} interval {k}", r.id);
             if k > 0 {
@@ -177,7 +179,7 @@ fn fixture_isolation_and_refinement() {
             let sep = r
                 .roots
                 .iter()
-                .filter(|&&y| y != *x)
+                .filter(|&&y| y.total_cmp(x).is_ne())
                 .map(|y| (y - x).abs())
                 .fold(f64::MAX, f64::min);
             if !r.well || sep < 1.0 {
@@ -226,7 +228,7 @@ fn point_interval_for_dyadic_root() {
 
 #[test]
 fn product_one_to_ten() {
-    // prod (x - i), i = 1..10: coefficients up to 12753576.
+    // prod (x - i), i = 1..10: coefficients up to 12_753_576.
     let mut c = vec![1i64];
     for i in 1..=10i64 {
         let mut n = vec![0i64; c.len() + 1];
@@ -236,7 +238,7 @@ fn product_one_to_ten() {
         }
         c = n;
     }
-    assert_eq!(c.iter().map(|x| x.abs()).max(), Some(12753576));
+    assert_eq!(c.iter().map(|x| x.abs()).max(), Some(12_753_576));
     // The count is 10 or the error Overflow, never another number.
     match count_real_roots(&c) {
         Ok(n) => assert_eq!(n, 10),
@@ -291,7 +293,7 @@ fn overflow_is_an_error() {
     let mut c = [i64::MAX / 3; 31];
     for (i, x) in c.iter_mut().enumerate() {
         if i % 3 == 0 {
-            *x = -*x / (i as i64 + 1);
+            *x = -*x / (i64::try_from(i).unwrap() + 1);
         }
     }
     match count_real_roots(&c) {
