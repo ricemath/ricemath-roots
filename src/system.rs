@@ -508,7 +508,7 @@ fn dogleg<T: Float>(ws: &mut Ws<'_, T>, newton: bool, d: T, gg: T, tt: T) {
 /// - ricemath-roots project (2026), Plan and task texts of the project (domains/num-numerics-core.md and the seed brief) (not read; taken from Plan and task texts of the project (domains/num-numerics-core.md and the seed brief); algorithm)
 /// - Method: docs/methods/system.md#solve_system
 /// - Gap: Powell's hybrid method and Householder QR were not read; the method text of the task is the only source
-/// - Note: Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked.
+/// - Note: Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the project's systems-of-equations method text; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked.
 /// ```
 pub fn solve_system<T, F>(
     mut f: F,

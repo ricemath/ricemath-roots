@@ -125,7 +125,7 @@ note = "The paper was not read; the spec says it was taken from the source list 
 kind = "algorithm"
 method = "docs/methods/system.md#solve_system"
 refs = [{ work = "plan2026", locator = "missing", read = "via", via = "plan2026", role = "algorithm" }]
-note = "Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the method text of the task ROOTS-SYSTEMS-OF-EQUATIONS-RS; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked."
+note = "Powell's hybrid method (dogleg with Broyden rank one updates) is taken from the project's systems-of-equations method text; no paper and no source code was read. Householder QR with column pivoting is classical and was not read. No work entry exists for them because no publication data were checked."
 
 ["solve_system_with_jacobian"]
 kind = "same-as"

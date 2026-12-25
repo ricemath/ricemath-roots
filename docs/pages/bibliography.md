@@ -86,7 +86,7 @@ Used by: `expand_bracket`, `halley`, `newton`.
 
 Wikipedia contributors (n.d.). Sturm's theorem.
 
-Checked: no (read on 2026-12-24 for the statement only, via the task ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-RS; every result is proved in docs/methods/sturm.md).
+Checked: no (read on 2026-12-24 for the statement only, via the project's real-root-count and isolation method text; every result is proved in docs/methods/sturm.md).
 
 Read state: not read; only taken from another source.
 
