@@ -6,9 +6,9 @@ Coefficients are a list of `int`, constant term first, degree at most 30. The st
 """
 
 import ctypes as ct
+import importlib
 from collections.abc import Sequence
 
-from . import _native
 from ._solvers import InvalidInputError, RootsError
 
 _I64 = 1 << 63
@@ -22,8 +22,9 @@ class _Refined(ct.Structure):
 
 def _lib() -> ct.CDLL:
     if "lib" not in _state:
-        library = _native.load()
-        err = _native.ABI[""][2]
+        native = importlib.import_module(f"{__package__}._native")
+        library = native.load()
+        err = native.ABI[""][2]
         _state["err"] = err  # type: ignore[assignment]
         _state["lib"] = library
     return _state["lib"]
