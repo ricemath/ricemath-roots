@@ -9,6 +9,7 @@ Each function has an `_f32` twin. The roots come as a list of `complex`.
 import ctypes as ct
 from collections.abc import Sequence
 from itertools import starmap
+from typing import Any
 
 from . import _native as native
 from ._solvers import (
@@ -66,7 +67,7 @@ def _check(status: int, detail: ct.Structure) -> None:
     _raise_status(status, detail, _Counts(0, 0))  # type: ignore[arg-type]
 
 
-def _array(values: Sequence[float], scalar: type) -> ct.Array:  # type: ignore[type-arg]
+def _array(values: Sequence[float], scalar: Any) -> ct.Array:  # type: ignore[type-arg]
     return (scalar * len(values))(*values)
 
 
