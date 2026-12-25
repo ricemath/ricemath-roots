@@ -1,0 +1,11 @@
+{
+  "": {
+    "swift-dependencies": "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.build/master.swiftdeps"
+  },
+  "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.derived/runner.swift": {
+    "dependencies": "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.build/runner.d",
+    "object": "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.build/runner.swift.o",
+    "swiftmodule": "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.build/runner~partial.swiftmodule",
+    "swift-dependencies": "/data2/skybuild-keeper-runs/run-164808-6daa2990fbdd41c1823a77a3e2c78b35/demand-032329b269bd493b827ffef1bfc00f75-20261225-022711/work/swift/.build/x86_64-pc-linux-gnu/debug/RiceMathRootsPackageTests.build/runner.swiftdeps"
+  }
+}
