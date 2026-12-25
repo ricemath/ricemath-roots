@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import TypeAlias
+
 from ._system import SystemOptions as SystemOptions
 from ._system import SystemRoot as SystemRoot
 from ._system import SystemStop as SystemStop

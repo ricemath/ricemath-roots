@@ -45,7 +45,7 @@ class SystemRoot:
     condition: float
 
 
-def _types(suffix: str) -> tuple[Any, Any, Any, Any]:
+def _types(suffix: str) -> tuple[type, type, type, type]:
     scalar = ct.c_float if suffix else ct.c_double
     pointer = ct.POINTER(scalar)
     options = type(
