@@ -414,6 +414,332 @@ assert!(errors[1] > 1e-9 && errors[1] < 3e-9);
 assert_eq!(ricemath_roots::polynomial::polynomial_roots_work_len(4), 15);
 ```
 
+## Count and isolate the real roots of an integer polynomial
+
+These functions are in the Rust module `ricemath_roots::sturm`. They give the exact number of distinct real roots of a polynomial with integer coefficients (`i64`, constant term first, degree at most 30) and one interval for each root, then refine each root. All work is in `i128` with checked operations: when a number does not fit, the error is `Overflow`, never a wrong count. Nothing is allocated. The coefficients have the unit of `p` divided by the unit of `x` to the power of the index; the roots and interval ends have the unit of `x`. Coefficients of type `f64` are not accepted yet.
+
+### square_free_part
+
+**In plain words:** Divides a polynomial by the gcd of itself and its derivative, so each root appears once.
+
+**Inputs:**
+- `c`: integer coefficients (`i64`), constant term first, degree 0 to 30, not all 0. `out`: at least `c.len()` `i128` values.
+
+**Result:** The primitive integer coefficients of the square-free part in `out`, and its degree. The sign of the leading coefficient is kept.
+
+**It fails when:** the polynomial is empty or zero, the degree is above 30, `out` is too short, or an `i128` operation overflows (`Overflow`).
+
+**Method:** pseudo-remainder chain of `c` and `c'` (each remainder divided by the gcd of its coefficients), then exact division.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::square_free_part;
+let mut out = [0i128; 4];
+let d = square_free_part(&[2, -3, 0, 1], &mut out).unwrap(); // (x-1)^2 (x+2)
+assert_eq!((d, &out[..3]), (2, &[-2, 1, 1][..]));
+```
+
+### has_multiple_root
+
+**In plain words:** Tells if a polynomial has a repeated root.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `true` when the gcd of `c` and `c'` has degree 1 or more.
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** the gcd chain of `square_free_part`.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::has_multiple_root;
+assert!(has_multiple_root(&[2, -3, 0, 1]).unwrap());
+assert!(!has_multiple_root(&[-2, 0, 1]).unwrap());
+```
+
+### sturm_sequence
+
+**In plain words:** Builds the Sturm sequence of the square-free part of a polynomial.
+
+**Inputs:**
+- `c`: as for `square_free_part`. `seq_out`: 31 members of 31 `i128` values.
+
+**Result:** The number of members written to `seq_out` (`P0 = P`, `P1 = P'`, then minus the remainders, each divided by the positive gcd of its coefficients).
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** Sturm's theorem; remainders by pseudo-division with the sign of `lc^(n-m+1)` kept.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::sturm_sequence;
+let mut seq = [[0i128; 31]; 31];
+assert_eq!(sturm_sequence(&[-2, 0, 1], &mut seq).unwrap(), 3);
+```
+
+### count_real_roots
+
+**In plain words:** Counts the distinct real roots of a polynomial exactly.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `V(-infinity) - V(+infinity)`, the number of distinct real roots.
+
+**It fails when:** as for `square_free_part`. An overflow gives `Overflow`, never a wrong count.
+
+**Method:** Sturm's theorem on the square-free part.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots;
+assert_eq!(count_real_roots(&[1, -3, 0, 1]).unwrap(), 3);
+assert_eq!(count_real_roots(&[1, 0, 0, 0, 1]).unwrap(), 0);
+```
+
+### count_real_roots_rational
+
+**In plain words:** Counts the distinct real roots of a polynomial with rational coefficients.
+
+**Inputs:**
+- `num` and `den`: numerators and denominators (`i64`), same length, no denominator 0.
+
+**Result:** As `count_real_roots`, after multiplying by the lcm of the denominators.
+
+**It fails when:** as for `count_real_roots`, and a zero denominator or different lengths.
+
+**Method:** scaling by the lcm, then Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_rational;
+assert_eq!(count_real_roots_rational(&[-1, 0, 1], &[4, 1, 1]).unwrap(), 2); // x^2 - 1/4
+```
+
+### count_real_roots_in
+
+**In plain words:** Counts the distinct real roots in a half-open interval `(a, b]`.
+
+**Inputs:**
+- `c`: as before. `a_num/a_den` and `b_num/b_den`: the ends (unit of `x`), `a < b`, denominators not 0.
+
+**Result:** `V(a) - V(b)`. The values at `p/q` are the exact integer sums of `c_k p^k q^(n-k)`.
+
+**It fails when:** as for `count_real_roots`, `a >= b`, or a zero denominator.
+
+**Method:** Sturm's theorem with exact signs at rational points.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_in;
+assert_eq!(count_real_roots_in(&[-2, 0, 1], 0, 1, 2, 1).unwrap(), 1); // sqrt 2 in (0, 2]
+```
+
+### count_real_roots_in_rational
+
+**In plain words:** Counts the distinct real roots in `(a, b]` for rational coefficients.
+
+**Inputs:**
+- As `count_real_roots_in` and `count_real_roots_rational`.
+
+**Result:** The count.
+
+**It fails when:** as for both.
+
+**Method:** as for both.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_real_roots_in_rational;
+assert_eq!(count_real_roots_in_rational(&[-1, 0, 1], &[4, 1, 1], 0, 1, 1, 1).unwrap(), 1);
+```
+
+### count_positive_roots
+
+**In plain words:** Counts the distinct roots in `(0, +infinity)`.
+
+**Inputs:**
+- `c`: as before.
+
+**Result:** `V(0) - V(+infinity)`.
+
+**It fails when:** as for `count_real_roots`.
+
+**Method:** Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_positive_roots;
+assert_eq!(count_positive_roots(&[1, -3, 0, 1]).unwrap(), 2);
+```
+
+### count_negative_roots
+
+**In plain words:** Counts the distinct roots in `(-infinity, 0)`.
+
+**Inputs:**
+- `c`: as before.
+
+**Result:** The count; a root at 0 is not counted.
+
+**It fails when:** as for `count_real_roots`.
+
+**Method:** Sturm's theorem.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::count_negative_roots;
+assert_eq!(count_negative_roots(&[1, -3, 0, 1]).unwrap(), 1);
+```
+
+### sign_changes
+
+**In plain words:** Counts the sign changes of the coefficients (rule of Descartes).
+
+**Inputs:**
+- `c`: coefficients (`i64`), any length; zeros are dropped.
+
+**Result:** An upper bound of the number of positive roots (with multiplicity), with the same parity. It never fails.
+
+**It fails when:** never.
+
+**Method:** Descartes' rule of signs (from memory, not read).
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::sign_changes;
+assert_eq!(sign_changes(&[1, -3, 0, 1]), 2);
+```
+
+### root_bound
+
+**In plain words:** Gives a bound for the size of all roots.
+
+**Inputs:**
+- `c`: as for `square_free_part`.
+
+**Result:** `1 + max |c_k / c_n|` (unit of `x`): every root has `|x|` below it.
+
+**It fails when:** as for `square_free_part`.
+
+**Method:** the Cauchy bound (from memory, not read).
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::root_bound;
+assert_eq!(root_bound(&[1, -3, 0, 1]).unwrap(), 4.0);
+```
+
+### isolate_real_roots
+
+**In plain words:** Finds one interval for each distinct real root, in rising order.
+
+**Inputs:**
+- `c`: as before. `intervals_out`: at least as many pairs as there are roots (at most 30).
+
+**Result:** The number of roots. Each pair `(lo, hi)` is an interval `(lo, hi]` with one root; a root at a dyadic point that ends an interval is the point interval `(x, x)`.
+
+**It fails when:** as for `count_real_roots`, or `intervals_out` is too short. Close roots of a high degree can give `Overflow`.
+
+**Method:** start with `(-B, B]`, `B` the next power of two above `root_bound`; halve at dyadic points with exact counts.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::isolate_real_roots;
+let mut iv = [(0.0, 0.0); 2];
+assert_eq!(isolate_real_roots(&[-2, 0, 1], &mut iv).unwrap(), 2);
+assert!(iv[1].0 < 1.4142 && 1.4142 < iv[1].1);
+```
+
+### refine_real_roots
+
+**In plain words:** Refines isolating intervals to roots.
+
+**Inputs:**
+- `c`: as before. `intervals`: pairs from `isolate_real_roots`. `tolerance`: absolute width (unit of `x`), at least 0. `roots_out`: one `RefinedRoot` for each interval.
+
+**Result:** The number of roots; each has `root` and the reached `width`.
+
+**It fails when:** `roots_out` is too short, `tolerance` is NaN or negative, an interval has no sign change, or as for `square_free_part`.
+
+**Method:** Brent's method on the `f64` Horner value of the square-free part.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::{isolate_real_roots, refine_real_roots, RefinedRoot};
+let c = [-2i64, 0, 1];
+let mut iv = [(0.0, 0.0); 2];
+isolate_real_roots(&c, &mut iv).unwrap();
+let mut r = [RefinedRoot { root: 0.0, width: 0.0 }; 2];
+refine_real_roots(&c, &iv, 0.0, &mut r).unwrap();
+assert!((r[1].root - 2f64.sqrt()).abs() < 1e-15);
+```
+
+### real_roots
+
+**In plain words:** Finds all distinct real roots of an integer polynomial with a proof of their count.
+
+**Inputs:**
+- `c`: as before. `roots_out`: at least as many `RefinedRoot` as there are roots (at most 30).
+
+**Result:** The number of roots, in rising order, each with its width.
+
+**It fails when:** as for `isolate_real_roots` and `refine_real_roots`.
+
+**Method:** `isolate_real_roots`, then `refine_real_roots` with tolerance 0.
+
+**More detail:** See [Sturm's theorem](https://en.wikipedia.org/wiki/Sturm%27s_theorem).
+
+**How it fits:** Use [real_roots](#real_roots) for all steps at once, or [count_real_roots](#count_real_roots) to only count.
+
+```rust
+use ricemath_roots::sturm::{real_roots, RefinedRoot};
+let mut r = [RefinedRoot { root: 0.0, width: 0.0 }; 3];
+assert_eq!(real_roots(&[1, -3, 0, 1], &mut r).unwrap(), 3);
+assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
+```
+
 ## Settings
 
 `Options` holds the tolerances and the step limit that every solver uses. `Options::default` gives safe values. Change a field after that.
