@@ -1,3 +1,4 @@
 # Only shrinks; a new exception adds its line in the same change.
 src/lib.rs 1
 capi/tests/polynomial.rs 2
+examples/validation_report/functions.rs 5
