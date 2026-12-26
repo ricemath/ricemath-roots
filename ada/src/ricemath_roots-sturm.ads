@@ -1,4 +1,6 @@
-package Ricemath_Roots.Sturm with SPARK_Mode => Off is
+package Ricemath_Roots.Sturm
+  with SPARK_Mode => Off
+is
    --  Exact count and isolation of the real roots of a polynomial with
    --  integer coefficients (constant term first, degree at most 30). A native
    --  port of the Rust module sturm. Integers of the exact arithmetic have 128
@@ -6,7 +8,7 @@ package Ricemath_Roots.Sturm with SPARK_Mode => Off is
    --  wrong number. Intervals are (Lo, Hi]; a root exactly at a dyadic end is
    --  the point interval (x, x). The unit of x is the unit of the roots.
    Max_Degree : constant := 30;
-   type Int128 is range -2 ** 127 .. 2 ** 127 - 1;
+   type Int128 is range -2**127 .. 2**127 - 1;
    type Coefficients is array (Natural range <>) of Long_Long_Integer;
    type Int128_Array is array (Natural range <>) of Int128;
    subtype Index is Natural range 0 .. Max_Degree;
@@ -37,18 +39,17 @@ package Ricemath_Roots.Sturm with SPARK_Mode => Off is
       Refinement_Failed);
    function Text (R : Reason_Kind) return String
    is (case R is
-         when None             => "",
-         when Empty_Polynomial => "empty polynomial",
-         when Zero_Polynomial  => "zero polynomial",
-         when Degree_Above_30  => "degree above 30",
-         when Zero_Denominator => "zero denominator",
-         when Lengths_Differ   =>
-           "numerator and denominator lengths differ",
-         when A_Not_Below_B    => "a >= b",
-         when Output_Too_Short => "output too short",
-         when Bad_Tolerance    => "tolerance is NaN or negative",
-         when Bad_Interval     => "interval with lo > hi",
-         when No_Sign_Change   => "interval has no sign change",
+         when None              => "",
+         when Empty_Polynomial  => "empty polynomial",
+         when Zero_Polynomial   => "zero polynomial",
+         when Degree_Above_30   => "degree above 30",
+         when Zero_Denominator  => "zero denominator",
+         when Lengths_Differ    => "numerator and denominator lengths differ",
+         when A_Not_Below_B     => "a >= b",
+         when Output_Too_Short  => "output too short",
+         when Bad_Tolerance     => "tolerance is NaN or negative",
+         when Bad_Interval      => "interval with lo > hi",
+         when No_Sign_Change    => "interval has no sign change",
          when Refinement_Failed => "refinement failed");
    --  Count: a count, a degree or the number of items written. Flag and Value
    --  are for Has_Multiple_Root and Root_Bound.
@@ -72,13 +73,13 @@ package Ricemath_Roots.Sturm with SPARK_Mode => Off is
      (Num, Den : Coefficients; Result : out Outcome);
    --  Roots in (a, b], a = A_Num / A_Den and b = B_Num / B_Den.
    procedure Count_Real_Roots_In
-     (C                              : Coefficients;
-      A_Num, A_Den, B_Num, B_Den     : Long_Long_Integer;
-      Result                         : out Outcome);
+     (C                          : Coefficients;
+      A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
+      Result                     : out Outcome);
    procedure Count_Real_Roots_In_Rational
-     (Num, Den                       : Coefficients;
-      A_Num, A_Den, B_Num, B_Den     : Long_Long_Integer;
-      Result                         : out Outcome);
+     (Num, Den                   : Coefficients;
+      A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
+      Result                     : out Outcome);
    procedure Count_Positive_Roots (C : Coefficients; Result : out Outcome);
    procedure Count_Negative_Roots (C : Coefficients; Result : out Outcome);
    --  Sign changes of the coefficients, zeros skipped (Descartes).
