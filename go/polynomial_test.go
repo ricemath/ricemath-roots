@@ -65,14 +65,14 @@ func polySolve(c []float64, opts Options[float64]) ([]Complex[float64], error) {
 	return roots, err
 }
 
-func polyTolerance(r polyRow, k int) float64 {
+func polyTolerance(r *polyRow, k int) float64 {
 	n := float64(len(r.coefficients) - 1)
 	size := math.Hypot(r.roots[k][0], r.roots[k][1])
 	return 16*math.Pow(4*n*epsilon[float64]()*r.kappa[k], 1/float64(r.mult[k])) + 4*epsilon[float64]()*size
 }
 
 // polyDistances matches each oracle root to the nearest unused computed root.
-func polyDistances(r polyRow, got []Complex[float64]) []float64 {
+func polyDistances(r *polyRow, got []Complex[float64]) []float64 {
 	used := make([]bool, len(got))
 	out := make([]float64, len(r.roots))
 	for i, want := range r.roots {
@@ -94,12 +94,15 @@ func TestPolynomialRootsMatchTheFixture(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", row.id, err)
 		}
-		for k, d := range polyDistances(row, got) {
-			if tol := polyTolerance(row, k); d > tol {
+		for k, d := range polyDistances(&row, got) {
+			if tol := polyTolerance(&row, k); d > tol {
 				t.Errorf("%s root %d: distance %e > %e", row.id, k, d, tol)
 			}
 		}
-		again, _ := polySolve(row.coefficients, DefaultOptions[float64]())
+		again, aerr := polySolve(row.coefficients, DefaultOptions[float64]())
+		if aerr != nil {
+			t.Fatalf("%s: %v", row.id, aerr)
+		}
 		for i := range got {
 			if got[i] != again[i] {
 				t.Errorf("%s: not repeatable", row.id)
@@ -125,14 +128,17 @@ func TestPolynomialRootErrorsBoundTheDistance(t *testing.T) {
 		if !strings.HasPrefix(row.id, "random.") {
 			continue
 		}
-		got, _ := polySolve(row.coefficients, DefaultOptions[float64]())
+		got, gerr := polySolve(row.coefficients, DefaultOptions[float64]())
+		if gerr != nil {
+			t.Fatalf("%s: %v", row.id, gerr)
+		}
 		errs := make([]float64, len(got))
 		if err := PolynomialRootErrors(row.coefficients, got, errs); err != nil {
 			t.Fatal(err)
 		}
 		slack := 0.0
 		for k := range row.roots {
-			slack = math.Max(slack, polyTolerance(row, k))
+			slack = math.Max(slack, polyTolerance(&row, k))
 		}
 		for i, z := range got {
 			nearest := math.Inf(1)
@@ -166,8 +172,8 @@ func TestQuadraticAndCubicMatchTheFixture(t *testing.T) {
 		for i := range got {
 			got[i] = Complex[float64]{s.Re[i], s.Im[i]}
 		}
-		for k, d := range polyDistances(row, got) {
-			if d > polyTolerance(row, k) {
+		for k, d := range polyDistances(&row, got) {
+			if d > polyTolerance(&row, k) {
 				t.Errorf("%s root %d: %e", row.id, k, d)
 			}
 		}
@@ -179,13 +185,22 @@ func TestQuadraticHasNoCancellationAndNoOverflow(t *testing.T) {
 	if err != nil || math.Abs(q.Re[0]*q.Re[1]-1) > 4*epsilon[float64]() {
 		t.Fatalf("%v %v", q, err)
 	}
-	small, _ := QuadraticRoots(1.0, 1, 1)
+	small, err := QuadraticRoots(1.0, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
 	big := math.Ldexp(1, 1000)
-	scaled, _ := QuadraticRoots(big, big, big)
+	scaled, err := QuadraticRoots(big, big, big)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if small.Re[0] != scaled.Re[0] || small.Im[0] != scaled.Im[0] {
 		t.Errorf("scaled %v, want %v", scaled, small)
 	}
-	f, _ := QuadraticRoots[float32](1, -3, 2)
+	f, err := QuadraticRoots[float32](1, -3, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if f.Re[0] != 1 || f.Re[1] != 2 {
 		t.Errorf("float32 roots %v", f)
 	}
