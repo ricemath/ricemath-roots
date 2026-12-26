@@ -1689,3 +1689,584 @@ fn wasm_catalog_exports_are_feature_gated() {
     }
     assert!(seen > 0);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Scope added since 2026-12-09 (docs/sverif/dod.md, section "Scope added since 2026-12-09"):
+// polynomial, Sturm and system functions on the fresh points of the new kinds.
+// ---------------------------------------------------------------------------------------------
+
+use ricemath_roots::polynomial::{
+    Complex, cubic_roots, polynomial_root_errors, polynomial_roots, polynomial_roots_work_len,
+    quadratic_roots,
+};
+use ricemath_roots::sturm::{
+    RefinedRoot, SturmError, count_negative_roots, count_positive_roots, count_real_roots,
+    count_real_roots_in, count_real_roots_in_rational, count_real_roots_rational, has_multiple_root,
+    isolate_real_roots, real_roots, refine_real_roots, root_bound, sign_changes, square_free_part,
+    sturm_sequence,
+};
+use ricemath_roots::system::{SystemOptions, SystemStop, solve_system, solve_system_with_jacobian, work_len};
+
+/// The rows of one new kind, each as its tab-separated fields (kind removed).
+fn kind_rows(kind: &str) -> Vec<Vec<String>> {
+    let text = std::fs::read_to_string(FRESH).unwrap_or_default();
+    let key = format!("{kind}\t");
+    text.lines()
+        .filter(|l| l.starts_with(&key))
+        .map(|l| l.split('\t').skip(1).map(str::to_string).collect())
+        .collect()
+}
+
+fn floats(s: &str) -> Vec<f64> {
+    s.split(',').map(|v| v.parse().unwrap_or(f64::NAN)).collect()
+}
+
+fn ints(s: &str) -> Vec<i64> {
+    s.split(',').map(|v| v.parse().unwrap_or(0)).collect()
+}
+
+fn complex_list(s: &str) -> Vec<(f64, f64)> {
+    s.split(';')
+        .map(|z| {
+            let (re, im) = z.split_once(':').unwrap_or(("nan", "nan"));
+            (re.parse().unwrap_or(f64::NAN), im.parse().unwrap_or(f64::NAN))
+        })
+        .collect()
+}
+
+/// Matches each oracle root with the nearest unused crate root; returns the failures.
+fn match_roots(id: &str, got: &[(f64, f64)], want: &[(f64, f64)], tol: &[f64], eps: f64) -> Vec<String> {
+    let mut used = vec![false; got.len()];
+    let mut fails = Vec::new();
+    if got.len() != want.len() {
+        return vec![format!("{id}: {} roots, want {}", got.len(), want.len())];
+    }
+    for (k, w) in want.iter().enumerate() {
+        let dist = |g: &(f64, f64)| (g.0 - w.0).hypot(g.1 - w.1);
+        let best = (0..got.len()).filter(|&j| !used[j]).min_by(|&p, &q| dist(&got[p]).total_cmp(&dist(&got[q])));
+        let Some(j) = best else { continue };
+        used[j] = true;
+        let allowed = tol[k].max(4.0 * eps * w.0.hypot(w.1));
+        if !(dist(&got[j]) <= allowed) {
+            fails.push(format!("{id}: root {k} {:?} want {w:?} err {:e} > {allowed:e}", got[j], dist(&got[j])));
+        }
+    }
+    fails
+}
+
+fn small<T: Float>(c: &[f64]) -> Result<Vec<(f64, f64)>, String> {
+    let t: Vec<T> = c.iter().map(|&v| T::from_f64(v)).collect();
+    let (re, im): (Vec<T>, Vec<T>) = match c.len() {
+        3 => quadratic_roots(t[2], t[1], t[0]).map(|r| (r.re.to_vec(), r.im.to_vec())),
+        _ => cubic_roots(t[3], t[2], t[1], t[0]).map(|r| (r.re.to_vec(), r.im.to_vec())),
+    }
+    .map_err(|e| format!("{e:?}"))?;
+    Ok(re.iter().zip(&im).map(|(a, b)| (a.to_f64(), b.to_f64())).collect())
+}
+
+/// D2.14, D4.13: closed forms against mpmath, conjugate pairs with the same bits.
+fn closed_form_rows(kind: &str) {
+    let mut fails = Vec::new();
+    for r in kind_rows(kind) {
+        let (id, c) = (&r[1], floats(&r[2]));
+        let want = complex_list(&r[3]);
+        let tol: Vec<f64> = r[4].split(';').map(|v| v.parse().unwrap_or(f64::INFINITY)).collect();
+        let f32row = r[0] == "f32";
+        let got = if f32row { small::<f32>(&c) } else { small::<f64>(&c) };
+        let eps = if f32row { f64::from(f32::EPSILON) } else { f64::EPSILON };
+        match got {
+            Err(e) => fails.push(format!("{id}: {e}")),
+            Ok(g) => {
+                fails.extend(match_roots(id, &g, &want, &tol, eps));
+                let again = if f32row { small::<f32>(&c) } else { small::<f64>(&c) };
+                if again.as_ref().ok() != Some(&g) {
+                    fails.push(format!("{id}: second run differs"));
+                }
+                for (i, a) in g.iter().enumerate() {
+                    if a.1 > 0.0 && !g.iter().any(|b| b.0.to_bits() == a.0.to_bits() && b.1 == -a.1) {
+                        fails.push(format!("{id}: root {i} has no exact conjugate"));
+                    }
+                }
+            }
+        }
+    }
+    no_fails(&fails);
+}
+
+#[test]
+fn quadratic_roots_meet_the_fresh_points() {
+    assert!(kind_rows("quad").len() >= 40);
+    closed_form_rows("quad");
+}
+
+#[test]
+fn cubic_roots_meet_the_fresh_points() {
+    assert!(kind_rows("cubic").len() >= 40);
+    closed_form_rows("cubic");
+}
+
+fn poly_run<T: Float>(c: &[T]) -> Result<(Vec<Complex<T>>, u32), Error<T>> {
+    let n = c.len() - 1;
+    let mut roots = vec![Complex::new(T::ZERO, T::ZERO); n];
+    let mut work = vec![T::ZERO; polynomial_roots_work_len(n)];
+    let sweeps = polynomial_roots(c, &mut roots, &mut work, &Options::default())?;
+    Ok((roots, sweeps))
+}
+
+#[test]
+fn polynomial_roots_meet_the_fresh_points_and_their_error_bounds() {
+    let rows = kind_rows("poly");
+    assert!(rows.len() >= 20);
+    let mut fails = Vec::new();
+    for r in rows {
+        let (id, c) = (&r[1], floats(&r[2]));
+        let want = complex_list(&r[3]);
+        let tol: Vec<f64> = r[4].split(';').map(|v| v.parse().unwrap_or(f64::INFINITY)).collect();
+        let Ok((roots, _)) = poly_run(&c) else {
+            fails.push(format!("{id}: error"));
+            continue;
+        };
+        let got: Vec<(f64, f64)> = roots.iter().map(|z| (z.re, z.im)).collect();
+        fails.extend(match_roots(id, &got, &want, &tol, f64::EPSILON));
+        // D4.13: the same bits on a second run; exact conjugates. D4.14: scaling by 2.
+        let again = poly_run(&c).map(|(z, _)| z.iter().map(|z| (z.re, z.im)).collect::<Vec<_>>());
+        if again.as_ref().ok() != Some(&got) {
+            fails.push(format!("{id}: second run differs"));
+        }
+        for a in got.iter().filter(|a| a.1 > 0.0) {
+            if !got.iter().any(|b| b.0.to_bits() == a.0.to_bits() && b.1 == -a.1) {
+                fails.push(format!("{id}: {a:?} has no exact conjugate"));
+            }
+        }
+        let c2: Vec<f64> = c.iter().map(|v| 2.0 * v).collect();
+        if let Ok((z2, _)) = poly_run(&c2) {
+            let g2: Vec<(f64, f64)> = z2.iter().map(|z| (z.re, z.im)).collect();
+            fails.extend(match_roots(&format!("{id} x2"), &g2, &want, &tol, f64::EPSILON));
+        }
+        // D2.16: the bound of polynomial_root_errors covers the distance to the nearest true root.
+        let mut errors = vec![0.0; roots.len()];
+        if polynomial_root_errors(&c, &roots, &mut errors).is_err() {
+            fails.push(format!("{id}: polynomial_root_errors failed"));
+            continue;
+        }
+        for (z, e) in roots.iter().zip(&errors) {
+            let d = want.iter().map(|w| (z.re - w.0).hypot(z.im - w.1)).fold(f64::INFINITY, f64::min);
+            if !(d <= *e) {
+                fails.push(format!("{id}: distance {d:e} above the bound {e:e}"));
+            }
+        }
+    }
+    no_fails(&fails);
+}
+
+#[test]
+fn polynomial_edges_and_work_lengths() {
+    for n in 1..=50usize {
+        assert_eq!(polynomial_roots_work_len(n), 3 * (n + 1));
+        assert_eq!(work_len(n), 2 * n * n + 11 * n);
+    }
+    let mut fails = Vec::new();
+    let mut chk = |name: &str, bad: bool| {
+        if !bad {
+            fails.push(format!("{name}: not InvalidInput"));
+        }
+    };
+    let inv = |e: Error<f64>| matches!(e, Error::InvalidInput { .. });
+    chk("quad a=0", quadratic_roots(0.0_f64, 1.0, 1.0).err().is_some_and(inv));
+    chk("quad nan", quadratic_roots(1.0_f64, f64::NAN, 1.0).err().is_some_and(inv));
+    chk("quad inf", quadratic_roots(1.0_f64, 1.0, f64::INFINITY).err().is_some_and(inv));
+    chk("cubic a=0", cubic_roots(0.0_f64, 1.0, 1.0, 1.0).err().is_some_and(inv));
+    chk("cubic inf", cubic_roots(1.0_f64, f64::NEG_INFINITY, 1.0, 1.0).err().is_some_and(inv));
+    chk("one coefficient", poly_run(&[1.0_f64]).is_err() as bool);
+    let c = [2.0_f64, -3.0, 1.0];
+    let mut roots = [Complex::new(0.0, 0.0); 2];
+    let mut short = [0.0; 8];
+    chk("short work", polynomial_roots(&c, &mut roots, &mut short, &Options::default()).err().is_some_and(inv));
+    let mut one = [Complex::new(0.0, 0.0); 1];
+    let mut work = [0.0; 9];
+    chk("roots length", polynomial_roots(&c, &mut one, &mut work, &Options::default()).err().is_some_and(inv));
+    chk("zero leading", poly_run(&[1.0_f64, 2.0, 0.0]).err().is_some_and(inv));
+    chk("nan coefficient", poly_run(&[f64::NAN, 2.0, 1.0]).err().is_some_and(inv));
+    let mut o = Options::default();
+    o.max_iter = 0;
+    chk("max_iter 0", polynomial_roots(&c, &mut roots, &mut work, &o).err().is_some_and(inv));
+    let mut errs = [0.0; 1];
+    chk("errors length", polynomial_root_errors(&c, &roots, &mut errs).err().is_some_and(inv));
+    // zero roots of the low end come last and are exact (x^2 (x - 1) (x - 2)).
+    match poly_run(&[0.0_f64, 0.0, 2.0, -3.0, 1.0]) {
+        Ok((z, _)) => {
+            if !(z[2].re == 0.0 && z[2].im == 0.0 && z[3].re == 0.0 && z[3].im == 0.0) {
+                fails.push(format!("zero roots not last and exact: {:?}", z.iter().map(|z| z.re).collect::<Vec<_>>()));
+            }
+        }
+        Err(e) => fails.push(format!("zero roots: {e:?}")),
+    }
+    // errors: exactly 0 when p(z) = 0.
+    let ex = [Complex::new(1.0, 0.0), Complex::new(2.0, 0.0)];
+    let mut e2 = [9.0; 2];
+    if polynomial_root_errors(&c, &ex, &mut e2).is_err() || e2 != [0.0, 0.0] {
+        fails.push(format!("exact roots give errors {e2:?}"));
+    }
+    // a repeated root: p'(z) = 0, p(z) != 0 gives an infinite bound (x^2 - 1 at 0).
+    let mid = [Complex::new(0.0, 0.0), Complex::new(1.0, 0.0)];
+    if polynomial_root_errors(&[-1.0, 0.0, 1.0], &mid, &mut e2).is_err() || !e2[0].is_infinite() {
+        fails.push(format!("p'(z) = 0 gives {e2:?}"));
+    }
+    // the largest finite coefficient: x^2 + b x + 1 with b = 1e300 has roots near -b and -1/b.
+    match quadratic_roots(1.0_f64, 1e300, 1.0) {
+        Ok(r) => {
+            let (lo, hi) = if r.re[0] < r.re[1] { (r.re[0], r.re[1]) } else { (r.re[1], r.re[0]) };
+            if !((lo + 1e300).abs() <= 1e284 && (hi + 1e-300).abs() <= 4e-316) {
+                fails.push(format!("b = 1e300 gives {lo:e}, {hi:e}"));
+            }
+        }
+        Err(e) => fails.push(format!("b = 1e300: {e:?}")),
+    }
+    no_fails(&fails);
+}
+
+// ----- Sturm -----
+
+struct Sturm {
+    id: String,
+    c: Vec<i64>,
+    total: usize,
+    pos: usize,
+    neg: usize,
+    multiple: bool,
+    gap: f64,
+    roots: Vec<f64>,
+}
+
+fn sturm_all() -> Vec<Sturm> {
+    kind_rows("sturm_all")
+        .into_iter()
+        .map(|r| Sturm {
+            id: r[0].clone(),
+            c: ints(&r[1]),
+            total: r[2].parse().unwrap_or(usize::MAX),
+            pos: r[3].parse().unwrap_or(usize::MAX),
+            neg: r[4].parse().unwrap_or(usize::MAX),
+            multiple: r[5] == "1",
+            gap: r[6].parse().unwrap_or(0.0),
+            roots: if r[7].is_empty() { Vec::new() } else { r[7].split(';').map(|v| v.parse().unwrap_or(f64::NAN)).collect() },
+        })
+        .collect()
+}
+
+#[test]
+fn sturm_counts_meet_the_fresh_points() {
+    let rows = sturm_all();
+    assert!(rows.len() >= 20);
+    let mut fails = Vec::new();
+    for s in &rows {
+        let id = &s.id;
+        let zero = usize::from(s.c[0] == 0);
+        let check = |name: &str, got: Result<usize, SturmError>, want: usize, fails: &mut Vec<String>| {
+            if got != Ok(want) {
+                fails.push(format!("{id}: {name} {got:?}, want {want}"));
+            }
+        };
+        check("count_real_roots", count_real_roots(&s.c), s.total, &mut fails);
+        check("count_positive_roots", count_positive_roots(&s.c), s.pos, &mut fails);
+        check("count_negative_roots", count_negative_roots(&s.c), s.neg, &mut fails);
+        if s.pos + s.neg + zero != s.total {
+            fails.push(format!("{id}: oracle rows are inconsistent"));
+        }
+        let scaled: Vec<i64> = s.c.iter().map(|v| 3 * v).collect();
+        check("scaled count", count_real_roots(&scaled), s.total, &mut fails);
+        let two = vec![2i64; s.c.len()];
+        check("rational count", count_real_roots_rational(&s.c, &two), s.total, &mut fails);
+        let b = root_bound(&s.c);
+        match b {
+            Ok(b) => {
+                let big = s.roots.iter().fold(0.0f64, |m, r| m.max(r.abs()));
+                if !(b >= big) {
+                    fails.push(format!("{id}: root_bound {b} below the root {big}"));
+                } else {
+                    let e = b.ceil() as i64 + 1;
+                    check("count in (-B, B]", count_real_roots_in(&s.c, -e, 1, e, 1), s.total, &mut fails);
+                }
+            }
+            Err(e) => fails.push(format!("{id}: root_bound {e:?}")),
+        }
+        let sc = sign_changes(&s.c);
+        if !s.multiple && (s.pos > sc || (sc - s.pos.min(sc)) % 2 != 0) {
+            fails.push(format!("{id}: Descartes: {} positive roots, {sc} sign changes", s.pos));
+        }
+        if has_multiple_root(&s.c) != Ok(s.multiple) {
+            fails.push(format!("{id}: has_multiple_root {:?}, want {}", has_multiple_root(&s.c), s.multiple));
+        }
+        // D2.19: the square-free part has the same distinct real roots and no repeated root.
+        let mut out = vec![0i128; s.c.len()];
+        match square_free_part(&s.c, &mut out) {
+            Ok(d) => {
+                let sf: Vec<i64> = out[..=d].iter().map(|&v| v as i64).collect();
+                if count_real_roots(&sf) != Ok(s.total) || has_multiple_root(&sf) != Ok(false) {
+                    fails.push(format!("{id}: square_free_part {sf:?} is not square-free with the same roots"));
+                }
+            }
+            Err(e) => fails.push(format!("{id}: square_free_part {e:?}")),
+        }
+        // D4.18: isolation, refinement, real_roots.
+        let mut iv = vec![(0.0, 0.0); 32];
+        match isolate_real_roots(&s.c, &mut iv) {
+            Ok(n) if n == s.total => {
+                for (k, r) in s.roots.iter().enumerate() {
+                    if !(iv[k].0 <= *r && *r <= iv[k].1) {
+                        fails.push(format!("{id}: interval {k} {:?} misses {r}", iv[k]));
+                    }
+                    if k > 0 && iv[k - 1].1 > iv[k].0 {
+                        fails.push(format!("{id}: intervals {} and {k} overlap", k - 1));
+                    }
+                }
+                let mut rr = vec![RefinedRoot { root: 0.0, width: 0.0 }; 32];
+                if let Ok(m) = refine_real_roots(&s.c, &iv[..n], 1e-12, &mut rr) {
+                    if m != n {
+                        fails.push(format!("{id}: refine gives {m} roots"));
+                    }
+                } else {
+                    fails.push(format!("{id}: refine_real_roots failed"));
+                }
+            }
+            other => fails.push(format!("{id}: isolate_real_roots {other:?}, want {}", s.total)),
+        }
+        let mut rr = vec![RefinedRoot { root: 0.0, width: 0.0 }; 32];
+        match real_roots(&s.c, &mut rr) {
+            Ok(n) if n == s.total => {
+                for k in 0..n {
+                    let w = s.roots[k];
+                    let sep = s.gap > 1e-3 || n == 1;
+                    let allowed = 4.0 * f64::EPSILON * w.abs().max(f64::MIN_POSITIVE);
+                    if rr[k].width < 0.0 || (k > 0 && rr[k - 1].root > rr[k].root) {
+                        fails.push(format!("{id}: root {k} has width {} or is out of order", rr[k].width));
+                    }
+                    if sep && !s.multiple && (rr[k].root - w).abs() > allowed {
+                        fails.push(format!("{id}: root {k} {:e} want {w:e}", rr[k].root));
+                    }
+                }
+            }
+            other => fails.push(format!("{id}: real_roots {other:?}, want {}", s.total)),
+        }
+    }
+    no_fails(&fails);
+}
+
+#[test]
+fn sturm_counts_in_an_interval_meet_the_fresh_points() {
+    let rows = kind_rows("sturm_in");
+    assert!(rows.len() >= 50);
+    let mut fails = Vec::new();
+    for r in rows {
+        let (id, c) = (&r[0], ints(&r[1]));
+        let [an, ad, bn, bd]: [i64; 4] = [2, 3, 4, 5].map(|i| r[i].parse().unwrap_or(0));
+        let want: usize = r[6].parse().unwrap_or(usize::MAX);
+        let got = count_real_roots_in(&c, an, ad, bn, bd);
+        if got != Ok(want) {
+            fails.push(format!("{id}: count_real_roots_in {got:?}, want {want}"));
+        }
+        let three = vec![3i64; c.len()];
+        let g2 = count_real_roots_in_rational(&c, &three, an, ad, bn, bd);
+        if g2 != Ok(want) {
+            fails.push(format!("{id}: rational form {g2:?}, want {want}"));
+        }
+        // D4.17: additivity at the middle point (an/ad + bn/bd) / 2 = (an bd + bn ad) / (2 ad bd).
+        let (mn, md) = (an * bd + bn * ad, 2 * ad * bd);
+        if let (Ok(l), Ok(h)) = (count_real_roots_in(&c, an, ad, mn, md), count_real_roots_in(&c, mn, md, bn, bd)) {
+            if l + h != want {
+                fails.push(format!("{id}: {l} + {h} != {want}"));
+            }
+        } else {
+            fails.push(format!("{id}: the halves gave an error"));
+        }
+    }
+    no_fails(&fails);
+}
+
+#[test]
+fn sturm_edges_and_hand_cases() {
+    let mut fails = Vec::new();
+    let bad = |e: Result<usize, SturmError>| matches!(e, Err(SturmError::InvalidInput { .. }));
+    let mut chk = |name: &str, ok: bool| {
+        if !ok {
+            fails.push(name.to_string());
+        }
+    };
+    chk("empty", bad(count_real_roots(&[])));
+    chk("zero polynomial", bad(count_real_roots(&[0, 0, 0])));
+    chk("degree 31", bad(count_real_roots(&[1; 32])));
+    chk("a >= b", bad(count_real_roots_in(&[-1, 0, 1], 1, 1, 1, 1)));
+    chk("zero denominator", bad(count_real_roots_in(&[-1, 0, 1], 0, 0, 1, 1)));
+    chk("zero rational denominator", bad(count_real_roots_rational(&[-1, 0, 1], &[1, 0, 1])));
+    chk("degree 0", count_real_roots(&[5]) == Ok(0));
+    chk("root at 0 is not positive", count_positive_roots(&[0, 1]) == Ok(0));
+    chk("root at 0 is not negative", count_negative_roots(&[0, 1]) == Ok(0));
+    chk("root at 0 counts once", count_real_roots(&[0, 1]) == Ok(1));
+    chk("right end counts", count_real_roots_in(&[-1, 1], 0, 1, 1, 1) == Ok(1));
+    chk("left end does not count", count_real_roots_in(&[-1, 1], 1, 1, 2, 1) == Ok(0));
+    chk("sign_changes", sign_changes(&[1, -1, 0, 2, -3]) == 3 && sign_changes(&[]) == 0 && sign_changes(&[0, 0]) == 0);
+    let mut short = [(0.0, 0.0); 1];
+    chk("short intervals", bad(isolate_real_roots(&[-2, 0, 1], &mut short).map(|n| n)));
+    // (x - 1)^2 (x + 2) = x^3 - 3x + 2.
+    let mut out = [0i128; 4];
+    chk("square free part", square_free_part(&[2, -3, 0, 1], &mut out) == Ok(2) && out[..3] == [-2, 1, 1]);
+    chk("multiple root", has_multiple_root(&[2, -3, 0, 1]) == Ok(true) && has_multiple_root(&[-1, 0, 1]) == Ok(false));
+    let mut seq = [[0i128; 31]; 31];
+    chk("sturm_sequence", sturm_sequence(&[-2, 0, 1], &mut seq).is_ok_and(|n| n >= 2));
+    // coefficients of the largest size: a count or an error, never a wrong count.
+    let mut big = [i64::MAX; 31];
+    big[0] = i64::MIN;
+    let r = count_real_roots(&big);
+    chk("i64 extremes give a count or Overflow", matches!(r, Ok(_) | Err(SturmError::Overflow)));
+    let all = [i64::MAX, -i64::MAX, i64::MAX, -i64::MAX, i64::MAX];
+    chk("degree 4 at i64::MAX", matches!(count_real_roots(&all), Ok(0) | Err(SturmError::Overflow)));
+    chk("root_bound at the extremes", root_bound(&[i64::MIN, 1]).is_ok_and(|b| b >= 9.2e18) || root_bound(&[i64::MIN, 1]).is_err());
+    // a tiny and a large root: (10^6 x - 1)(x - 10^6).
+    let tiny_large = [1_000_000, -1_000_000_000_001, 1_000_000];
+    let mut rr = [RefinedRoot { root: 0.0, width: 0.0 }; 4];
+    let ok = real_roots(&tiny_large, &mut rr).is_ok_and(|n| n == 2 && (rr[0].root - 1e-6).abs() < 1e-18 && (rr[1].root - 1e6).abs() < 1e-3);
+    chk("tiny and large root", ok);
+    let mut e = Vec::new();
+    let _ = refine_real_roots(&[-2, 0, 1], &[(0.0, 1.0)], 1e-9, &mut rr).map_err(|x| e.push(x));
+    no_fails(&fails);
+}
+
+// ----- Systems -----
+
+fn make_f(family: &str, p: Vec<f64>) -> impl FnMut(&[f64], &mut [f64]) -> bool {
+    let family = family.to_string();
+    move |x, out| {
+        match family.as_str() {
+            "circle_line" => {
+                out[0] = x[0] * x[0] + x[1] * x[1] - p[0];
+                out[1] = x[0] - x[1] - p[1];
+            }
+            "exp_cubic" => {
+                out[0] = libm::exp(x[0]) + x[1] - p[0];
+                out[1] = x[0] + x[1] * x[1] * x[1] - p[1];
+            }
+            _ => {
+                out[0] = x[0] + x[1] + x[2] - p[0];
+                out[1] = x[0] * x[1] + x[2] - p[1];
+                out[2] = x[0] - x[1] * x[2] - p[2];
+            }
+        }
+        true
+    }
+}
+
+fn make_jac(family: &str) -> impl FnMut(&[f64], &mut [f64]) -> bool {
+    let family = family.to_string();
+    move |x, j| {
+        match family.as_str() {
+            "circle_line" => j.copy_from_slice(&[2.0 * x[0], 2.0 * x[1], 1.0, -1.0]),
+            "exp_cubic" => j.copy_from_slice(&[libm::exp(x[0]), 1.0, 1.0, 3.0 * x[1] * x[1]]),
+            _ => j.copy_from_slice(&[1.0, 1.0, 1.0, x[1], x[0], 1.0, 1.0, -x[2], -x[1]]),
+        }
+        true
+    }
+}
+
+#[test]
+fn systems_meet_the_fresh_points() {
+    let rows = kind_rows("sys");
+    assert!(rows.len() >= 20);
+    let mut fails = Vec::new();
+    for r in rows {
+        let (id, fam, p) = (&r[0], &r[1], floats(&r[2]));
+        let (x0, want) = (floats(&r[3]), floats(&r[4]));
+        let n = x0.len();
+        let ok = |x: &[f64]| x.iter().zip(&want).all(|(a, b)| (a - b).abs() <= 1e-6 * b.abs().max(1.0));
+        let mut work = vec![0.0; work_len(n)];
+        let mut xa = x0.clone();
+        let a = solve_system(make_f(fam, p.clone()), &mut xa, &SystemOptions::default(), &mut work);
+        let mut xb = x0.clone();
+        let b = solve_system_with_jacobian(make_f(fam, p.clone()), make_jac(fam), &mut xb, &SystemOptions::default(), &mut work);
+        for (name, res, x) in [("difference", a, &xa), ("jacobian", b, &xb)] {
+            match res {
+                Ok(s) => {
+                    if s.stop != SystemStop::Residual && s.stop != SystemStop::Step {
+                        fails.push(format!("{id}: {name} stop {:?}", s.stop));
+                    }
+                    if !ok(s.x()) || s.x() != x.as_slice() || s.x().len() != n || s.f().len() != n {
+                        fails.push(format!("{id}: {name} root {:?}, want {want:?}", s.x()));
+                    }
+                    let mut chk = vec![0.0; n];
+                    make_f(fam, p.clone())(s.x(), &mut chk);
+                    if chk.iter().zip(s.f()).any(|(u, v)| u.to_bits() != v.to_bits()) {
+                        fails.push(format!("{id}: {name} f() is not F(x())"));
+                    }
+                    if s.evaluations == 0 || (name == "difference" && s.jacobian_evaluations != 0) {
+                        fails.push(format!("{id}: {name} counters {} {}", s.evaluations, s.jacobian_evaluations));
+                    }
+                }
+                Err(e) => fails.push(format!("{id}: {name} {e:?}")),
+            }
+        }
+        if xa.iter().zip(&xb).any(|(u, v)| (u - v).abs() > 1e-6 * u.abs().max(1.0)) {
+            fails.push(format!("{id}: the two routes differ"));
+        }
+    }
+    no_fails(&fails);
+}
+
+#[test]
+fn system_edges() {
+    let mut fails = Vec::new();
+    let f = |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] * x[0] + 1.0;
+        true
+    };
+    let mut work = vec![0.0; work_len(1)];
+    let mut x = [0.5];
+    match solve_system(f, &mut x, &SystemOptions::default(), &mut work) {
+        Ok(s) if s.stop == SystemStop::Residual => fails.push("x^2 + 1 = 0 ended on Residual".to_string()),
+        Ok(_) | Err(_) => {}
+    }
+    let mut o = SystemOptions::default();
+    o.max_evals = 3;
+    let mut x = [0.5];
+    match solve_system(f, &mut x, &o, &mut work) {
+        Ok(s) if s.evaluations > 3 => fails.push(format!("evaluations {} above max_evals 3", s.evaluations)),
+        Ok(s) if s.stop != SystemStop::EvaluationLimit => fails.push(format!("max_evals 3 gives {:?}", s.stop)),
+        _ => {}
+    }
+    let inv = |r: Result<_, Error<f64>>| matches!(r.map(|_: ricemath_roots::system::SystemRoot<f64>| ()), Err(Error::InvalidInput { .. }));
+    let lin = |x: &[f64], out: &mut [f64]| {
+        out[0] = x[0] - 1.0;
+        true
+    };
+    let mut big = vec![0.0; work_len(51)];
+    if !inv(solve_system(lin, &mut [], &SystemOptions::default(), &mut big)) {
+        fails.push("n = 0 is not InvalidInput".into());
+    }
+    if !inv(solve_system(lin, &mut vec![0.0; 51], &SystemOptions::default(), &mut big)) {
+        fails.push("n = 51 is not InvalidInput".into());
+    }
+    if !inv(solve_system(lin, &mut [0.0], &SystemOptions::default(), &mut [0.0; 3])) {
+        fails.push("short work is not InvalidInput".into());
+    }
+    if !inv(solve_system(lin, &mut [f64::NAN], &SystemOptions::default(), &mut work)) {
+        fails.push("NaN start is not InvalidInput".into());
+    }
+    for (name, edit) in [
+        ("f_tol NaN", (|o: &mut SystemOptions<'_, f64>| o.f_tol = f64::NAN) as fn(&mut SystemOptions<'_, f64>)),
+        ("f_tol < 0", |o| o.f_tol = -1.0),
+        ("x_tol NaN", |o| o.x_tol = f64::NAN),
+        ("max_evals 0", |o| o.max_evals = 0),
+    ] {
+        let mut o = SystemOptions::default();
+        edit(&mut o);
+        if !inv(solve_system(lin, &mut [0.0], &o, &mut work)) {
+            fails.push(format!("{name} is not InvalidInput"));
+        }
+    }
+    let nan = |_: &[f64], out: &mut [f64]| {
+        out[0] = f64::NAN;
+        true
+    };
+    if !matches!(solve_system(nan, &mut [0.0], &SystemOptions::default(), &mut work), Err(Error::NonFiniteValue { .. })) {
+        fails.push("NaN residual at the start is not NonFiniteValue".into());
+    }
+    no_fails(&fails);
+}
