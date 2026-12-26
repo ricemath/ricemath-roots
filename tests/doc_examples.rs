@@ -398,8 +398,7 @@ fn readme_quick_start_block_18() {
 #[test]
 fn readme_quick_start_block_19() {
     let run = || {
-        use num_core::Dual;
-        use ricemath_roots::implicit::attach_derivative;
+        use ricemath_roots::implicit::{Dual, attach_derivative};
 
         // The root of x * x - p = 0 for p = 4 is x = 2. The slope is 2 * x = 4.
         let p = Dual::<f64, 1>::variable(4.0, 0).unwrap();

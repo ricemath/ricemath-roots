@@ -101,3 +101,36 @@ fn no_repository_work_text() {
         );
     }
 }
+
+// Given the README, when a Rust example has a `use` line, then it names only std, core, alloc or ricemath_roots.
+#[test]
+fn rust_examples_import_only_this_crate_or_std() {
+    let allowed = ["std", "core", "alloc", "ricemath_roots"];
+    let mut in_rust = false;
+    let mut bad = Vec::new();
+    for (number, line) in README.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_rust = trimmed == "```rust";
+            continue;
+        }
+        if !in_rust {
+            continue;
+        }
+        if let Some(path) = trimmed.strip_prefix("use ") {
+            let root = path
+                .trim_start_matches('{')
+                .split("::")
+                .next()
+                .unwrap_or("")
+                .trim();
+            if !allowed.contains(&root) {
+                bad.push(format!("line {}: {trimmed}", number + 1));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "README Rust examples import another crate: {bad:?}"
+    );
+}
