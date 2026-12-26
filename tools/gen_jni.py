@@ -208,6 +208,21 @@ static int32_t rmj_sysj{suf}(const {ct} *x, {ct} *out, void *p) {{
     return "\n".join(out)
 
 
+def solver_tail(g: Gen, symbol: str, body: list[str], call: list[str],
+                kind: tuple[str, str, bool]) -> None:
+    """Add the call, the result copy and the return of one solver to the C text."""
+    shape, suf, detail = kind
+    body.append("    memset(&r, 0, sizeof r);\n    memset(&e, 0, sizeof e);")
+    call_args = ", ".join(call)
+    body.append(f"    st = {symbol}({call_args});")
+    body.append("    if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }")
+    body.append(f"    rmj_put_{shape}{suf}(env, out, &r);")
+    if detail:
+        body.append(f"    rmj_put_error{suf}(env, det, reason, &e);")
+    body.append("    return st;\n}\n")
+    g.c.append("\n".join(body))
+
+
 def solver_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
     """Add the C and Kotlin text of one solver."""
     kind = m["solver"]
@@ -253,15 +268,7 @@ def solver_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
     if shape == "result":
         body.append(f"    rmj_get_options{suf}(env, opts, &o);\n"
                     "    if ((*env)->ExceptionCheck(env)) return 0;")
-    body.append("    memset(&r, 0, sizeof r);\n    memset(&e, 0, sizeof e);")
-    call_args = ", ".join(call)
-    body.append(f"    st = {symbol}({call_args});")
-    body.append("    if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }")
-    body.append(f"    rmj_put_{shape}{suf}(env, out, &r);")
-    if detail:
-        body.append(f"    rmj_put_error{suf}(env, det, reason, &e);")
-    body.append("    return st;\n}\n")
-    g.c.append("\n".join(body))
+    solver_tail(g, symbol, body, call, (shape, suf, detail))
     fobj = {None: "DoubleFn", "d1": "DerivFn", "d2": "DerivFn"}[deriv] + ("F32" if suf else "")
     kk = [f"f: {fobj}"] + [f"{s}: {kj}" for s in scalars]
     kk.append("maxSteps: Long" if shape == "bracket" else "opts: DoubleArray")
@@ -453,8 +460,9 @@ def main() -> None:
             old = path.read_text() if path.exists() else ""
             if old != text:
                 bad = True
-                diff = difflib.unified_diff(old.splitlines(keepends=True),
-                                            text.splitlines(keepends=True), str(path), "generated", n=1)
+                diff = difflib.unified_diff(
+                    old.splitlines(keepends=True), text.splitlines(keepends=True),
+                    str(path), "generated", n=1)
                 sys.stderr.write("".join(diff)[:2000])
                 sys.stderr.write(f"gen_jni.py: {path.relative_to(ROOT)} is not current; "
                                  "run tools/gen_jni.py\n")
