@@ -92,7 +92,7 @@ const (
 	evalNonFinite
 )
 
-func sysCall[T Float](f func(x, out []T) bool, x, out []T, evals *uint32) (evalKind, T, T) {
+func sysCall[T Float](f func(x, out []T) bool, x, out []T, evals *uint32) (kind evalKind, badX, badV T) {
 	*evals++
 	if !f(x, out) {
 		return evalRefused, 0, 0
