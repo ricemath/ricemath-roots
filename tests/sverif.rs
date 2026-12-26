@@ -1877,7 +1877,7 @@ fn polynomial_edges_and_work_lengths() {
     chk("quad inf", quadratic_roots(1.0_f64, 1.0, f64::INFINITY).err().is_some_and(inv));
     chk("cubic a=0", cubic_roots(0.0_f64, 1.0, 1.0, 1.0).err().is_some_and(inv));
     chk("cubic inf", cubic_roots(1.0_f64, f64::NEG_INFINITY, 1.0, 1.0).err().is_some_and(inv));
-    chk("one coefficient", poly_run(&[1.0_f64]).is_err() as bool);
+    chk("one coefficient", poly_run(&[1.0_f64]).is_err());
     let c = [2.0_f64, -3.0, 1.0];
     let mut roots = [Complex::new(0.0, 0.0); 2];
     let mut short = [0.0; 8];
@@ -2249,12 +2249,14 @@ fn system_edges() {
     if !inv(solve_system(lin, &mut [f64::NAN], &SystemOptions::default(), &mut work)) {
         fails.push("NaN start is not InvalidInput".into());
     }
-    for (name, edit) in [
-        ("f_tol NaN", (|o: &mut SystemOptions<'_, f64>| o.f_tol = f64::NAN) as fn(&mut SystemOptions<'_, f64>)),
+    type Edit = fn(&mut SystemOptions<'_, f64>);
+    let edits: [(&str, Edit); 4] = [
+        ("f_tol NaN", |o| o.f_tol = f64::NAN),
         ("f_tol < 0", |o| o.f_tol = -1.0),
         ("x_tol NaN", |o| o.x_tol = f64::NAN),
         ("max_evals 0", |o| o.max_evals = 0),
-    ] {
+    ];
+    for (name, edit) in edits {
         let mut o = SystemOptions::default();
         edit(&mut o);
         if !inv(solve_system(lin, &mut [0.0], &o, &mut work)) {
