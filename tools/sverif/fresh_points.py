@@ -107,137 +107,164 @@ def sorted_roots(mp: Any, roots: list) -> list:
     return sorted(roots, key=lambda z: (float(z.real), float(z.imag)))
 
 
+def poly_row(mp: Any, seen: set, kind: str, typ: str, ident: str, c: list) -> list[str]:
+    """One row of kind quad, cubic or poly: coefficients, 50 digit roots, tolerance of each root."""
+    key = ",".join(repr(v) for v in c)
+    if key in seen or c[-1] == 0:
+        return []
+    seen.add(key)
+    eps = 2.0**-52 if typ == "f64" else 2.0**-23
+    roots = mp.polyroots([mp.mpf(v) for v in reversed(c)], maxsteps=500, extraprec=300)
+    zs = sorted_roots(mp, [mp.mpc(z) for z in roots])
+    tol = [tolerance(mp, c, z, eps) for z in zs]
+    cells = [kind, typ, ident, key]
+    cells += [";".join(root_cell(mp, z) for z in zs), ";".join(mp.nstr(t, 6) for t in tol)]
+    return ["\t".join(cells)]
+
+
+def quad_rows(mp: Any, rnd: Any, seen: set, typ: str, r: Any) -> list[str]:
+    """Quadratic rows of one float type: random, near discriminant 0, cancellation, tiny a."""
+    out: list[str] = []
+
+    def emit(ident: str, c: list) -> None:
+        out.extend(poly_row(mp, seen, "quad", typ, f"quad.{typ}.{ident}", c))
+
+    for i in range(10):
+        a, b, c = (r(rnd.uniform(-4, 4)) for _ in range(3))
+        emit(f"rand{i}", [c, b, a])
+    for i in range(5):  # discriminant 0 and one rounding step each side
+        a, b = r(rnd.uniform(0.5, 3)), r(rnd.uniform(-5, 5))
+        c0 = r(b * b / (4 * a))
+        step = abs(c0) * 2.0**-20
+        for j, c in enumerate((c0, r(c0 + step), r(c0 - step))):
+            emit(f"disc{i}.{j}", [c, b, a])
+    for i, big in enumerate((1e3, -1e3, 3e5, -3e5)):  # b much larger: cancellation
+        emit(f"cancel{i}", [r(rnd.uniform(0.5, 2)), r(big), r(rnd.uniform(0.5, 2))])
+    emit("tinya", [r(rnd.uniform(1, 2)), r(rnd.uniform(1, 2)), r(1e-6 * rnd.uniform(1, 2))])
+    return out
+
+
+def cubic_rows(mp: Any, rnd: Any, seen: set, typ: str, r: Any) -> list[str]:
+    """Cubic rows of one float type: random, near discriminant 0, large coefficient."""
+    out: list[str] = []
+
+    def emit(ident: str, c: list) -> None:
+        out.extend(poly_row(mp, seen, "cubic", typ, f"cubic.{typ}.{ident}", c))
+
+    for i in range(10):
+        emit(f"rand{i}", [r(rnd.uniform(-4, 4)) for _ in range(4)])
+    for i in range(5):  # x^3 + p x + q with the discriminant 0 and each side
+        p = r(-rnd.uniform(0.5, 4))
+        q0 = 2 * (-p / 3) ** 1.5
+        for j, q in enumerate((q0, q0 * (1 + 2.0**-18), q0 * (1 - 2.0**-18))):
+            emit(f"disc{i}.{j}", [r(q), r(p), 0.0, 1.0])
+    for i, big in enumerate((1e3, -1e3, 1e4)):
+        emit(f"big{i}", [r(rnd.uniform(0.5, 2)), r(rnd.uniform(0.5, 2)), r(big), 1.0])
+    return out
+
+
+def separated_roots(mp: Any, rnd: Any, n: int) -> list:
+    """Draw n roots (real or conjugate pairs) that are at least 0.3 apart."""
+    zs: list = []
+    while len(zs) < n:
+        if n - len(zs) >= 2 and rnd.random() < 0.5:
+            z = mp.mpc(rnd.uniform(-2, 2), rnd.uniform(0.3, 2))
+            new = [z, z.conjugate()]
+        else:
+            new = [mp.mpc(rnd.uniform(-2, 2), 0)]
+        if all(abs(u - v) > 0.3 for u in new for v in zs):
+            zs += new
+    return zs
+
+
 def polynomial_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
-    """Rows of kind quad, cubic and poly: coefficients, 50 digit roots, tolerance of each root."""
-    out = []
-
-    def emit(kind: str, typ: str, ident: str, c: list) -> None:
-        key = ",".join(repr(v) for v in c)
-        if key in seen or c[-1] == 0:
-            return
-        seen.add(key)
-        eps = 2.0**-52 if typ == "f64" else 2.0**-23
-        zs = sorted_roots(
-            mp,
-            [
-                mp.mpc(z)
-                for z in mp.polyroots([mp.mpf(v) for v in reversed(c)], maxsteps=500, extraprec=300)
-            ],
-        )
-        tol = [tolerance(mp, c, z, eps) for z in zs]
-        out.append(
-            "\t".join(
-                [
-                    kind,
-                    typ,
-                    ident,
-                    key,
-                    ";".join(root_cell(mp, z) for z in zs),
-                    ";".join(mp.nstr(t, 6) for t in tol),
-                ]
-            )
-        )
-
+    """Rows of kind quad, cubic and poly."""
+    out: list[str] = []
     for typ in ("f64", "f32"):
         r = (lambda v: v) if typ == "f64" else f32
-        for i in range(10):  # random, then near each regime change
-            a, b, c = (r(rnd.uniform(-4, 4)) for _ in range(3))
-            emit("quad", typ, f"quad.{typ}.rand{i}", [c, b, a])
-        for i in range(5):  # discriminant 0 and one rounding step each side
-            a, b = r(rnd.uniform(0.5, 3)), r(rnd.uniform(-5, 5))
-            c0 = r(b * b / (4 * a))
-            step = abs(c0) * 2.0**-20
-            for j, c in enumerate((c0, r(c0 + step), r(c0 - step))):
-                emit("quad", typ, f"quad.{typ}.disc{i}.{j}", [c, b, a])
-        for i, big in enumerate((1e3, -1e3, 3e5, -3e5)):  # b much larger: cancellation
-            emit(
-                "quad",
-                typ,
-                f"quad.{typ}.cancel{i}",
-                [r(rnd.uniform(0.5, 2)), r(big), r(rnd.uniform(0.5, 2))],
-            )
-        emit(
-            "quad",
-            typ,
-            f"quad.{typ}.tinya",
-            [r(rnd.uniform(1, 2)), r(rnd.uniform(1, 2)), r(1e-6 * rnd.uniform(1, 2))],
-        )
-        for i in range(10):
-            c = [r(rnd.uniform(-4, 4)) for _ in range(4)]
-            emit("cubic", typ, f"cubic.{typ}.rand{i}", c)
-        for i in range(5):  # x^3 + p x + q with the discriminant 0 and each side
-            p = r(-rnd.uniform(0.5, 4))
-            q0 = 2 * (-p / 3) ** 1.5
-            for j, q in enumerate((q0, q0 * (1 + 2.0**-18), q0 * (1 - 2.0**-18))):
-                emit("cubic", typ, f"cubic.{typ}.disc{i}.{j}", [r(q), r(p), 0.0, 1.0])
-        for i, big in enumerate((1e3, -1e3, 1e4)):
-            emit(
-                "cubic",
-                typ,
-                f"cubic.{typ}.big{i}",
-                [r(rnd.uniform(0.5, 2)), r(rnd.uniform(0.5, 2)), r(big), 1.0],
-            )
+        out += quad_rows(mp, rnd, seen, typ, r) + cubic_rows(mp, rnd, seen, typ, r)
     for i in range(24):  # degree 4 to 8 from separated roots
-        n = 4 + i % 5
-        zs = []
-        while len(zs) < n:
-            if n - len(zs) >= 2 and rnd.random() < 0.5:
-                z = mp.mpc(rnd.uniform(-2, 2), rnd.uniform(0.3, 2))
-                new = [z, z.conjugate()]
-            else:
-                new = [mp.mpc(rnd.uniform(-2, 2), 0)]
-            if all(abs(u - v) > 0.3 for u in new for v in zs):
-                zs += new
         c = [mp.mpf(1)]
-        for z in zs:
+        for z in separated_roots(mp, rnd, 4 + i % 5):
             c = [x - z * y for x, y in zip(c + [0], [0] + c)]
         coeffs = [float(v.real) for v in reversed(c)]
-        emit("poly", "f64", f"poly.f64.{i}", coeffs)
+        out += poly_row(mp, seen, "poly", "f64", f"poly.f64.{i}", coeffs)
+    return out
+
+
+def sturm_factors(rnd: Any, i: int) -> list[tuple[str, Any, int]]:
+    """Factors (kind, value, multiplicity) of test polynomial i."""
+    from fractions import Fraction
+
+    facs: list[tuple[str, Any, int]] = [
+        ("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2)))
+        for _ in range(rnd.randint(0, 3))
+    ]
+    if i % 5 == 0:
+        facs.append(("q", Fraction(0), 1))
+    if i % 7 == 1:
+        facs.extend((("q", Fraction(10**6), 1), ("q", Fraction(1, 10**6), 1)))
+    if i % 3 == 0:
+        facs.append(("s", rnd.choice((2, 3, 5, 7, 11)), 1))  # x^2 - k, roots +-sqrt(k)
+    if i % 4 == 0:
+        facs.append(("n", rnd.randint(1, 5), 1))  # x^2 + m, no real root
+    return facs or [("n", 1, 1)]
+
+
+def sturm_poly(mp: Any, facs: list) -> tuple[list, dict, dict]:
+    """Integer coefficients, distinct real roots and multiplicities of the product of factors."""
+    c = [1]
+    roots: dict = {}
+    mult_of: dict = {}
+    for kind, v, m in facs:
+        if kind == "q":
+            f = [-v.numerator, v.denominator]
+            roots[(kind, v)] = mp.mpf(v.numerator) / v.denominator
+        elif kind == "s":
+            f = [-v, 0, 1]
+            roots[(kind, v)] = mp.sqrt(v)
+            roots[(kind, -v)] = -mp.sqrt(v)
+        else:
+            f = [v, 0, 1]
+        for _ in range(m):
+            c = [
+                sum(c[j] * f[k - j] for j in range(len(c)) if 0 <= k - j < len(f))
+                for k in range(len(c) + len(f) - 1)
+            ]
+        mult_of[(kind, v)] = mult_of.get((kind, v), 0) + m
+    return c, roots, mult_of
+
+
+def sturm_in_rows(mp: Any, rnd: Any, i: int, key: str, facs: list, rs: list) -> list[str]:
+    """Rows of kind sturm_in: counts of roots in (lo, hi] with ends on roots and off them."""
+    from fractions import Fraction
+
+    out = []
+    ends = [Fraction(v) for kind, v, _ in facs if kind == "q"]  # an end exactly on a root
+    for j in range(3):
+        if ends and j == 0:
+            lo = rnd.choice(ends)
+        else:
+            lo = Fraction(rnd.randint(-40, 10), rnd.randint(1, 4))
+        hi = lo + Fraction(rnd.randint(1, 60), rnd.randint(1, 4))
+        if j == 1 and ends:
+            hi = rnd.choice(ends)
+            lo = min(lo, hi - 1)
+        flo = mp.mpf(lo.numerator) / lo.denominator
+        fhi = mp.mpf(hi.numerator) / hi.denominator
+        n = sum(1 for r in rs if flo < r <= fhi)
+        cells = ["sturm_in", f"sturm.{i}.{j}", key]
+        cells += [str(x) for x in (lo.numerator, lo.denominator, hi.numerator, hi.denominator, n)]
+        out.append("\t".join(cells))
     return out
 
 
 def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
     """Rows of kind sturm_all and sturm_in built from known factors (exact counts)."""
-    from fractions import Fraction
-
-    out = []
+    out: list[str] = []
     for i in range(30):
-        facs = [  # (kind, value, multiplicity)
-            ("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2)))
-            for _ in range(rnd.randint(0, 3))
-        ]
-        if i % 5 == 0:
-            facs.append(("q", Fraction(0), 1))
-        if i % 7 == 1:
-            facs.extend((("q", Fraction(10**6), 1), ("q", Fraction(1, 10**6), 1)))
-        if i % 3 == 0:
-            facs.append(("s", rnd.choice((2, 3, 5, 7, 11)), 1))  # x^2 - k, roots +-sqrt(k)
-        if i % 4 == 0:
-            facs.append(("n", rnd.randint(1, 5), 1))  # x^2 + m, no real root
-        if not facs:
-            facs.append(("n", 1, 1))
-        c = [1]
-        roots = {}  # distinct real roots as mp numbers -> key
-        mult_of: dict = {}
-        for kind, v, m in facs:
-            f = (
-                [-v.numerator, v.denominator]
-                if kind == "q"
-                else [-v, 0, 1]
-                if kind == "s"
-                else [v, 0, 1]
-            )
-            for _ in range(m):
-                c = [
-                    sum(c[j] * f[k - j] for j in range(len(c)) if 0 <= k - j < len(f))
-                    for k in range(len(c) + len(f) - 1)
-                ]
-            mult_of[(kind, v)] = mult_of.get((kind, v), 0) + m
-            if kind == "q":
-                roots[(kind, v)] = mp.mpf(v.numerator) / v.denominator
-            elif kind == "s":
-                roots[(kind, v)] = mp.sqrt(v)
-                roots[(kind, -v)] = -mp.sqrt(v)
+        facs = sturm_factors(rnd, i)
+        c, roots, mult_of = sturm_poly(mp, facs)
         if len(c) - 1 > 12 or max(abs(x) for x in c) > 2**62 or len(c) < 2:
             continue
         key = ",".join(str(x) for x in c)
@@ -249,53 +276,10 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
         neg = sum(1 for r in rs if r < 0)
         mult = int(any(m > 1 for k, m in mult_of.items() if k[0] != "n"))
         gap = min([float(b - a) for a, b in zip(rs, rs[1:])] or [1e9])
-        out.append(
-            "\t".join(
-                [
-                    "sturm_all",
-                    f"sturm.{i}",
-                    key,
-                    str(len(rs)),
-                    str(pos),
-                    str(neg),
-                    str(mult),
-                    repr(gap),
-                    ";".join(mp.nstr(r, 35) for r in rs),
-                ]
-            )
-        )
-        ends = [Fraction(v) for kind, v, _ in facs if kind == "q"]  # an end exactly on a root
-        for j in range(3):
-            lo = (
-                rnd.choice(ends)
-                if ends and j == 0
-                else Fraction(rnd.randint(-40, 10), rnd.randint(1, 4))
-            )
-            hi = lo + Fraction(rnd.randint(1, 60), rnd.randint(1, 4))
-            if j == 1 and ends:
-                hi = rnd.choice(ends)
-                lo = min(lo, hi - 1)
-            n = sum(
-                1
-                for r in rs
-                if mp.mpf(lo.numerator) / lo.denominator
-                < r
-                <= mp.mpf(hi.numerator) / hi.denominator
-            )
-            out.append(
-                "\t".join(
-                    [
-                        "sturm_in",
-                        f"sturm.{i}.{j}",
-                        key,
-                        str(lo.numerator),
-                        str(lo.denominator),
-                        str(hi.numerator),
-                        str(hi.denominator),
-                        str(n),
-                    ]
-                )
-            )
+        cells = ["sturm_all", f"sturm.{i}", key, str(len(rs)), str(pos), str(neg), str(mult)]
+        cells += [repr(gap), ";".join(mp.nstr(r, 35) for r in rs)]
+        out.append("\t".join(cells))
+        out += sturm_in_rows(mp, rnd, i, key, facs, rs)
     return out
 
 
