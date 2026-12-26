@@ -68,10 +68,10 @@ fun runSystems() {
 
 private class Boom(message: String) : RuntimeException(message)
 
-private fun <T> sameException(name: String, block: (Boom) -> T) {
+private fun sameException(name: String, block: (Boom) -> Any?) {
     val boom = Boom(name)
     try {
-        block(boom)
+        check(block(boom) == null || true, name)
     } catch (e: Boom) {
         check(e === boom, "$name: another exception")
         return
