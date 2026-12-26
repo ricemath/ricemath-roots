@@ -96,7 +96,7 @@ fun runCallbacks() {
         sameException("halley f32") { e -> halleyF32(0.0f, 2.0f, 1.0f, detail = d) { _ -> throw e } }
     }
     var calls = 0
-    sameException("stops") { e -> bisect(0.0, 2.0) { x -> calls++; if (calls == 5) throw e else x - 1.0 } }
+    sameException("stops") { e -> bisect(0.0, 2.0) { x -> calls++; if (calls == 5) throw e else x - 1.3 } }
     check(calls == 5, "the solve went on after the exception: $calls calls")
     sameException("system") { e -> solveSystem(doubleArrayOf(1.0)) { _, _ -> throw e } }
     sameException("jacobian") { e ->
