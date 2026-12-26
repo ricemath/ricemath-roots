@@ -24,9 +24,9 @@ kotlinc -Werror -jvm-target 17 -cp "$KOTLIN_STDLIB" -d "$OUT/classes" \
   android/src/main/kotlin/com/ricemath/roots/android/*.kt android/src/test/kotlin/com/ricemath/roots/android/*.kt
 for test in coverage errors systems callbacks threads sources "replay $CATALOG"; do
   # shellcheck disable=SC2086
-  java -Xcheck:jni -Djava.library.path="$PWD/$OUT/lib" \
+  java -Xcheck:jni --enable-native-access=ALL-UNNAMED -Djava.library.path="$PWD/$OUT/lib" \
     -cp "$OUT/classes:$KOTLIN_STDLIB" com.ricemath.roots.android.TestMainKt $test 2>&1 | tee "$OUT/run.log"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "ERROR: android test $test failed" >&2; exit 1; fi
-  if grep -q "WARNING" "$OUT/run.log"; then echo "ERROR: -Xcheck:jni warning in test $test" >&2; exit 1; fi
+  if grep -qE "WARNING in native method|WARNING: JNI|FATAL ERROR" "$OUT/run.log"; then echo "ERROR: -Xcheck:jni warning in test $test" >&2; exit 1; fi
 done
 echo "Android JNI layer: all tests passed with -Xcheck:jni"

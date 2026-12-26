@@ -71,7 +71,7 @@ private class Boom(message: String) : RuntimeException(message)
 private fun sameException(name: String, block: (Boom) -> Any?) {
     val boom = Boom(name)
     try {
-        check(block(boom) == null || true, name)
+        if (block(boom) === boom) throw AssertionError("$name: returned the exception")
     } catch (e: Boom) {
         check(e === boom, "$name: another exception")
         return
