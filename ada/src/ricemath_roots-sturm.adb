@@ -11,20 +11,17 @@ is
    package Msc renames Ricemath_Roots.Sturm.Misc;
    package Ref renames Ricemath_Roots.Sturm.Refine;
    --  Each public subprogram calls the child package that holds its code.
-   procedure Count_Negative_Roots (C : Coefficients; Result : out Outcome)
-   is
+   procedure Count_Negative_Roots (C : Coefficients; Result : out Outcome) is
    begin
       Cnt.Count_Negative_Roots (C, Result);
    end Count_Negative_Roots;
 
-   procedure Count_Positive_Roots (C : Coefficients; Result : out Outcome)
-   is
+   procedure Count_Positive_Roots (C : Coefficients; Result : out Outcome) is
    begin
       Cnt.Count_Positive_Roots (C, Result);
    end Count_Positive_Roots;
 
-   procedure Count_Real_Roots (C : Coefficients; Result : out Outcome)
-   is
+   procedure Count_Real_Roots (C : Coefficients; Result : out Outcome) is
    begin
       Cnt.Count_Real_Roots (C, Result);
    end Count_Real_Roots;
@@ -32,8 +29,7 @@ is
    procedure Count_Real_Roots_In
      (C                          : Coefficients;
       A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
-      Result                     : out Outcome)
-   is
+      Result                     : out Outcome) is
    begin
       Cnt.Count_Real_Roots_In (C, A_Num, A_Den, B_Num, B_Den, Result);
    end Count_Real_Roots_In;
@@ -41,22 +37,19 @@ is
    procedure Count_Real_Roots_In_Rational
      (Num, Den                   : Coefficients;
       A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
-      Result                     : out Outcome)
-   is
+      Result                     : out Outcome) is
    begin
       Cnt.Count_Real_Roots_In_Rational
         (Num, Den, A_Num, A_Den, B_Num, B_Den, Result);
    end Count_Real_Roots_In_Rational;
 
    procedure Count_Real_Roots_Rational
-     (Num, Den : Coefficients; Result : out Outcome)
-   is
+     (Num, Den : Coefficients; Result : out Outcome) is
    begin
       Cnt.Count_Real_Roots_Rational (Num, Den, Result);
    end Count_Real_Roots_Rational;
 
-   procedure Has_Multiple_Root (C : Coefficients; Result : out Outcome)
-   is
+   procedure Has_Multiple_Root (C : Coefficients; Result : out Outcome) is
    begin
       Msc.Has_Multiple_Root (C, Result);
    end Has_Multiple_Root;
@@ -69,8 +62,7 @@ is
    end Isolate_Real_Roots;
 
    procedure Real_Roots
-     (C : Coefficients; Roots : out Refined_Array; Result : out Outcome)
-   is
+     (C : Coefficients; Roots : out Refined_Array; Result : out Outcome) is
    begin
       Msc.Real_Roots (C, Roots, Result);
    end Real_Roots;
@@ -80,14 +72,12 @@ is
       Intervals : Interval_Array;
       Tolerance : Long_Float;
       Roots     : out Refined_Array;
-      Result    : out Outcome)
-   is
+      Result    : out Outcome) is
    begin
       Ref.Refine (C, Intervals, Tolerance, Roots, Result);
    end Refine_Real_Roots;
 
-   procedure Root_Bound (C : Coefficients; Result : out Outcome)
-   is
+   procedure Root_Bound (C : Coefficients; Result : out Outcome) is
    begin
       Msc.Root_Bound (C, Result);
    end Root_Bound;
@@ -96,15 +86,13 @@ is
    is (Msc.Sign_Changes (C));
 
    procedure Square_Free_Part
-     (C : Coefficients; Output : out Int128_Array; Result : out Outcome)
-   is
+     (C : Coefficients; Output : out Int128_Array; Result : out Outcome) is
    begin
       Msc.Square_Free_Part (C, Output, Result);
    end Square_Free_Part;
 
    procedure Sturm_Sequence
-     (C : Coefficients; Seq : out Sequence; Result : out Outcome)
-   is
+     (C : Coefficients; Seq : out Sequence; Result : out Outcome) is
    begin
       Msc.Sturm_Sequence (C, Seq, Result);
    end Sturm_Sequence;
