@@ -50,7 +50,10 @@ const rows: Row[] = readFileSync(reference, "utf8")
       id: f[0] ?? "",
       c: (f[2] ?? "").split(",").map(Number),
       count: Number(f[3]),
-      roots: (f[4] ?? "").split(";").filter((s) => s !== "").map(Number),
+      roots: (f[4] ?? "")
+        .split(";")
+        .filter((s) => s !== "")
+        .map(Number),
       ivs: (f[5] ?? "").split(";").map((s): Interval => {
         const [pair, n] = s.split(":");
         const [a, b] = (pair ?? "").split(",");
