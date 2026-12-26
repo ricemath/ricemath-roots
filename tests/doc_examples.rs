@@ -503,53 +503,7 @@ fn find_root_with_bisection_block_1() -> Result<(), ricemath_roots::Error<f32>> 
     Ok::<(), ricemath_roots::Error<f32>>(())
 }
 
-#[test]
-fn guide_blocks_match_runnable_tests() {
-    let source = include_str!("doc_examples.rs");
-    let normalized = source.lines().map(str::trim).collect::<Vec<_>>().join("\n");
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut pages = vec![root.join("README.md")];
-    pages.extend(
-        std::fs::read_dir(root.join("docs/guide"))
-            .unwrap()
-            .map(|entry| entry.unwrap().path())
-            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
-    );
-    for page in pages {
-        let guide = std::fs::read_to_string(&page).unwrap();
-        let name = page.file_name().unwrap();
-        if name != "README.md" && name != "index.md" {
-            assert!(guide.lines().count() <= 70);
-            assert!(guide.contains("```rust\n"));
-        }
-        let prefix = if page.file_name().unwrap() == "README.md" {
-            "readme_quick_start".to_owned()
-        } else {
-            page.file_stem()
-                .unwrap()
-                .to_str()
-                .unwrap()
-                .replace('-', "_")
-        };
-        for (i, block) in guide.split("```rust\n").skip(1).enumerate() {
-            assert!(block.contains("```"), "unclosed Rust block");
-            let body = block.split("```").next().unwrap_or_default();
-            let body = body.lines().map(str::trim).collect::<Vec<_>>().join("\n");
-            let name = format!("fn {prefix}_block_{}()", i + 1);
-            let test = normalized
-                .split_once(&name)
-                .unwrap_or_else(|| panic!("missing example test: {name}"))
-                .1
-                .split("#[test]")
-                .next()
-                .unwrap();
-            assert!(
-                test.contains(&body),
-                "{name} must contain the documented block"
-            );
-        }
-    }
-}
+// The tests that read docs/guide/ are in tests/doc_guide_pages.rs (not in the crate package).
 
 #[test]
 fn guide_edge_inputs_and_error_handling() -> Result<(), ricemath_roots::Error<f64>> {
