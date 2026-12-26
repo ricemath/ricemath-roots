@@ -223,20 +223,29 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
 
 
 def system_rows(mp: Any, rnd: Any) -> list[str]:
-    """Rows of kind sys: family, parameters, start point and the 50 digit root of mp.findroot."""
+    """Rows of kind sys: family, parameters, start point and the 50 digit root of mp.findroot.
+
+    The parameters come from a drawn point, so a root is near it; the start is within 0.3 of the
+    point, and the root that mp.findroot reaches from the start must be within 0.4 of the start.
+    """
     fams = {
-        "circle_line": (2, lambda p: lambda x, y: (x * x + y * y - p[0], x - y - p[1])),
-        "exp_cubic": (2, lambda p: lambda x, y: (mp.exp(x) + y - p[0], x + y**3 - p[1])),
-        "three": (3, lambda p: lambda x, y, z: (x + y + z - p[0], x * y + z - p[1], x - y * z - p[2])),
+        "circle_line": (2, lambda r: (r[0] ** 2 + r[1] ** 2, r[0] - r[1]),
+                        lambda p: lambda x, y: (x * x + y * y - p[0], x - y - p[1])),
+        "exp_cubic": (2, lambda r: (mp.exp(r[0]) + r[1], r[0] + r[1] ** 3),
+                      lambda p: lambda x, y: (mp.exp(x) + y - p[0], x + y**3 - p[1])),
+        "three": (3, lambda r: (r[0] + r[1] + r[2], r[0] * r[1] + r[2], r[0] - r[1] * r[2]),
+                  lambda p: lambda x, y, z: (x + y + z - p[0], x * y + z - p[1], x - y * z - p[2])),
     }
     out = []
-    for name, (n, make) in fams.items():
-        k = 0
-        while k < 10:
-            p = [round(rnd.uniform(1, 4), 3) for _ in range(n)]
-            x0 = [round(rnd.uniform(-2, 2), 3) for _ in range(n)]
+    for name, (n, params, make) in fams.items():
+        k = tries = 0
+        while k < 10 and tries < 200:
+            tries += 1
+            pt = [rnd.uniform(-2, 2) for _ in range(n)]
+            p = [round(float(v), 6) for v in params(pt)]
+            x0 = [round(v + rnd.uniform(-0.3, 0.3), 3) for v in pt]
             try:
-                r = mp.findroot(make(p), x0, tol=mp.mpf(10) ** -45, maxsteps=100)
+                r = mp.findroot(make(p), x0, tol=mp.mpf(10) ** -45, maxsteps=60)
             except Exception:  # noqa: BLE001 - mpmath raises NoConvergence and ValueError
                 continue
             if max(abs(r[i] - x0[i]) for i in range(n)) > 0.4:
