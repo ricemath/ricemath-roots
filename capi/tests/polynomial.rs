@@ -1,10 +1,5 @@
 //! The polynomial exports of the C library against the mpmath fixture (read in place), with the
 //! tolerance of `tests/polynomial.rs`.
-#![expect(
-    clippy::indexing_slicing,
-    clippy::cast_precision_loss,
-    reason = "fixture rows have equal-length columns; degrees are small"
-)]
 use core::error::Error;
 use ricemath_roots_capi::*;
 
@@ -50,23 +45,28 @@ fn rows() -> Fallible<Vec<Row>> {
         .collect()
 }
 
-fn tolerance(row: &Row, k: usize) -> f64 {
-    let n = (row.c.len() - 1) as f64;
-    let m = f64::from(row.mult[k]);
-    let size = row.roots[k].0.hypot(row.roots[k].1);
-    16.0 * (4.0 * n * f64::EPSILON * row.kappa[k]).powf(1.0 / m) + 4.0 * f64::EPSILON * size
+fn tolerance(row: &Row, k: usize) -> Fallible<f64> {
+    let n = f64::from(u32::try_from(row.c.len() - 1)?);
+    let m = f64::from(*row.mult.get(k).ok_or("no multiplicity")?);
+    let &(root_re, root_im) = row.roots.get(k).ok_or("no root")?;
+    let kappa = *row.kappa.get(k).ok_or("no condition number")?;
+    let size = root_re.hypot(root_im);
+    Ok(16.0 * (4.0 * n * f64::EPSILON * kappa).powf(1.0 / m) + 4.0 * f64::EPSILON * size)
 }
 
 fn check(row: &Row, re: &[f64], im: &[f64]) -> Fallible {
     let mut used = vec![false; re.len()];
     for (k, &(rr, ri)) in row.roots.iter().enumerate() {
-        let (j, d) = (0..re.len())
-            .filter(|j| !used[*j])
-            .map(|j| (j, (re[j] - rr).hypot(im[j] - ri)))
+        let (j, d) = re
+            .iter()
+            .zip(im)
+            .enumerate()
+            .filter(|(j, _)| used.get(*j) == Some(&false))
+            .map(|(j, (&x, &y))| (j, (x - rr).hypot(y - ri)))
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .ok_or("no root left")?;
-        used[j] = true;
-        assert!(d <= tolerance(row, k), "{} root {k}: {d:e}", row.id);
+        *used.get_mut(j).ok_or("bad index")? = true;
+        assert!(d <= tolerance(row, k)?, "{} root {k}: {d:e}", row.id);
     }
     Ok(())
 }
