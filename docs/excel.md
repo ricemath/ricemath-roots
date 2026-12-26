@@ -87,6 +87,20 @@ These five functions take only numbers from cells, so they have an Excel form. T
 
 Errors: an input that is not finite, `a = 0`, a wrong number of cells or a leading coefficient of 0 gives `#NUM!` (`invalid input (invalid_input)`). A root that does not stop gives `#VALUE!` (`roots error (iteration_limit)`). A cell cannot hold a callback, and these functions take none. `excel/tests/addin.test.ts` and the wasm test `wasm/tests/polynomial.mjs` replay the common reference rows of the Rust tests.
 
+## Real roots of a polynomial with whole-number coefficients
+
+These 12 functions count the real roots of a polynomial exactly and find them. The coefficients are a row (or a column) of whole numbers, constant term first. A whole number is safe up to 9 007 199 254 740 991; a cell with a fraction or a larger number gives `#NUM!`. At most 31 cells; the last one is not 0. Example: for `x^3 - 3x + 1`, put `1`, `-3`, `0` and `1` in `A1:D1`. Then `=ROOTS.COUNT_REAL_ROOTS(A1:D1)` shows `3`, and `=ROOTS.REAL_ROOTS(A1:D1)` fills three rows with a root and the width of its last bracket (0 when exact). A polynomial that has no real root gives `#N/A` in the functions that return rows.
+
+- `=ROOTS.COUNT_REAL_ROOTS(coefficients)`: the number of distinct real roots. `COUNT_POSITIVE_ROOTS` and `COUNT_NEGATIVE_ROOTS` count the roots above and below 0.
+- `=ROOTS.COUNT_REAL_ROOTS_IN(coefficients, a_num, a_den, b_num, b_den)`: the roots in `(a, b]` with `a = a_num / a_den` and `b = b_num / b_den`. `a` is below `b`; the denominators are not 0. Example: for `-2`, `0`, `1` in `A1:C1`, `=ROOTS.COUNT_REAL_ROOTS_IN(A1:C1, 0, 1, 2, 1)` shows `1`.
+- `=ROOTS.COUNT_REAL_ROOTS_RATIONAL(numerators, denominators)` and `=ROOTS.COUNT_REAL_ROOTS_IN_RATIONAL(numerators, denominators, a_num, a_den, b_num, b_den)`: the same, with coefficient `i` equal to `numerators[i] / denominators[i]`. The denominators are not 0 and both blocks have the same number of cells.
+- `=ROOTS.HAS_MULTIPLE_ROOT(coefficients)`: `TRUE` when a root is repeated. `=ROOTS.SIGN_CHANGES(coefficients)`: the sign changes of the coefficients (Descartes' rule). `=ROOTS.ROOT_BOUND(coefficients)`: a number `B` with every root of absolute value below `B`.
+- `=ROOTS.ISOLATE_REAL_ROOTS(coefficients)`: one row `lo`, `hi` for each real root, rising. The interval is `(lo, hi]`; a root that is exactly at a dyadic end gives `lo = hi`.
+- `=ROOTS.REFINE_REAL_ROOTS(coefficients, intervals, tolerance)`: one row `root`, `width` for each interval. `tolerance` is 0 or more, in the unit of `x`.
+- `=ROOTS.REAL_ROOTS(coefficients)`: isolation and refinement in one call.
+
+Errors: a cell that is not a safe whole number, a zero polynomial, a degree above 30, `a` not below `b` or a zero denominator gives `#NUM!`. When the exact 128-bit arithmetic does not fit, the result is `#VALUE!` (`roots error (overflow)`), never a wrong count. `sturm_sequence` and `square_free_part` have no Excel form: their results are 128-bit integers that a cell cannot hold. There is no `excel-xll/` folder. `excel/tests/sturm.test.ts` replays the common reference rows of the Rust tests.
+
 ### `solve_system` and `solve_system_with_jacobian`
 
 Not in Excel. These two functions find the root of a system of n equations in n unknowns. Each one needs your own function that fills n residuals (and, for the second, a Jacobian function). A cell cannot hold such a function, and a function of the add-in gets only numbers from cells. So the add-in has no `=ROOTS.` form for them. Use the [JavaScript module](wasm.md): `solveSystem` and `solveSystemWithJacobian`, in `wasm/js`.
