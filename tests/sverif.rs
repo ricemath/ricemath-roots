@@ -1152,9 +1152,7 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
                 // values the crate sees; the run ends there, as the paths now differ.
                 let e = scipy_step(hal, px, pf, pd1, pd2);
                 if (x - e).abs() <= 4.0 * ulp::<f64>(e) {
-                    if !f2_differs_by_design(id, pd2, qd2) {
-                        own += 1;
-                    }
+                    own += usize::from(!f2_differs_by_design(id, pd2, qd2));
                     break;
                 }
                 fails.push(format!(
