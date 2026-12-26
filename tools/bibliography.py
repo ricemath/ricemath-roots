@@ -213,7 +213,9 @@ class Register:
         """Check that a spec citation with `work:` does not read more than the register."""
         for path in sorted((self.root / "spec").rglob("*.yaml")):
             work = read = None
-            for line in [*path.read_text(encoding="utf-8").splitlines(), "  - source:"]:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            lines.append("  - source:")
+            for line in lines:
                 if line.startswith("  - source:"):
                     if work is not None and RANK.get(read or "none", 0) > self.register_read(work):
                         self.faults.append(f"{path.name}: citation of {work} says read {read};"
