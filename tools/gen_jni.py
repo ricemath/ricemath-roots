@@ -214,9 +214,11 @@ def solver_tail(g: Gen, symbol: str, body: list[str], call: list[str],
     shape, suf, detail = kind
     body.append("    memset(&r, 0, sizeof r);\n    memset(&e, 0, sizeof e);")
     call_args = ", ".join(call)
-    body.append(f"    st = {symbol}({call_args});")
-    body.append("    if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }")
-    body.append(f"    rmj_put_{shape}{suf}(env, out, &r);")
+    body.extend((
+        f"    st = {symbol}({call_args});",
+        "    if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }",
+        f"    rmj_put_{shape}{suf}(env, out, &r);",
+    ))
     if detail:
         body.append(f"    rmj_put_error{suf}(env, det, reason, &e);")
     body.append("    return st;\n}\n")
@@ -271,8 +273,8 @@ def solver_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
     solver_tail(g, symbol, body, call, (shape, suf, detail))
     fobj = {None: "DoubleFn", "d1": "DerivFn", "d2": "DerivFn"}[deriv] + ("F32" if suf else "")
     kk = [f"f: {fobj}"] + [f"{s}: {kj}" for s in scalars]
-    kk.append("maxSteps: Long" if shape == "bracket" else "opts: DoubleArray")
-    kk.append("out: DoubleArray")
+    kk.extend(("maxSteps: Long" if shape == "bracket" else "opts: DoubleArray",
+               "out: DoubleArray"))
     if detail:
         kk += ["det: DoubleArray", "reason: ByteArray"]
     g.kt.append(f"    @JvmStatic external fun {name}({', '.join(kk)}): Int")
