@@ -18,6 +18,10 @@ import hashlib
 import sys
 from importlib import import_module
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 mpmath = import_module("mpmath")
 mp = mpmath.mp
@@ -35,7 +39,7 @@ def fmt_roots(values: list) -> str:
     return ";".join(mp.nstr(v, 40, min_fixed=-50, max_fixed=50) for v in values)
 
 
-def newton_root(fn, x0: list[float]) -> list:
+def newton_root(fn: Callable[[list], list], x0: list[float]) -> list:
     """Newton's method at DPS digits with the mpmath numeric Jacobian; `fn` takes a list."""
     x = mp.matrix([mp.mpf(v) for v in x0])
     for _ in range(200):
@@ -49,9 +53,12 @@ def newton_root(fn, x0: list[float]) -> list:
 
 
 def linear() -> tuple[str, list[float], list[float], list]:
-    """A x = b with A_ij = 1/(i+j+2) (+4 on the diagonal) and b_i = i + 1, n = 4."""
+    """Return A x = b with A_ij = 1/(i+j+2) (+4 on the diagonal) and b_i = i + 1, n = 4."""
     n = 4
-    a = [[mp.mpf(float(mp.mpf(4 if i == j else 0) + mp.mpf(1) / (i + j + 2))) for j in range(n)] for i in range(n)]
+    a = [
+        [mp.mpf(float(mp.mpf(4 if i == j else 0) + mp.mpf(1) / (i + j + 2))) for j in range(n)]
+        for i in range(n)
+    ]
     b = [mp.mpf(i + 1) for i in range(n)]
     root = mp.lu_solve(mp.matrix(a), mp.matrix(b))
     data = [float(a[i][j]) for i in range(n) for j in range(n)] + [float(v) for v in b]
@@ -65,18 +72,24 @@ def rosenbrock() -> tuple[str, list[float], list[float], list]:
 
 
 def powell_singular() -> tuple[str, list[float], list[float], list]:
-    """Powell singular function from (3, -1, 0, 1); the root is 0 (the Jacobian is singular there)."""
+    """Powell singular function from (3, -1, 0, 1); the root is 0 (singular Jacobian there)."""
     return "powell_singular", [3.0, -1.0, 0.0, 1.0], [], [mp.mpf(0)] * 4
 
 
 def boundary10() -> tuple[str, list[float], list[float], list]:
-    """Discrete boundary value problem, n = 10: F_i = 2 x_i - x_{i-1} - x_{i+1} + h^2 (x_i + t_i + 1)^3 / 2."""
+    """Discrete boundary value problem, n = 10.
+
+    F_i = 2 x_i - x_{i-1} - x_{i+1} + h^2 (x_i + t_i + 1)^3 / 2.
+    """
     n = 10
     h = mp.mpf(1) / (n + 1)
 
-    def fn(x):
+    def fn(x: list) -> list:
         xs = [mp.mpf(0), *x, mp.mpf(0)]
-        return [2 * xs[i] - xs[i - 1] - xs[i + 1] + h * h * (xs[i] + i * h + 1) ** 3 / 2 for i in range(1, n + 1)]
+        return [
+            2 * xs[i] - xs[i - 1] - xs[i + 1] + h * h * (xs[i] + i * h + 1) ** 3 / 2
+            for i in range(1, n + 1)
+        ]
 
     start = [float(i * h * (i * h - 1)) for i in range(1, n + 1)]
     return "boundary10", start, [], newton_root(fn, start)
@@ -103,16 +116,16 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     lines = [
         (
-            f"# generator: tools/oracle/gen_systems.py v{VERSION}; python {sys.version.split()[0]}; "
+            f"# generator: tools/oracle/gen_systems.py v{VERSION}; "
+            f"python {sys.version.split()[0]}; "
             f"mpmath {mpmath.__version__}; date {args.date}; precision {DPS} digits"
         ),
         "name\tn\tx0\tdata\troot",
     ]
     for make in (linear, rosenbrock, powell_singular, boundary10, circle_hyperbola, no_root):
         name, x0, data, root = make()
-        lines.append(
-            f"{name}\t{len(x0)}\t{fmt_floats(x0)}\t{fmt_floats(data)}\t{fmt_roots(root) if root else 'none'}"
-        )
+        roots = fmt_roots(root) if root else "none"
+        lines.append(f"{name}\t{len(x0)}\t{fmt_floats(x0)}\t{fmt_floats(data)}\t{roots}")
     body = "\n".join(lines) + "\n"
     (out / "systems.tsv").write_text(body, encoding="utf-8")
     (out / "SHA256").write_text(hashlib.sha256(body.encode()).hexdigest() + "\n", encoding="utf-8")

@@ -232,7 +232,9 @@ class Register:
     def users(self, key: str) -> list[str]:
         """Return the functions that have a ref to a work."""
         return sorted(
-            n for n, e in self.entries.items() if any(r.get("work") == key for r in e.get("refs", []))
+            n
+            for n, e in self.entries.items()
+            if any(r.get("work") == key for r in e.get("refs", []))
         )
 
     def ref_text(self, r: dict) -> str:
@@ -308,7 +310,10 @@ class Register:
             )
             page += [f"## {key}", "", cite, "", f"Checked: {w['checked']}.", ""]
             reads = {
-                r["read"] for e in self.entries.values() for r in e.get("refs", []) if r["work"] == key
+                r["read"]
+                for e in self.entries.values()
+                for r in e.get("refs", [])
+                if r["work"] == key
             }
             plain = (
                 "read directly by the authors of the code" if "direct" in reads else
@@ -318,8 +323,8 @@ class Register:
             page += [f"Read state: {plain}.", "", "Used by: " + used + ".", ""]
         done = sum(1 for n in self.fns if self.complete(n))
         stats = (
-            f"Source register: {done} of {len(self.fns)} public functions show a complete source and"
-            " method; the others are in the gap list."
+            f"Source register: {done} of {len(self.fns)} public functions show a complete"
+            " source and method; the others are in the gap list."
             f" See the [bibliography]({LINK}docs/pages/bibliography.md)."
         )
         return {self.root / "docs/bibliography/works.bib": "\n".join(bib),
@@ -404,7 +409,8 @@ class Register:
         """Compare each written file with what --write gives."""
         for path, text in self.edited().items():
             if not path.exists() or path.read_text(encoding="utf-8") != text:
-                self.faults.append(f"{path.relative_to(self.root)}: differs from what --write gives;"
+                rel = path.relative_to(self.root)
+                self.faults.append(f"{rel}: differs from what --write gives;"
                                    " run python3 -I tools/bibliography.py --write")
 
 

@@ -1,6 +1,4 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
-"tools/oracle/gen_systems.py" = ["ANN001", "ANN202", "D401", "E501"]
-"tools/bibliography.py" = ["D107", "D401", "E501", "E741", "PERF401", "RUF005"]
 "tools/gen_jni.py" = ["ANN001", "ANN201", "ANN204", "B007", "D101", "D102", "D103", "D107", "E501", "FBT003", "PLR0915"]
