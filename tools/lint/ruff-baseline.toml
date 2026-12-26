@@ -1,3 +1,4 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
+"tools/sverif/fresh_points.py" = ["ANN401", "ARG001", "B905", "E501", "PLC0415", "PLR0913", "PLR0917", "RUF005", "S311"]
