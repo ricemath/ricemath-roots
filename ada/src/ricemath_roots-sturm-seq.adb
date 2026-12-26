@@ -39,16 +39,6 @@ is
       end loop;
    end Build;
 
-   function Count_Between
-     (Seq : Sequence; Size : Positive; A, B : Pt; Ctx : in out Context)
-      return Natural
-   is
-      Va : constant Natural := Variations (Seq, Size, A, Ctx);
-      Vb : constant Natural := Variations (Seq, Size, B, Ctx);
-   begin
-      return (if Va > Vb then Va - Vb else 0);
-   end Count_Between;
-
    function Make_Pt (P : Int128; S : Natural; Ctx : in out Context) return Pt
    is
       R : Pt := (Rational, 0, 1);
@@ -97,24 +87,4 @@ is
       end case;
       return R;
    end Sign_At;
-
-   function Variations
-     (Seq : Sequence; Size : Positive; X : Pt; Ctx : in out Context)
-      return Natural
-   is
-      Last : Integer := 0;
-      V    : Natural := 0;
-      S    : Integer;
-   begin
-      for K in 0 .. Size - 1 loop
-         S := Sign_At (Seq (K), X, Ctx);
-         if S /= 0 then
-            if Last /= 0 and then S /= Last then
-               V := V + 1;
-            end if;
-            Last := S;
-         end if;
-      end loop;
-      return V;
-   end Variations;
 end Ricemath_Roots.Sturm.Seq;

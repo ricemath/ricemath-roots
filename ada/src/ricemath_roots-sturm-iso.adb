@@ -1,6 +1,7 @@
 with Ricemath_Roots.Sturm.Arith;
 with Ricemath_Roots.Sturm.Poly_Load;
 with Ricemath_Roots.Sturm.Seq;
+with Ricemath_Roots.Sturm.Seq_In;
 
 package body Ricemath_Roots.Sturm.Iso
   with SPARK_Mode => Off
@@ -8,6 +9,7 @@ is
    use Ricemath_Roots.Sturm.Arith;
    use Ricemath_Roots.Sturm.Poly_Load;
    use Ricemath_Roots.Sturm.Seq;
+   use Ricemath_Roots.Sturm.Seq_In;
    procedure Iso_Step
      (Seq       : Sequence;
       Size      : Positive;

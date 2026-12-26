@@ -1,12 +1,7 @@
+pragma Annotate (GNATcheck, Exempt_On, "Metrics_LSLOC", "API list");
 package Ricemath_Roots.Sturm
   with SPARK_Mode => Off
 is
-   pragma
-     Annotate
-       (GNATcheck,
-        Exempt_On,
-        "Metrics_LSLOC",
-        "One public API list: every entry is a type or a call of the Rust module");
    --  Exact count and isolation of the real roots of a polynomial with
    --  integer coefficients (constant term first, degree at most 30). A native
    --  port of the Rust module sturm. Integers of the exact arithmetic have 128
@@ -92,5 +87,5 @@ is
       Result    : out Outcome);
    procedure Real_Roots
      (C : Coefficients; Roots : out Refined_Array; Result : out Outcome);
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_LSLOC");
 end Ricemath_Roots.Sturm;
+pragma Annotate (GNATcheck, Exempt_Off, "Metrics_LSLOC");
