@@ -36,11 +36,11 @@ def camel(symbol: str) -> str:
 
 
 def read_header():
-    text = re.sub(r"/\*.*?\*/", "", HEADER.read_text(), flags=re.S)
+    text = re.sub(r"/\*.*?\*/", "", HEADER.read_text(), flags=re.DOTALL)
     functions = re.findall(
         r"(?m)^(int32_t|uint32_t|size_t|const char \*)\s*(rm_roots_\w+)\s*\(([^)]*)\)\s*;", text)
     structs = {}
-    for name, body in re.findall(r"typedef struct (rm_roots_\w+) \{(.*?)\}", text, flags=re.S):
+    for name, body in re.findall(r"typedef struct (rm_roots_\w+) \{(.*?)\}", text, flags=re.DOTALL):
         structs[name] = re.findall(r"(double|float|uint32_t|int32_t) (\w+);", body)
     return functions, structs
 
@@ -59,9 +59,6 @@ class Gen:
     def fields(self, name):
         return self.structs[name]
 
-    def count(self, name):
-        return len(self.fields(name))
-
     # Helpers that copy a record from and to a double array.
     def record_helpers(self):
         out = []
@@ -74,7 +71,7 @@ class Gen:
                        f"    (*env)->GetDoubleArrayRegion(env, a, 0, {n}, v);\n"
                        f"    if ((*env)->ExceptionCheck(env)) return;")
             for i, (t, f) in enumerate(flds):
-                out.append(f"    o->{f} = " + ("rmj_u32(v[%d])" % i if t == "uint32_t" else f"({t})v[{i}]") + ";")
+                out.append(f"    o->{f} = " + (f"rmj_u32(v[{i}])" if t == "uint32_t" else f"({t})v[{i}]") + ";")
             out.append("}\n")
         for name in ("rm_roots_options", "rm_roots_options_f32", "rm_roots_system_options",
                      "rm_roots_system_options_f32", "rm_roots_result", "rm_roots_result_f32",
@@ -197,14 +194,14 @@ def solver_fn(g, symbol, m):
     kind = m["solver"]
     detail = bool(m["detail"])
     suf = "_f32" if m["f32"] else ""
-    ct, jt, jn, sg, ja, kj = TYPES[suf]
+    _, jt, jn, sg, _, kj = TYPES[suf]
     name = camel(symbol)
     deriv = {"newton": "d1", "halley": "d2"}.get(kind)
     shape = "result"
     if kind == "expand_bracket":
         shape = "bracket"
     args = ["jobject f"]
-    call = ["rmj_fn%s" % suf if not deriv else f"rmj_{deriv}{suf}", "&c"]
+    call = [f"rmj_fn{suf}" if not deriv else f"rmj_{deriv}{suf}", "&c"]
     scalars = ["a", "b"] + (["x0"] if deriv else []) + (["factor"] if shape == "bracket" else [])
     for s in scalars:
         args.append(f"{jt} {s}")
@@ -256,7 +253,7 @@ def solver_fn(g, symbol, m):
 
 def system_fn(g, symbol, m):
     suf = "_f32" if m["sf32"] else ""
-    ct, jt, jn, sg, ja, kj = TYPES[suf]
+    ct, _, jn, sg, ja, _ = TYPES[suf]
     jac = "with_jacobian" in symbol
     name = camel(symbol)
     fobj = "SystemFn" + ("F32" if suf else "")
@@ -267,10 +264,10 @@ def system_fn(g, symbol, m):
         "n: Int", f"x: {ja}", f"fx: {ja}", "opts: DoubleArray", f"scale: {ja}?", f"step: {ja}?",
         "out: DoubleArray", "det: DoubleArray", "reason: ByteArray"]
     callf = f"{symbol}(rmj_sysf{suf}, " + (f"rmj_sysj{suf}, " if jac else "") + \
-        f"&c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e)"
+        "&c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e)"
     jbind = ""
     if jac:
-        jbind = ('    c.jac = jacobian;\n    if (!rmj_bind(&c, jacobian, "([%s[%s)Z", &c.mid_jac)) return 0;\n' % (sg, sg))
+        jbind = (f'    c.jac = jacobian;\n    if (!rmj_bind(&c, jacobian, "([{sg}[{sg})Z", &c.mid_jac)) return 0;\n')
     body = f"""JNIEXPORT jint JNICALL {JNI}{name}(JNIEnv *env, jclass cls, {', '.join(args)}) {{
     rmj_ctx c;
     {ct} xb[50], fxb[50], sb[50], tb[50];
