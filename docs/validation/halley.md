@@ -27,8 +27,8 @@ These numbers come from `docs/validation-report.json`, which the gate regenerate
 
 | type | rows | skipped | evaluations |
 | --- | --- | --- | --- |
-| f64 | 157 | 47 | 2616 |
-| f32 | 147 | 46 | 2711 |
+| f64 | 157 | 47 | 2589 |
+| f32 | 147 | 46 | 2700 |
 
 | type | route | worst row | error | tolerance | error / tolerance |
 | --- | --- | --- | --- | --- | --- |
