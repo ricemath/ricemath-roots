@@ -2110,172 +2110,180 @@ fn sturm_all() -> Vec<Sturm> {
         .collect()
 }
 
+fn sturm_row_counts(s: &Sturm, fails: &mut Vec<String>) -> bool {
+    let id = &s.id;
+    // The spec allows Overflow, never a wrong count: rows with coefficients above 1e12 may
+    // overflow (counted, at most 6 rows).
+    if s.c.iter().any(|v| v.abs() > 1_000_000_000_000)
+        && count_real_roots(&s.c) == Err(SturmError::Overflow)
+    {
+        return true;
+    }
+    let zero = usize::from(s.c[0] == 0);
+    let check =
+        |name: &str, got: Result<usize, SturmError>, want: usize, fails: &mut Vec<String>| {
+            if got != Ok(want) {
+                fails.push(format!("{id}: {name} {got:?}, want {want}"));
+            }
+        };
+    check("count_real_roots", count_real_roots(&s.c), s.total, fails);
+    check(
+        "count_positive_roots",
+        count_positive_roots(&s.c),
+        s.pos,
+        fails,
+    );
+    check(
+        "count_negative_roots",
+        count_negative_roots(&s.c),
+        s.neg,
+        fails,
+    );
+    if s.pos + s.neg + zero != s.total {
+        fails.push(format!("{id}: oracle rows are inconsistent"));
+    }
+    let scaled: Vec<i64> = s.c.iter().map(|v| 3 * v).collect();
+    check("scaled count", count_real_roots(&scaled), s.total, fails);
+    let two = vec![2i64; s.c.len()];
+    check(
+        "rational count",
+        count_real_roots_rational(&s.c, &two),
+        s.total,
+        fails,
+    );
+    let b = root_bound(&s.c);
+    match b {
+        Ok(b) => {
+            let big = s.roots.iter().fold(0.0f64, |m, r| m.max(r.abs()));
+            if b.is_nan() || b < big {
+                fails.push(format!("{id}: root_bound {b} below the root {big}"));
+            } else {
+                let e = format!("{:.0}", b.ceil())
+                    .parse::<i64>()
+                    .unwrap_or(i64::MAX / 4)
+                    + 1;
+                check(
+                    "count in (-B, B]",
+                    count_real_roots_in(&s.c, -e, 1, e, 1),
+                    s.total,
+                    fails,
+                );
+            }
+        }
+        Err(e) => fails.push(format!("{id}: root_bound {e:?}")),
+    }
+    false
+}
+
+fn sturm_row_algebra(s: &Sturm, fails: &mut Vec<String>) {
+    let id = &s.id;
+    let sc = sign_changes(&s.c);
+    if !s.multiple && (s.pos > sc || (sc - s.pos.min(sc)) % 2 != 0) {
+        fails.push(format!(
+            "{id}: Descartes: {} positive roots, {sc} sign changes",
+            s.pos
+        ));
+    }
+    if has_multiple_root(&s.c) != Ok(s.multiple) {
+        fails.push(format!(
+            "{id}: has_multiple_root {:?}, want {}",
+            has_multiple_root(&s.c),
+            s.multiple
+        ));
+    }
+    // D2.19: the square-free part has the same distinct real roots and no repeated root.
+    let mut out = vec![0i128; s.c.len()];
+    match square_free_part(&s.c, &mut out) {
+        Ok(d) => {
+            let sf: Vec<i64> = out[..=d]
+                .iter()
+                .map(|&v| i64::try_from(v).expect("square-free coefficient fits i64"))
+                .collect();
+            if count_real_roots(&sf) != Ok(s.total) || has_multiple_root(&sf) != Ok(false) {
+                fails.push(format!(
+                    "{id}: square_free_part {sf:?} is not square-free with the same roots"
+                ));
+            }
+        }
+        Err(e) => fails.push(format!("{id}: square_free_part {e:?}")),
+    }
+}
+
+fn sturm_row_isolation(s: &Sturm, fails: &mut Vec<String>) {
+    let id = &s.id;
+    // D4.18: isolation, refinement, real_roots.
+    let mut iv = vec![(0.0, 0.0); 32];
+    match isolate_real_roots(&s.c, &mut iv) {
+        Ok(n) if n == s.total => {
+            for (k, r) in s.roots.iter().enumerate() {
+                if !(iv[k].0 <= *r && *r <= iv[k].1) {
+                    fails.push(format!("{id}: interval {k} {:?} misses {r}", iv[k]));
+                }
+                if k > 0 && iv[k - 1].1 > iv[k].0 {
+                    fails.push(format!("{id}: intervals {} and {k} overlap", k - 1));
+                }
+            }
+            let mut rr = vec![
+                RefinedRoot {
+                    root: 0.0,
+                    width: 0.0
+                };
+                32
+            ];
+            if let Ok(m) = refine_real_roots(&s.c, &iv[..n], 1e-12, &mut rr) {
+                if m != n {
+                    fails.push(format!("{id}: refine gives {m} roots"));
+                }
+            } else {
+                fails.push(format!("{id}: refine_real_roots failed"));
+            }
+        }
+        other => fails.push(format!(
+            "{id}: isolate_real_roots {other:?}, want {}",
+            s.total
+        )),
+    }
+    let mut rr = vec![
+        RefinedRoot {
+            root: 0.0,
+            width: 0.0
+        };
+        32
+    ];
+    match real_roots(&s.c, &mut rr) {
+        Ok(n) if n == s.total => {
+            for k in 0..n {
+                let w = s.roots[k];
+                let sep = s.gap > 1e-3 || n == 1;
+                let allowed = 4.0 * f64::EPSILON * w.abs().max(f64::MIN_POSITIVE);
+                if rr[k].width < 0.0 || (k > 0 && rr[k - 1].root > rr[k].root) {
+                    fails.push(format!(
+                        "{id}: root {k} has width {} or is out of order",
+                        rr[k].width
+                    ));
+                }
+                if sep && !s.multiple && (rr[k].root - w).abs() > allowed {
+                    fails.push(format!("{id}: root {k} {:e} want {w:e}", rr[k].root));
+                }
+            }
+        }
+        other => fails.push(format!("{id}: real_roots {other:?}, want {}", s.total)),
+    }
+}
+
 #[test]
-#[allow(clippy::too_many_lines, clippy::cognitive_complexity)] // one table-driven check list; splitting hides the order
 fn sturm_counts_meet_the_fresh_points() {
     let rows = sturm_all();
     assert!(rows.len() >= 20);
     let mut fails = Vec::new();
     let mut overflowed = 0;
     for s in &rows {
-        let id = &s.id;
-        // The spec allows Overflow, never a wrong count: rows with coefficients above 1e12 may
-        // overflow (counted, at most 6 rows).
-        if s.c.iter().any(|v| v.abs() > 1_000_000_000_000)
-            && count_real_roots(&s.c) == Err(SturmError::Overflow)
-        {
+        if sturm_row_counts(s, &mut fails) {
             overflowed += 1;
             continue;
         }
-        let zero = usize::from(s.c[0] == 0);
-        let check =
-            |name: &str, got: Result<usize, SturmError>, want: usize, fails: &mut Vec<String>| {
-                if got != Ok(want) {
-                    fails.push(format!("{id}: {name} {got:?}, want {want}"));
-                }
-            };
-        check(
-            "count_real_roots",
-            count_real_roots(&s.c),
-            s.total,
-            &mut fails,
-        );
-        check(
-            "count_positive_roots",
-            count_positive_roots(&s.c),
-            s.pos,
-            &mut fails,
-        );
-        check(
-            "count_negative_roots",
-            count_negative_roots(&s.c),
-            s.neg,
-            &mut fails,
-        );
-        if s.pos + s.neg + zero != s.total {
-            fails.push(format!("{id}: oracle rows are inconsistent"));
-        }
-        let scaled: Vec<i64> = s.c.iter().map(|v| 3 * v).collect();
-        check(
-            "scaled count",
-            count_real_roots(&scaled),
-            s.total,
-            &mut fails,
-        );
-        let two = vec![2i64; s.c.len()];
-        check(
-            "rational count",
-            count_real_roots_rational(&s.c, &two),
-            s.total,
-            &mut fails,
-        );
-        let b = root_bound(&s.c);
-        match b {
-            Ok(b) => {
-                let big = s.roots.iter().fold(0.0f64, |m, r| m.max(r.abs()));
-                if b.is_nan() || b < big {
-                    fails.push(format!("{id}: root_bound {b} below the root {big}"));
-                } else {
-                    #[allow(clippy::cast_possible_truncation)]
-                    let e = b.ceil() as i64 + 1;
-                    check(
-                        "count in (-B, B]",
-                        count_real_roots_in(&s.c, -e, 1, e, 1),
-                        s.total,
-                        &mut fails,
-                    );
-                }
-            }
-            Err(e) => fails.push(format!("{id}: root_bound {e:?}")),
-        }
-        let sc = sign_changes(&s.c);
-        if !s.multiple && (s.pos > sc || (sc - s.pos.min(sc)) % 2 != 0) {
-            fails.push(format!(
-                "{id}: Descartes: {} positive roots, {sc} sign changes",
-                s.pos
-            ));
-        }
-        if has_multiple_root(&s.c) != Ok(s.multiple) {
-            fails.push(format!(
-                "{id}: has_multiple_root {:?}, want {}",
-                has_multiple_root(&s.c),
-                s.multiple
-            ));
-        }
-        // D2.19: the square-free part has the same distinct real roots and no repeated root.
-        let mut out = vec![0i128; s.c.len()];
-        match square_free_part(&s.c, &mut out) {
-            Ok(d) => {
-                let sf: Vec<i64> = out[..=d]
-                    .iter()
-                    .map(|&v| i64::try_from(v).expect("square-free coefficient fits i64"))
-                    .collect();
-                if count_real_roots(&sf) != Ok(s.total) || has_multiple_root(&sf) != Ok(false) {
-                    fails.push(format!(
-                        "{id}: square_free_part {sf:?} is not square-free with the same roots"
-                    ));
-                }
-            }
-            Err(e) => fails.push(format!("{id}: square_free_part {e:?}")),
-        }
-        // D4.18: isolation, refinement, real_roots.
-        let mut iv = vec![(0.0, 0.0); 32];
-        match isolate_real_roots(&s.c, &mut iv) {
-            Ok(n) if n == s.total => {
-                for (k, r) in s.roots.iter().enumerate() {
-                    if !(iv[k].0 <= *r && *r <= iv[k].1) {
-                        fails.push(format!("{id}: interval {k} {:?} misses {r}", iv[k]));
-                    }
-                    if k > 0 && iv[k - 1].1 > iv[k].0 {
-                        fails.push(format!("{id}: intervals {} and {k} overlap", k - 1));
-                    }
-                }
-                let mut rr = vec![
-                    RefinedRoot {
-                        root: 0.0,
-                        width: 0.0
-                    };
-                    32
-                ];
-                if let Ok(m) = refine_real_roots(&s.c, &iv[..n], 1e-12, &mut rr) {
-                    if m != n {
-                        fails.push(format!("{id}: refine gives {m} roots"));
-                    }
-                } else {
-                    fails.push(format!("{id}: refine_real_roots failed"));
-                }
-            }
-            other => fails.push(format!(
-                "{id}: isolate_real_roots {other:?}, want {}",
-                s.total
-            )),
-        }
-        let mut rr = vec![
-            RefinedRoot {
-                root: 0.0,
-                width: 0.0
-            };
-            32
-        ];
-        match real_roots(&s.c, &mut rr) {
-            Ok(n) if n == s.total => {
-                for k in 0..n {
-                    let w = s.roots[k];
-                    let sep = s.gap > 1e-3 || n == 1;
-                    let allowed = 4.0 * f64::EPSILON * w.abs().max(f64::MIN_POSITIVE);
-                    if rr[k].width < 0.0 || (k > 0 && rr[k - 1].root > rr[k].root) {
-                        fails.push(format!(
-                            "{id}: root {k} has width {} or is out of order",
-                            rr[k].width
-                        ));
-                    }
-                    if sep && !s.multiple && (rr[k].root - w).abs() > allowed {
-                        fails.push(format!("{id}: root {k} {:e} want {w:e}", rr[k].root));
-                    }
-                }
-            }
-            other => fails.push(format!("{id}: real_roots {other:?}, want {}", s.total)),
-        }
+        sturm_row_algebra(s, &mut fails);
+        sturm_row_isolation(s, &mut fails);
     }
     assert!(overflowed <= 6, "{overflowed} rows overflowed");
     no_fails(&fails);
