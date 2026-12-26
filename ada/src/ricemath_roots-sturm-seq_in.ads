@@ -1,0 +1,13 @@
+with Ricemath_Roots.Sturm.Types;
+
+private package Ricemath_Roots.Sturm.Seq_In
+  with SPARK_Mode => Off
+is
+   use Ricemath_Roots.Sturm.Types;
+   function Count_All (C : Poly; Ctx : in out Context) return Natural;
+
+   function Count_In
+     (C                          : Poly;
+      A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
+      Ctx                        : in out Context) return Natural;
+end Ricemath_Roots.Sturm.Seq_In;

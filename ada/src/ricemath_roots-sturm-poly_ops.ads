@@ -7,8 +7,6 @@ is
    function Derivative
      (P : Poly; D : Natural; Ctx : in out Context) return Poly;
 
-   function Exact_Div (A, B : Poly; Ctx : in out Context) return Poly;
-
    procedure Negate (P : in out Poly; Ctx : in out Context);
 
    function Prem (A, B : Poly; Ctx : in out Context) return Poly;

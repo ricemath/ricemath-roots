@@ -1,49 +1,13 @@
 with Ricemath_Roots.Sturm.Arith;
 with Ricemath_Roots.Sturm.Poly_Ops;
+with Ricemath_Roots.Sturm.Poly_More;
 
 package body Ricemath_Roots.Sturm.Poly_Load
   with SPARK_Mode => Off
 is
    use Ricemath_Roots.Sturm.Arith;
    use Ricemath_Roots.Sturm.Poly_Ops;
-   procedure Clear_Denominators
-     (Num, Den : Coefficients;
-      P        : out Poly;
-      Size     : out Natural;
-      Ctx      : in out Context)
-   is
-      L : Int128 := 1;
-      G : Int128;
-      D : Int128;
-   begin
-      P := Zero;
-      Size := Num'Length;
-      if Num'Length /= Den'Length then
-         Bad (Ctx, Lengths_Differ);
-      elsif Num'Length > Len then
-         Bad (Ctx, Degree_Above_30);
-      else
-         for I in Den'Range loop
-            if Den (I) = 0 then
-               Bad (Ctx, Zero_Denominator);
-            elsif Ctx.Status = Ok then
-               D := abs Int128 (Den (I));
-               G := Gcd (L, D);
-               L := Mul (L / G, D, Ctx);
-            end if;
-         end loop;
-         for I in 0 .. Num'Length - 1 loop
-            if Ctx.Status = Ok then
-               P (I) :=
-                 Mul
-                   (Int128 (Num (Num'First + I)),
-                    L / Int128 (Den (Den'First + I)),
-                    Ctx);
-            end if;
-         end loop;
-      end if;
-   end Clear_Denominators;
-
+   use Ricemath_Roots.Sturm.Poly_More;
    function Load (C : Coefficients; Ctx : in out Context) return Poly is
       V : Int128_Array (0 .. Natural'Min (C'Length, Len) - 1);
       P : Poly := Zero;

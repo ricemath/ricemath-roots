@@ -15,34 +15,6 @@ is
       return Q;
    end Derivative;
 
-   function Exact_Div (A, B : Poly; Ctx : in out Context) return Poly is
-      N : constant Integer := Degree_Of (A);
-      M : constant Integer := Degree_Of (B);
-      R : Poly := A;
-      Q : Poly := Zero;
-      F : Int128;
-   begin
-      if N < 0 or else M < 0 then
-         Bad (Ctx, Zero_Polynomial);
-      else
-         for I in reverse M .. N loop
-            if Ctx.Status = Ok and then R (I) /= 0 then
-               if R (I) rem B (M) /= 0 then
-                  Overflowed (Ctx);
-               else
-                  F := R (I) / B (M);
-                  Q (I - M) := F;
-                  for J in 0 .. M loop
-                     R (I - M + J) :=
-                       Sub (R (I - M + J), Mul (F, B (J), Ctx), Ctx);
-                  end loop;
-               end if;
-            end if;
-         end loop;
-      end if;
-      return Q;
-   end Exact_Div;
-
    procedure Negate (P : in out Poly; Ctx : in out Context) is
    begin
       for X of P loop
