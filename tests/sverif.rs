@@ -1762,7 +1762,7 @@ fn match_roots(
         let Some(j) = best else { continue };
         used[j] = true;
         let allowed = tol[k].max(4.0 * eps * w.0.hypot(w.1));
-        if !(dist(&got[j]) <= allowed) {
+        if dist(&got[j]).is_nan() || dist(&got[j]) > allowed {
             fails.push(format!(
                 "{id}: root {k} {:?} want {w:?} err {:e} > {allowed:e}",
                 got[j],
@@ -1825,9 +1825,10 @@ fn closed_form_rows(kind: &str, listed: &[&str], want_listed: bool) {
                 }
                 for (i, a) in g.iter().enumerate() {
                     if a.1 > 0.0
-                        && !g
-                            .iter()
-                            .any(|b| b.0.to_bits() == a.0.to_bits() && b.1 == -a.1)
+                        && !g.iter().any(|b| {
+                            b.0.to_bits() == a.0.to_bits()
+                                && b.1.partial_cmp(&-a.1) == Some(core::cmp::Ordering::Equal)
+                        })
                     {
                         fails.push(format!("{id}: root {i} has no exact conjugate"));
                     }
@@ -1905,10 +1906,10 @@ fn polynomial_roots_meet_the_fresh_points_and_their_error_bounds() {
             fails.push(format!("{id}: second run differs"));
         }
         for a in got.iter().filter(|a| a.1 > 0.0) {
-            if !got
-                .iter()
-                .any(|b| b.0.to_bits() == a.0.to_bits() && b.1 == -a.1)
-            {
+            if !got.iter().any(|b| {
+                b.0.to_bits() == a.0.to_bits()
+                    && b.1.partial_cmp(&-a.1) == Some(core::cmp::Ordering::Equal)
+            }) {
                 fails.push(format!("{id}: {a:?} has no exact conjugate"));
             }
         }
@@ -1940,7 +1941,7 @@ fn polynomial_roots_meet_the_fresh_points_and_their_error_bounds() {
             } else {
                 0.0
             };
-            if !(d <= *e + slack) {
+            if d.is_nan() || d > *e + slack {
                 fails.push(format!("{id}: distance {d:e} above the bound {e:e}"));
             }
         }
@@ -1948,8 +1949,7 @@ fn polynomial_roots_meet_the_fresh_points_and_their_error_bounds() {
     no_fails(&fails);
 }
 
-#[test]
-fn polynomial_edges_and_work_lengths() {
+fn polynomial_invalid_input_fails() -> Vec<String> {
     for n in 1..=50usize {
         assert_eq!(polynomial_roots_work_len(n), 3 * (n + 1));
         assert_eq!(work_len(n), 2 * n * n + 11 * n);
@@ -2028,6 +2028,13 @@ fn polynomial_edges_and_work_lengths() {
             .err()
             .is_some_and(inv),
     );
+    fails
+}
+
+#[test]
+fn polynomial_edges_and_work_lengths() {
+    let mut fails = polynomial_invalid_input_fails();
+    let c = [2.0_f64, -3.0, 1.0];
     // zero roots of the low end come last and are exact (x^2 (x - 1) (x - 2)).
     match poly_run(&[0.0_f64, 0.0, 2.0, -3.0, 1.0]) {
         Ok((z, _)) => {
@@ -2104,6 +2111,7 @@ fn sturm_all() -> Vec<Sturm> {
 }
 
 #[test]
+#[allow(clippy::too_many_lines, clippy::cognitive_complexity)] // one table-driven check list; splitting hides the order
 fn sturm_counts_meet_the_fresh_points() {
     let rows = sturm_all();
     assert!(rows.len() >= 20);
@@ -2165,9 +2173,10 @@ fn sturm_counts_meet_the_fresh_points() {
         match b {
             Ok(b) => {
                 let big = s.roots.iter().fold(0.0f64, |m, r| m.max(r.abs()));
-                if !(b >= big) {
+                if b.is_nan() || b < big {
                     fails.push(format!("{id}: root_bound {b} below the root {big}"));
                 } else {
+                    #[allow(clippy::cast_possible_truncation)]
                     let e = b.ceil() as i64 + 1;
                     check(
                         "count in (-B, B]",
@@ -2197,7 +2206,10 @@ fn sturm_counts_meet_the_fresh_points() {
         let mut out = vec![0i128; s.c.len()];
         match square_free_part(&s.c, &mut out) {
             Ok(d) => {
-                let sf: Vec<i64> = out[..=d].iter().map(|&v| v as i64).collect();
+                let sf: Vec<i64> = out[..=d]
+                    .iter()
+                    .map(|&v| i64::try_from(v).expect("square-free coefficient fits i64"))
+                    .collect();
                 if count_real_roots(&sf) != Ok(s.total) || has_multiple_root(&sf) != Ok(false) {
                     fails.push(format!(
                         "{id}: square_free_part {sf:?} is not square-free with the same roots"
@@ -2310,6 +2322,7 @@ fn sturm_counts_in_an_interval_meet_the_fresh_points() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)] // one table-driven check list; splitting hides the order
 fn sturm_edges_and_hand_cases() {
     let mut fails = Vec::new();
     let bad = |e: Result<usize, SturmError>| matches!(e, Err(SturmError::InvalidInput { .. }));
@@ -2357,7 +2370,7 @@ fn sturm_edges_and_hand_cases() {
     let mut short = [(0.0, 0.0); 1];
     chk(
         "short intervals",
-        bad(isolate_real_roots(&[-2, 0, 1], &mut short).map(|n| n)),
+        bad(isolate_real_roots(&[-2, 0, 1], &mut short)),
     );
     // (x - 1)^2 (x + 2) = x^3 - 3x + 2.
     let mut out = [0i128; 4];
@@ -2514,7 +2527,9 @@ fn systems_meet_the_fresh_points() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)] // one table-driven check list; splitting hides the order
 fn system_edges() {
+    type Edit = fn(&mut SystemOptions<'_, f64>);
     let mut fails = Vec::new();
     let f = |x: &[f64], out: &mut [f64]| {
         out[0] = x[0] * x[0] + 1.0;
@@ -2524,7 +2539,7 @@ fn system_edges() {
     let mut x = [0.5];
     match solve_system(f, &mut x, &SystemOptions::default(), &mut work) {
         Ok(s) if s.stop == SystemStop::Residual => {
-            fails.push("x^2 + 1 = 0 ended on Residual".to_string())
+            fails.push("x^2 + 1 = 0 ended on Residual".to_string());
         }
         Ok(_) | Err(_) => {}
     }
@@ -2533,10 +2548,10 @@ fn system_edges() {
     let mut x = [0.5];
     match solve_system(f, &mut x, &o, &mut work) {
         Ok(s) if s.evaluations > 3 => {
-            fails.push(format!("evaluations {} above max_evals 3", s.evaluations))
+            fails.push(format!("evaluations {} above max_evals 3", s.evaluations));
         }
         Ok(s) if s.stop != SystemStop::EvaluationLimit => {
-            fails.push(format!("max_evals 3 gives {:?}", s.stop))
+            fails.push(format!("max_evals 3 gives {:?}", s.stop));
         }
         _ => {}
     }
@@ -2583,7 +2598,6 @@ fn system_edges() {
     )) {
         fails.push("NaN start is not InvalidInput".into());
     }
-    type Edit = fn(&mut SystemOptions<'_, f64>);
     let edits: [(&str, Edit); 4] = [
         ("f_tol NaN", |o| o.f_tol = f64::NAN),
         ("f_tol < 0", |o| o.f_tol = -1.0),
