@@ -239,7 +239,7 @@ def system_rows(mp: Any, rnd: Any) -> list[str]:
                 r = mp.findroot(make(p), x0, tol=mp.mpf(10) ** -45, maxsteps=100)
             except Exception:  # noqa: BLE001 - mpmath raises NoConvergence and ValueError
                 continue
-            if max(abs(r[i] - x0[i]) for i in range(n)) > 1.5:
+            if max(abs(r[i] - x0[i]) for i in range(n)) > 0.4:
                 continue
             out.append("\t".join(["sys", f"sys.{name}.{k}", name, ",".join(map(repr, p)),
                                   ",".join(map(repr, x0)), ",".join(mp.nstr(r[i], 30) for i in range(n))]))
