@@ -294,6 +294,108 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
 step "crates.io package: file list and size"
 check_package
 
+step "crate package: tests run from the unpacked package (no python3, node or git)"
+# A user who downloads the crate and runs `cargo test` must see green tests. The package is unpacked
+# in a new temporary folder outside the repository and tested there with a PATH of only cargo, rustc,
+# cc, gcc, ld, as and ar, plus stubs of python3, node and git that end with 127. Only python3 and bash
+# builtins make the files: the gate may run with a thin PATH. While ricemath-core is not on
+# crates.io, `cargo package` cannot resolve it offline: then the folder is built from the file list
+# of `cargo package --list` with the vendored copy of ricemath-core (the same files, same tests).
+python3 -I - "$PWD" <<'PY'
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+repo = Path(sys.argv[1]).resolve()
+
+
+def die(message):
+    print(f"ERROR: package test: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def run(args, cwd, env=None):
+    return subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, check=False)
+
+
+def unpack(tmp):
+    """Return the folder of the unpacked package of ricemath-roots."""
+    for old in (repo / "target" / "package").glob("ricemath-roots-*.crate"):
+        old.unlink()
+    made = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], repo)
+    src = tmp / "unpacked"
+    src.mkdir()
+    if made.returncode == 0:
+        crates = sorted((repo / "target" / "package").glob("ricemath-roots-*.crate"))
+        if len(crates) != 1:
+            die(f"expected exactly one .crate file, found {len(crates)}")
+        with tarfile.open(crates[0]) as tar:
+            tar.extractall(src, filter="data")
+        folders = [p for p in src.iterdir() if p.is_dir()]
+        if len(folders) != 1:
+            die("the .crate file must hold one folder")
+        return folders[0]
+    if "no matching package named `ricemath-core`" not in made.stdout:
+        die("cargo package failed:\n" + made.stdout)
+    print("note: ricemath-core is not on crates.io: the folder is built from the package file list")
+    listed = run(["cargo", "package", "--list", "--allow-dirty", "--offline"], repo)
+    if listed.returncode != 0:
+        die("cargo package --list failed:\n" + listed.stdout)
+    folder = src / "ricemath-roots"
+    for rel in listed.stdout.split():
+        if (repo / rel).is_file():
+            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(repo / rel, folder / rel)
+    shutil.copytree(repo / "vendor/generated/num-core", folder / "vendor/generated/num-core")
+    manifest = folder / "Cargo.toml"
+    text = manifest.read_text()
+    manifest.write_text(re.sub(r"^(members|exclude) = .*\n", "", text, flags=re.M))
+    return folder
+
+
+def thin_path(tmp):
+    """A folder with links to the build tools and stubs for python3, node and git."""
+    bindir = tmp / "bin"
+    bindir.mkdir()
+    for name in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(name)
+        if found is None and name in ("cargo", "rustc", "cc"):
+            die(f"{name} not found")
+        if found is not None:
+            os.symlink(found, bindir / name)
+    for name in ("python3", "node", "git"):
+        stub = bindir / name
+        stub.write_text(f"#!/bin/sh\necho '{name} is not available in the package test' >&2\nexit 127\n")
+        stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+    return bindir
+
+
+tmp = Path(tempfile.mkdtemp(prefix="ricemath-package-test-"))
+try:
+    folder = unpack(tmp)
+    env = dict(os.environ)
+    env["PATH"] = str(thin_path(tmp))
+    env["CARGO_TARGET_DIR"] = str(repo / "target" / "package-test")
+    result = run(["cargo", "test", "--offline", "-j", "2"], folder, env)
+    if result.returncode != 0:
+        print(result.stdout)
+        die("cargo test failed in the unpacked package")
+    counts = re.findall(r"^test result: ok\. (\d+) passed", result.stdout, flags=re.M)
+    total = sum(int(n) for n in counts)
+    print(f"package tests: {'+'.join(counts)} = {total} passed")
+    if total == 0:
+        die("no test ran in the unpacked package")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+PY
+
 step "wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)"
 python3 -I - <<'PY'
 # Plain text parse of .github/workflows/wheels.yml (standard library). Checks: tag trigger py-v*
