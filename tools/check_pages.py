@@ -49,6 +49,7 @@ PAGES = [
     "csharp/README.md",
     "swift/README.md",
     "vb/README.md",
+    "fortran/README.md",
 ]
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
@@ -87,6 +88,8 @@ def match(header: str, funcs: list[str]) -> str | None:
     """Return the function that a header names (any case, `_` ignored, Go `New` prefix)."""
     words = header.split("(", 1)[0].split()
     n = norm(words[0]) if words else ""
+    if n.startswith("rmroots"):  # Fortran and C names: rm_roots_<name>
+        n = n[7:]
     by_norm = {norm(f): f for f in funcs}
     if n in by_norm:
         return by_norm[n]
