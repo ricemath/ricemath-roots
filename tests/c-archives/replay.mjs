@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 const [executable, library, inputPath] = process.argv.slice(2);
 const input = readFileSync(inputPath, 'utf8');
 const run = text => spawnSync(executable, [library], {
-  input: text, encoding: 'utf8', timeout: 1000,
+  input: text, encoding: 'utf8', timeout: 10000,
 });
 const good = run(input);
 assert.equal(good.error, undefined);

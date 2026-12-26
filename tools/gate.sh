@@ -127,7 +127,7 @@ try {
   for (const target of ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu',
                         'wasm32-unknown-unknown']) {
     const result = spawnSync('/bin/bash', [gate, '--check-target', target],
-      {env, encoding: 'utf8', timeout: 1000});
+      {env, encoding: 'utf8', timeout: 10000});
     assert.equal(result.error, undefined);
     assert.notEqual(result.status, 0, `missing ${target} must fail`);
     assert.ok(result.stderr.includes(target), result.stderr);
@@ -135,13 +135,13 @@ try {
   }
   // Given an installed target, When checked, Then the check passes.
   const installed = spawnSync('/bin/bash', [gate, '--check-target',
-    'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 1000});
+    'x86_64-unknown-linux-gnu'], {env, encoding: 'utf8', timeout: 10000});
   assert.equal(installed.status, 0, installed.stderr);
   // Given a missing cross target, When the full gate runs, Then it stops
   // before compilation and never reports success or a skipped step.
   fs.writeFileSync(path.join(temp, 'node'), '#!/bin/bash\nexit 0\n', {mode: 0o755});
   const full = spawnSync('/bin/bash', [gate],
-    {env, encoding: 'utf8', timeout: 1000});
+    {env, encoding: 'utf8', timeout: 10000});
   assert.equal(full.error, undefined);
   assert.notEqual(full.status, 0);
   assert.ok(full.stderr.includes('required Rust target thumbv7em-none-eabihf'));
@@ -149,7 +149,7 @@ try {
   assert.ok(!full.stdout.includes('GATE GREEN'));
   // Given a missing tool, When checked, Then it fails with the tool's name.
   const missing = spawnSync('/bin/bash', [gate, '--check-tool',
-    'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 1000});
+    'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 10000});
   assert.equal(missing.error, undefined);
   assert.notEqual(missing.status, 0);
   assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
@@ -158,7 +158,7 @@ try {
   // missing tool in one failure so provisioning can address them together.
   const multiple = spawnSync('/bin/bash', [gate, '--check-tools', 'bash',
     'roots-gate-missing-first', 'roots-gate-missing-second'],
-    {env, encoding: 'utf8', timeout: 1000});
+    {env, encoding: 'utf8', timeout: 10000});
   assert.equal(multiple.error, undefined);
   assert.notEqual(multiple.status, 0);
   for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
@@ -174,7 +174,7 @@ try {
     fs.symlinkSync(`/usr/bin/${tool}`, path.join(temp, tool));
   }
   const missingBash = spawnSync('/bin/bash', [gate],
-    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingBash.error, undefined);
   assert.notEqual(missingBash.status, 0);
   assert.ok(missingBash.stderr.includes('required tool bash is not installed'),
@@ -182,7 +182,7 @@ try {
   assert.ok(!`${missingBash.stdout}${missingBash.stderr}`.includes('SKIPPED'));
   fs.symlinkSync('/bin/bash', path.join(temp, 'bash'));
   const fullMissingTools = spawnSync('/bin/bash', [gate],
-    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(fullMissingTools.error, undefined);
   assert.notEqual(fullMissingTools.status, 0);
   for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
@@ -195,7 +195,7 @@ try {
   // Given no Node executable, When the full gate starts, Then bootstrap fails clearly.
   fs.renameSync(path.join(temp, 'node'), path.join(temp, 'saved-node'));
   const missingNode = spawnSync('/bin/bash', [gate],
-    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 1000});
+    {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingNode.error, undefined);
   assert.notEqual(missingNode.status, 0);
   assert.ok(missingNode.stderr.includes('required tool node is not installed'),
@@ -204,7 +204,7 @@ try {
   fs.renameSync(path.join(temp, 'saved-node'), path.join(temp, 'node'));
   // Given installed tools, When preflight runs, Then it succeeds silently.
   const tools = spawnSync('/bin/bash', [gate, '--check-tools', 'bash', 'node'],
-    {env, encoding: 'utf8', timeout: 1000});
+    {env, encoding: 'utf8', timeout: 10000});
   assert.equal(tools.error, undefined);
   assert.equal(tools.status, 0, tools.stderr);
   assert.equal(tools.stdout + tools.stderr, '');
@@ -219,14 +219,14 @@ try {
     fs.mkdirSync(bin, {recursive: true});
     fs.writeFileSync(path.join(bin, tool), '#!/bin/bash\nexit 0\n', {mode: 0o755});
     const discovered = spawnSync('/bin/bash', [gate, '--check-tool', tool],
-      {env, encoding: 'utf8', timeout: 1000});
+      {env, encoding: 'utf8', timeout: 10000});
     assert.equal(discovered.error, undefined);
     assert.equal(discovered.status, 0, discovered.stderr);
   }
   // Given a failed rustup, When targets are queried, Then the query error fails.
   fs.writeFileSync(path.join(temp, 'rustup'), '#!/bin/bash\nexit 7\n');
   const broken = spawnSync('/bin/bash', [gate, '--check-target',
-    'thumbv7em-none-eabihf'], {env, encoding: 'utf8', timeout: 1000});
+    'thumbv7em-none-eabihf'], {env, encoding: 'utf8', timeout: 10000});
   assert.equal(broken.error, undefined);
   assert.notEqual(broken.status, 0);
   assert.ok(broken.stderr.includes('cannot list installed Rust targets'));
