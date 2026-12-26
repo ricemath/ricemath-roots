@@ -120,6 +120,282 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "COUNT_REAL_ROOTS",
+      "name": "COUNT_REAL_ROOTS",
+      "description": "Counts the distinct real roots of a polynomial with whole-number coefficients. Give the coefficients in one row or one column, constant term first. Example: 1, -3, 0, 1 gives 3.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first. At most 31 cells. The last one is not 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COUNT_POSITIVE_ROOTS",
+      "name": "COUNT_POSITIVE_ROOTS",
+      "description": "Counts the distinct real roots above 0 of a polynomial with whole-number coefficients, constant term first.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first. At most 31 cells. The last one is not 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COUNT_NEGATIVE_ROOTS",
+      "name": "COUNT_NEGATIVE_ROOTS",
+      "description": "Counts the distinct real roots below 0 of a polynomial with whole-number coefficients, constant term first.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first. At most 31 cells. The last one is not 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIGN_CHANGES",
+      "name": "SIGN_CHANGES",
+      "description": "Counts the sign changes of the coefficients, zeros skipped (Descartes' rule). It bounds the positive roots.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COUNT_REAL_ROOTS_IN",
+      "name": "COUNT_REAL_ROOTS_IN",
+      "description": "Counts the distinct real roots in the interval (a, b] with a = a_num / a_den and b = b_num / b_den.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "aNum",
+          "description": "Numerator of a, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "aDen",
+          "description": "Denominator of a, a whole number that is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "bNum",
+          "description": "Numerator of b, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "bDen",
+          "description": "Denominator of b, a whole number that is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COUNT_REAL_ROOTS_RATIONAL",
+      "name": "COUNT_REAL_ROOTS_RATIONAL",
+      "description": "Counts the distinct real roots of a polynomial whose coefficient i is numerators[i] / denominators[i].",
+      "parameters": [
+        {
+          "name": "numerators",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "denominators",
+          "description": "Whole numbers, not 0, same number of cells.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COUNT_REAL_ROOTS_IN_RATIONAL",
+      "name": "COUNT_REAL_ROOTS_IN_RATIONAL",
+      "description": "Counts the distinct real roots in (a, b] of a polynomial with rational coefficients.",
+      "parameters": [
+        {
+          "name": "numerators",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "denominators",
+          "description": "Whole numbers, not 0, same number of cells.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "aNum",
+          "description": "Numerator of a, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "aDen",
+          "description": "Denominator of a, a whole number that is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "bNum",
+          "description": "Numerator of b, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "bDen",
+          "description": "Denominator of b, a whole number that is not 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HAS_MULTIPLE_ROOT",
+      "name": "HAS_MULTIPLE_ROOT",
+      "description": "Tells whether a polynomial has a repeated root.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ROOT_BOUND",
+      "name": "ROOT_BOUND",
+      "description": "Gives a number B so that every real and complex root x has absolute value below B.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ISOLATE_REAL_ROOTS",
+      "name": "ISOLATE_REAL_ROOTS",
+      "description": "Gives one interval for each distinct real root, rising. Each row holds lo and hi of an interval (lo, hi].",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REFINE_REAL_ROOTS",
+      "name": "REFINE_REAL_ROOTS",
+      "description": "Refines the intervals of ISOLATE_REAL_ROOTS. Each row of the result holds a root and the width of the last bracket.",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "intervals",
+          "description": "One row for each interval: lo, hi.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tolerance",
+          "description": "Absolute tolerance of x, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REAL_ROOTS",
+      "name": "REAL_ROOTS",
+      "description": "Gives all distinct real roots of a polynomial with whole-number coefficients. Each row holds a root and the width of its last bracket (0 when exact).",
+      "parameters": [
+        {
+          "name": "coefficients",
+          "description": "Whole numbers, constant term first, in one row or one column. Example: 6, -5, 1 gives the rows 2 and 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
