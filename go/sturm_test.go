@@ -36,31 +36,49 @@ func sturmRows(t *testing.T) []sturmRow {
 		}
 		f := strings.Split(l, "\t")
 		r := sturmRow{id: f[0], well: f[6] == "1"}
-		for _, x := range strings.Split(f[2], ",") {
-			v, _ := strconv.ParseInt(x, 10, 64)
-			r.c = append(r.c, v)
-		}
-		r.count, _ = strconv.Atoi(f[3])
-		for _, x := range strings.Split(f[4], ";") {
-			if x != "" {
-				v, _ := strconv.ParseFloat(x, 64)
-				r.roots = append(r.roots, v)
-			}
-		}
-		for _, s := range strings.Split(f[5], ";") {
-			ends, n, _ := strings.Cut(s, ":")
-			a, b, _ := strings.Cut(ends, ",")
-			an, ad, _ := strings.Cut(a, "/")
-			bn, bd, _ := strings.Cut(b, "/")
-			var iv [5]int64
-			for i, x := range []string{an, ad, bn, bd, n} {
-				iv[i], _ = strconv.ParseInt(x, 10, 64)
-			}
-			r.ivs = append(r.ivs, iv)
-		}
+		parseSturmFields(t, &r, f)
 		rows = append(rows, r)
 	}
 	return rows
+}
+
+// parseSturmFields reads the coefficient, count, root and interval columns of a row.
+func parseSturmFields(t *testing.T, r *sturmRow, f []string) {
+	t.Helper()
+	for _, x := range strings.Split(f[2], ",") {
+		v, perr := strconv.ParseInt(x, 10, 64)
+		if perr != nil {
+			t.Fatalf("%s coefficient: %v", f[0], perr)
+		}
+		r.c = append(r.c, v)
+	}
+	var cerr error
+	if r.count, cerr = strconv.Atoi(f[3]); cerr != nil {
+		t.Fatalf("%s count: %v", f[0], cerr)
+	}
+	for _, x := range strings.Split(f[4], ";") {
+		if x != "" {
+			v, perr := strconv.ParseFloat(x, 64)
+			if perr != nil {
+				t.Fatalf("%s root: %v", f[0], perr)
+			}
+			r.roots = append(r.roots, v)
+		}
+	}
+	for _, s := range strings.Split(f[5], ";") {
+		ends, n, _ := strings.Cut(s, ":")
+		a, b, _ := strings.Cut(ends, ",")
+		an, ad, _ := strings.Cut(a, "/")
+		bn, bd, _ := strings.Cut(b, "/")
+		var iv [5]int64
+		for i, x := range []string{an, ad, bn, bd, n} {
+			var perr error
+			if iv[i], perr = strconv.ParseInt(x, 10, 64); perr != nil {
+				t.Fatalf("%s interval: %v", f[0], perr)
+			}
+		}
+		r.ivs = append(r.ivs, iv)
+	}
 }
 
 func TestSturmHandCounts(t *testing.T) {
@@ -150,7 +168,7 @@ func TestSturmFixtureCounts(t *testing.T) {
 	}
 }
 
-func checkIntervals(t *testing.T, r sturmRow, iv []Interval) {
+func checkIntervals(t *testing.T, r *sturmRow, iv []Interval) {
 	t.Helper()
 	for k, v := range iv {
 		inside := 0
@@ -165,7 +183,7 @@ func checkIntervals(t *testing.T, r sturmRow, iv []Interval) {
 	}
 }
 
-func checkRefined(t *testing.T, r sturmRow, out []RefinedRoot) {
+func checkRefined(t *testing.T, r *sturmRow, out []RefinedRoot) {
 	t.Helper()
 	for k, x := range r.roots {
 		sep := math.MaxFloat64
@@ -195,12 +213,12 @@ func TestSturmFixtureIsolationAndRefinement(t *testing.T) {
 			t.Fatalf("%s: %d intervals, %v", r.id, len(iv), err)
 		}
 		done++
-		checkIntervals(t, r, iv)
+		checkIntervals(t, &r, iv)
 		out, err := RealRoots(r.c)
 		if err != nil || len(out) != len(iv) {
 			t.Fatalf("%s: %v", r.id, err)
 		}
-		checkRefined(t, r, out)
+		checkRefined(t, &r, out)
 	}
 	if done < 50 {
 		t.Fatalf("only %d rows isolated", done)

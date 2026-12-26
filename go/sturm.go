@@ -230,7 +230,7 @@ func exactDiv(a, b spoly) (spoly, error) {
 }
 
 // sqfree gives the square-free part (primitive, sign of the lead kept), its degree and the degree of gcd(p, p').
-func sqfree(p spoly) (spoly, int, int, error) {
+func sqfree(p spoly) (part spoly, deg, gdeg int, err error) {
 	d := p.degree()
 	if d < 0 {
 		return nil, 0, 0, bad("zero polynomial")
@@ -248,7 +248,8 @@ func sqfree(p spoly) (spoly, int, int, error) {
 	x, y := a, b
 	var g spoly
 	for {
-		r, err := prem(x, y)
+		var r spoly
+		r, err = prem(x, y)
 		if err != nil {
 			return nil, 0, 0, err
 		}
@@ -397,11 +398,11 @@ func (s *sturmSeq) countBetween(a, b pt) (int, error) {
 	return va - vb, nil
 }
 
-func rat(num, den int64) (*big.Int, *big.Int, error) {
+func rat(num, den int64) (n, d *big.Int, err error) {
 	if den == 0 {
 		return nil, nil, bad("zero denominator")
 	}
-	n, d := big.NewInt(num), big.NewInt(den)
+	n, d = big.NewInt(num), big.NewInt(den)
 	if d.Sign() < 0 {
 		n.Neg(n)
 		d.Neg(d)
