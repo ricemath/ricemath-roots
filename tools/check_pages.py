@@ -5,6 +5,8 @@ Standard library only. Usage: python3 -I tools/check_pages.py [--self-test]
 
 import re
 import sys
+from collections.abc import Mapping
+from itertools import chain
 from pathlib import Path
 
 R = "https://github.com/ricemath/ricemath-roots/blob/main/"
@@ -49,7 +51,10 @@ PAGES = [
     "csharp/README.md",
     "swift/README.md",
     "vb/README.md",
+    "fortran/README.md",
 ]
+# Functions that a page must also cover, beyond the crate functions of src/lib.rs.
+EXTRA_FUNCS = {"fortran/README.md": ["solve_system", "solve_system_with_jacobian"]}
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
 # Install commands that name a package registry. Until the packages are in the registries, a page
@@ -87,6 +92,7 @@ def match(header: str, funcs: list[str]) -> str | None:
     """Return the function that a header names (any case, `_` ignored, Go `New` prefix)."""
     words = header.split("(", 1)[0].split()
     n = norm(words[0]) if words else ""
+    n = n.removeprefix("rmroots")  # Fortran and C names: rm_roots_<name>
     by_norm = {norm(f): f for f in funcs}
     if n in by_norm:
         return by_norm[n]
@@ -108,7 +114,7 @@ def check_functions(text: str, funcs: list[str]) -> tuple[list[str], dict[str, s
 def check_user_page(
     text: str,
     funcs: list[str],
-    paras: dict[str, str | None],
+    paras: Mapping[str, str | None],
     *,
     notes: bool = True,
     languages: str = LANGUAGES,
@@ -157,14 +163,19 @@ def run() -> list[str]:
     if not funcs:
         return ["src/lib.rs: no public function found"]
     fn_text = Path("docs/pages/functions.md").read_text(encoding="utf-8")
-    faults, paras = check_functions(fn_text, funcs)
+    extra = sorted(set(chain.from_iterable(EXTRA_FUNCS.values())) - set(funcs))
+    faults, paras = check_functions(fn_text, sorted({*funcs, *extra}))
     out = [f"docs/pages/functions.md: {f}" for f in faults]
     for p in INSTALL_PAGES:
         path = Path(p)
         if path.is_file():
             out += registry_faults(p, path.read_text(encoding="utf-8"))
     files = sorted(
-        {*PAGES, *map(str, Path("docs").glob("*.md")), *map(str, Path("docs/pages").glob("*.md"))}
+        {
+            *PAGES,
+            *map(str, Path("docs").glob("*.md")),
+            *map(str, Path("docs/pages").glob("*.md")),
+        }
     )
     for p in files:
         path = Path(p)
@@ -177,7 +188,7 @@ def run() -> list[str]:
             if own
             else check_user_page(
                 text,
-                funcs,
+                sorted({*funcs, *EXTRA_FUNCS.get(p, [])}),
                 paras,
                 languages=LANGUAGES_EXCEL if path.name == "excel.md" else LANGUAGES,
             )
@@ -222,7 +233,10 @@ def self_test() -> None:
     expect(faults_of(page.replace("One. Two.", "One."), "differs"), "changed plain words")
     expect(faults_of(page.replace(LANGUAGES, ""), "Languages"), "missing Languages line")
     expect(faults_of(page.replace("who makes", "who built"), "footer"), "changed footer")
-    expect(faults_of(page.replace("## Release", "## Old"), "Release notes"), "no release notes")
+    expect(
+        faults_of(page.replace("## Release", "## Old"), "Release notes"),
+        "no release notes",
+    )
     expect(faults_of(page.replace("# P", "# P mutants"), "banned text: mutants"), "banned")
     tech = page.replace(FOOTER, "## Technical notes\nmutants and fixture.\n\n" + FOOTER)
     expect(check_user_page(tech, funcs, paras) == [], "banned text in Technical notes")
@@ -237,6 +251,16 @@ def self_test() -> None:
         == ["b", "c", "e"],
         "crate function names",
     )
+    ex = ["bisect", "solve_system"]
+    exp = {"bisect": "A.", "solve_system": "B."}
+    head = f"# P\n{LANGUAGES}\n## Release notes\n"
+    fp = f"{head}### rm_roots_bisect\n**In plain words:** A.\n\n{FOOTER}\n"
+    expect(
+        any("solve_system has no section" in f for f in check_user_page(fp, ex, exp)),
+        "Fortran name rm_roots_ matched; missing solve_system found",
+    )
+    fp2 = fp.replace(FOOTER, "Not in this language: solve_system\n\n" + FOOTER)
+    expect(check_user_page(fp2, ex, exp) == [], "Fortran page with Not in line")
     reg = "# Install\n\n```sh\ncomposer require ricemath/roots\n```\n"
     hits = registry_faults("php/README.md", reg, ["composer require ricemath/"])
     want = "php/README.md:4: install command names a package registry: composer require ricemath/"
