@@ -74,7 +74,7 @@ class Gen:
                        f"    (*env)->GetDoubleArrayRegion(env, a, 0, {n}, v);\n"
                        f"    if ((*env)->ExceptionCheck(env)) return;")
             for i, (t, f) in enumerate(flds):
-                out.append(f"    o->{f} = ({t})v[{i}];")
+                out.append(f"    o->{f} = " + ("rmj_u32(v[%d])" % i if t == "uint32_t" else f"({t})v[{i}]") + ";")
             out.append("}\n")
         for name in ("rm_roots_options", "rm_roots_options_f32", "rm_roots_system_options",
                      "rm_roots_system_options_f32", "rm_roots_result", "rm_roots_result_f32",
@@ -121,6 +121,11 @@ static int rmj_bind(rmj_ctx *c, jobject fn, const char *sig, jmethodID *mid) {
     if (k == NULL) return 0;
     *mid = (*c->env)->GetMethodID(c->env, k, "call", sig);
     return *mid != NULL;
+}
+
+/* A count outside the range of uint32_t becomes the largest value, so the C cast has no undefined case. */
+static uint32_t rmj_u32(double v) {
+    return (v >= 0.0 && v <= 4294967295.0) ? (uint32_t)v : 4294967295u;
 }
 
 static void rmj_oom(JNIEnv *env) {
@@ -199,27 +204,21 @@ def solver_fn(g, symbol, m):
     if kind == "expand_bracket":
         shape = "bracket"
     args = ["jobject f"]
-    kargs = ["f: Function"]
     call = ["rmj_fn%s" % suf if not deriv else f"rmj_{deriv}{suf}", "&c"]
     scalars = ["a", "b"] + (["x0"] if deriv else []) + (["factor"] if shape == "bracket" else [])
     for s in scalars:
         args.append(f"{jt} {s}")
-        kargs.append(f"{s}: {kj}")
         call.append(s)
     if shape == "bracket":
         args.append("jlong max_steps")
-        kargs.append("maxSteps: Long")
-        call.append("(uint32_t)max_steps")
+        call.append("rmj_u32((double)max_steps)")
     else:
         args.append("jdoubleArray opts")
-        kargs.append("opts: DoubleArray")
         call.append("&o")
     args.append("jdoubleArray out")
-    kargs.append("out: DoubleArray")
     call.append("&r")
     if detail:
         args += ["jdoubleArray det", "jbyteArray reason"]
-        kargs += ["det: DoubleArray", "reason: ByteArray"]
         call.append("&e")
     struct = f"rm_roots_{shape}{suf}"
     sig = {"": "(D)D", "_f32": "(F)F"}[suf]
@@ -238,11 +237,7 @@ def solver_fn(g, symbol, m):
     if shape == "result":
         body.append(f"    rmj_get_options{suf}(env, opts, &o);\n    if ((*env)->ExceptionCheck(env)) return 0;")
     body.append("    memset(&r, 0, sizeof r);\n    memset(&e, 0, sizeof e);")
-    if kind in ("newton", "halley"):
-        order = ["f_", "ctx", "a", "b", "x0", "&o", "&r"]
     call_args = ", ".join(call)
-    if not detail:
-        call_args = call_args
     body.append(f"    st = {symbol}({call_args});")
     body.append("    if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }")
     body.append(f"    rmj_put_{shape}{suf}(env, out, &r);")
@@ -250,9 +245,6 @@ def solver_fn(g, symbol, m):
         body.append(f"    rmj_put_error{suf}(env, det, reason, &e);")
     body.append("    return st;\n}\n")
     g.c.append("\n".join(body))
-    ktype = "Function" + suf
-    kt_args = ["f: " + ({"": "", "_f32": "F32"}[suf] and "") ]
-    # Kotlin side
     fobj = {None: "DoubleFn", "d1": "DerivFn", "d2": "DerivFn"}[deriv] + ("F32" if suf else "")
     kk = [f"f: {fobj}"] + [f"{s}: {kj}" for s in scalars]
     kk.append("maxSteps: Long" if shape == "bracket" else "opts: DoubleArray")
@@ -274,7 +266,6 @@ def system_fn(g, symbol, m):
     kk = ["f: " + fobj] + (["jacobian: " + fobj] if jac else []) + [
         "n: Int", f"x: {ja}", f"fx: {ja}", "opts: DoubleArray", f"scale: {ja}?", f"step: {ja}?",
         "out: DoubleArray", "det: DoubleArray", "reason: ByteArray"]
-    jcall = "rmj_sysj" + suf if jac else ""
     callf = f"{symbol}(rmj_sysf{suf}, " + (f"rmj_sysj{suf}, " if jac else "") + \
         f"&c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e)"
     jbind = ""

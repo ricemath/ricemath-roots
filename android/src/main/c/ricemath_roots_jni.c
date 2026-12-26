@@ -30,6 +30,11 @@ static int rmj_bind(rmj_ctx *c, jobject fn, const char *sig, jmethodID *mid) {
     return *mid != NULL;
 }
 
+/* A count outside the range of uint32_t becomes the largest value, so the C cast has no undefined case. */
+static uint32_t rmj_u32(double v) {
+    return (v >= 0.0 && v <= 4294967295.0) ? (uint32_t)v : 4294967295u;
+}
+
 static void rmj_oom(JNIEnv *env) {
     jclass k = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
     if (k != NULL) (*env)->ThrowNew(env, k, "work area");
@@ -42,7 +47,7 @@ static void rmj_get_options(JNIEnv *env, jdoubleArray a, rm_roots_options *o) {
     if ((*env)->ExceptionCheck(env)) return;
     o->xtol = (double)v[0];
     o->rtol = (double)v[1];
-    o->max_iter = (uint32_t)v[2];
+    o->max_iter = rmj_u32(v[2]);
 }
 
 static void rmj_get_options_f32(JNIEnv *env, jdoubleArray a, rm_roots_options_f32 *o) {
@@ -52,7 +57,7 @@ static void rmj_get_options_f32(JNIEnv *env, jdoubleArray a, rm_roots_options_f3
     if ((*env)->ExceptionCheck(env)) return;
     o->xtol = (float)v[0];
     o->rtol = (float)v[1];
-    o->max_iter = (uint32_t)v[2];
+    o->max_iter = rmj_u32(v[2]);
 }
 
 static void rmj_get_system_options(JNIEnv *env, jdoubleArray a, rm_roots_system_options *o) {
@@ -62,7 +67,7 @@ static void rmj_get_system_options(JNIEnv *env, jdoubleArray a, rm_roots_system_
     if ((*env)->ExceptionCheck(env)) return;
     o->f_tol = (double)v[0];
     o->x_tol = (double)v[1];
-    o->max_evals = (uint32_t)v[2];
+    o->max_evals = rmj_u32(v[2]);
 }
 
 static void rmj_get_system_options_f32(JNIEnv *env, jdoubleArray a, rm_roots_system_options_f32 *o) {
@@ -72,7 +77,7 @@ static void rmj_get_system_options_f32(JNIEnv *env, jdoubleArray a, rm_roots_sys
     if ((*env)->ExceptionCheck(env)) return;
     o->f_tol = (float)v[0];
     o->x_tol = (float)v[1];
-    o->max_evals = (uint32_t)v[2];
+    o->max_evals = rmj_u32(v[2]);
 }
 
 static void rmj_put_options(JNIEnv *env, jdoubleArray a, const rm_roots_options *o) {
@@ -705,7 +710,7 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_expandBracket(JNIE
     if (!rmj_bind(&c, f, "(D)D", &c.mid)) return 0;
     memset(&r, 0, sizeof r);
     memset(&e, 0, sizeof e);
-    st = rm_roots_expand_bracket(rmj_fn, &c, a, b, factor, (uint32_t)max_steps, &r);
+    st = rm_roots_expand_bracket(rmj_fn, &c, a, b, factor, rmj_u32((double)max_steps), &r);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
     rmj_put_bracket(env, out, &r);
     return st;
@@ -723,7 +728,7 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_expandBracketF32(J
     if (!rmj_bind(&c, f, "(F)F", &c.mid)) return 0;
     memset(&r, 0, sizeof r);
     memset(&e, 0, sizeof e);
-    st = rm_roots_expand_bracket_f32(rmj_fn_f32, &c, a, b, factor, (uint32_t)max_steps, &r);
+    st = rm_roots_expand_bracket_f32(rmj_fn_f32, &c, a, b, factor, rmj_u32((double)max_steps), &r);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
     rmj_put_bracket_f32(env, out, &r);
     return st;
@@ -1101,7 +1106,7 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_expandBracketDetai
     if (!rmj_bind(&c, f, "(D)D", &c.mid)) return 0;
     memset(&r, 0, sizeof r);
     memset(&e, 0, sizeof e);
-    st = rm_roots_expand_bracket_detail(rmj_fn, &c, a, b, factor, (uint32_t)max_steps, &r, &e);
+    st = rm_roots_expand_bracket_detail(rmj_fn, &c, a, b, factor, rmj_u32((double)max_steps), &r, &e);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
     rmj_put_bracket(env, out, &r);
     rmj_put_error(env, det, reason, &e);
@@ -1120,7 +1125,7 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_expandBracketDetai
     if (!rmj_bind(&c, f, "(F)F", &c.mid)) return 0;
     memset(&r, 0, sizeof r);
     memset(&e, 0, sizeof e);
-    st = rm_roots_expand_bracket_detail_f32(rmj_fn_f32, &c, a, b, factor, (uint32_t)max_steps, &r, &e);
+    st = rm_roots_expand_bracket_detail_f32(rmj_fn_f32, &c, a, b, factor, rmj_u32((double)max_steps), &r, &e);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
     rmj_put_bracket_f32(env, out, &r);
     rmj_put_error_f32(env, det, reason, &e);
