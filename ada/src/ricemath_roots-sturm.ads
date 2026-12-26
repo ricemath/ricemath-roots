@@ -1,4 +1,5 @@
 pragma Annotate (GNATcheck, Exempt_On, "Metrics_LSLOC", "API list");
+
 package Ricemath_Roots.Sturm
   with SPARK_Mode => Off
 is
