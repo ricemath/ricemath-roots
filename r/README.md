@@ -3,6 +3,15 @@
 An R package that finds roots of a function. It calls the C library in `capi/`
 (header `capi/include/ricemath_roots.h`) through `.Call` wrappers in `src/roots.c`.
 
+## Install
+
+You need Rust with cargo, R and a C compiler. The package is not published.
+
+From the root of the repository, build the C static library, then install the R package:
+
+    cargo build --release -p ricemath-roots-capi
+    R CMD INSTALL r
+
 ## Functions
 
 - Bracketed: `roots_bisect`, `roots_brent`, `roots_toms748`, `roots_chandrupatla`,
@@ -47,12 +56,10 @@ A bracket with no sign change does not stop R. By default the call raises an R e
 class `ricemath_roots_error`. With `on_error = "status"` it returns a list whose `status`
 is 1. An error in your function is caught the same way.
 
-## Build and test
+## Technical notes
 
-From the repository root, with the static library of the C API:
+Run the tests with:
 
-    cargo build --release -p ricemath-roots-capi
-    R CMD INSTALL r
     Rscript -e 'testthat::test_dir("r/tests/testthat")'
 
 The tests read `tests/fixtures/problems.tsv`. `tools/gate.sh` runs these steps.
