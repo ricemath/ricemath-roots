@@ -676,6 +676,8 @@ static void invoke_solve_system_with_jacobian(int count, const mxArray **in, mxA
 const rm_entry rm_system_table[] = {
     {"solve_system", "system", invoke_solve_system},
     {"solve_system_with_jacobian", "system", invoke_solve_system_with_jacobian},
+    {NULL, NULL, NULL}
+};
 static void invoke_sturm_count_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
     const int64_t *c0 = NULL;
