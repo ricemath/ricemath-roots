@@ -3,10 +3,10 @@
 Standard library only. Usage: python3 -I tools/check_pages.py [--self-test]
 """
 
-from collections.abc import Mapping
-from itertools import chain
 import re
 import sys
+from collections.abc import Mapping
+from itertools import chain
 from pathlib import Path
 
 R = "https://github.com/ricemath/ricemath-roots/blob/main/"
