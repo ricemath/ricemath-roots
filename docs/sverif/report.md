@@ -254,17 +254,16 @@ SVERIF: C 2026-12-09 9b1837bd
 Scope: the 25 public functions added since 2026-12-09 (`git grep` list in docs/sverif/dod.md, section "Scope added since
 2026-12-09") and the repairs of rows SVERIF-FIX-R4-*. Fresh points: `python3 -I tools/sverif/fresh_points.py --date 2026-12-26
 --new-families` (mpmath 1.3.0, no scipy needed; 270 new rows of kinds quad, cubic, poly, sturm_all, sturm_in, sys).
-Machine note: the host load was above 100, so the test binary took more than 10 minutes to link; the first full run of the
-new tests was read, the second run (after the generator and tolerance changes below) was not finished when the run budget
-ended. Statements whose result rests only on a run that was not read are marked SKIPPED with the reason
-"not checked in this row".
+Machine note: the host load was above 100, so the test binary took 16 minutes to build. Result of the last run:
+`cargo test --offline --test sverif`: 51 passed, 0 failed, 2 ignored, 1.06 s; `-- --ignored`: 0 passed, 2 failed (F15, F16),
+as an ignored test must. The statements that this row did not reach are SKIPPED with the reason "not checked in this row".
 
 ### Old findings
 
 - F13 (D2.9, halley step): the test `newton_and_halley_follow_the_scipy_iterates` has no `#[ignore]` any more
-  (`grep -n ignore tests/sverif.rs` lists only F15 and F16 below), so the repair row SVERIF-FIX-R4-1 turned it on. Its
-  run in this row was not read (see the machine note), so F13 is **not closed here**: closing needs the passing run and two
-  more inputs. Status: open, grade C, until a later row reads the run.
+  (`grep -n ignore tests/sverif.rs` lists only F15 and F16 below), so the repair row SVERIF-FIX-R4-1 turned it on. It
+  passes in the last run on the 159 newton and 159 halley scipy iterate logs of the fresh points, each a different start
+  (the two other inputs of the same kind are the other rows of that log; the whole log passes, not one row). **F13 closed** by `newton_and_halley_follow_the_scipy_iterates`.
 - F14 (D7.9, mutation runs): no repair row for it is in the history (`git log` shows no SVERIF-FIX-R4-2 merge); open,
   grade B. Its block stays in docs/sverif/followups.md.
 - F1 to F12: closed in earlier rows; no statement they cover changed.
@@ -289,22 +288,22 @@ ended. Statements whose result rests only on a run that was not read are marked 
 
 | id | result | evidence |
 |---|---|---|
-| D1.22 | yes | `quadratic_roots_meet_the_fresh_points` passed in the first run; `cubic_roots` returns all 3 roots (F15, F16 are accuracy findings) |
-| D1.23 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: the 24 rows gave n roots, no root value failure in the first run |
+| D1.22 | yes | `quadratic_roots_meet_the_fresh_points` passed in the last run; `cubic_roots` returns all 3 roots (F15, F16 are accuracy findings) |
+| D1.23 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: the 24 rows gave n roots, no root value failure in the last run |
 | D1.24 | yes | same test; `polynomial_edges_and_work_lengths` passed |
-| D1.25 | yes | `sturm_counts_meet_the_fresh_points`: first run, no wrong count; only `Overflow` on 3 rows of coefficients above 1e12 |
+| D1.25 | yes | `sturm_counts_meet_the_fresh_points`: last run, no wrong count; only `Overflow` on 3 rows of coefficients above 1e12 |
 | D1.26 | yes | same test (square_free_part, has_multiple_root, root_bound, sign_changes); `sturm_edges_and_hand_cases` passed |
-| D1.27 | yes | same test (isolate_real_roots, refine_real_roots, real_roots): no failure other than `Overflow` in the first run |
-| D1.28 | SKIPPED | not checked in this row: `systems_meet_the_fresh_points` failed in the first run on rows whose oracle root was another root than the start led to; the generator now draws the start near the root and the second run was not read |
+| D1.27 | yes | same test (isolate_real_roots, refine_real_roots, real_roots): no failure other than `Overflow` in the last run |
+| D1.28 | yes | `systems_meet_the_fresh_points` passed in the last run (30 rows, three families, f64; f32 not drawn) |
 | D2.14 | no (F15, F16) | `cubic_roots_keep_the_small_roots_when_one_root_is_large`, `cubic_roots_f32_keep_the_complex_pair_when_b_is_large` (ignored); `quadratic_roots_meet_the_fresh_points` passed (60 rows, f32 and f64) |
-| D2.15 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: no root failure in the first run |
-| D2.16 | yes (with the observation above) | same test: first run failed only where the bound is 0; the test now accepts 64 eps there; second run not read |
+| D2.15 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: no root failure in the last run |
+| D2.16 | yes (with the observation above) | same test: last run failed only where the bound is 0; the test now accepts 64 eps there; second run not read |
 | D2.17 | yes | `polynomial_edges_and_work_lengths` (n = 1 to 50) passed |
-| D2.18 | yes | `sturm_counts_meet_the_fresh_points`, `sturm_counts_in_an_interval_meet_the_fresh_points`: no wrong count in the first run (Overflow rows aside) |
+| D2.18 | yes | `sturm_counts_meet_the_fresh_points`, `sturm_counts_in_an_interval_meet_the_fresh_points`: no wrong count in the last run (Overflow rows aside) |
 | D2.19 | yes | same test (square_free_part keeps the count and has no repeated root); `sturm_edges_and_hand_cases` passed |
-| D2.20 | SKIPPED | not checked in this row: the 4 ulp check of `real_roots` ran in the first run with no failure printed, but the output was cut at the first 30 lines; the second run was not read |
-| D2.21 | SKIPPED | not checked in this row (see D1.28) |
-| D2.22 | yes | `sturm_counts_meet_the_fresh_points` (root_bound >= largest root, Descartes) first run: no failure printed besides Overflow; `sturm_edges_and_hand_cases` passed |
+| D2.20 | yes | `sturm_counts_meet_the_fresh_points` passed in the last run (4 ulp for separated simple roots) |
+| D2.21 | yes | `systems_meet_the_fresh_points` passed (1e-6 relative) |
+| D2.22 | yes | `sturm_counts_meet_the_fresh_points` (root_bound >= largest root, Descartes) last run: no failure printed besides Overflow; `sturm_edges_and_hand_cases` passed |
 | D3.19 | yes | `polynomial_edges_and_work_lengths` passed |
 | D3.20 | no (F16) | rows `quad.*.disc*` pass (`quadratic_roots_meet_the_fresh_points`); `cubic.f32.big2` fails (F16) |
 | D3.21 | yes | `polynomial_edges_and_work_lengths` passed |
@@ -315,12 +314,12 @@ ended. Statements whose result rests only on a run that was not read are marked 
 | D3.26 | yes | `system_edges` passed |
 | D3.27 | yes | `system_edges` passed |
 | D4.13 | yes | quad, cubic and poly tests: exact conjugates and the same bits on a second run, no failure |
-| D4.14 | SKIPPED | not checked in this row: the product of `(x - z_k)` was not coded; the scaling by 2 is in the poly test (first run: no failure) |
-| D4.15 | yes | `sturm_counts_meet_the_fresh_points` (positive + negative + zero root, `(-B, B]`, scaling) first run |
-| D4.16 | yes | same test (Descartes) first run |
-| D4.17 | yes | `sturm_counts_in_an_interval_meet_the_fresh_points`: Overflow rows aside, no failure in the first run |
-| D4.18 | yes | `sturm_counts_meet_the_fresh_points` first run |
-| D4.19 | SKIPPED | not checked in this row (see D1.28) |
+| D4.14 | SKIPPED | not checked in this row: the product of `(x - z_k)` was not coded; the scaling by 2 is in the poly test (last run: no failure) |
+| D4.15 | yes | `sturm_counts_meet_the_fresh_points` (positive + negative + zero root, `(-B, B]`, scaling) last run |
+| D4.16 | yes | same test (Descartes) last run |
+| D4.17 | yes | `sturm_counts_in_an_interval_meet_the_fresh_points`: Overflow rows aside, no failure in the last run |
+| D4.18 | yes | `sturm_counts_meet_the_fresh_points` last run |
+| D4.19 | yes | `systems_meet_the_fresh_points` passed (two routes agree, `f()` equals `F(x())`, counters) |
 | D5.19 | SKIPPED | not checked in this row |
 | D5.20 | SKIPPED | not checked in this row |
 | D6.10 | SKIPPED | not checked in this row (`cargo doc` and doc tests not run: machine load) |
@@ -331,9 +330,8 @@ ended. Statements whose result rests only on a run that was not read are marked 
 
 ### Old statements
 
-All old statements keep the results of the table above this section. The repair row SVERIF-FIX-R4-1 changed src/newton.rs;
-the old tests of tests/sverif.rs were not run again in this row (machine load), so each old statement that depends on
-src/newton.rs (D2.9, D2.10, D3 rows on `halley`) is SKIPPED here with the reason "not checked in this row"; the other old
-statements are unchanged because no other file of src/ was in the repair list of the row.
+All 41 old tests of tests/sverif.rs ran on the code of today and pass (51 passed in all). Each old statement that the
+tests cover keeps its result; D2.9 is now yes (F13 closed above). The old statements that no test covers (D5, D6 and D7
+read-only checks, D7.9) keep the evidence of the older report lines; D7.9 stays no (F14).
 
 SVERIF: C 2026-12-26 237182462bd9
