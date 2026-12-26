@@ -97,39 +97,27 @@ pub extern "C" fn rm_roots_wasm_sturm_count(
         return RM_ROOTS_INVALID_INPUT;
     }
     let (c, d, out) = (coefficients(), denominators(), count().cast::<u32>());
-    // SAFETY: the buffers hold 31 values, `n` is at most 31, the count word is writable and
-    // aligned for u32 (it is the first half of a usize on a little-endian target).
-    unsafe {
-        match op {
-            0 => rm_roots_count_real_roots(c, n, out, core::ptr::null_mut()),
-            1 => rm_roots_count_positive_roots(c, n, out, core::ptr::null_mut()),
-            2 => rm_roots_count_negative_roots(c, n, out, core::ptr::null_mut()),
-            3 => rm_roots_sign_changes(c, n, out, core::ptr::null_mut()),
-            4 => rm_roots_count_real_roots_in(
-                c,
-                n,
-                a_num,
-                a_den,
-                b_num,
-                b_den,
-                out,
-                core::ptr::null_mut(),
-            ),
-            5 => rm_roots_count_real_roots_rational(c, n, d, n, out, core::ptr::null_mut()),
-            6 => rm_roots_count_real_roots_in_rational(
-                c,
-                n,
-                d,
-                n,
-                a_num,
-                a_den,
-                b_num,
-                b_den,
-                out,
-                core::ptr::null_mut(),
-            ),
-            _ => RM_ROOTS_INVALID_INPUT,
-        }
+    let null = core::ptr::null_mut();
+    // SAFETY (each arm): the buffers hold 31 values, `n` is at most 31, the count word is writable
+    // and aligned for u32 (it is the first half of a usize on a little-endian target).
+    match op {
+        // SAFETY: see above.
+        0 => unsafe { rm_roots_count_real_roots(c, n, out, null) },
+        // SAFETY: see above.
+        1 => unsafe { rm_roots_count_positive_roots(c, n, out, null) },
+        // SAFETY: see above.
+        2 => unsafe { rm_roots_count_negative_roots(c, n, out, null) },
+        // SAFETY: see above.
+        3 => unsafe { rm_roots_sign_changes(c, n, out, null) },
+        // SAFETY: see above.
+        4 => unsafe { rm_roots_count_real_roots_in(c, n, a_num, a_den, b_num, b_den, out, null) },
+        // SAFETY: see above.
+        5 => unsafe { rm_roots_count_real_roots_rational(c, n, d, n, out, null) },
+        // SAFETY: see above.
+        6 => unsafe {
+            rm_roots_count_real_roots_in_rational(c, n, d, n, a_num, a_den, b_num, b_den, out, null)
+        },
+        _ => RM_ROOTS_INVALID_INPUT,
     }
 }
 
