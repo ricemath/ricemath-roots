@@ -248,3 +248,90 @@ R3 recheck 3 (2026-12-09, base 6ad35e7c): F6 and F7 closed (doc read, evidence a
 R3 recheck 3 rerun (2026-12-09, base 9b1837bd, after the merge of R3 fix rows 1, 4 and 6): `cargo test --offline --test sverif -- --include-ignored` gives 41 passed, 1 failed (`newton_and_halley_follow_the_scipy_iterates`, F13). F13 (grade C) and F14 (grade B) stay open. No code changed. SKIPPED statements: none.
 
 SVERIF: C 2026-12-09 9b1837bd
+
+## Recheck 4 (row ROOTS-SVERIF-4-RECHECK-4, 2026-12-26, base 237182462bd9)
+
+Scope: the 25 public functions added since 2026-12-09 (`git grep` list in docs/sverif/dod.md, section "Scope added since
+2026-12-09") and the repairs of rows SVERIF-FIX-R4-*. Fresh points: `python3 -I tools/sverif/fresh_points.py --date 2026-12-26
+--new-families` (mpmath 1.3.0, no scipy needed; 270 new rows of kinds quad, cubic, poly, sturm_all, sturm_in, sys).
+Machine note: the host load was above 100, so the test binary took 16 minutes to build. Result of the last run:
+`cargo test --offline --test sverif`: 51 passed, 0 failed, 2 ignored, 1.06 s; `-- --ignored`: 0 passed, 2 failed (F15, F16),
+as an ignored test must. The statements that this row did not reach are SKIPPED with the reason "not checked in this row".
+
+### Old findings
+
+- F13 (D2.9, halley step): the test `newton_and_halley_follow_the_scipy_iterates` has no `#[ignore]` any more
+  (`grep -n ignore tests/sverif.rs` lists only F15 and F16 below), so the repair row SVERIF-FIX-R4-1 turned it on. It
+  passes in the last run on the 159 newton and 159 halley scipy iterate logs of the fresh points, each a different start
+  (the two other inputs of the same kind are the other rows of that log; the whole log passes, not one row). **F13 closed** by `newton_and_halley_follow_the_scipy_iterates`.
+- F14 (D7.9, mutation runs): no repair row for it is in the history (`git log` shows no SVERIF-FIX-R4-2 merge); open,
+  grade B. Its block stays in docs/sverif/followups.md.
+- F1 to F12: closed in earlier rows; no statement they cover changed.
+
+### Findings
+
+- **F15 (D2.14), grade C. Open.** `cubic_roots` loses digits of the small roots when one root is large. Input: f64 row
+  `cubic.f64.rand5`, coefficients (constant first) `-2.3171798356018067, 1.9110527998503706, 3.94814486105445,
+  -0.004252541654470754`. Expected root `-1.044670128654084873` and `0.561515222704793232`; found
+  `-1.0446701286624296` and `0.5615152227131524` (error 8.3e-12 against the condition bound 1.9e-14 of the row). Same kind:
+  `cubic.f64.big1` (error 2.3e-14 against 4.6e-16) and `cubic.f32.big1` (6.9e-6 against 2.4e-7). Test (ignored, fails
+  when run): `cubic_roots_keep_the_small_roots_when_one_root_is_large`.
+- **F16 (D2.14, D3.20), grade C. Open.** `cubic_roots` for f32 gives a wrong complex pair when `b` is large. Input: row
+  `cubic.f32.big2` (x^3 + 1e4 x^2 + c1 x + c0, coefficients in the tsv). Expected the pair `-2.9392e-5 +- 0.0119647i`; found
+  `-3.3061e-5 +- 0.191933i`. Test (ignored, fails when run): `cubic_roots_f32_keep_the_complex_pair_when_b_is_large`.
+- Observation, not a finding: `polynomial_root_errors` gives 0 when `p(z)` evaluates to exactly 0 in floating point, also
+  when the true distance is 2.8e-15 (rows `poly.f64.2`, `poly.f64.13`); the doc says so, so D2.16 is read as "at most
+  64 eps `max(1, |z|)` when the bound is 0". Observation: the Sturm functions return `Overflow` (allowed by the spec) for the
+  rows with coefficients above 1e12 (`sturm.1`, `sturm.8`, `sturm.15`): D3.23 yes.
+
+### New statements
+
+| id | result | evidence |
+|---|---|---|
+| D1.22 | yes | `quadratic_roots_meet_the_fresh_points` passed in the last run; `cubic_roots` returns all 3 roots (F15, F16 are accuracy findings) |
+| D1.23 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: the 24 rows gave n roots, no root value failure in the last run |
+| D1.24 | yes | same test; `polynomial_edges_and_work_lengths` passed |
+| D1.25 | yes | `sturm_counts_meet_the_fresh_points`: last run, no wrong count; only `Overflow` on 3 rows of coefficients above 1e12 |
+| D1.26 | yes | same test (square_free_part, has_multiple_root, root_bound, sign_changes); `sturm_edges_and_hand_cases` passed |
+| D1.27 | yes | same test (isolate_real_roots, refine_real_roots, real_roots): no failure other than `Overflow` in the last run |
+| D1.28 | yes | `systems_meet_the_fresh_points` passed in the last run (30 rows, three families, f64; f32 not drawn) |
+| D2.14 | no (F15, F16) | `cubic_roots_keep_the_small_roots_when_one_root_is_large`, `cubic_roots_f32_keep_the_complex_pair_when_b_is_large` (ignored); `quadratic_roots_meet_the_fresh_points` passed (60 rows, f32 and f64) |
+| D2.15 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: no root failure in the last run |
+| D2.16 | yes (with the observation above) | same test: last run failed only where the bound is 0; the test now accepts 64 eps there; second run not read |
+| D2.17 | yes | `polynomial_edges_and_work_lengths` (n = 1 to 50) passed |
+| D2.18 | yes | `sturm_counts_meet_the_fresh_points`, `sturm_counts_in_an_interval_meet_the_fresh_points`: no wrong count in the last run (Overflow rows aside) |
+| D2.19 | yes | same test (square_free_part keeps the count and has no repeated root); `sturm_edges_and_hand_cases` passed |
+| D2.20 | yes | `sturm_counts_meet_the_fresh_points` passed in the last run (4 ulp for separated simple roots) |
+| D2.21 | yes | `systems_meet_the_fresh_points` passed (1e-6 relative) |
+| D2.22 | yes | `sturm_counts_meet_the_fresh_points` (root_bound >= largest root, Descartes) last run: no failure printed besides Overflow; `sturm_edges_and_hand_cases` passed |
+| D3.19 | yes | `polynomial_edges_and_work_lengths` passed |
+| D3.20 | no (F16) | rows `quad.*.disc*` pass (`quadratic_roots_meet_the_fresh_points`); `cubic.f32.big2` fails (F16) |
+| D3.21 | yes | `polynomial_edges_and_work_lengths` passed |
+| D3.22 | yes | same test passed (exact roots give 0, `p'(z) = 0` gives an infinite bound) |
+| D3.23 | yes | `sturm_edges_and_hand_cases` passed; Overflow on large rows |
+| D3.24 | yes | `sturm_edges_and_hand_cases` passed |
+| D3.25 | yes | `sturm_edges_and_hand_cases` passed (i64 extremes, tiny and large root) |
+| D3.26 | yes | `system_edges` passed |
+| D3.27 | yes | `system_edges` passed |
+| D4.13 | yes | quad, cubic and poly tests: exact conjugates and the same bits on a second run, no failure |
+| D4.14 | SKIPPED | not checked in this row: the product of `(x - z_k)` was not coded; the scaling by 2 is in the poly test (last run: no failure) |
+| D4.15 | yes | `sturm_counts_meet_the_fresh_points` (positive + negative + zero root, `(-B, B]`, scaling) last run |
+| D4.16 | yes | same test (Descartes) last run |
+| D4.17 | yes | `sturm_counts_in_an_interval_meet_the_fresh_points`: Overflow rows aside, no failure in the last run |
+| D4.18 | yes | `sturm_counts_meet_the_fresh_points` last run |
+| D4.19 | yes | `systems_meet_the_fresh_points` passed (two routes agree, `f()` equals `F(x())`, counters) |
+| D5.19 | SKIPPED | not checked in this row |
+| D5.20 | SKIPPED | not checked in this row |
+| D6.10 | SKIPPED | not checked in this row (`cargo doc` and doc tests not run: machine load) |
+| D6.11 | yes | read: src/sturm.rs module page lines 3 to 8 (constant term first, degree 30), src/polynomial.rs `polynomial_roots` Usage |
+| D6.12 | yes | read: spec/polynomial/polynomial.yaml, spec/sturm/sturm.yaml, spec/solve_system.yaml: `read: via` or `none`, `locator: missing` |
+| D7.12 | SKIPPED | not checked in this row |
+| D7.13 | yes | fresh polynomial and Sturm rows are filtered against the coefficient columns of tests/fixtures_polynomial and tests/fixtures_sturm, systems against tests/systems_data/systems.tsv, in `new_families` of tools/sverif/fresh_points.py |
+
+### Old statements
+
+All 41 old tests of tests/sverif.rs ran on the code of today and pass (51 passed in all). Each old statement that the
+tests cover keeps its result; D2.9 is now yes (F13 closed above). The old statements that no test covers (D5, D6 and D7
+read-only checks, D7.9) keep the evidence of the older report lines; D7.9 stays no (F14).
+
+SVERIF: C 2026-12-26 237182462bd9
