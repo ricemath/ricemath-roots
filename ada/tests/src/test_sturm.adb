@@ -116,8 +116,6 @@ package body Test_Sturm with SPARK_Mode => Off is
    end Check_Hand;
 
    procedure Check_Intervals
-     (Id : String; C : Coefficients; Field : String; Seen : in out Rows_Seen);
-   procedure Check_Intervals
      (Id : String; C : Coefficients; Field : String; Seen : in out Rows_Seen)
    is
       R : Outcome;
@@ -183,9 +181,6 @@ package body Test_Sturm with SPARK_Mode => Off is
       Assert (R.Status = Overflow, "overflow is a status");
    end Check_Invalid;
 
-   procedure Check_Roots
-     (Id : String; C : Coefficients; Want : Natural; Roots : String;
-      Well : Boolean; Seen : in out Rows_Seen);
    procedure Check_Roots
      (Id : String; C : Coefficients; Want : Natural; Roots : String;
       Well : Boolean; Seen : in out Rows_Seen)
@@ -264,7 +259,6 @@ package body Test_Sturm with SPARK_Mode => Off is
    end Name;
 
    --  The N-th part of S split at Sep (1 is the first); empty when absent.
-   function Part (S : String; Sep : Character; N : Positive) return String;
    function Part (S : String; Sep : Character; N : Positive) return String is
       First : Positive := S'First;
       Stop  : Natural;
@@ -280,7 +274,6 @@ package body Test_Sturm with SPARK_Mode => Off is
               else S (First .. Stop - 1));
    end Part;
 
-   function Parts (S : String; Sep : Character) return Natural;
    function Parts (S : String; Sep : Character) return Natural is
       N : Natural := (if S = "" then 0 else 1);
    begin
