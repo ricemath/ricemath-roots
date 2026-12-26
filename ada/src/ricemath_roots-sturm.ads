@@ -33,7 +33,8 @@ package Ricemath_Roots.Sturm with SPARK_Mode => Off is
       Output_Too_Short,
       Bad_Tolerance,
       Bad_Interval,
-      No_Sign_Change);
+      No_Sign_Change,
+      Refinement_Failed);
    function Text (R : Reason_Kind) return String
    is (case R is
          when None             => "",
@@ -47,7 +48,8 @@ package Ricemath_Roots.Sturm with SPARK_Mode => Off is
          when Output_Too_Short => "output too short",
          when Bad_Tolerance    => "tolerance is NaN or negative",
          when Bad_Interval     => "interval with lo > hi",
-         when No_Sign_Change   => "interval has no sign change");
+         when No_Sign_Change   => "interval has no sign change",
+         when Refinement_Failed => "refinement failed");
    --  Count: a count, a degree or the number of items written. Flag and Value
    --  are for Has_Multiple_Root and Root_Bound.
    type Outcome is record
