@@ -1146,7 +1146,7 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
                 // values the crate sees; the run ends there, as the paths now differ.
                 let e = scipy_step(hal, px, pf, pd1, pd2);
                 if (x - e).abs() <= 4.0 * ulp::<f64>(e) {
-                    own += 1;
+                    own += 1; eprintln!("OWN {id} k{k} {px:e} {pf:e}/{qf:e} {pd1:e}/{qd1:e} {pd2:e}/{qd2:e}");
                     break;
                 }
                 fails.push(format!(
@@ -1186,7 +1186,6 @@ fn newton_follows_the_scipy_iterates() {
 }
 
 #[test]
-#[ignore = "finding F13 of docs/sverif/report.md: the halley step does not follow the scipy rule (correction applied when |adj| >= 1)"]
 fn newton_and_halley_follow_the_scipy_iterates() {
     // D2.9: given the scipy newton iterates of the fresh f64 rows (tools/sverif/fresh_points.py),
     // when newton and halley run from the same x0, then each step is the scipy step within 4 ulp

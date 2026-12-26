@@ -253,7 +253,9 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
 fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
     let (d1, d2) = derivatives;
     let step = fx / d1;
-    let correction = T::ONE - (step * T::HALF) * (d2 / d1);
+    let adj = step * d2 / d1 / (T::ONE + T::ONE);
+    // The Halley correction is valid only when |adj| < 1; else take the Newton step.
+    let correction = if adj.abs() < T::ONE { T::ONE - adj } else { T::ONE };
     if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
         T::NAN
     } else {
