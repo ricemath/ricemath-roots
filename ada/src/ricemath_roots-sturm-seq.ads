@@ -15,6 +15,8 @@ is
 
    function Count_In
      (C                          : Poly;
+      A_Num, A_Den, B_Num, B_Den : Long_Long_Integer;
+      Ctx                        : in out Context) return Natural;
 
    function Make_Pt (P : Int128; S : Natural; Ctx : in out Context) return Pt;
 

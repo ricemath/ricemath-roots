@@ -1,11 +1,9 @@
-with Ricemath_Roots.Sturm.Types;
 with Ricemath_Roots.Sturm.Arith;
 with Ricemath_Roots.Sturm.Poly_Ops;
 
 package body Ricemath_Roots.Sturm.Poly_Load
   with SPARK_Mode => Off
 is
-   use Ricemath_Roots.Sturm.Types;
    use Ricemath_Roots.Sturm.Arith;
    use Ricemath_Roots.Sturm.Poly_Ops;
    procedure Clear_Denominators

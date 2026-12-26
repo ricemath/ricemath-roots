@@ -1,4 +1,3 @@
-with Ricemath_Roots.Sturm.Types;
 with Ricemath_Roots.Sturm.Arith;
 with Ricemath_Roots.Sturm.Poly_Load;
 with Ricemath_Roots.Long_Float_Roots;
@@ -6,7 +5,6 @@ with Ricemath_Roots.Long_Float_Roots;
 package body Ricemath_Roots.Sturm.Refine
   with SPARK_Mode => Off
 is
-   use Ricemath_Roots.Sturm.Types;
    use Ricemath_Roots.Sturm.Arith;
    use Ricemath_Roots.Sturm.Poly_Load;
    function Horner

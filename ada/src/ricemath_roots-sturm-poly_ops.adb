@@ -1,10 +1,8 @@
-with Ricemath_Roots.Sturm.Types;
 with Ricemath_Roots.Sturm.Arith;
 
 package body Ricemath_Roots.Sturm.Poly_Ops
   with SPARK_Mode => Off
 is
-   use Ricemath_Roots.Sturm.Types;
    use Ricemath_Roots.Sturm.Arith;
    function Derivative
      (P : Poly; D : Natural; Ctx : in out Context) return Poly

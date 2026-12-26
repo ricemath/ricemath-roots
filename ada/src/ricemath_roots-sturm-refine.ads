@@ -9,7 +9,15 @@ is
 
    function Refine_One
      (F   : Float_Poly;
+      D   : Natural;
+      Iv  : Interval;
+      Tol : Long_Float;
+      Ctx : in out Context) return Refined_Root;
 
    procedure Refine
      (C         : Coefficients;
+      Intervals : Interval_Array;
+      Tolerance : Long_Float;
+      Roots     : out Refined_Array;
+      Result    : out Outcome);
 end Ricemath_Roots.Sturm.Refine;

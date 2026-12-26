@@ -6,6 +6,9 @@ is
    use Ricemath_Roots.Sturm.Types;
    procedure Clear_Denominators
      (Num, Den : Coefficients;
+      P        : out Poly;
+      Size     : out Natural;
+      Ctx      : in out Context);
 
    function Load (C : Coefficients; Ctx : in out Context) return Poly;
 

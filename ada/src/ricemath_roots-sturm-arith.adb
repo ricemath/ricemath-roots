@@ -1,9 +1,6 @@
-with Ricemath_Roots.Sturm.Types;
-
 package body Ricemath_Roots.Sturm.Arith
   with SPARK_Mode => Off
 is
-   use Ricemath_Roots.Sturm.Types;
    function Add (A, B : Int128; Ctx : in out Context) return Int128 is
       R : Int128 := 0;
    begin

@@ -1,4 +1,3 @@
-with Ricemath_Roots.Sturm.Types;
 with Ricemath_Roots.Sturm.Arith;
 with Ricemath_Roots.Sturm.Poly_Ops;
 with Ricemath_Roots.Sturm.Poly_Load;
@@ -6,7 +5,6 @@ with Ricemath_Roots.Sturm.Poly_Load;
 package body Ricemath_Roots.Sturm.Seq
   with SPARK_Mode => Off
 is
-   use Ricemath_Roots.Sturm.Types;
    use Ricemath_Roots.Sturm.Arith;
    use Ricemath_Roots.Sturm.Poly_Ops;
    use Ricemath_Roots.Sturm.Poly_Load;
