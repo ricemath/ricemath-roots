@@ -9,6 +9,7 @@ Changes after the last release:
 
 - The C library and Python (ctypes) have the real root count and isolation functions of `ricemath_roots::sturm` (`rm_roots_count_real_roots`, `rm_roots_real_roots` and others; new status 8 `RM_ROOTS_OVERFLOW`).
 - The real root count and isolation functions are also in Java, C#, Perl, Fortran, MATLAB and Octave, R and COBOL (`roots_count_real_roots` in R; none for `sturm_sequence` and `square_free_part`).
+- The real root count and isolation functions are now in Go (`CountRealRoots`, `RealRoots` and the 10 others, a native port).
 - The polynomial roots (`quadratic_roots`, `cubic_roots`, `polynomial_roots`, `polynomial_root_errors`, `polynomial_roots_work_len`) are now in Go, Ada, JavaScript and WebAssembly and the Excel add-in.
 - The source rule of the owner (2026-12-25) is in `AGENTS.md`, section 1: only public academic papers, government publications and open source works with a licence that fits MIT OR Apache-2.0; no paid standard. No result changed.
 - The crates.io package includes the `benches/` folder, and the gate checks that every named bench, test and example of `Cargo.toml` is in the package file list.
