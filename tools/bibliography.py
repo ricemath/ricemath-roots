@@ -1,4 +1,6 @@
-"""Source register of the public functions: --check finds a gap or a stale file, --write makes the files.
+"""Source register of the public functions.
+
+--check finds a gap or a stale file, --write makes the files.
 
 Reads docs/bibliography/works.toml, docs/bibliography/functions.toml, docs/methods/*.md,
 docs/missing-citations.txt and docs/bibliography/first-gaps.txt. Standard library only.
@@ -83,6 +85,7 @@ class Register:
     """The register files of one repository root."""
 
     def __init__(self, root: Path) -> None:
+        """Read the register files under root."""
         self.root = root
         self.faults: list[str] = []
         self.fns = public_functions(root)
@@ -109,7 +112,7 @@ class Register:
             return False
         kind = e.get("kind")
         if kind == "same-as":
-            return self.complete(e.get("of", ""), seen + (name,))
+            return self.complete(e.get("of", ""), (*seen, name))
         text = self.section(e)
         if text is None:
             return False
@@ -117,8 +120,12 @@ class Register:
             return "Definition:" in text
         if kind == "derived":
             return "Derivation:" in text
-        return any(r.get("read") in ("direct", "via") and r.get("locator") not in (None, "", "missing")
-                   and r.get("role") != "see-also" for r in e.get("refs", []))
+        return any(
+            r.get("read") in ("direct", "via")
+            and r.get("locator") not in (None, "", "missing")
+            and r.get("role") != "see-also"
+            for r in e.get("refs", [])
+        )
 
     def check(self) -> list[str]:
         """Return the faults of the register."""
@@ -146,7 +153,7 @@ class Register:
                          f" add `{name}<TAB>reason` or finish the entry")
 
     def check_gaps(self) -> None:
-        """The gap lists name real functions and only get shorter."""
+        """Check that the gap lists name real functions and only get shorter."""
         f = self.faults
         for name in self.gaps:
             if self.complete(name):
@@ -203,10 +210,10 @@ class Register:
                     for r in e.get("refs", []) if r.get("work") == key] or [0])
 
     def check_specs(self) -> None:
-        """A spec citation with `work:` may not read more than the register."""
+        """Check that a spec citation with `work:` does not read more than the register."""
         for path in sorted((self.root / "spec").rglob("*.yaml")):
             work = read = None
-            for line in path.read_text(encoding="utf-8").splitlines() + ["  - source:"]:
+            for line in [*path.read_text(encoding="utf-8").splitlines(), "  - source:"]:
                 if line.startswith("  - source:"):
                     if work is not None and RANK.get(read or "none", 0) > self.register_read(work):
                         self.faults.append(f"{path.name}: citation of {work} says read {read};"
@@ -224,7 +231,9 @@ class Register:
 
     def users(self, key: str) -> list[str]:
         """Return the functions that have a ref to a work."""
-        return sorted(n for n, e in self.entries.items() if any(r.get("work") == key for r in e.get("refs", [])))
+        return sorted(
+            n for n, e in self.entries.items() if any(r.get("work") == key for r in e.get("refs", []))
+        )
 
     def ref_text(self, r: dict) -> str:
         """Return one plain line for a ref."""
@@ -259,8 +268,7 @@ class Register:
             lines.extend((f"Same method as [`{self.item_path(e['of'])}()`]; see its sources.", ""))
         body = []
         if e["kind"] != "same-as":
-            for r in e.get("refs", []):
-                body.append("- " + self.ref_text(r))
+            body.extend("- " + self.ref_text(r) for r in e.get("refs", []))
             if not e.get("refs"):
                 what = "definition" if e["kind"] == "definition" else "derivation"
                 body.append(f"- No outside source: {e['kind']} (the {what} is in the method page).")
@@ -269,7 +277,7 @@ class Register:
             body.append(f"- Gap: {self.gaps[name]}")
         if e.get("note"):
             body.append(f"- Note: {e['note']}")
-        return lines + (["```text"] + body + ["```"] if body else [])
+        return lines + (["```text", *body, "```"] if body else [])
 
     def outputs(self) -> tuple[dict[Path, str], str]:
         """Return the generated files and the README line."""
@@ -280,32 +288,45 @@ class Register:
                       "year": str(w.get("year", ""))}
             for k, b in (("container", "journal" if kind == "article" else "howpublished"),
                          ("volume", "volume"), ("issue", "number"), ("pages", "pages"),
-                         ("publisher", "publisher"), ("edition", "edition"), ("doi", "doi"), ("url", "url")):
+                         ("publisher", "publisher"), ("edition", "edition"), ("doi", "doi"),
+                         ("url", "url")):
                 if w.get(k):
                     fields[b] = str(w[k])
             body = ",\n".join(f"  {k} = {{{v}}}" for k, v in fields.items() if v)
             bib.append(f"@{kind}{{{key},\n{body}\n}}\n")
-        intro = ("Each work below has the functions that use it and what was read. A work with the state"
-                 ' "nobody read it" is not a source yet: its functions are in the gap list. This page is made by'
-                 " `tools/bibliography.py --write`.")
+        intro = (
+            "Each work below has the functions that use it and what was read. A work with the state"
+            ' "nobody read it" is not a source yet: its functions are in the gap list.'
+            " This page is made by `tools/bibliography.py --write`."
+        )
         page = ["# Bibliography", "", intro, ""]
         for key, w in sorted(self.works.items()):
-            page += [f"## {key}", "", f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
-                     + "".join(f" {w[k]}." for k in ("container", "publisher") if w.get(k))
-                     + (f" doi {w['doi']}." if w.get("doi") else ""), "",
-                     f"Checked: {w['checked']}.", ""]
-            reads = {r["read"] for e in self.entries.values() for r in e.get("refs", []) if r["work"] == key}
-            plain = ("read directly by the authors of the code" if "direct" in reads else
-                     "not read; only taken from another source" if "via" in reads else "nobody read it")
-            page += [f"Read state: {plain}.", "", "Used by: " + (", ".join(f"`{n}`" for n in self.users(key)) or "no function") + ".", ""]
+            cite = (
+                f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
+                + "".join(f" {w[k]}." for k in ("container", "publisher") if w.get(k))
+                + (f" doi {w['doi']}." if w.get("doi") else "")
+            )
+            page += [f"## {key}", "", cite, "", f"Checked: {w['checked']}.", ""]
+            reads = {
+                r["read"] for e in self.entries.values() for r in e.get("refs", []) if r["work"] == key
+            }
+            plain = (
+                "read directly by the authors of the code" if "direct" in reads else
+                "not read; only taken from another source" if "via" in reads else "nobody read it"
+            )
+            used = ", ".join(f"`{n}`" for n in self.users(key)) or "no function"
+            page += [f"Read state: {plain}.", "", "Used by: " + used + ".", ""]
         done = sum(1 for n in self.fns if self.complete(n))
-        stats = (f"Source register: {done} of {len(self.fns)} public functions show a complete source and"
-                 f" method; the others are in the gap list. See the [bibliography]({LINK}docs/pages/bibliography.md).")
+        stats = (
+            f"Source register: {done} of {len(self.fns)} public functions show a complete source and"
+            " method; the others are in the gap list."
+            f" See the [bibliography]({LINK}docs/pages/bibliography.md)."
+        )
         return {self.root / "docs/bibliography/works.bib": "\n".join(bib),
                 self.root / "docs/pages/bibliography.md": "\n".join(page).rstrip() + "\n"}, stats
 
     def edited(self) -> dict[Path, str]:
-        """Return the new text of the files edited in place (rustdoc, functions.md, README.md)."""
+        """Return the new text of the files edited in place (rustdoc, functions.md, README)."""
         gen, stats = self.outputs()
         out = gen.copy()
         for name, (path, i) in sorted(self.fns.items(), key=lambda kv: (str(kv[1][0]), -kv[1][1])):
@@ -326,7 +347,7 @@ class Register:
         return out
 
     def with_refs(self, text: str, name: str, i: int) -> str:
-        """Return the file text with the `# References` doc part of the function at line i replaced."""
+        """Return the file text with the `# References` part of the function at line i replaced."""
         lines = text.split("\n")
         m = FN_RE.match(lines[i])
         ind = m.group(1) if m else ""
@@ -350,7 +371,7 @@ class Register:
         """Put a `**Sources:**` line at the end of each function section of functions.md."""
         lines = text.split("\n")
         out, i = [], 0
-        heads = [k for k, l in enumerate(lines) if l.startswith("#")]
+        heads = [k for k, ln in enumerate(lines) if ln.startswith("#")]
         while i < len(lines):
             m = re.match(r"### (\S+)$", lines[i])
             if not m or (self.entry(m.group(1)) is None and m.group(1) not in self.gaps):
@@ -359,7 +380,7 @@ class Register:
                 i += 1
                 continue
             nxt = next((h for h in heads if h > i), len(lines))
-            body = [l for l in lines[i:nxt] if not l.startswith("**Sources:**")]
+            body = [ln for ln in lines[i:nxt] if not ln.startswith("**Sources:**")]
             while body and not body[-1].strip():
                 body.pop()
             name = m.group(1)
@@ -369,11 +390,13 @@ class Register:
             elif e["kind"] == "same-as":
                 s = f"same method as `{e['of']}`."
             else:
-                s = "; ".join(self.ref_text(r) for r in e.get("refs", [])) or f"{e['kind']}, derived in the method page"
+                s = "; ".join(self.ref_text(r) for r in e.get("refs", [])) or (
+                    f"{e['kind']}, derived in the method page"
+                )
                 s += f". Method: `{e['method']}`."
             if name in self.gaps:
                 s += f" Gap: {self.gaps[name]}."
-            out += body + ["", f"**Sources:** {s}", ""]
+            out += [*body, "", f"**Sources:** {s}", ""]
             i = nxt
         return "\n".join(out)
 
@@ -387,7 +410,10 @@ class Register:
 
 def main(argv: list[str]) -> int:
     """Run --check or --write; return the exit code."""
-    root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path(__file__).resolve().parent.parent
+    if "--root" in argv:
+        root = Path(argv[argv.index("--root") + 1])
+    else:
+        root = Path(__file__).resolve().parent.parent
     if "--write" in argv:
         reg = Register(root)
         for path, text in reg.edited().items():
