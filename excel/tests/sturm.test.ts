@@ -68,7 +68,7 @@ function overflowOr<T>(fn: () => T): T | null {
   try {
     return fn();
   } catch (e) {
-    if (e instanceof Error && /roots error \(overflow\)/.test(e.message)) {
+    if (e instanceof Error && e.message.includes("roots error (overflow)")) {
       return null;
     }
     throw e;
