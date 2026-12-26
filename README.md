@@ -1194,7 +1194,7 @@ These counts are not timing benchmarks. [docs/validation](https://github.com/ric
 | `itp` | 5467 (204) | 4128 (193) |
 | `ridders` | 5701 (204) | 4251 (193) |
 | `newton` | 5515 (157) | 3542 (147) |
-| `halley` | 2616 (157) | 2711 (147) |
+| `halley` | 2589 (157) | 2700 (147) |
 
 See also the [release checklist](https://github.com/ricemath/ricemath-roots/blob/main/docs/release-checklist-0.1.md).
 

@@ -71,8 +71,14 @@ begin
                   X := Midpoint (S.Lo, S.Hi);
                else
                   Step := Fx / D1;
-                  C := 1.0 - (Step * 0.5) * (D2 / D1);
-                  X := X - Step / C;
+                  C := Step * D2 / D1 / 2.0;
+                  --  The Halley correction is valid only when |C| < 1;
+                  --  else take the Newton step.
+                  if abs C < 1.0 then
+                     X := X - Step / (1.0 - C);
+                  else
+                     X := X - Step;
+                  end if;
                end if;
                Old := Prev;
                Prev := Width;
