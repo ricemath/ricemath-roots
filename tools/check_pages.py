@@ -3,6 +3,8 @@
 Standard library only. Usage: python3 -I tools/check_pages.py [--self-test]
 """
 
+from collections.abc import Mapping
+from itertools import chain
 import re
 import sys
 from pathlib import Path
@@ -112,7 +114,7 @@ def check_functions(text: str, funcs: list[str]) -> tuple[list[str], dict[str, s
 def check_user_page(
     text: str,
     funcs: list[str],
-    paras: dict[str, str | None],
+    paras: Mapping[str, str | None],
     *,
     notes: bool = True,
     languages: str = LANGUAGES,
@@ -161,7 +163,7 @@ def run() -> list[str]:
     if not funcs:
         return ["src/lib.rs: no public function found"]
     fn_text = Path("docs/pages/functions.md").read_text(encoding="utf-8")
-    extra = sorted({f for v in EXTRA_FUNCS.values() for f in v} - set(funcs))
+    extra = sorted(set(chain.from_iterable(EXTRA_FUNCS.values())) - set(funcs))
     faults, paras = check_functions(fn_text, sorted({*funcs, *extra}))
     out = [f"docs/pages/functions.md: {f}" for f in faults]
     for p in INSTALL_PAGES:
