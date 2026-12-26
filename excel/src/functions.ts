@@ -182,7 +182,14 @@ export function countRealRootsInRational(
   bDen: number,
 ): number {
   return call(() =>
-    engine().countRealRootsInRational(whole(numerators), whole(denominators), aNum, aDen, bNum, bDen),
+    engine().countRealRootsInRational(
+      whole(numerators),
+      whole(denominators),
+      aNum,
+      aDen,
+      bNum,
+      bDen,
+    ),
   );
 }
 
