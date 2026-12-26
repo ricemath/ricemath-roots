@@ -340,6 +340,7 @@ func signAt(p spoly, x pt) (int, error) {
 			return p[d].Sign(), nil
 		}
 		return -p[d].Sign(), nil
+	case ratPt:
 	}
 	acc := new(big.Int).Set(p[d])
 	qp := big.NewInt(1)
@@ -778,49 +779,75 @@ func RefineRealRoots(c []int64, intervals []Interval, tolerance float64) ([]Refi
 	opts := Options[float64]{Xtol: tolerance, Rtol: 2 * 0x1p-52, MaxIter: 200}
 	out := make([]RefinedRoot, 0, len(intervals))
 	for _, iv := range intervals {
-		lo, hi := iv.Lo, iv.Hi
-		if math.IsNaN(lo) || math.IsNaN(hi) || lo > hi {
-			return nil, bad("interval with lo > hi")
+		r, err := refineOne(f, iv, opts)
+		if err != nil {
+			return nil, err
 		}
-		fhi := sturmHorner(f, hi)
-		if isZero(hi-lo) || isZero(fhi) {
-			out = append(out, RefinedRoot{hi, 0})
-			continue
-		}
-		if isZero(sturmHorner(f, lo)) {
-			found, ok := 0.0, false
-			for range 200 {
-				m := lo/2 + hi/2
-				fm := sturmHorner(f, m)
-				if isZero(fm) {
-					found, ok = m, true
-					break
-				}
-				if (fm < 0) != (fhi < 0) {
-					lo = m
-					break
-				}
-				hi, fhi = m, fm
-			}
-			if ok {
-				out = append(out, RefinedRoot{found, 0})
-				continue
-			}
-		}
-		r, err := Brent(func(x float64) float64 { return sturmHorner(f, x) }, lo, hi, opts)
-		var il *IterationLimitError[float64]
-		switch {
-		case err == nil:
-			out = append(out, RefinedRoot{r.Root, r.Bracket[1] - r.Bracket[0]})
-		case errors.As(err, &il):
-			out = append(out, RefinedRoot{il.Best, il.Bracket[1] - il.Bracket[0]})
-		case errors.Is(err, ErrNoSignChange):
-			return nil, bad("interval has no sign change")
-		default:
-			return nil, bad("refinement failed")
-		}
+		out = append(out, r)
 	}
 	return out, nil
+}
+
+// bisectZeroLo handles an interval whose low end is an exact root of f.
+func bisectZeroLo(f []float64, lo, hi, fhi float64) (float64, bool) {
+	for range 200 {
+		m := lo/2 + hi/2
+		fm := sturmHorner(f, m)
+		if isZero(fm) {
+			return m, true
+		}
+		if (fm < 0) != (fhi < 0) {
+			return 0, false
+		}
+		hi, fhi = m, fm
+	}
+	return 0, false
+}
+
+func refineOne(f []float64, iv Interval, opts Options[float64]) (RefinedRoot, error) {
+	lo, hi := iv.Lo, iv.Hi
+	if math.IsNaN(lo) || math.IsNaN(hi) || lo > hi {
+		return RefinedRoot{}, bad("interval with lo > hi")
+	}
+	fhi := sturmHorner(f, hi)
+	if isZero(hi-lo) || isZero(fhi) {
+		return RefinedRoot{hi, 0}, nil
+	}
+	if isZero(sturmHorner(f, lo)) {
+		if m, ok := bisectZeroLo(f, lo, hi, fhi); ok {
+			return RefinedRoot{m, 0}, nil
+		}
+		// Not found: the original loop narrowed lo before Brent.
+		lo = narrowLo(f, lo, hi, fhi)
+	}
+	r, err := Brent(func(x float64) float64 { return sturmHorner(f, x) }, lo, hi, opts)
+	var il *IterationLimitError[float64]
+	switch {
+	case err == nil:
+		return RefinedRoot{r.Root, r.Bracket[1] - r.Bracket[0]}, nil
+	case errors.As(err, &il):
+		return RefinedRoot{il.Best, il.Bracket[1] - il.Bracket[0]}, nil
+	case errors.Is(err, ErrNoSignChange):
+		return RefinedRoot{}, bad("interval has no sign change")
+	default:
+		return RefinedRoot{}, bad("refinement failed")
+	}
+}
+
+// narrowLo replays the bisection of bisectZeroLo and returns the lo it ends with.
+func narrowLo(f []float64, lo, hi, fhi float64) float64 {
+	for range 200 {
+		m := lo/2 + hi/2
+		fm := sturmHorner(f, m)
+		if isZero(fm) {
+			return lo
+		}
+		if (fm < 0) != (fhi < 0) {
+			return m
+		}
+		hi, fhi = m, fm
+	}
+	return lo
 }
 
 // RealRoots isolates and refines every distinct real root of c, in increasing order.
