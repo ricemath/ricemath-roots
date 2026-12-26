@@ -7,6 +7,7 @@
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
+pub mod sturm;
 use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
