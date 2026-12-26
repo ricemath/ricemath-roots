@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate the JNI layer of the Android package from the public C header.
 
 Writes android/src/main/c/ricemath_roots_jni.c and
