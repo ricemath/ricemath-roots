@@ -30,6 +30,7 @@ NOT_OFFERED = re.compile(
 
 
 def camel(symbol: str) -> str:
+    """Give the camel-case Kotlin name of a C symbol."""
     parts = symbol.removeprefix("rm_roots_").split("_")
     return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
 
@@ -47,7 +48,8 @@ def read_header() -> tuple[list[tuple[str, ...]], dict[str, list[tuple[str, ...]
 
 def digest(functions: list[tuple[str, ...]], structs: dict[str, list[tuple[str, ...]]]) -> str:
     """Hash the declarations of the header."""
-    canon = repr([(r, n, " ".join(a.split())) for r, n, a in functions]) + repr(sorted(structs.items()))
+    canon = repr([(r, n, " ".join(a.split())) for r, n, a in functions])
+    canon += repr(sorted(structs.items()))
     return hashlib.sha256(canon.encode()).hexdigest()
 
 
@@ -72,12 +74,14 @@ class Gen:
                      "rm_roots_system_options_f32"):
             flds = self.fields(name)
             n = len(flds)
-            out.append(f"static void rmj_get_{name[9:]}(JNIEnv *env, jdoubleArray a, {name} *o) {{\n"
+            out.append(f"static void rmj_get_{name[9:]}(JNIEnv *env, jdoubleArray a,"
+                       f" {name} *o) {{\n"
                        f"    double v[{n}];\n    memset(o, 0, sizeof *o);\n"
                        f"    (*env)->GetDoubleArrayRegion(env, a, 0, {n}, v);\n"
                        f"    if ((*env)->ExceptionCheck(env)) return;")
             for i, (t, f) in enumerate(flds):
-                out.append(f"    o->{f} = " + (f"rmj_u32(v[{i}])" if t == "uint32_t" else f"({t})v[{i}]") + ";")
+                value = f"rmj_u32(v[{i}])" if t == "uint32_t" else f"({t})v[{i}]"
+                out.append(f"    o->{f} = " + value + ";")
             out.append("}\n")
         for name in ("rm_roots_options", "rm_roots_options_f32", "rm_roots_system_options",
                      "rm_roots_system_options_f32", "rm_roots_result", "rm_roots_result_f32",
@@ -85,7 +89,8 @@ class Gen:
                      "rm_roots_system_result_f32"):
             flds = self.fields(name)
             n = len(flds)
-            out.append(f"static void rmj_put_{name[9:]}(JNIEnv *env, jdoubleArray a, const {name} *o) {{\n"
+            out.append(f"static void rmj_put_{name[9:]}(JNIEnv *env, jdoubleArray a,"
+                       f" const {name} *o) {{\n"
                        f"    double v[{n}];")
             for i, (_, f) in enumerate(flds):
                 out.append(f"    v[{i}] = (double)o->{f};")
@@ -93,17 +98,19 @@ class Gen:
         for name in ("rm_roots_error", "rm_roots_error_f32"):
             flds = self.fields(name)
             n = len(flds)
-            out.append(f"static void rmj_put_{name[9:]}(JNIEnv *env, jdoubleArray a, jbyteArray reason,\n"
+            out.append(f"static void rmj_put_{name[9:]}(JNIEnv *env, jdoubleArray a,"
+                       f" jbyteArray reason,\n"
                        f"    const {name} *o) {{\n    double v[{n}];")
             for i, (_, f) in enumerate(flds):
                 out.append(f"    v[{i}] = (double)o->{f};")
             out.append(f"    (*env)->SetDoubleArrayRegion(env, a, 0, {n}, v);\n"
                        "    if ((*env)->ExceptionCheck(env)) return;\n"
-                       "    (*env)->SetByteArrayRegion(env, reason, 0, 64, (const jbyte *)o->reason);\n}\n")
+                       "    (*env)->SetByteArrayRegion(env, reason, 0, 64,"
+                       " (const jbyte *)o->reason);\n}\n")
         return "\n".join(out)
 
 
-PREAMBLE = r"""
+PREAMBLE = (r"""
 typedef struct rmj_ctx {
     JNIEnv *env;
     jobject fn, jac;
@@ -113,7 +120,8 @@ typedef struct rmj_ctx {
     jthrowable err;
 } rmj_ctx;
 
-/* The exception of a callback is kept, the solve is stopped, and the exception is thrown after the call. */
+/* The exception of a callback is kept, the solve is stopped, and the exception is thrown """
+r"""after the call. */
 static void rmj_catch(rmj_ctx *c) {
     c->err = (*c->env)->ExceptionOccurred(c->env);
     (*c->env)->ExceptionClear(c->env);
@@ -126,7 +134,8 @@ static int rmj_bind(rmj_ctx *c, jobject fn, const char *sig, jmethodID *mid) {
     return *mid != NULL;
 }
 
-/* A count outside the range of uint32_t becomes the largest value, so the C cast has no undefined case. */
+/* A count outside the range of uint32_t becomes the largest value, so the C cast has no """
+r"""undefined case. */
 static uint32_t rmj_u32(double v) {
     return (v >= 0.0 && v <= 4294967295.0) ? (uint32_t)v : 4294967295u;
 }
@@ -135,7 +144,7 @@ static void rmj_oom(JNIEnv *env) {
     jclass k = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
     if (k != NULL) (*env)->ThrowNew(env, k, "work area");
 }
-"""
+""")
 
 TYPES = {
     "": ("double", "jdouble", "Double", "D", "DoubleArray", "Double"),
@@ -146,7 +155,7 @@ TYPES = {
 def trampolines() -> str:
     """Give the C trampolines that call back into Kotlin."""
     out = []
-    for suf, (ct, jt, jn, sg, _, _) in TYPES.items():
+    for suf, (ct, jt, jn, _, _, _) in TYPES.items():
         out.append(f"""static {ct} rmj_fn{suf}({ct} x, void *p) {{
     rmj_ctx *c = p;
     {jt} r;
@@ -159,7 +168,8 @@ def trampolines() -> str:
         for k, outs in (("d1", ("v", "d1")), ("d2", ("v", "d1", "d2"))):
             params = "".join(f", {ct} *{o}" for o in ("value", "d1", "d2")[: len(outs)])
             body = "".join(f"    *{o} = NAN;\n" for o in ("value", "d1", "d2")[: len(outs)])
-            copy = "".join(f"    *{o} = b[{i}];\n" for i, o in enumerate(("value", "d1", "d2")[: len(outs)]))
+            names = ("value", "d1", "d2")[: len(outs)]
+            copy = "".join(f"    *{o} = b[{i}];\n" for i, o in enumerate(names))
             out.append(f"""static void rmj_{k}{suf}({ct} x, void *p{params}) {{
     rmj_ctx *c = p;
     {ct} b[3];
@@ -170,7 +180,8 @@ def trampolines() -> str:
     if ((*c->env)->ExceptionCheck(c->env)) {{ rmj_catch(c); return; }}
 {copy}}}
 """)
-        out.append(f"""static int32_t rmj_sys_call{suf}(rmj_ctx *c, jobject fn, jmethodID mid, const {ct} *x, {ct} *out,
+        out.append(f"""static int32_t rmj_sys_call{suf}(rmj_ctx *c, jobject fn, jmethodID \
+mid, const {ct} *x, {ct} *out,
     jint nout) {{
     {ct} b[2500];
     jboolean ok;
@@ -240,7 +251,8 @@ def solver_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
     body += ["    (void)cls;", "    memset(&c, 0, sizeof c);", "    c.env = env;", "    c.fn = f;",
              f"    if (!{bind}) return 0;" + ("\n" + setup.rstrip("\n") if setup else "")]
     if shape == "result":
-        body.append(f"    rmj_get_options{suf}(env, opts, &o);\n    if ((*env)->ExceptionCheck(env)) return 0;")
+        body.append(f"    rmj_get_options{suf}(env, opts, &o);\n"
+                    "    if ((*env)->ExceptionCheck(env)) return 0;")
     body.append("    memset(&r, 0, sizeof r);\n    memset(&e, 0, sizeof e);")
     call_args = ", ".join(call)
     body.append(f"    st = {symbol}({call_args});")
@@ -276,7 +288,8 @@ def system_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
         "&c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e)"
     jbind = ""
     if jac:
-        jbind = (f'    c.jac = jacobian;\n    if (!rmj_bind(&c, jacobian, "([{sg}[{sg})Z", &c.mid_jac)) return 0;\n')
+        jbind = (f'    c.jac = jacobian;\n'
+                 f'    if (!rmj_bind(&c, jacobian, "([{sg}[{sg})Z", &c.mid_jac)) return 0;\n')
     body = f"""JNIEXPORT jint JNICALL {JNI}{name}(JNIEnv *env, jclass cls, {', '.join(args)}) {{
     rmj_ctx c;
     {ct} xb[50], fxb[50], sb[50], tb[50];
@@ -343,7 +356,8 @@ def misc_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
     if m["optdef"]:
         suf = "_f32" if m["of32"] else ""
         struct = ("rm_roots_system_options" if "system" in symbol else "rm_roots_options") + suf
-        g.c.append(f"""JNIEXPORT jint JNICALL {JNI}{name}(JNIEnv *env, jclass cls, jdoubleArray out) {{
+        g.c.append(f"""JNIEXPORT jint JNICALL {JNI}{name}(JNIEnv *env, jclass cls, \
+jdoubleArray out) {{
     {struct} o;
     int32_t st;
     (void)cls;
@@ -363,7 +377,8 @@ def misc_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
 """)
         g.kt.append(f"    @JvmStatic external fun {name}(n: Int): Long")
     elif m["misc"] == "status_name":
-        g.c.append(f"""JNIEXPORT jstring JNICALL {JNI}{name}(JNIEnv *env, jclass cls, jint status) {{
+        g.c.append(f"""JNIEXPORT jstring JNICALL {JNI}{name}(JNIEnv *env, jclass cls, jint \
+status) {{
     (void)cls;
     return (*env)->NewStringUTF(env, {symbol}((int32_t)status));
 }}
@@ -415,7 +430,8 @@ def generate() -> dict[Path, str]:
 // Header declarations sha256: {sha}
 package com.ricemath.roots.android
 
-/** The JNI entry points. Arrays carry the records of the C header as doubles; see tools/gen_jni.py. */
+/** The JNI entry points. Arrays carry the records of the C header as doubles; see \
+tools/gen_jni.py. */
 internal object Native {{
     init {{
         System.loadLibrary("ricemath_roots_jni")
@@ -428,7 +444,8 @@ internal object Native {{
 def main() -> None:
     """Write the generated files, or check them with --check."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--check", action="store_true", help="fail when a generated file is not current")
+    ap.add_argument("--check", action="store_true",
+                    help="fail when a generated file is not current")
     args = ap.parse_args()
     bad = False
     for path, text in generate().items():
@@ -436,9 +453,11 @@ def main() -> None:
             old = path.read_text() if path.exists() else ""
             if old != text:
                 bad = True
-                sys.stderr.write("".join(difflib.unified_diff(
-                    old.splitlines(True), text.splitlines(True), str(path), "generated", n=1))[:2000])
-                sys.stderr.write(f"gen_jni.py: {path.relative_to(ROOT)} is not current; run tools/gen_jni.py\n")
+                diff = difflib.unified_diff(old.splitlines(keepends=True),
+                                            text.splitlines(keepends=True), str(path), "generated", n=1)
+                sys.stderr.write("".join(diff)[:2000])
+                sys.stderr.write(f"gen_jni.py: {path.relative_to(ROOT)} is not current; "
+                                 "run tools/gen_jni.py\n")
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
