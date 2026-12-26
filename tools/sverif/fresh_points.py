@@ -337,12 +337,17 @@ def system_rows(mp: Any, rnd: Any) -> list[str]:
 
 
 def new_families(date: str) -> None:
-    """Add the rows of the families added since 2026-12-09 to the tsv, keeping the old rows."""
+    """Add the rows of the families added since 2026-12-09 to the tsv, at 50 digits."""
+    mpmath = importlib.import_module("mpmath")
+    with mpmath.workdps(50):
+        write_new_families(mpmath, date)
+
+
+def write_new_families(mpmath: Any, date: str) -> None:
+    """Draw the rows of the new families and keep the old rows of the tsv."""
     import random
 
-    mpmath = importlib.import_module("mpmath")
     mp = mpmath.mp
-    mp.dps = 50  # noqa: V107
     rnd = random.Random(20261226)
     seen: set[str] = set()
     for name in (
