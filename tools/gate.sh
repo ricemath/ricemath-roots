@@ -44,7 +44,7 @@ require_target() {
 # required files, and a gzip tar archive of the listed files stays far below the 10 MB limit.
 check_package() {
   local list
-  list=$(cargo package --list --allow-dirty --offline) \
+  list=$(cargo package --list --allow-dirty --offline --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"') \
     || fail "crates.io package: cargo package --list failed"
   python3 -I - "$list" <<'PY'
 import os
@@ -298,9 +298,8 @@ step "crate package: tests run from the unpacked package (no python3, node or gi
 # A user who downloads the crate and runs `cargo test` must see green tests. The package is unpacked
 # in a new temporary folder outside the repository and tested there with a PATH of only cargo, rustc,
 # cc, gcc, ld, as and ar, plus stubs of python3, node and git that end with 127. Only python3 and bash
-# builtins make the files: the gate may run with a thin PATH. While ricemath-core is not on
-# crates.io, `cargo package` cannot resolve it offline: then the folder is built from the file list
-# of `cargo package --list` with the vendored copy of ricemath-core (the same files, same tests).
+# builtins make the files: the gate may run with a thin PATH. ricemath-core 0.1.3 is not on
+# crates.io yet: cargo is called with --config patch.crates-io.ricemath-core.path (proved way).
 python3 -I - "$PWD" <<'PY'
 import os
 import re
@@ -313,6 +312,7 @@ import tempfile
 from pathlib import Path
 
 repo = Path(sys.argv[1]).resolve()
+PATCH = 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
 
 
 def die(message):
@@ -329,35 +329,22 @@ def unpack(tmp):
     """Return the folder of the unpacked package of ricemath-roots."""
     for old in (repo / "target" / "package").glob("ricemath-roots-*.crate"):
         old.unlink()
-    made = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], repo)
+    made = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline", "--config", PATCH], repo)
     src = tmp / "unpacked"
     src.mkdir()
-    if made.returncode == 0:
-        crates = sorted((repo / "target" / "package").glob("ricemath-roots-*.crate"))
-        if len(crates) != 1:
-            die(f"expected exactly one .crate file, found {len(crates)}")
-        with tarfile.open(crates[0]) as tar:
-            tar.extractall(src, filter="data")
-        folders = [p for p in src.iterdir() if p.is_dir()]
-        if len(folders) != 1:
-            die("the .crate file must hold one folder")
-        return folders[0]
-    if "no matching package named `ricemath-core`" not in made.stdout:
+    if made.returncode != 0:
         die("cargo package failed:\n" + made.stdout)
-    print("note: ricemath-core is not on crates.io: the folder is built from the package file list")
-    listed = run(["cargo", "package", "--list", "--allow-dirty", "--offline"], repo)
-    if listed.returncode != 0:
-        die("cargo package --list failed:\n" + listed.stdout)
-    folder = src / "ricemath-roots"
-    for rel in listed.stdout.split():
-        if (repo / rel).is_file():
-            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(repo / rel, folder / rel)
-    shutil.copytree(repo / "vendor/generated/num-core", folder / "vendor/generated/num-core")
-    manifest = folder / "Cargo.toml"
-    text = manifest.read_text()
-    manifest.write_text(re.sub(r"^(members|exclude) = .*\n", "", text, flags=re.M))
-    return folder
+    crates = sorted((repo / "target" / "package").glob("ricemath-roots-*.crate"))
+    if len(crates) != 1:
+        die(f"expected exactly one .crate file, found {len(crates)}")
+    with tarfile.open(crates[0]) as tar:
+        tar.extractall(src, filter="data")
+    folders = [p for p in src.iterdir() if p.is_dir()]
+    if len(folders) != 1:
+        die("the .crate file must hold one folder")
+    # This copy is only for this test: cargo does not use [patch.crates-io] of a package manifest.
+    shutil.copytree(repo / "vendor/generated/num-core", folders[0] / "vendor/generated/num-core")
+    return folders[0]
 
 
 def thin_path(tmp):
@@ -383,7 +370,7 @@ try:
     env = dict(os.environ)
     env["PATH"] = str(thin_path(tmp))
     env["CARGO_TARGET_DIR"] = str(repo / "target" / "package-test")
-    result = run(["cargo", "test", "--offline", "-j", "2"], folder, env)
+    result = run(["cargo", "test", "--offline", "-j", "2", "--config", PATCH], folder, env)
     if result.returncode != 0:
         print(result.stdout)
         die("cargo test failed in the unpacked package")
