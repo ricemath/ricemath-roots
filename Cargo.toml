@@ -13,6 +13,14 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/benches/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    # Tests of the repository itself read files or start programs (python3, node, git) that a
+    # user does not get with the package. They run in tools/gate.sh, not in the package.
+    "!/tests/ada_manifest.rs", "!/tests/benchmarks_doc.rs", "!/tests/c_archives.rs",
+    "!/tests/c-archives/**", "!/tests/bibliography/**", "!/tests/catalog_fixture_gate.rs",
+    "!/tests/doc_guide_pages.rs", "!/tests/matlab_coverage.rs", "!/tests/package_descriptions.rs",
+    "!/tests/package_versions.rs", "!/tests/registry_text.rs", "!/tests/release_workflow.rs",
+    "!/tests/sverif_bindings.rs", "!/tests/validation_pages.rs",
+    "!/tests/validation_report_coverage.rs",
 ]
 
 [features]
