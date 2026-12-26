@@ -1,16 +1,17 @@
-KEY_TAIL: SVERIF-FIX-R4-1-HALLEY-SCIPY-STEP
-TITLE: Roots SVERIF R4 fix 1: make the halley step follow the scipy rule (F13)
+KEY_TAIL: SVERIF-FIX-R5-1-CUBIC-ROOTS-SPREAD
+TITLE: Roots SVERIF R5 fix 1: cubic_roots keeps the small roots when one root is large (F15, F16)
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Finding F13 of docs/sverif/report.md (D2.9, grade C): `newton_and_halley_follow_the_scipy_iterates` in tests/sverif.rs is ignored because `next_point` of src/newton.rs always divides by 1 - adj, while scipy applies the Halley correction only when |adj| < 1 and otherwise takes the Newton step. Change the step, then remove the `#[ignore]`. Also explain the 4 rows aps.09.02 to aps.09.05.dense1 where the crate point is neither the scipy step nor the safeguard midpoint.
-Turns on: `newton_and_halley_follow_the_scipy_iterates`.
-Files it may change: src/newton.rs, tests/sverif.rs, docs/sverif/report.md.
+Findings F15 and F16 of docs/sverif/report.md (D2.14, grade C). F15: `cubic_roots` in src/polynomial.rs loses 2 to 3 digits of the small roots when one root is large (fresh rows cubic.f64.rand5, cubic.f64.big1, cubic.f32.big1 of tests/sverif/generated/fresh_points.tsv; for rand5 the error is 8.3e-12 against a condition bound of 1.9e-14). F16: for the f32 row cubic.f32.big2 (x^3 + 1e4 x^2 + c1 x + c0) the pair of small roots comes back with the imaginary part 0.19 where the oracle has 0.012. Make both results meet the condition bound of the spec (for example polish the roots against the original coefficients, or deflate by the largest root first) and turn on the two ignored tests.
+Turns on: `cubic_roots_keep_the_small_roots_when_one_root_is_large`, `cubic_roots_f32_keep_the_complex_pair_when_b_is_large`.
+Files it may change: src/polynomial.rs, spec/polynomial/polynomial.yaml, tests/polynomial.rs, tests/sverif.rs, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given a halley start where |adj| >= 1, when halley takes step 1, then the step is the Newton step, as in scipy.
-2. Given the fresh halley rows of tools/sverif/fresh_points.py, when `cargo test --offline --test sverif` runs, then `newton_and_halley_follow_the_scipy_iterates` is not ignored and passes.
-3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
+1. Given the rows cubic.f64.rand5, cubic.f64.big1 and cubic.f32.big1, when `cubic_roots` runs, then each root is within the condition bound of the row.
+2. Given the row cubic.f32.big2, when `cubic_roots` runs, then the imaginary parts equal the oracle within the condition bound of the row.
+3. Given the head, when `cargo test --offline --test sverif` runs, then the two ignored tests of F15 and F16 are not ignored and pass.
+4. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
 
 KEY_TAIL: SVERIF-FIX-R4-2-MUTATION-RUNS
 TITLE: Roots SVERIF R4 fix 2: mutation run over the solver modules (F14)
