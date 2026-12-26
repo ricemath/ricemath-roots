@@ -74,13 +74,6 @@ func (p spoly) degree() int {
 	return -1
 }
 
-func (p spoly) at(i int) *big.Int {
-	if i < 0 || i >= sturmLen {
-		return new(big.Int)
-	}
-	return p[i]
-}
-
 func toF64(x *big.Int) float64 {
 	m := new(big.Int).Abs(x)
 	acc := 0.0
