@@ -1084,6 +1084,12 @@ fn scipy_step(halley: bool, x: f64, f: f64, d1: f64, d2: f64) -> f64 {
     x - step
 }
 
+/// F13: scipy's f'' of aps02 and aps09 is not the derivative of f (the catalog f'' is, see
+/// tests/common/mod.rs), so f'' apart in bits on these rows is a known reason, not a fault.
+fn f2_differs_by_design(id: &str, ours: f64, theirs: f64) -> bool {
+    ours.to_bits() != theirs.to_bits() && (id.starts_with("aps.02.") || id.starts_with("aps.09."))
+}
+
 /// Compares the crate iterates with the scipy iterates; returns (matched steps, safeguard steps).
 /// Follows the scipy iterates of `method`; returns the counts of steps equal to scipy, of runs
 /// that end in a safeguard step and of runs that end where the catalog function values (libm
@@ -1146,12 +1152,7 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
                 // values the crate sees; the run ends there, as the paths now differ.
                 let e = scipy_step(hal, px, pf, pd1, pd2);
                 if (x - e).abs() <= 4.0 * ulp::<f64>(e) {
-                    // F13: scipy's f'' of aps02 and aps09 is not the derivative of f (the
-                    // catalog f'' is, see tests/common/mod.rs), so f'' apart is the known
-                    // reason for these runs; they are not counted as a
-                    // fault of the function values.
-                    let by_design = pd2.to_bits() != qd2.to_bits()
-                        && (id.starts_with("aps.02.") || id.starts_with("aps.09."));
+                    let by_design = f2_differs_by_design(id, pd2, qd2);
                     if !by_design {
                         own += 1;
                     }
