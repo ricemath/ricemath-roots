@@ -370,6 +370,10 @@ try:
     env = dict(os.environ)
     env["PATH"] = str(thin_path(tmp))
     env["CARGO_TARGET_DIR"] = str(repo / "target" / "package-test")
+    # Each run unpacks into a new folder, and env!("CARGO_MANIFEST_DIR") in the test binaries holds
+    # that folder. Drop the cached builds of the package so no binary points to an old folder.
+    for stale in (repo / "target" / "package-test").glob("*/.fingerprint/ricemath-roots-*"):
+        shutil.rmtree(stale, ignore_errors=True)
     result = run(["cargo", "test", "--offline", "-j", "2", "--config", PATCH], folder, env)
     if result.returncode != 0:
         print(result.stdout)
