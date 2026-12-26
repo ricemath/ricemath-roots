@@ -99,7 +99,29 @@ brent: status=1 (no_sign_change) f(lo)=2 f(hi)=2
 | [`default_options`](#default_options) | The standard settings | `o = ricemath.roots.default_options()` |
 | [`version`](#version) | The version of the core library | `v = ricemath.roots.version()` |
 
-Not in this language yet: solve_system, solve_system_with_jacobian and their `_f32` twins (systems of equations). The C export exists and the generated gateway has the result records; the MATLAB functions are not written yet.
+| [`solve_system`](#solve_system) | Solves a system of equations without a Jacobian | `[x, fx, info] = ricemath.roots.solve_system(f, x0, opts)` |
+| [`solve_system_with_jacobian`](#solve_system_with_jacobian) | Solves a system of equations with the slopes | `[x, fx, info] = ricemath.roots.solve_system_with_jacobian(f, jac, x0, opts)` |
+
+The `_f32` twins of the C library are not in this language: MATLAB and Octave use doubles only.
+
+### `solve_system`
+
+- **In plain words:** Finds a point where all equations are 0, for 1 to 50 equations in as many unknowns.
+- **Call:** `[x, fx, info] = ricemath.roots.solve_system(f, x0)` or `ricemath.roots.solve_system(f, x0, opts)`.
+- **Inputs:** `f`, a function handle that takes a column vector of `n` values and returns a real column of `n` values. `x0`, a real column vector of `n` start values. `opts`, optional, a struct with `f_tol`, `x_tol` and `max_evals`; without it the system defaults are used.
+- **Result:** `x`, the solution; `fx`, the residual vector; `info`, a struct with the stop reason (`info.stop`) and the counts.
+- **Errors:** `ricemath:roots:invalid_input` for a non-handle `f`, a bad start vector or bad options; an error from `f` is rethrown; `ricemath:roots:<status>` when the solver stops without a root.
+- **Example:** `[x, fx] = ricemath.roots.solve_system(@(v) [v(1)^2 + v(2)^2 - 4; v(1)*v(2) - 1], [2; 0])`.
+- **Method:** Powell dogleg with Broyden updates.
+
+### `solve_system_with_jacobian`
+
+- **In plain words:** The same as `solve_system`, for the case that you can give the slopes of all equations.
+- **Call:** `[x, fx, info] = ricemath.roots.solve_system_with_jacobian(f, jac, x0, opts)`.
+- **Inputs:** `f` and `x0` as for `solve_system`. `jac`, a function handle that returns the `n`-by-`n` matrix of slopes at `x`.
+- **Result:** As for `solve_system`.
+- **Errors:** As for `solve_system`; `jac` must return a real `n`-by-`n` matrix, or the call fails with `ricemath:roots:callback_result`.
+- **Method:** Powell dogleg with the given slopes.
 
 Not in this language: attach_derivative
 
