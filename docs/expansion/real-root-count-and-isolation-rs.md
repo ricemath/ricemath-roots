@@ -79,4 +79,5 @@ modular method).
 - R (`r/`): the same 12 functions as `roots_<name>`; the condition class `ricemath_roots_overflow` for status 8.
 - COBOL (`cobol/`): the same 12 functions by C name; `RM-ROOTS-OVERFLOW` for status 8; the test is `cobol/test/sturm.cob`.
 - Go (`go/sturm.go`): the same 12 functions as a native port (`big.Int` for the 128-bit values); `*OverflowError` for overflow; the test is `go/sturm_test.go`.
+- JavaScript and WebAssembly (`wasm/`): 10 of the 12 functions (not `sturm_sequence` and `square_free_part`: 128-bit results); `STATUS.OVERFLOW` for status 8; the test is `wasm/tests/sturm.mjs`.
 - There is no `excel-xll/` folder, so the Excel XLL has none.

@@ -800,6 +800,8 @@ assert!((r[1].root - 0.347_296_355_333_860_7).abs() < 1e-15);
 
 ## Count the real roots from other languages
 
+JavaScript and WebAssembly (`countRealRoots`, `realRoots` and the others) have 10 functions: all of the module except `sturm_sequence` and `square_free_part`, whose results are 128-bit integers. They take `BigInt` or safe integers; `RootsError` with the code `overflow` for `Overflow`. Example: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`.
+
 Go has the 12 functions as a native port (`CountRealRoots` and the others, in `go/sturm.go`; the results use `[]*big.Int` for the 128-bit values and the error `*OverflowError`). Example: `roots.CountRealRoots([]int64{1, -3, 0, 1})` gives `3`.
 
 The functions of the section above are in the C library, with the status 8 `RM_ROOTS_OVERFLOW` for `Overflow`, and in Python (ctypes), C#, Java, Perl, Fortran, MATLAB, Octave, R and COBOL. They take the coefficients as an `int64` array. `sturm_sequence` and `square_free_part` are only in Rust: their results are 128-bit integers. There is no Excel XLL folder yet, so Excel does not have them. See [the C page](../c-api.md), [the Python page](../python.md), [the Perl page](../perl.md), [the MATLAB page](../matlab.md), [the R page](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) and [the COBOL page](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md).
