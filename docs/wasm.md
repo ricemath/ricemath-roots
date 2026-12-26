@@ -97,6 +97,14 @@ The plain call comes first: `roots.quadraticRoots(a, b, c)` and `roots.cubicRoot
 
 Errors: invalid input (a value that is not finite, `a = 0`, a wrong length) throws `RootsError` with the code `invalid_input`. A root that does not stop within `maxIter` sweeps throws `RootsError` with the code `iteration_limit`. The example is in the [Example](#example) section: the gate runs it and compares the printed lines. `wasm/tests/polynomial.mjs` replays the common reference rows of the Rust tests with the tolerance of the Rust test and tests invalid input.
 
+## Count and find the real roots of an integer polynomial
+
+The object that `load` returns has 12 more functions. They count and find the real roots of a polynomial with integer coefficients exactly (the Rust module `sturm`). The coefficients are an array, constant term first, at most 31 of them (degree 30). Each integer is a `BigInt` or a safe integer `number`; any other value (a fraction, a string, a number above 2^53, a value outside 64 bits) throws `RootsError` with the code `invalid_input`. They take no callback, so no error or exception crosses the WebAssembly call.
+
+The plain call comes first: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`, the number of distinct real roots of `x^3 - 6x^2 + 11x - 6`. `countPositiveRoots(c)`, `countNegativeRoots(c)` and `signChanges(c)` take the same array. `countRealRootsIn(c, aNum, aDen, bNum, bDen)` counts the roots in `(a, b]` with `a = aNum / aDen` and `b = bNum / bDen`. `countRealRootsRational(num, den)` and `countRealRootsInRational(num, den, ...)` take the coefficients `num[i] / den[i]`. `hasMultipleRoot(c)` gives `true` or `false`. `rootBound(c)` gives `B` with `|x| < B` for each root. `isolateRealRoots(c)` gives `[{ lo, hi }]`, one interval `(lo, hi]` for each root, rising. `refineRealRoots(c, intervals, tolerance = 0)` and `realRoots(c)` give `[{ root, width }]`; units are the unit of `x`.
+
+Errors: `RootsError` with the code `invalid_input` for an empty or zero polynomial, more than 31 coefficients, `a >= b`, a zero denominator, a negative tolerance or an interval with no sign change. The code `overflow` (status 8, `STATUS.OVERFLOW`) means that a 128-bit step of the exact arithmetic overflowed; no wrong number is given. `sturm_sequence` and `square_free_part` are not offered: their results are 128-bit integers, which the module does not pass. The example is in the [Example](#example) section (the line `real_roots`). `wasm/tests/sturm.mjs` replays `tests/fixtures_sturm/sturm.tsv` with the rules of `tests/sturm.rs` and tests invalid input.
+
 ## Use from Node
 
 Load the module bytes with Node's standard library. Run this ES module from the
@@ -149,6 +157,7 @@ newton: root=1.41421356237309 evaluations=38 stop=tolerance
 bisect: status=1 code=no_sign_change
 quadratic: re=1 2 im=0 0
 polynomial: re=-1.000000 -1.000000 im=2.000000 -2.000000
+real_roots: count=3 roots=1.000000 2.000000 3.000000
 ```
 
 ## Tests

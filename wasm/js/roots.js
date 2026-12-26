@@ -33,11 +33,22 @@
  * polynomialRootErrors: (coefficients: ArrayLike<number>, re: ArrayLike<number>, im: ArrayLike<number>) => number[],
  * polynomialRootsWorkLen: (degree: number) => number,
  * systemWorkLen: (n: number) => number,
+ * countRealRoots: (c: Ints) => number, countPositiveRoots: (c: Ints) => number,
+ * countNegativeRoots: (c: Ints) => number, signChanges: (c: Ints) => number,
+ * countRealRootsIn: (c: Ints, aNum: Int, aDen: Int, bNum: Int, bDen: Int) => number,
+ * countRealRootsRational: (num: Ints, den: Ints) => number,
+ * countRealRootsInRational: (num: Ints, den: Ints, aNum: Int, aDen: Int, bNum: Int, bDen: Int) => number,
+ * hasMultipleRoot: (c: Ints) => boolean, rootBound: (c: Ints) => number,
+ * isolateRealRoots: (c: Ints) => {lo: number, hi: number}[],
+ * refineRealRoots: (c: Ints, intervals: {lo: number, hi: number}[], tolerance?: number) => {root: number, width: number}[],
+ * realRoots: (c: Ints) => {root: number, width: number}[],
  * systemDefaults: () => {fTol: number, xTol: number, maxEvals: number},
  * solveSystem: (f: SystemFn, x0: ArrayLike<number>, options?: SystemOptions) => SystemRoot,
  * solveSystemWithJacobian: (f: SystemFn, jac: SystemFn, x0: ArrayLike<number>,
  * options?: SystemOptions) => SystemRoot}} Roots */
 
+/** @typedef {bigint | number} Int A BigInt or a safe integer. */
+/** @typedef {ArrayLike<Int>} Ints Integer coefficients, constant term first. */
 /** @typedef {Fn | FnD1 | FnD2} Callback */
 /** @typedef {{thrown: boolean, error: unknown}} CallFrame */
 /** @typedef {(...args: number[]) => number} AbiFunction */
@@ -51,7 +62,7 @@
 export const STATUS = Object.freeze({
   OK: 0, NO_SIGN_CHANGE: 1, NON_FINITE_VALUE: 2, INVALID_INPUT: 3,
   ITERATION_LIMIT: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
-  UNKNOWN_METHOD: 100,
+  OVERFLOW: 8, UNKNOWN_METHOD: 100,
 });
 
 /** A solver status, with a partial root when the iteration limit is reached. */
@@ -363,7 +374,97 @@ export async function load(source, options = {}) {
     polyCheck(poly('polynomial_errors')(coefficients.length), n);
     return Array.from(polyView(3, n));
   };
+  // Real root count and isolation (module `sturm`). Integers: BigInt or safe integer numbers.
+  const sturm = (/** @type {string} */ name) => /** @type {AbiFunction} */ (
+    /** @type {unknown} */ (exports[`rm_roots_wasm_sturm_${name}`]));
+  const sturmPtr = (/** @type {number} */ which) => sturm('ptr')(which) >>> 0;
+  /** @param {unknown} v @returns {bigint} */
+  const wholeNumber = (v) => {
+    if (typeof v === 'bigint') {
+      if (BigInt.asIntN(64, v) !== v) throw invalid();
+      return v;
+    }
+    if (typeof v !== 'number' || !Number.isSafeInteger(v)) throw invalid();
+    return BigInt(v);
+  };
+  /** @param {unknown} list @param {number} which @returns {number} */
+  const putInts = (list, which) => {
+    const array = /** @type {ArrayLike<unknown>} */ (list);
+    if (array === null || array === undefined || !Number.isInteger(array.length)
+      || array.length > 31) throw invalid();
+    const view = new BigInt64Array(exports.memory.buffer, sturmPtr(which), 31);
+    const values = Array.from(array, wholeNumber);
+    view.set(values);
+    return values.length;
+  };
+  const sturmCheck = (/** @type {number} */ status) => {
+    if (status !== STATUS.OK) {
+      throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)), null);
+    }
+  };
+  const sturmCount = () => new Uint32Array(exports.memory.buffer, sturmPtr(4), 1)[0];
+  const sturmCall = (/** @type {number} */ op, /** @type {ArrayLike<number | bigint>} */ c,
+    /** @type {ArrayLike<number | bigint> | null} */ den,
+    /** @type {unknown[]} */ ends) => {
+    const n = putInts(c, 0);
+    if (den !== null && putInts(den, 1) !== n) throw invalid();
+    const [an = 0n, ad = 1n, bn = 0n, bd = 1n] = ends.map(wholeNumber);
+    sturmCheck(sturm('count')(op, n, an, ad, bn, bd));
+    return sturmCount();
+  };
+  const sturmPairs = (/** @type {number} */ count) =>
+    new Float64Array(exports.memory.buffer, sturmPtr(2), 2 * count);
+  const readIntervals = () => {
+    const count = sturmCount();
+    const pairs = sturmPairs(count);
+    return Array.from({ length: count }, (_, i) => ({ lo: pairs[2 * i], hi: pairs[2 * i + 1] }));
+  };
+  const readRefined = () => {
+    const count = sturmCount();
+    const v = new Float64Array(exports.memory.buffer, sturmPtr(3), 2 * count);
+    return Array.from({ length: count }, (_, i) => ({ root: v[2 * i], width: v[2 * i + 1] }));
+  };
+  /** @param {ArrayLike<number | bigint>} c */
+  const isolateRealRoots = (c) => {
+    sturmCheck(sturm('isolate')(putInts(c, 0)));
+    return readIntervals();
+  };
+  /** @param {ArrayLike<number | bigint>} c @param {{lo: number, hi: number}[]} intervals @param {number} [tolerance] */
+  const refineRealRoots = (c, intervals, tolerance = 0) => {
+    if (!Array.isArray(intervals) || intervals.length > 30
+      || typeof tolerance !== 'number') throw invalid();
+    const n = putInts(c, 0);
+    const pairs = new Float64Array(exports.memory.buffer, sturmPtr(2), 60);
+    intervals.forEach(({ lo, hi }, i) => {
+      if (typeof lo !== 'number' || typeof hi !== 'number') throw invalid();
+      pairs[2 * i] = lo;
+      pairs[2 * i + 1] = hi;
+    });
+    sturmCheck(sturm('refine')(n, intervals.length, tolerance));
+    return readRefined();
+  };
   return { version: text(exports.rm_roots_wasm_version()), exports,
+    countRealRoots: (c) => sturmCall(0, c, null, []),
+    countPositiveRoots: (c) => sturmCall(1, c, null, []),
+    countNegativeRoots: (c) => sturmCall(2, c, null, []),
+    signChanges: (c) => sturmCall(3, c, null, []),
+    countRealRootsIn: (c, aNum, aDen, bNum, bDen) => sturmCall(4, c, null, [aNum, aDen, bNum, bDen]),
+    countRealRootsRational: (num, den) => sturmCall(5, num, den, []),
+    countRealRootsInRational: (num, den, aNum, aDen, bNum, bDen) =>
+      sturmCall(6, num, den, [aNum, aDen, bNum, bDen]),
+    hasMultipleRoot: (c) => {
+      sturmCheck(sturm('has_multiple_root')(putInts(c, 0)));
+      return new Int32Array(exports.memory.buffer, sturmPtr(6), 1)[0] !== 0;
+    },
+    rootBound: (c) => {
+      sturmCheck(sturm('root_bound')(putInts(c, 0)));
+      return new Float64Array(exports.memory.buffer, sturmPtr(5), 1)[0];
+    },
+    isolateRealRoots, refineRealRoots,
+    realRoots: (c) => {
+      sturmCheck(sturm('real_roots')(putInts(c, 0)));
+      return readRefined();
+    },
     quadraticRoots: (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => {
       polyCheck(poly('quadratic')(a, b, c), 2);
       return polyRead(2);

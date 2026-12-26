@@ -2,11 +2,23 @@ import { load } from "../../wasm/js/roots.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import type { ExcelErrorCode } from "./engine.ts";
 import {
+  countNegativeRoots,
+  countPositiveRoots,
+  countRealRoots,
+  countRealRootsIn,
+  countRealRootsInRational,
+  countRealRootsRational,
   cubicRoots,
+  hasMultipleRoot,
+  isolateRealRoots,
   polynomialRootErrors,
   polynomialRoots,
   polynomialRootsWorkLen,
   quadraticRoots,
+  realRoots,
+  refineRealRoots,
+  rootBound,
+  signChanges,
 } from "./functions.ts";
 
 declare const Office: { onReady(callback: () => void): void };
@@ -25,6 +37,18 @@ export const FUNCTION_MAP: Readonly<Record<string, CustomFunction>> = {
   POLYNOMIAL_ROOTS: polynomialRoots,
   POLYNOMIAL_ROOT_ERRORS: polynomialRootErrors,
   POLYNOMIAL_ROOTS_WORK_LEN: polynomialRootsWorkLen,
+  COUNT_REAL_ROOTS: countRealRoots,
+  COUNT_POSITIVE_ROOTS: countPositiveRoots,
+  COUNT_NEGATIVE_ROOTS: countNegativeRoots,
+  SIGN_CHANGES: signChanges,
+  COUNT_REAL_ROOTS_IN: countRealRootsIn,
+  COUNT_REAL_ROOTS_RATIONAL: countRealRootsRational,
+  COUNT_REAL_ROOTS_IN_RATIONAL: countRealRootsInRational,
+  HAS_MULTIPLE_ROOT: hasMultipleRoot,
+  ROOT_BOUND: rootBound,
+  ISOLATE_REAL_ROOTS: isolateRealRoots,
+  REFINE_REAL_ROOTS: refineRealRoots,
+  REAL_ROOTS: realRoots,
 };
 
 const CODES: Readonly<Record<ExcelErrorCode, "invalidNumber" | "notAvailable" | "invalidValue">> = {
