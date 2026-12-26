@@ -1187,6 +1187,12 @@ for test in coverage errors systems "replay target/python/catalog_results.tsv" d
     -cp "target/java/classes:target/kotlin/classes:$KOTLIN_STDLIB" com.ricemath.roots.kotlin.TestMainKt $test
 done
 
+step "Android JNI layer on the JVM: generated C file current, cc -Werror, kotlinc -Werror, java -Xcheck:jni tests"
+python3 -I tools/gen_jni.py --check || fail "android/ is not current; run tools/gen_jni.py"
+have cc
+have kotlinc
+bash tools/android_jni.sh
+
 step "PHP: php -l, header coverage, replay, loader, callbacks and user page (php/)"
 have php
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") && extension_loaded("ffi") ? 0 : 1);' \
