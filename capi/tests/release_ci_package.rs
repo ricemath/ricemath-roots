@@ -23,9 +23,15 @@ fn every_job_tests_the_unpacked_package() -> Result<(), Box<dyn Error>> {
     let workflow = read(".github/workflows/release-ci.yml")?;
     for name in ["native", "musl", "emulated"] {
         let text = job(&workflow, name)?;
-        assert!(text.contains("cargo package --no-verify --allow-dirty --locked"), "{name}");
+        assert!(
+            text.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}"
+        );
         assert!(text.contains("tar -xzf"), "{name}");
-        assert!(text.contains("\"$LIB_CRATE\"-*"), "{name}: crate name from LIB_CRATE");
+        assert!(
+            text.contains("\"$LIB_CRATE\"-*"),
+            "{name}: crate name from LIB_CRATE"
+        );
     }
     assert!(job(&workflow, "native")?.contains("cargo test --release)"));
     assert!(job(&workflow, "musl")?.contains("cargo test --release)"));
@@ -39,7 +45,10 @@ fn every_job_tests_the_unpacked_package() -> Result<(), Box<dyn Error>> {
 fn native_and_alpine_check_one_crate_file_and_windows_uses_cygpath() -> Result<(), Box<dyn Error>> {
     let workflow = read(".github/workflows/release-ci.yml")?;
     for name in ["native", "musl"] {
-        assert!(job(&workflow, name)?.contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&workflow, name)?.contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
     let native = job(&workflow, "native")?;
     assert!(native.contains("[ \"$RUNNER_OS\" = Windows ]"));
@@ -68,7 +77,10 @@ fn emulated_job_has_a_cross_config_for_each_target() -> Result<(), Box<dyn Error
         let (_, tail) = config.split_once(&table).ok_or("table missing")?;
         let body = tail.split('[').next().unwrap_or_default();
         let native = body.contains("runner = \"native\"");
-        assert_eq!(native, target.starts_with("s390x") || target.starts_with("powerpc64le"));
+        assert_eq!(
+            native,
+            target.starts_with("s390x") || target.starts_with("powerpc64le")
+        );
     }
     Ok(())
 }

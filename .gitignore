@@ -21,3 +21,6 @@ ada/build/
 
 # Swift build output; never commit
 swift/.build/
+
+# Texts of old commit messages; not a part of the library
+.git-msg/

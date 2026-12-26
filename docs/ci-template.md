@@ -16,6 +16,7 @@ Each file has one `env` block at the top. Change only these values for another l
 | `LIB_WASM_PACKAGE` | Cargo package of the wasm crate | `release-ci.yml`, `wheels.yml` |
 | `LIB_PYTHON_PACKAGE` | Name of the Python package | `release-ci.yml`, `wheels.yml` |
 | `LIB_REPLAY_EXAMPLE` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml` |
+| `LIB_CAPI_TESTS` | The `--test` options of the C library function tests | `release-ci.yml` |
 
 The `publish` job of `wheels.yml` has fixed text, because PyPI and `tools/gate.sh` check it.
 Change its package name and URL by hand.
@@ -25,6 +26,13 @@ Change its package name and URL by hand.
 - No C library: delete `c-release.yml` and the C steps of `release-ci.yml`.
 - No wasm crate: remove `LIB_WASM_PACKAGE` and the replay steps that use it in `wheels.yml`.
 - No Python package: delete `wheels.yml`.
+
+## What the jobs of `release-ci.yml` test
+
+- The core crate (`LIB_CRATE`) is tested from the unpacked package: `cargo package`, exactly one `.crate` file, `tar -xzf` into a new folder, then `cargo test --release` there (the native and Alpine jobs) or `cross test --release` (the emulated job). The Windows path goes through `cygpath`.
+- The emulated job reads `.github/cross.toml` (`CROSS_CONFIG`): one table for each target, and `runner = "native"` for `s390x` and `powerpc64le`.
+- The other crates keep only their function tests (`--workspace --exclude`, `--lib`, and the test files named in `LIB_CAPI_TESTS`). Tests that read repository files run in `tools/gate.sh`.
+- Add a test that reads repository files to the `include` exclusions of `Cargo.toml`, so the package keeps only tests that work in the package.
 
 ## Fixed rules
 
