@@ -19,3 +19,5 @@ const quadratic = roots.quadraticRoots(1, -3, 2);
 console.log(`quadratic: re=${quadratic.re.join(' ')} im=${quadratic.im.join(' ')}`);
 const poly = roots.polynomialRoots([5, 2, 1]);
 console.log(`polynomial: re=${poly.re.map(v => v.toFixed(6)).join(' ')} im=${poly.im.map(v => v.toFixed(6)).join(' ')}`);
+const real = roots.realRoots([-6, 11, -6, 1]);
+console.log(`real_roots: count=${roots.countRealRoots([-6, 11, -6, 1])} roots=${real.map(r => r.root.toFixed(6)).join(' ')}`);

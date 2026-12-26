@@ -78,4 +78,8 @@ modular method).
 - MATLAB and Octave (`matlab/`, package `ricemath.roots`): the same 12 functions; the identifier `ricemath:roots:overflow` for status 8.
 - R (`r/`): the same 12 functions as `roots_<name>`; the condition class `ricemath_roots_overflow` for status 8.
 - COBOL (`cobol/`): the same 12 functions by C name; `RM-ROOTS-OVERFLOW` for status 8; the test is `cobol/test/sturm.cob`.
+- Go (`go/sturm.go`): all 14 functions as a native port (`big.Int` for the 128-bit values); `*OverflowError` for overflow; the test is `go/sturm_test.go`.
+- JavaScript and WebAssembly (`wasm/`): the same 12 functions (not `sturm_sequence` and `square_free_part`: 128-bit results); `STATUS.OVERFLOW` for status 8; the test is `wasm/tests/sturm.mjs`.
+- Ada (`ada/src/ricemath_roots-sturm.ads`): all 14 functions as a native port (`Int128` for the 128-bit values); `Status = Overflow` for overflow; the test is `ada/tests/src/test_sturm.adb`.
+- Excel add-in (`excel/`): the same 12 functions as `ROOTS.COUNT_REAL_ROOTS`, `ROOTS.REAL_ROOTS` and others (not `sturm_sequence` and `square_free_part`); `#VALUE!` for overflow, `#NUM!` for invalid input; the test is `excel/tests/sturm.test.ts`.
 - There is no `excel-xll/` folder, so the Excel XLL has none.

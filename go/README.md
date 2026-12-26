@@ -696,6 +696,26 @@ x 1.93185165 y 0.51763809
 stop Residual
 ```
 
+### Real roots of an integer polynomial
+
+These 14 functions count and find the real roots of a polynomial with integer coefficients exactly. They are a native port of the Rust module `sturm`. The coefficients are `[]int64`, constant term first, degree at most 30 (`MaxDegree`). The plain call comes first.
+
+```go
+n, err := roots.CountRealRoots([]int64{1, -3, 0, 1}) // x^3 - 3x + 1
+fmt.Println(n, err)
+```
+
+```text
+3 <nil>
+```
+
+- `CountRealRoots(c)`, `CountRealRootsRational(num, den)`, `CountRealRootsIn(c, aNum, aDen, bNum, bDen)` and `CountRealRootsInRational(...)` give the number of distinct real roots, in all of R or in `(a, b]`.
+- `CountPositiveRoots(c)` and `CountNegativeRoots(c)` count the roots above and below 0.
+- `HasMultipleRoot(c)` tells if a root is repeated. `SquareFreePart(c)` gives the primitive integer coefficients as `[]*big.Int` and the degree. `SturmSequence(c)` gives the members as `[][]*big.Int`.
+- `SignChanges(c)` counts the sign changes of the coefficients. `RootBound(c)` gives `B` with `|x| < B` for each root.
+- `IsolateRealRoots(c)` gives `[]Interval` (`Lo`, `Hi`), one for each root, in the unit of `x`, rising. `RefineRealRoots(c, intervals, tolerance)` and `RealRoots(c)` give `[]RefinedRoot` (`Root`, `Width`).
+- Errors: `*InvalidInputError` for an empty or zero polynomial, degree above 30, `a >= b`, a zero denominator, a negative tolerance or an interval with no sign change. `*OverflowError` (sentinel `ErrOverflow`) when a 128-bit step overflows: no wrong number is given.
+
 ## Errors
 
 Every error from a solver is a pointer to one of four types. Each type has a sentinel value.
@@ -737,6 +757,7 @@ Newest first. Only changes that a Go user can see are here. [The full CHANGELOG.
 - First Go release, for the module `ricemath.com/roots`.
 - Solvers: `Bisect`, `Brent`, `TOMS748`, `Chandrupatla`, `ITP`, `Ridders`, `Newton` and `Halley`.
 - `ExpandBracket`, `DefaultOptions`, and the error types.
+- Real roots of an integer polynomial: `CountRealRoots`, `IsolateRealRoots`, `RealRoots` and the 11 other functions of the Rust module `sturm`.
 - Version v0 makes no stability promise.
 
 ## Help

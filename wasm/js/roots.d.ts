@@ -7,6 +7,7 @@ export declare const STATUS: Readonly<{
   NULL_POINTER: 5;
   PANIC: 6;
   UNKNOWN_ERROR: 7;
+  OVERFLOW: 8;
   UNKNOWN_METHOD: 100;
 }>;
 
@@ -89,6 +90,24 @@ export interface Roots {
   polynomialRootErrors(coefficients: ArrayLike<number>, re: ArrayLike<number>, im: ArrayLike<number>): number[];
   /** Length of the work memory for a polynomial of the degree: 3 (degree + 1). */
   polynomialRootsWorkLen(degree: number): number;
+  /** Distinct real roots of an integer polynomial (constant term first, degree at most 30). Integers are BigInt or safe integer numbers; other numbers throw RootsError (INVALID_INPUT). OVERFLOW means the exact 128-bit arithmetic overflowed. */
+  countRealRoots(c: ArrayLike<bigint | number>): number;
+  countPositiveRoots(c: ArrayLike<bigint | number>): number;
+  countNegativeRoots(c: ArrayLike<bigint | number>): number;
+  /** Sign changes of the coefficients (Descartes' rule). */
+  signChanges(c: ArrayLike<bigint | number>): number;
+  /** Distinct real roots in (a, b], a = aNum / aDen, b = bNum / bDen. */
+  countRealRootsIn(c: ArrayLike<bigint | number>, aNum: bigint | number, aDen: bigint | number, bNum: bigint | number, bDen: bigint | number): number;
+  /** Coefficients num[i] / den[i]. */
+  countRealRootsRational(num: ArrayLike<bigint | number>, den: ArrayLike<bigint | number>): number;
+  countRealRootsInRational(num: ArrayLike<bigint | number>, den: ArrayLike<bigint | number>, aNum: bigint | number, aDen: bigint | number, bNum: bigint | number, bDen: bigint | number): number;
+  hasMultipleRoot(c: ArrayLike<bigint | number>): boolean;
+  /** B with |x| < B for every root x. */
+  rootBound(c: ArrayLike<bigint | number>): number;
+  /** One interval (lo, hi] for each distinct real root, rising. */
+  isolateRealRoots(c: ArrayLike<bigint | number>): { lo: number; hi: number }[];
+  refineRealRoots(c: ArrayLike<bigint | number>, intervals: { lo: number; hi: number }[], tolerance?: number): { root: number; width: number }[];
+  realRoots(c: ArrayLike<bigint | number>): { root: number; width: number }[];
   /** Length of the work memory for n unknowns: 2 n^2 + 11 n, or 0 for n outside 1 to 50. */
   systemWorkLen(n: number): number;
   systemDefaults(): Required<Pick<SystemOptions, 'fTol' | 'xTol' | 'maxEvals'>>;
