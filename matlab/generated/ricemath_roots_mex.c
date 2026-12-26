@@ -612,6 +612,72 @@ const rm_entry rm_table_f32[] = {
     {"expand_bracket", "expand", invoke_expand_bracket_f32},
     {NULL, NULL, NULL}
 };
+static void invoke_solve_system(int count, const mxArray **in, mxArray **out) {
+    rm_system_context context = {NULL, NULL, 0, 0};
+    rm_roots_system_result result = {0}; rm_roots_error detail;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
+    mxArray *x, *fx; double *work;
+    rm_require(count == 6, "Wrong system argument count");
+    rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
+    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]), "Expected real double start vector");
+    n = (uint32_t)mxGetNumberOfElements(in[2]);
+    work_len = rm_roots_system_work_len(n);
+    rm_require(work_len > 0, "System size must be 1 to 50");
+    options.f_tol = rm_scalar(in[3]); options.x_tol = rm_scalar(in[4]);
+    options.max_evals = rm_integer(in[5]); options.scale = NULL; options.step = NULL;
+    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);
+    work = mxCalloc(work_len, sizeof(double));
+    memcpy(mxGetPr(x), mxGetPr(in[2]), n * sizeof(double));
+    context.handle = mxDuplicateArray(in[1]);
+    context.size = n;
+    status = rm_roots_solve_system(rm_system_callback, &context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);
+    mxFree(work); mxDestroyArray(context.handle);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = copy_rm_roots_system_result(&result);
+    mxAddField(out[1], "x"); mxSetField(out[1], 0, "x", x);
+    mxAddField(out[1], "fx"); mxSetField(out[1], 0, "fx", fx);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_solve_system_with_jacobian(int count, const mxArray **in, mxArray **out) {
+    rm_system_context context = {NULL, NULL, 0, 0};
+    rm_roots_system_result result = {0}; rm_roots_error detail;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
+    mxArray *x, *fx; double *work;
+    rm_require(count == 7, "Wrong system argument count");
+    rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
+    rm_require(mxIsClass(in[2], "function_handle"), "Expected Jacobian handle");
+    rm_require(mxIsDouble(in[3]) && !mxIsComplex(in[3]), "Expected real double start vector");
+    n = (uint32_t)mxGetNumberOfElements(in[3]);
+    work_len = rm_roots_system_work_len(n);
+    rm_require(work_len > 0, "System size must be 1 to 50");
+    options.f_tol = rm_scalar(in[4]); options.x_tol = rm_scalar(in[5]);
+    options.max_evals = rm_integer(in[6]); options.scale = NULL; options.step = NULL;
+    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);
+    work = mxCalloc(work_len, sizeof(double));
+    memcpy(mxGetPr(x), mxGetPr(in[3]), n * sizeof(double));
+    context.handle = mxDuplicateArray(in[1]);
+    context.jacobian = mxDuplicateArray(in[2]);
+    context.size = n;
+    status = rm_roots_solve_system_with_jacobian(rm_system_callback, rm_system_jacobian_callback, &context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);
+    mxFree(work); mxDestroyArray(context.handle);
+    mxDestroyArray(context.jacobian);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = copy_rm_roots_system_result(&result);
+    mxAddField(out[1], "x"); mxSetField(out[1], 0, "x", x);
+    mxAddField(out[1], "fx"); mxSetField(out[1], 0, "fx", fx);
+    out[2] = copy_rm_roots_error(&detail);
+}
+const rm_entry rm_system_table[] = {
+    {"solve_system", "system", invoke_solve_system},
+    {"solve_system_with_jacobian", "system", invoke_solve_system_with_jacobian},
+    {NULL, NULL, NULL}
+};
 static void invoke_sturm_count_real_roots(int count, const mxArray **in, mxArray **out) {
     rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
     const int64_t *c0 = NULL;

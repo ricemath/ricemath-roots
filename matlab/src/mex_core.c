@@ -175,6 +175,68 @@ static int poly_command(const char *name, int nrhs, int nlhs, const mxArray **in
     rm_require(0, "Unknown polynomial command");
     return 1;
 }
+/* System callbacks. The MATLAB handle returns a real double vector (or an n by n matrix for the
+ * Jacobian). The C ABI wants nonzero for a usable point and 0 when the point is not allowed
+ * (status 3), so a call error or a wrong shape returns 0; the MATLAB wrapper has already
+ * recorded the error. The Jacobian is copied row by row, as the C ABI expects. */
+static int32_t system_values(mxArray *handle, const double *x, uint32_t count, double *out,
+                             rm_system_context *ctx) {
+    mxArray *outputs[1] = {NULL}; mxArray *inputs[2] = {NULL, NULL}; mxArray *arg = NULL;
+    int failed = ctx->failed;
+    if (!failed) {
+        arg = mxCreateDoubleMatrix(ctx->size, 1, mxREAL);
+        memcpy(mxGetPr(arg), x, ctx->size * sizeof(double));
+        inputs[0] = handle; inputs[1] = arg;
+        failed = mexCallMATLAB(1, outputs, 2, inputs, "feval");
+        mxDestroyArray(arg);
+    }
+    if (!failed && outputs[0] != NULL && mxIsDouble(outputs[0]) && !mxIsComplex(outputs[0]) &&
+        mxGetNumberOfElements(outputs[0]) == count) {
+        memcpy(out, mxGetPr(outputs[0]), count * sizeof(double));
+    } else { failed = 1; }
+    if (outputs[0] != NULL) { mxDestroyArray(outputs[0]); }
+    ctx->failed = failed;
+    return failed ? 0 : 1;
+}
+int32_t rm_system_callback(const double *x, double *out, void *ctx) {
+    rm_system_context *context = (rm_system_context *)ctx;
+    return system_values(context->handle, x, context->size, out, context);
+}
+int32_t rm_system_jacobian_callback(const double *x, double *out, void *ctx) {
+    rm_system_context *context = (rm_system_context *)ctx;
+    uint32_t n = context->size;
+    uint32_t row;
+    uint32_t column;
+    double *values = mxCalloc((size_t)n * n, sizeof(double));
+    int32_t status = system_values(context->jacobian, x, n * n, values, context);
+    for (row = 0; row < n && status != 0; ++row) {
+        for (column = 0; column < n; ++column) {
+            /* MATLAB stores the n by n matrix by columns: entry (row, column) is at row + column n. */
+            out[row * n + column] = values[row + column * n];
+        }
+    }
+    mxFree(values);
+    return status;
+}
+static int system_command(const char *name, int nlhs, int nrhs, const mxArray **prhs,
+                          mxArray **plhs) {
+    const rm_entry *entry;
+    if (strcmp(name, "system_default_options") == 0) {
+        rm_roots_system_options options;
+        rm_require(nrhs == 1 && nlhs == 1, "system_default_options takes no arguments");
+        (void)rm_roots_system_options_default(&options);
+        plhs[0] = copy_rm_roots_system_options(&options);
+        return 1;
+    }
+    for (entry = rm_system_table; entry->name != NULL; ++entry) {
+        if (strcmp(name, entry->name) == 0) {
+            rm_require(nlhs == 3, "System solvers return status, result, detail");
+            entry->invoke(nrhs, prhs, plhs);
+            return 1;
+        }
+    }
+    return 0;
+}
 void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
     char name[64]; const rm_entry *entry;
     rm_require(nrhs >= 1 && mxIsChar(prhs[0]) &&
@@ -194,6 +256,7 @@ void mexFunction(int nlhs, mxArray **plhs, int nrhs, const mxArray **prhs) {
                  copy_rm_roots_options(&options); return;
     }
     if (poly_command(name, nrhs, nlhs, prhs, plhs)) { return; }
+    if (system_command(name, nlhs, nrhs, prhs, plhs)) { return; }
     for (entry = rm_table_sturm; entry->name != NULL; ++entry) {
         if (strcmp(name, entry->name) == 0) {
             rm_require(nlhs == 3, "Counts return status, value, detail");

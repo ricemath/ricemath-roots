@@ -1,13 +1,19 @@
 #ifndef RICEMATH_MEX_CORE_H
 #define RICEMATH_MEX_CORE_H
 #include <mex.h>
+#include <string.h>
+#include <math.h>
 #include "ricemath_roots.h"
 typedef struct { mxArray *handle; int failed; } rm_context;
 typedef struct {
     const char *name; const char *shape;
     void (*invoke)(int count, const mxArray **in, mxArray **out);
 } rm_entry;
-extern const rm_entry rm_table[], rm_table_f32[], rm_table_sturm[];
+extern const rm_entry rm_table[], rm_table_f32[], rm_system_table[], rm_table_sturm[];
+/* System callbacks: the vector x goes to the handle; the value vector comes back in out. */
+typedef struct { mxArray *handle; mxArray *jacobian; int failed; uint32_t size; } rm_system_context;
+int32_t rm_system_callback(const double *x, double *out, void *ctx);
+int32_t rm_system_jacobian_callback(const double *x, double *out, void *ctx);
 void rm_require(int condition, const char *message);
 double rm_scalar(const mxArray *value);
 uint32_t rm_integer(const mxArray *value);
