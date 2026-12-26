@@ -804,6 +804,8 @@ JavaScript and WebAssembly (`countRealRoots`, `realRoots` and the others) have 1
 
 Go has all 14 functions as a native port (`CountRealRoots` and the others, in `go/sturm.go`; the results use `[]*big.Int` for the 128-bit values and the error `*OverflowError`). Example: `roots.CountRealRoots([]int64{1, -3, 0, 1})` gives `3`.
 
+Ada has all 14 functions as a native port, in the package `Ricemath_Roots.Sturm` (`Count_Real_Roots`, `Real_Roots` and the others; results in an `Outcome` record, `Status = Overflow` for `Overflow`). Example: `Count_Real_Roots ((1, -3, 0, 1), R)` gives `R.Count = 3`. The Excel add-in has 12 functions (`ROOTS.COUNT_REAL_ROOTS`, `ROOTS.REAL_ROOTS` and 10 more); the coefficients are a row of whole numbers, constant term first. Example: `1`, `-3`, `0`, `1` in `A1:D1` and `=ROOTS.COUNT_REAL_ROOTS(A1:D1)` shows `3`. `sturm_sequence` and `square_free_part` have no Excel form: a cell cannot hold a 128-bit result.
+
 The functions of the section above are in the C library, with the status 8 `RM_ROOTS_OVERFLOW` for `Overflow`, and in Python (ctypes), C#, Java, Perl, Fortran, MATLAB, Octave, R and COBOL. They take the coefficients as an `int64` array. `sturm_sequence` and `square_free_part` are only in Rust: their results are 128-bit integers. There is no Excel XLL folder yet, so Excel does not have them. See [the C page](../c-api.md), [the Python page](../python.md), [the Perl page](../perl.md), [the MATLAB page](../matlab.md), [the R page](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) and [the COBOL page](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md).
 
 

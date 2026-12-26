@@ -294,6 +294,16 @@ P.Polynomial_Roots (C, Z, Work, Result => R);
 - **Example:** `Polynomial_Roots_Work_Len (2)` is 9.
 - **Method:** It returns a fixed formula.
 
+### `Ricemath_Roots.Sturm` (real roots of an integer polynomial)
+
+- **In plain words:** Counts the distinct real roots of a polynomial with whole-number coefficients, exactly, and finds them. It is a native port of the Rust module `sturm`: all 14 functions are there (`Square_Free_Part`, `Has_Multiple_Root`, `Sturm_Sequence`, `Count_Real_Roots`, `Count_Real_Roots_Rational`, `Count_Real_Roots_In`, `Count_Real_Roots_In_Rational`, `Count_Positive_Roots`, `Count_Negative_Roots`, `Sign_Changes`, `Root_Bound`, `Isolate_Real_Roots`, `Refine_Real_Roots`, `Real_Roots`). The package has no generic part: the coefficients are `Long_Long_Integer`, the roots are `Long_Float`.
+- **Call:** `Count_Real_Roots (C, Result);` and `Real_Roots (C, Roots, Result);`
+- **Inputs:** `C` is a `Coefficients` array, constant term first, 1 to 31 entries, the last one not 0. Intervals use `A_Num / A_Den` and `B_Num / B_Den` (the denominators are not 0 and `a` is below `b`). The unit of a root is the unit of `x`.
+- **Result:** An `Outcome` record. `Count` holds a count, a degree or the number of items written; `Flag` and `Value` hold the answer of `Has_Multiple_Root` and `Root_Bound`. Roots are `Refined_Root` records (`Root`, `Width`); intervals are `Interval` records (`Lo`, `Hi`) of the form `(Lo, Hi]`. Integers of 128 bits are `Int128`.
+- **Errors:** `Status = Invalid_Input` with a `Reason` (empty or zero polynomial, degree above 30, zero denominator, `a >= b`, output too short, bad tolerance). `Status = Overflow` when the exact 128-bit arithmetic does not fit: never a wrong count. No callback is used, so no exception crosses a call.
+- **Example:** `Count_Real_Roots ((1, -3, 0, 1), R)` gives `R.Count = 3`; `Real_Roots ((6, -5, 1), Roots, R)` gives the roots 2 and 3. `ada/tests/src/test_sturm.adb` runs both and replays the common reference rows.
+- **Method:** Sturm's theorem with exact pseudo-remainders; Brent's method for the refinement.
+
 ### `Default_Options`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one field after that.
