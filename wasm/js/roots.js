@@ -408,7 +408,7 @@ export async function load(source, options = {}) {
     /** @type {unknown[]} */ ends) => {
     const n = putInts(c, 0);
     if (den !== null && putInts(den, 1) !== n) throw invalid();
-    const [an = 0, ad = 1, bn = 0, bd = 1] = ends.map(wholeNumber);
+    const [an = 0n, ad = 1n, bn = 0n, bd = 1n] = ends.map(wholeNumber);
     sturmCheck(sturm('count')(op, n, an, ad, bn, bd));
     return sturmCount();
   };
