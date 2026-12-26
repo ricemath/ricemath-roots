@@ -1,3 +1,4 @@
 - Plan: make Dual public via src/implicit.rs re-export, fix README+doc example imports to ricemath_roots, add test scanning README use lines. Started.
 - Edits done: implicit.rs re-export + doc imports, README, doc_examples.rs, readme_for_users.rs new test. Next: cargo test + gate.
 - Edits applied (retry with fixed pattern). Next: tests + gate.
+- 2026-12-26T06:05:48Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: CHANGELOG.md, README.md, docs/worker-notes/demand-f7d08e75480e4521aaeba2b8a0a4a3dd.md, src/implicit.rs, tests/doc_examples.rs, tests/readme_for_users.rs.
