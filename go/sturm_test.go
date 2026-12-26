@@ -63,34 +63,34 @@ func sturmRows(t *testing.T) []sturmRow {
 	return rows
 }
 
-func wantCount(t *testing.T, got int, err error, want int) {
-	t.Helper()
-	if err != nil || got != want {
-		t.Fatalf("got %d, %v; want %d", got, err, want)
+func TestSturmHandCounts(t *testing.T) {
+	cases := []struct {
+		name string
+		f    func() (int, error)
+		want int
+	}{
+		{"all", func() (int, error) { return CountRealRoots([]int64{-2, 0, 1}) }, 2},
+		{"in", func() (int, error) { return CountRealRootsIn([]int64{-2, 0, 1}, 0, 1, 2, 1) }, 1},
+		{"three", func() (int, error) { return CountRealRoots([]int64{1, -3, 0, 1}) }, 3},
+		{"double", func() (int, error) { return CountRealRoots([]int64{2, -3, 0, 1}) }, 2},
+		{"pos", func() (int, error) { return CountPositiveRoots([]int64{1, -3, 0, 1}) }, 2},
+		{"neg", func() (int, error) { return CountNegativeRoots([]int64{1, -3, 0, 1}) }, 1},
+		{"pos0", func() (int, error) { return CountPositiveRoots([]int64{0, -1, 0, 1}) }, 1},
+		{"neg0", func() (int, error) { return CountNegativeRoots([]int64{0, -1, 0, 1}) }, 1},
+		{"rat", func() (int, error) { return CountRealRootsRational([]int64{-1, 0, 1}, []int64{4, 1, 1}) }, 2},
+		{"ratin", func() (int, error) {
+			return CountRealRootsInRational([]int64{-1, 0, 1}, []int64{4, 1, 1}, 0, 1, 1, 1)
+		}, 1},
+	}
+	for _, tc := range cases {
+		n, err := tc.f()
+		if err != nil || n != tc.want {
+			t.Fatalf("%s: got %d, %v; want %d", tc.name, n, err, tc.want)
+		}
 	}
 }
 
 func TestSturmHandCases(t *testing.T) {
-	n, err := CountRealRoots([]int64{-2, 0, 1})
-	wantCount(t, n, err, 2)
-	n, err = CountRealRootsIn([]int64{-2, 0, 1}, 0, 1, 2, 1)
-	wantCount(t, n, err, 1)
-	n, err = CountRealRoots([]int64{1, -3, 0, 1})
-	wantCount(t, n, err, 3)
-	n, err = CountRealRoots([]int64{2, -3, 0, 1})
-	wantCount(t, n, err, 2)
-	n, err = CountPositiveRoots([]int64{1, -3, 0, 1})
-	wantCount(t, n, err, 2)
-	n, err = CountNegativeRoots([]int64{1, -3, 0, 1})
-	wantCount(t, n, err, 1)
-	n, err = CountPositiveRoots([]int64{0, -1, 0, 1})
-	wantCount(t, n, err, 1)
-	n, err = CountNegativeRoots([]int64{0, -1, 0, 1})
-	wantCount(t, n, err, 1)
-	n, err = CountRealRootsRational([]int64{-1, 0, 1}, []int64{4, 1, 1})
-	wantCount(t, n, err, 2)
-	n, err = CountRealRootsInRational([]int64{-1, 0, 1}, []int64{4, 1, 1}, 0, 1, 1, 1)
-	wantCount(t, n, err, 1)
 	if m, err := HasMultipleRoot([]int64{2, -3, 0, 1}); err != nil || !m {
 		t.Fatal("x^3-3x+2 has a double root")
 	}
@@ -108,9 +108,15 @@ func TestSturmHandCases(t *testing.T) {
 	if b, err := RootBound([]int64{1, -3, 0, 1}); err != nil || b != 4 {
 		t.Fatalf("bound %v %v", b, err)
 	}
+}
+
+func TestSturmHandBounds(t *testing.T) {
 	if SignChanges([]int64{1, -3, 0, 1}) != 2 || SignChanges(nil) != 0 {
 		t.Fatal("sign changes")
 	}
+}
+
+func TestSturmHandRealRoots(t *testing.T) {
 	rr, err := RealRoots([]int64{-3, 10, -9, 2})
 	if err != nil || len(rr) != 3 || rr[0].Root != 0.5 || rr[1].Root != 1 || rr[2].Root != 3 {
 		t.Fatalf("real roots %v %v", rr, err)
@@ -144,6 +150,40 @@ func TestSturmFixtureCounts(t *testing.T) {
 	}
 }
 
+func checkIntervals(t *testing.T, r sturmRow, iv []Interval) {
+	t.Helper()
+	for k, v := range iv {
+		inside := 0
+		for _, x := range r.roots {
+			if (v.Lo < x && x <= v.Hi) || (v.Lo == v.Hi && x == v.Lo) {
+				inside++
+			}
+		}
+		if inside != 1 || k > 0 && iv[k-1].Hi > v.Lo {
+			t.Fatalf("%s interval %d", r.id, k)
+		}
+	}
+}
+
+func checkRefined(t *testing.T, r sturmRow, out []RefinedRoot) {
+	t.Helper()
+	for k, x := range r.roots {
+		sep := math.MaxFloat64
+		for _, y := range r.roots {
+			if y != x {
+				sep = math.Min(sep, math.Abs(y-x))
+			}
+		}
+		if !r.well || sep < 1 {
+			continue
+		}
+		ulp := math.Max(0x1p-52*math.Max(math.Abs(x), math.SmallestNonzeroFloat64), 1e-300)
+		if math.Abs(out[k].Root-x) > 4*ulp {
+			t.Fatalf("%s root %d: %v vs %v", r.id, k, out[k].Root, x)
+		}
+	}
+}
+
 func TestSturmFixtureIsolationAndRefinement(t *testing.T) {
 	done := 0
 	for _, r := range sturmRows(t) {
@@ -155,36 +195,12 @@ func TestSturmFixtureIsolationAndRefinement(t *testing.T) {
 			t.Fatalf("%s: %d intervals, %v", r.id, len(iv), err)
 		}
 		done++
-		for k, v := range iv {
-			inside := 0
-			for _, x := range r.roots {
-				if (v.Lo < x && x <= v.Hi) || (v.Lo == v.Hi && x == v.Lo) {
-					inside++
-				}
-			}
-			if inside != 1 || k > 0 && iv[k-1].Hi > v.Lo {
-				t.Fatalf("%s interval %d", r.id, k)
-			}
-		}
+		checkIntervals(t, r, iv)
 		out, err := RealRoots(r.c)
 		if err != nil || len(out) != len(iv) {
 			t.Fatalf("%s: %v", r.id, err)
 		}
-		for k, x := range r.roots {
-			sep := math.MaxFloat64
-			for _, y := range r.roots {
-				if y != x {
-					sep = math.Min(sep, math.Abs(y-x))
-				}
-			}
-			if !r.well || sep < 1 {
-				continue
-			}
-			ulp := math.Max(0x1p-52*math.Max(math.Abs(x), math.SmallestNonzeroFloat64), 1e-300)
-			if math.Abs(out[k].Root-x) > 4*ulp {
-				t.Fatalf("%s root %d: %v vs %v", r.id, k, out[k].Root, x)
-			}
-		}
+		checkRefined(t, r, out)
 	}
 	if done < 50 {
 		t.Fatalf("only %d rows isolated", done)
