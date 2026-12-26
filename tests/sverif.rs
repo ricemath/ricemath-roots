@@ -1146,7 +1146,15 @@ fn follow_scipy(method: &str) -> (usize, usize, usize) {
                 // values the crate sees; the run ends there, as the paths now differ.
                 let e = scipy_step(hal, px, pf, pd1, pd2);
                 if (x - e).abs() <= 4.0 * ulp::<f64>(e) {
-                    own += 1; eprintln!("OWN {id} k{k} {px:e} {pf:e}/{qf:e} {pd1:e}/{qd1:e} {pd2:e}/{qd2:e}");
+                    // F13: scipy's f'' of aps02 and aps09 is not the derivative of f (the
+                    // catalog f'' is, see tests/common/mod.rs), so f'' apart is the known
+                    // reason for these runs; they are not counted as a
+                    // fault of the function values.
+                    let by_design = pd2.to_bits() != qd2.to_bits()
+                        && (id.starts_with("aps.02.") || id.starts_with("aps.09."));
+                    if !by_design {
+                        own += 1;
+                    }
                     break;
                 }
                 fails.push(format!(
