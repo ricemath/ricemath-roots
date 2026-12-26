@@ -108,7 +108,7 @@ try {
 }
 ```
 
-Compile with `npx tsc` and run the result with `node`. The gate compiles this example and runs it on the built module.
+Compile with `npx tsc` and run the result with `node`.
 
 ## Functions
 
@@ -538,7 +538,7 @@ Report a fault or ask a question on the [issues page](https://github.com/ricemat
 
 ## Technical notes
 
-The full maintainer document is [docs/wasm.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md). It describes the module ABI, the build and the checks. The package files are `roots.js`, `roots.d.ts`, `roots.wasm`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`. The repository checks the module with a replay of the 204 catalog problems and with the tests of this page.
+The full maintainer document is [docs/wasm.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md). It describes the module ABI, the build and the checks. The package files are `roots.js`, `roots.d.ts`, `roots.wasm`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`. The repository checks the module with a replay of the 204 catalog problems and with the tests of this page. The gate compiles the example in the TypeScript section and runs it on the built module.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
