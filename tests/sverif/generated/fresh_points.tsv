@@ -929,7 +929,7 @@ sturm_all	sturm.19	-7,1	1	1	0	0	1000000000.0	7.0
 sturm_in	sturm.19.0	-7,1	7	1	9	1	0
 sturm_in	sturm.19.1	-7,1	-26	1	7	1	1
 sturm_in	sturm.19.2	-7,1	-11	1	14	3	0
-sturm_all	sturm.20	0,0,2,0,1	1	0	0	0	1000000000.0	0.0
+sturm_all	sturm.20	0,0,2,0,1	1	0	0	1	1000000000.0	0.0
 sturm_in	sturm.20.0	0,0,2,0,1	0	1	1	1	0
 sturm_in	sturm.20.1	0,0,2,0,1	-31	2	0	1	1
 sturm_in	sturm.20.2	0,0,2,0,1	-17	3	7	3	1

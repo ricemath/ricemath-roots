@@ -1,3 +1,4 @@
+# ruff: noqa: ANN401, S311, S112, PLC0415, C901, PLR0912, B905, RUF005, RUF007, ARG001, E501, PERF401, BLE001
 """Fresh oracle points for SVERIF-2: brackets and parameters that are not fixture rows.
 
 The points come from the sampler of tools/oracle/gen_fixtures.py (``samples`` with a density
@@ -116,11 +117,26 @@ def polynomial_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
             return
         seen.add(key)
         eps = 2.0**-52 if typ == "f64" else 2.0**-23
-        zs = sorted_roots(mp, [mp.mpc(z) for z in mp.polyroots(
-            [mp.mpf(v) for v in reversed(c)], maxsteps=500, extraprec=300)])
+        zs = sorted_roots(
+            mp,
+            [
+                mp.mpc(z)
+                for z in mp.polyroots([mp.mpf(v) for v in reversed(c)], maxsteps=500, extraprec=300)
+            ],
+        )
         tol = [tolerance(mp, c, z, eps) for z in zs]
-        out.append("\t".join([kind, typ, ident, key, ";".join(root_cell(mp, z) for z in zs),
-                              ";".join(mp.nstr(t, 6) for t in tol)]))
+        out.append(
+            "\t".join(
+                [
+                    kind,
+                    typ,
+                    ident,
+                    key,
+                    ";".join(root_cell(mp, z) for z in zs),
+                    ";".join(mp.nstr(t, 6) for t in tol),
+                ]
+            )
+        )
 
     for typ in ("f64", "f32"):
         r = (lambda v: v) if typ == "f64" else f32
@@ -134,8 +150,18 @@ def polynomial_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
             for j, c in enumerate((c0, r(c0 + step), r(c0 - step))):
                 emit("quad", typ, f"quad.{typ}.disc{i}.{j}", [c, b, a])
         for i, big in enumerate((1e3, -1e3, 3e5, -3e5)):  # b much larger: cancellation
-            emit("quad", typ, f"quad.{typ}.cancel{i}", [r(rnd.uniform(0.5, 2)), r(big), r(rnd.uniform(0.5, 2))])
-        emit("quad", typ, f"quad.{typ}.tinya", [r(rnd.uniform(1, 2)), r(rnd.uniform(1, 2)), r(1e-6 * rnd.uniform(1, 2))])
+            emit(
+                "quad",
+                typ,
+                f"quad.{typ}.cancel{i}",
+                [r(rnd.uniform(0.5, 2)), r(big), r(rnd.uniform(0.5, 2))],
+            )
+        emit(
+            "quad",
+            typ,
+            f"quad.{typ}.tinya",
+            [r(rnd.uniform(1, 2)), r(rnd.uniform(1, 2)), r(1e-6 * rnd.uniform(1, 2))],
+        )
         for i in range(10):
             c = [r(rnd.uniform(-4, 4)) for _ in range(4)]
             emit("cubic", typ, f"cubic.{typ}.rand{i}", c)
@@ -145,7 +171,12 @@ def polynomial_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
             for j, q in enumerate((q0, q0 * (1 + 2.0**-18), q0 * (1 - 2.0**-18))):
                 emit("cubic", typ, f"cubic.{typ}.disc{i}.{j}", [r(q), r(p), 0.0, 1.0])
         for i, big in enumerate((1e3, -1e3, 1e4)):
-            emit("cubic", typ, f"cubic.{typ}.big{i}", [r(rnd.uniform(0.5, 2)), r(rnd.uniform(0.5, 2)), r(big), 1.0])
+            emit(
+                "cubic",
+                typ,
+                f"cubic.{typ}.big{i}",
+                [r(rnd.uniform(0.5, 2)), r(rnd.uniform(0.5, 2)), r(big), 1.0],
+            )
     for i in range(24):  # degree 4 to 8 from separated roots
         n = 4 + i % 5
         zs = []
@@ -173,7 +204,9 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
     for i in range(30):
         facs = []  # (kind, value, multiplicity)
         for _ in range(rnd.randint(0, 3)):
-            facs.append(("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2))))
+            facs.append(
+                ("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2)))
+            )
         if i % 5 == 0:
             facs.append(("q", Fraction(0), 1))
         if i % 7 == 1:
@@ -187,10 +220,21 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
             facs.append(("n", 1, 1))
         c = [1]
         roots = {}  # distinct real roots as mp numbers -> key
+        mult_of: dict = {}
         for kind, v, m in facs:
-            f = ([-v.numerator, v.denominator] if kind == "q" else [-v, 0, 1] if kind == "s" else [v, 0, 1])
+            f = (
+                [-v.numerator, v.denominator]
+                if kind == "q"
+                else [-v, 0, 1]
+                if kind == "s"
+                else [v, 0, 1]
+            )
             for _ in range(m):
-                c = [sum(c[j] * f[k - j] for j in range(len(c)) if 0 <= k - j < len(f)) for k in range(len(c) + len(f) - 1)]
+                c = [
+                    sum(c[j] * f[k - j] for j in range(len(c)) if 0 <= k - j < len(f))
+                    for k in range(len(c) + len(f) - 1)
+                ]
+            mult_of[(kind, v)] = mult_of.get((kind, v), 0) + m
             if kind == "q":
                 roots[(kind, v)] = mp.mpf(v.numerator) / v.denominator
             elif kind == "s":
@@ -205,20 +249,55 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
         rs = sorted(roots.values())
         pos = sum(1 for r in rs if r > 0)
         neg = sum(1 for r in rs if r < 0)
-        mult = int(any(m > 1 for _, _, m in facs))
+        mult = int(any(m > 1 for k, m in mult_of.items() if k[0] != "n"))
         gap = min([float(b - a) for a, b in zip(rs, rs[1:])] or [1e9])
-        out.append("\t".join(["sturm_all", f"sturm.{i}", key, str(len(rs)), str(pos), str(neg), str(mult),
-                              repr(gap), ";".join(mp.nstr(r, 35) for r in rs)]))
+        out.append(
+            "\t".join(
+                [
+                    "sturm_all",
+                    f"sturm.{i}",
+                    key,
+                    str(len(rs)),
+                    str(pos),
+                    str(neg),
+                    str(mult),
+                    repr(gap),
+                    ";".join(mp.nstr(r, 35) for r in rs),
+                ]
+            )
+        )
         ends = [Fraction(v) for kind, v, _ in facs if kind == "q"]  # an end exactly on a root
         for j in range(3):
-            lo = rnd.choice(ends) if ends and j == 0 else Fraction(rnd.randint(-40, 10), rnd.randint(1, 4))
+            lo = (
+                rnd.choice(ends)
+                if ends and j == 0
+                else Fraction(rnd.randint(-40, 10), rnd.randint(1, 4))
+            )
             hi = lo + Fraction(rnd.randint(1, 60), rnd.randint(1, 4))
             if j == 1 and ends:
                 hi = rnd.choice(ends)
                 lo = min(lo, hi - 1)
-            n = sum(1 for r in rs if mp.mpf(lo.numerator) / lo.denominator < r <= mp.mpf(hi.numerator) / hi.denominator)
-            out.append("\t".join(["sturm_in", f"sturm.{i}.{j}", key, str(lo.numerator), str(lo.denominator),
-                                  str(hi.numerator), str(hi.denominator), str(n)]))
+            n = sum(
+                1
+                for r in rs
+                if mp.mpf(lo.numerator) / lo.denominator
+                < r
+                <= mp.mpf(hi.numerator) / hi.denominator
+            )
+            out.append(
+                "\t".join(
+                    [
+                        "sturm_in",
+                        f"sturm.{i}.{j}",
+                        key,
+                        str(lo.numerator),
+                        str(lo.denominator),
+                        str(hi.numerator),
+                        str(hi.denominator),
+                        str(n),
+                    ]
+                )
+            )
     return out
 
 
@@ -229,12 +308,21 @@ def system_rows(mp: Any, rnd: Any) -> list[str]:
     point, and the root that mp.findroot reaches from the start must be within 0.4 of the start.
     """
     fams = {
-        "circle_line": (2, lambda r: (r[0] ** 2 + r[1] ** 2, r[0] - r[1]),
-                        lambda p: lambda x, y: (x * x + y * y - p[0], x - y - p[1])),
-        "exp_cubic": (2, lambda r: (mp.exp(r[0]) + r[1], r[0] + r[1] ** 3),
-                      lambda p: lambda x, y: (mp.exp(x) + y - p[0], x + y**3 - p[1])),
-        "three": (3, lambda r: (r[0] + r[1] + r[2], r[0] * r[1] + r[2], r[0] - r[1] * r[2]),
-                  lambda p: lambda x, y, z: (x + y + z - p[0], x * y + z - p[1], x - y * z - p[2])),
+        "circle_line": (
+            2,
+            lambda r: (r[0] ** 2 + r[1] ** 2, r[0] - r[1]),
+            lambda p: lambda x, y: (x * x + y * y - p[0], x - y - p[1]),
+        ),
+        "exp_cubic": (
+            2,
+            lambda r: (mp.exp(r[0]) + r[1], r[0] + r[1] ** 3),
+            lambda p: lambda x, y: (mp.exp(x) + y - p[0], x + y**3 - p[1]),
+        ),
+        "three": (
+            3,
+            lambda r: (r[0] + r[1] + r[2], r[0] * r[1] + r[2], r[0] - r[1] * r[2]),
+            lambda p: lambda x, y, z: (x + y + z - p[0], x * y + z - p[1], x - y * z - p[2]),
+        ),
     }
     out = []
     for name, (n, params, make) in fams.items():
@@ -246,12 +334,22 @@ def system_rows(mp: Any, rnd: Any) -> list[str]:
             x0 = [round(v + rnd.uniform(-0.3, 0.3), 3) for v in pt]
             try:
                 r = mp.findroot(make(p), x0, tol=mp.mpf(10) ** -45, maxsteps=60)
-            except Exception:  # noqa: BLE001 - mpmath raises NoConvergence and ValueError
+            except Exception:  # mpmath raises NoConvergence and ValueError
                 continue
             if max(abs(r[i] - x0[i]) for i in range(n)) > 0.4:
                 continue
-            out.append("\t".join(["sys", f"sys.{name}.{k}", name, ",".join(map(repr, p)),
-                                  ",".join(map(repr, x0)), ",".join(mp.nstr(r[i], 30) for i in range(n))]))
+            out.append(
+                "\t".join(
+                    [
+                        "sys",
+                        f"sys.{name}.{k}",
+                        name,
+                        ",".join(map(repr, p)),
+                        ",".join(map(repr, x0)),
+                        ",".join(mp.nstr(r[i], 30) for i in range(n)),
+                    ]
+                )
+            )
             k += 1
     return out
 
@@ -265,7 +363,10 @@ def new_families(date: str) -> None:
     mp.dps = 50
     rnd = random.Random(20261226)
     seen: set[str] = set()
-    for name in ("tests/fixtures_polynomial/polynomial_roots.tsv", "tests/fixtures_sturm/sturm.tsv"):
+    for name in (
+        "tests/fixtures_polynomial/polynomial_roots.tsv",
+        "tests/fixtures_sturm/sturm.tsv",
+    ):
         for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
             if not line.startswith("#"):
                 f = line.split("\t")
@@ -273,13 +374,19 @@ def new_families(date: str) -> None:
     systems = (ROOT / "tests/systems_data/systems.tsv").read_text(encoding="utf-8")
     rows = polynomial_rows(mp, rnd, seen) + sturm_rows(mp, rnd, seen)
     rows += [r for r in system_rows(mp, rnd) if r.split("\t")[3] not in systems]
-    keep = [ln for ln in OUT.read_text(encoding="utf-8").splitlines()
-            if not ln.startswith(tuple(k + "\t" for k in NEW_KINDS)) and not ln.startswith("# new-families")]
-    note = (f"# new-families: tools/sverif/fresh_points.py --new-families {date} mpmath {mpmath.__version__}; "
-            "kinds quad, cubic, poly: kind, type, id, coefficients (constant term first), roots re:im, "
-            "tolerance of each root; sturm_all: id, coefficients, distinct, positive, negative, "
-            "multiple(0/1), smallest gap, roots; sturm_in: id, coefficients, a_num, a_den, b_num, "
-            "b_den, count in (a, b]; sys: id, family, parameters, start, root")
+    keep = [
+        ln
+        for ln in OUT.read_text(encoding="utf-8").splitlines()
+        if not ln.startswith(tuple(k + "\t" for k in NEW_KINDS))
+        and not ln.startswith("# new-families")
+    ]
+    note = (
+        f"# new-families: tools/sverif/fresh_points.py --new-families {date} mpmath {mpmath.__version__}; "
+        "kinds quad, cubic, poly: kind, type, id, coefficients (constant term first), roots re:im, "
+        "tolerance of each root; sturm_all: id, coefficients, distinct, positive, negative, "
+        "multiple(0/1), smallest gap, roots; sturm_in: id, coefficients, a_num, a_den, b_num, "
+        "b_den, count in (a, b]; sys: id, family, parameters, start, root"
+    )
     keep.insert(1, note)
     OUT.write_text("\n".join(keep + rows) + "\n", encoding="utf-8")
     print(f"{len(rows)} new-family rows")
