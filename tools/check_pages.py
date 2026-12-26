@@ -35,9 +35,7 @@ FOOTER = (
     "<!-- user-page -->"
 )
 MARK = "<!-- user-page -->"
-_BANNED = (
-    "factory-progress,dev-0,PLAN.md,mutants,lint standard,fixture,route O,route X,"
-)
+_BANNED = "factory-progress,dev-0,PLAN.md,mutants,lint standard,fixture,route O,route X,"
 BANNED = re.split(",", _BANNED + "not yet published,names no overlap")
 PAGES = [
     "README.md",
@@ -72,19 +70,14 @@ def crate_functions(lib_text: str) -> list[str]:
     """Return the lower-case names of the `pub use` lines of src/lib.rs (types start upper)."""
     names: set[str] = set()
     for m in re.finditer(r"^pub use [\w:]+::(\{[^}]*\}|\w+);", lib_text, MULTI):
-        names.update(
-            n for n in re.split(r"[{},\s]+", m.group(1)) if n and n[0].islower()
-        )
+        names.update(n for n in re.split(r"[{},\s]+", m.group(1)) if n and n[0].islower())
     return sorted(names)
 
 
 def sections(text: str) -> dict[str, str]:
     """Map each `###` header to the text below it."""
     parts = re.split(r"^### (.+)$", text, flags=MULTI)
-    return {
-        parts[i].strip(): parts[i + 1].split("\n## ")[0]
-        for i in range(1, len(parts), 2)
-    }
+    return {parts[i].strip(): parts[i + 1].split("\n## ")[0] for i in range(1, len(parts), 2)}
 
 
 def plain(body: str) -> str | None:
@@ -104,9 +97,7 @@ def match(header: str, funcs: list[str]) -> str | None:
     return by_norm.get(n[3:]) if n.startswith("new") else None
 
 
-def check_functions(
-    text: str, funcs: list[str]
-) -> tuple[list[str], dict[str, str | None]]:
+def check_functions(text: str, funcs: list[str]) -> tuple[list[str], dict[str, str | None]]:
     """Check functions.md: a header and a paragraph for each function."""
     found = {match(h, funcs): b for h, b in sections(text).items() if match(h, funcs)}
     faults = []
@@ -134,11 +125,7 @@ def check_user_page(
         faults.append("the footer text is missing or changed")
     if notes and "## Release notes" not in text:
         faults.append("## Release notes is missing")
-    body = (
-        text.split("\n## Technical notes", 1)[0]
-        .replace(languages, "")
-        .replace(FOOTER, "")
-    )
+    body = text.split("\n## Technical notes", 1)[0].replace(languages, "").replace(FOOTER, "")
     faults += [f"banned text: {b}" for b in BANNED if b in body]
     left_out: set[str] = set()
     for m in NOT_IN.finditer(text):
@@ -149,9 +136,7 @@ def check_user_page(
         if f:
             done.add(f)
             if plain(b) != paras.get(f):
-                faults.append(
-                    f"the In plain words paragraph of {f} differs from functions.md"
-                )
+                faults.append(f"the In plain words paragraph of {f} differs from functions.md")
     faults += [
         f"function {f} has no section and no Not in this language line"
         for f in funcs
@@ -160,9 +145,7 @@ def check_user_page(
     return faults
 
 
-def registry_faults(
-    page: str, text: str, banned: list[str] = REGISTRY_INSTALLS
-) -> list[str]:
+def registry_faults(page: str, text: str, banned: list[str] = REGISTRY_INSTALLS) -> list[str]:
     """Return one fault for each line of a page that gives an install command for a registry."""
     return [
         f"{page}:{n}: install command names a package registry: {cmd}"
@@ -232,11 +215,7 @@ def self_test() -> None:
         "missing function section",
     )
     expect(
-        len(
-            check_functions(
-                "### rafter_length\n### slope\n**In plain words:** A.\n", funcs
-            )[0]
-        )
+        len(check_functions("### rafter_length\n### slope\n**In plain words:** A.\n", funcs)[0])
         == 1,
         "missing plain words",
     )
@@ -249,28 +228,18 @@ def self_test() -> None:
         return any(word in f for f in check_user_page(text, funcs, paras))
 
     expect(check_user_page(page, funcs, paras) == [], "correct page")
-    expect(
-        faults_of(page.replace("One. Two.", "One."), "differs"), "changed plain words"
-    )
-    expect(
-        faults_of(page.replace(LANGUAGES, ""), "Languages"), "missing Languages line"
-    )
-    expect(
-        faults_of(page.replace("who makes", "who built"), "footer"), "changed footer"
-    )
+    expect(faults_of(page.replace("One. Two.", "One."), "differs"), "changed plain words")
+    expect(faults_of(page.replace(LANGUAGES, ""), "Languages"), "missing Languages line")
+    expect(faults_of(page.replace("who makes", "who built"), "footer"), "changed footer")
     expect(
         faults_of(page.replace("## Release", "## Old"), "Release notes"),
         "no release notes",
     )
-    expect(
-        faults_of(page.replace("# P", "# P mutants"), "banned text: mutants"), "banned"
-    )
+    expect(faults_of(page.replace("# P", "# P mutants"), "banned text: mutants"), "banned")
     tech = page.replace(FOOTER, "## Technical notes\nmutants and fixture.\n\n" + FOOTER)
     expect(check_user_page(tech, funcs, paras) == [], "banned text in Technical notes")
     gone = page.split("### NewSlope", 1)[0] + FOOTER
-    expect(
-        faults_of(gone, "function slope has no section"), "missing function on a page"
-    )
+    expect(faults_of(gone, "function slope has no section"), "missing function on a page")
     expect(
         check_user_page(gone + "\nNot in this language: Slope\n", funcs, paras) == [],
         "Not in this language line",
@@ -282,7 +251,8 @@ def self_test() -> None:
     )
     ex = ["bisect", "solve_system"]
     exp = {"bisect": "A.", "solve_system": "B."}
-    fp = f"# P\n{LANGUAGES}\n## Release notes\n### rm_roots_bisect\n**In plain words:** A.\n\n{FOOTER}\n"
+    head = f"# P\n{LANGUAGES}\n## Release notes\n"
+    fp = f"{head}### rm_roots_bisect\n**In plain words:** A.\n\n{FOOTER}\n"
     expect(
         any("solve_system has no section" in f for f in check_user_page(fp, ex, exp)),
         "Fortran name rm_roots_ matched; missing solve_system found",
