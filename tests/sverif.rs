@@ -2329,9 +2329,7 @@ fn sturm_counts_in_an_interval_meet_the_fresh_points() {
     no_fails(&fails);
 }
 
-#[test]
-#[allow(clippy::too_many_lines)] // one table-driven check list; splitting hides the order
-fn sturm_edges_and_hand_cases() {
+fn sturm_input_fails() -> Vec<String> {
     let mut fails = Vec::new();
     let bad = |e: Result<usize, SturmError>| matches!(e, Err(SturmError::InvalidInput { .. }));
     let mut chk = |name: &str, ok: bool| {
@@ -2380,6 +2378,17 @@ fn sturm_edges_and_hand_cases() {
         "short intervals",
         bad(isolate_real_roots(&[-2, 0, 1], &mut short)),
     );
+    fails
+}
+
+#[test]
+fn sturm_edges_and_hand_cases() {
+    let mut fails = sturm_input_fails();
+    let mut chk = |name: &str, ok: bool| {
+        if !ok {
+            fails.push(name.to_string());
+        }
+    };
     // (x - 1)^2 (x + 2) = x^3 - 3x + 2.
     let mut out = [0i128; 4];
     chk(
@@ -2534,10 +2543,7 @@ fn systems_meet_the_fresh_points() {
     no_fails(&fails);
 }
 
-#[test]
-#[allow(clippy::too_many_lines)] // one table-driven check list; splitting hides the order
-fn system_edges() {
-    type Edit = fn(&mut SystemOptions<'_, f64>);
+fn system_limit_fails() -> Vec<String> {
     let mut fails = Vec::new();
     let f = |x: &[f64], out: &mut [f64]| {
         out[0] = x[0] * x[0] + 1.0;
@@ -2563,6 +2569,14 @@ fn system_edges() {
         }
         _ => {}
     }
+    fails
+}
+
+#[test]
+fn system_edges() {
+    type Edit = fn(&mut SystemOptions<'_, f64>);
+    let mut fails = system_limit_fails();
+    let mut work = vec![0.0; work_len(1)];
     let inv = |r: Result<_, Error<f64>>| {
         matches!(
             r.map(|_: ricemath_roots::system::SystemRoot<f64>| ()),
