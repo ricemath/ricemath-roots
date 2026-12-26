@@ -167,7 +167,7 @@ func PolynomialRootsWorkLen(degree int) int { return 3 * (degree + 1) }
 
 // horner gives the value, the derivative and the error-bound sum of a polynomial at z.
 // With rev the coefficients are read in reverse order.
-func horner[T Float](c []T, rev bool, z Complex[T]) (Complex[T], Complex[T], T) {
+func horner[T Float](c []T, rev bool, z Complex[T]) (val, deriv Complex[T], bound T) {
 	n := len(c) - 1
 	coef := func(i int) T {
 		if rev {
