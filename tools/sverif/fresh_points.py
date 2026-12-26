@@ -1,4 +1,4 @@
-# ruff: noqa: ANN401, S311, S112, PLC0415, C901, PLR0912, B905, RUF005, RUF007, ARG001, E501, PERF401, BLE001
+# ruff: noqa: S112, RUF007, BLE001
 """Fresh oracle points for SVERIF-2: brackets and parameters that are not fixture rows.
 
 The points come from the sampler of tools/oracle/gen_fixtures.py (``samples`` with a density
@@ -202,16 +202,14 @@ def sturm_rows(mp: Any, rnd: Any, seen: set) -> list[str]:
 
     out = []
     for i in range(30):
-        facs = []  # (kind, value, multiplicity)
-        for _ in range(rnd.randint(0, 3)):
-            facs.append(
-                ("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2)))
-            )
+        facs = [  # (kind, value, multiplicity)
+            ("q", Fraction(rnd.randint(-9, 9), rnd.randint(1, 3)), rnd.choice((1, 1, 1, 2)))
+            for _ in range(rnd.randint(0, 3))
+        ]
         if i % 5 == 0:
             facs.append(("q", Fraction(0), 1))
         if i % 7 == 1:
-            facs.append(("q", Fraction(10**6), 1))
-            facs.append(("q", Fraction(1, 10**6), 1))
+            facs.extend((("q", Fraction(10**6), 1), ("q", Fraction(1, 10**6), 1)))
         if i % 3 == 0:
             facs.append(("s", rnd.choice((2, 3, 5, 7, 11)), 1))  # x^2 - k, roots +-sqrt(k)
         if i % 4 == 0:
@@ -360,7 +358,7 @@ def new_families(date: str) -> None:
 
     mpmath = importlib.import_module("mpmath")
     mp = mpmath.mp
-    mp.dps = 50
+    mp.dps = 50  # noqa: V107
     rnd = random.Random(20261226)
     seen: set[str] = set()
     for name in (
@@ -377,8 +375,7 @@ def new_families(date: str) -> None:
     keep = [
         ln
         for ln in OUT.read_text(encoding="utf-8").splitlines()
-        if not ln.startswith(tuple(k + "\t" for k in NEW_KINDS))
-        and not ln.startswith("# new-families")
+        if not ln.startswith((*(k + "\t" for k in NEW_KINDS), "# new-families"))
     ]
     note = (
         f"# new-families: tools/sverif/fresh_points.py --new-families {date} mpmath {mpmath.__version__}; "
