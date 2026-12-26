@@ -2,15 +2,6 @@
 //! the fixture that the test of the function reads, with the tolerance of that test. The unit of
 //! `max_error` is in the `unit` field; a count has the unit "roots" and the bound 0.
 
-#![expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::too_many_lines,
-    clippy::similar_names,
-    reason = "a report generator over fixed fixtures: a malformed row must stop the run"
-)]
-
 use std::io::{self, Write};
 
 use super::Maximum;
