@@ -11,7 +11,7 @@
 //!
 //! ```
 //! use ricemath_roots::{Options, brent, implicit::attach_derivative};
-//! use num_core::Dual;
+//! use ricemath_roots::implicit::Dual;
 //! // Solve x^2 - p = 0 with a plain solver at p = 4.
 //! let p = Dual::<f64, 1>::variable(4.0, 0).unwrap();
 //! let root = brent(|x: f64| x * x - 4.0, 0.0, 10.0, &Options::default()).unwrap().root;
@@ -28,7 +28,10 @@
 //! A multiple root (slope zero) or a branch change has no ordinary derivative. The function
 //! does not judge whether the residual is small enough: the caller must do that.
 
-use num_core::{Dual, Float};
+/// The dual number type of the residual, re-exported so that examples need only this crate.
+pub use num_core::Dual;
+
+use num_core::Float;
 
 /// Attaches the derivatives `-residual_part / slope` to a solved `root`.
 ///
@@ -44,8 +47,7 @@ use num_core::{Dual, Float};
 /// # Examples
 ///
 /// ```
-/// use num_core::Dual;
-/// use ricemath_roots::implicit::attach_derivative;
+/// use ricemath_roots::implicit::{Dual, attach_derivative};
 /// let p = Dual::<f64, 1>::variable(4.0, 0).unwrap();
 /// let residual = Dual::constant(2.0) * Dual::constant(2.0) - p;
 /// let d = attach_derivative(2.0, residual, 4.0).unwrap();

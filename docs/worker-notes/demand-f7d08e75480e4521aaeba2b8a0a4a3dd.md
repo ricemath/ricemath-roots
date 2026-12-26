@@ -1,2 +1,3 @@
 - Plan: make Dual public via src/implicit.rs re-export, fix README+doc example imports to ricemath_roots, add test scanning README use lines. Started.
 - Edits done: implicit.rs re-export + doc imports, README, doc_examples.rs, readme_for_users.rs new test. Next: cargo test + gate.
+- Edits applied (retry with fixed pattern). Next: tests + gate.
