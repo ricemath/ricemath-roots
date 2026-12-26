@@ -34,7 +34,8 @@ def camel(symbol: str) -> str:
     return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
 
 
-def read_header():
+def read_header() -> tuple[list[tuple[str, ...]], dict[str, list[tuple[str, ...]]]]:
+    """Read the function declarations and the record layouts of the C header."""
     text = re.sub(r"/\*.*?\*/", "", HEADER.read_text(), flags=re.DOTALL)
     functions = re.findall(
         r"(?m)^(int32_t|uint32_t|size_t|const char \*)\s*(rm_roots_\w+)\s*\(([^)]*)\)\s*;", text)
@@ -44,22 +45,28 @@ def read_header():
     return functions, structs
 
 
-def digest(functions, structs) -> str:
+def digest(functions: list[tuple[str, ...]], structs: dict[str, list[tuple[str, ...]]]) -> str:
+    """Hash the declarations of the header."""
     canon = repr([(r, n, " ".join(a.split())) for r, n, a in functions]) + repr(sorted(structs.items()))
     return hashlib.sha256(canon.encode()).hexdigest()
 
 
 class Gen:
-    def __init__(self, structs):
+    """Collects the C and Kotlin text of the JNI layer."""
+
+    def __init__(self, structs: dict[str, list[tuple[str, ...]]]) -> None:
+        """Start with no text and the record layouts of the header."""
         self.structs = structs
         self.c = []
         self.kt = []
 
-    def fields(self, name):
+    def fields(self, name: str) -> list[tuple[str, ...]]:
+        """Give the fields of one record of the header."""
         return self.structs[name]
 
     # Helpers that copy a record from and to a double array.
-    def record_helpers(self):
+    def record_helpers(self) -> str:
+        """Give the C helpers that copy option records."""
         out = []
         for name in ("rm_roots_options", "rm_roots_options_f32", "rm_roots_system_options",
                      "rm_roots_system_options_f32"):
@@ -136,7 +143,8 @@ TYPES = {
 }
 
 
-def trampolines():
+def trampolines() -> str:
+    """Give the C trampolines that call back into Kotlin."""
     out = []
     for suf, (ct, jt, jn, sg, _, _) in TYPES.items():
         out.append(f"""static {ct} rmj_fn{suf}({ct} x, void *p) {{
@@ -189,7 +197,8 @@ static int32_t rmj_sysj{suf}(const {ct} *x, {ct} *out, void *p) {{
     return "\n".join(out)
 
 
-def solver_fn(g, symbol, m):
+def solver_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
+    """Add the C and Kotlin text of one solver."""
     kind = m["solver"]
     detail = bool(m["detail"])
     suf = "_f32" if m["f32"] else ""
@@ -250,7 +259,8 @@ def solver_fn(g, symbol, m):
     g.kt.append(f"    @JvmStatic external fun {name}({', '.join(kk)}): Int")
 
 
-def system_fn(g, symbol, m):
+def system_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
+    """Add the C and Kotlin text of one system solver."""
     suf = "_f32" if m["sf32"] else ""
     ct, _, jn, sg, ja, _ = TYPES[suf]
     jac = "with_jacobian" in symbol
@@ -327,7 +337,8 @@ def system_fn(g, symbol, m):
     g.kt.append(f"    @JvmStatic external fun {name}({', '.join(kk)}): Int")
 
 
-def misc_fn(g, symbol, m):
+def misc_fn(g: Gen, symbol: str, m: re.Match[str]) -> None:
+    """Add the C and Kotlin text of one other function."""
     name = camel(symbol)
     if m["optdef"]:
         suf = "_f32" if m["of32"] else ""
@@ -367,7 +378,8 @@ def misc_fn(g, symbol, m):
         g.kt.append(f"    @JvmStatic external fun {name}(): String")
 
 
-def generate():
+def generate() -> dict[Path, str]:
+    """Give the text of each generated file."""
     functions, structs = read_header()
     g = Gen(structs)
     sha = digest(functions, structs)
@@ -413,7 +425,8 @@ internal object Native {{
     return {C_OUT: c_text, KT_OUT: kt_text}
 
 
-def main():
+def main() -> None:
+    """Write the generated files, or check them with --check."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true", help="fail when a generated file is not current")
     args = ap.parse_args()

@@ -51,7 +51,7 @@
 /** @typedef {ArrayLike<Int>} Ints Integer coefficients, constant term first. */
 /** @typedef {Fn | FnD1 | FnD2} Callback */
 /** @typedef {{thrown: boolean, error: unknown}} CallFrame */
-/** @typedef {(...args: number[]) => number} AbiFunction */
+/** @typedef {(...args: (number | bigint)[]) => number} AbiFunction */
 /** @typedef {WebAssembly.Exports & {
  * memory: WebAssembly.Memory,
  * rm_roots_wasm_status_name: AbiFunction,
