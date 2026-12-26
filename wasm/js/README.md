@@ -496,7 +496,7 @@ console.log(r.x[0].toPrecision(12), r.x[1].toPrecision(12), r.stop, r.jacobianEv
 
 - **Method:** The method of `solveSystem` with your Jacobian.
 
-Real roots of an integer polynomial: `countRealRoots(c)`, `realRoots(c)` and 8 more functions take the coefficients as `BigInt` or safe integers, constant term first, and refuse other numbers. See [the WebAssembly page](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md) for each function. Example: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`.
+Real roots of an integer polynomial: `countRealRoots(c)`, `realRoots(c)` and 10 more functions take the coefficients as `BigInt` or safe integers, constant term first, and refuse other numbers. See [the WebAssembly page](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md) for each function. Example: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`.
 
 ## Errors
 

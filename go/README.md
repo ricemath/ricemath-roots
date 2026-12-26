@@ -698,7 +698,7 @@ stop Residual
 
 ### Real roots of an integer polynomial
 
-These 12 functions count and find the real roots of a polynomial with integer coefficients exactly. They are a native port of the Rust module `sturm`. The coefficients are `[]int64`, constant term first, degree at most 30 (`MaxDegree`). The plain call comes first.
+These 14 functions count and find the real roots of a polynomial with integer coefficients exactly. They are a native port of the Rust module `sturm`. The coefficients are `[]int64`, constant term first, degree at most 30 (`MaxDegree`). The plain call comes first.
 
 ```go
 n, err := roots.CountRealRoots([]int64{1, -3, 0, 1}) // x^3 - 3x + 1
@@ -757,7 +757,7 @@ Newest first. Only changes that a Go user can see are here. [The full CHANGELOG.
 - First Go release, for the module `ricemath.com/roots`.
 - Solvers: `Bisect`, `Brent`, `TOMS748`, `Chandrupatla`, `ITP`, `Ridders`, `Newton` and `Halley`.
 - `ExpandBracket`, `DefaultOptions`, and the error types.
-- Real roots of an integer polynomial: `CountRealRoots`, `IsolateRealRoots`, `RealRoots` and the 9 other functions of the Rust module `sturm`.
+- Real roots of an integer polynomial: `CountRealRoots`, `IsolateRealRoots`, `RealRoots` and the 11 other functions of the Rust module `sturm`.
 - Version v0 makes no stability promise.
 
 ## Help
