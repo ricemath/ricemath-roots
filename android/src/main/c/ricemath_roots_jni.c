@@ -1200,10 +1200,8 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_solveSystem(JNIEnv
         o.step = tb;
     }
     wl = rm_roots_system_work_len((uint32_t)un);
-    if (wl > 0) {
-        work = malloc((size_t)wl * sizeof *work);
-        if (work == NULL) { rmj_oom(env); return 0; }
-    }
+    work = malloc((size_t)(wl > 0 ? wl : 1) * sizeof *work);
+    if (work == NULL) { rmj_oom(env); return 0; }
     st = rm_roots_solve_system(rmj_sysf, &c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e);
     free(work);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
@@ -1258,10 +1256,8 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_solveSystemF32(JNI
         o.step = tb;
     }
     wl = rm_roots_system_work_len((uint32_t)un);
-    if (wl > 0) {
-        work = malloc((size_t)wl * sizeof *work);
-        if (work == NULL) { rmj_oom(env); return 0; }
-    }
+    work = malloc((size_t)(wl > 0 ? wl : 1) * sizeof *work);
+    if (work == NULL) { rmj_oom(env); return 0; }
     st = rm_roots_solve_system_f32(rmj_sysf_f32, &c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e);
     free(work);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
@@ -1318,10 +1314,8 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_solveSystemWithJac
         o.step = tb;
     }
     wl = rm_roots_system_work_len((uint32_t)un);
-    if (wl > 0) {
-        work = malloc((size_t)wl * sizeof *work);
-        if (work == NULL) { rmj_oom(env); return 0; }
-    }
+    work = malloc((size_t)(wl > 0 ? wl : 1) * sizeof *work);
+    if (work == NULL) { rmj_oom(env); return 0; }
     st = rm_roots_solve_system_with_jacobian(rmj_sysf, rmj_sysj, &c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e);
     free(work);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }
@@ -1378,10 +1372,8 @@ JNIEXPORT jint JNICALL Java_com_ricemath_roots_android_Native_solveSystemWithJac
         o.step = tb;
     }
     wl = rm_roots_system_work_len((uint32_t)un);
-    if (wl > 0) {
-        work = malloc((size_t)wl * sizeof *work);
-        if (work == NULL) { rmj_oom(env); return 0; }
-    }
+    work = malloc((size_t)(wl > 0 ? wl : 1) * sizeof *work);
+    if (work == NULL) { rmj_oom(env); return 0; }
     st = rm_roots_solve_system_with_jacobian_f32(rmj_sysf_f32, rmj_sysj_f32, &c, (uint32_t)un, xb, fxb, &o, work, wl, &r, &e);
     free(work);
     if (c.err != NULL) { (*env)->Throw(env, c.err); return 0; }

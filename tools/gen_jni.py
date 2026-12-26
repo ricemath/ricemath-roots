@@ -313,10 +313,8 @@ def system_fn(g, symbol, m):
         o.step = tb;
     }}
     wl = rm_roots_system_work_len((uint32_t)un);
-    if (wl > 0) {{
-        work = malloc((size_t)wl * sizeof *work);
-        if (work == NULL) {{ rmj_oom(env); return 0; }}
-    }}
+    work = malloc((size_t)(wl > 0 ? wl : 1) * sizeof *work);
+    if (work == NULL) {{ rmj_oom(env); return 0; }}
     st = {callf};
     free(work);
     if (c.err != NULL) {{ (*env)->Throw(env, c.err); return 0; }}
