@@ -53,7 +53,9 @@ fn steps_missing_stage(text: &str) -> Vec<String> {
     for (name, job) in jobs(text) {
         for step in steps(&job) {
             if step.contains("maturin build") && !step.contains(STAGE) {
-                errors.push(format!("job {name}: a maturin build step does not stage the licence files"));
+                errors.push(format!(
+                    "job {name}: a maturin build step does not stage the licence files"
+                ));
             }
         }
     }
@@ -81,8 +83,14 @@ fn jobs_missing_check(text: &str) -> Vec<String> {
 #[test]
 fn every_maturin_build_step_stages_the_licences() {
     assert_eq!(steps_missing_stage(WHEELS), Vec::<String>::new());
-    let wheel_jobs = jobs(WHEELS).into_iter().filter(|(_, j)| j.contains("maturin build")).count();
-    assert_eq!(wheel_jobs, 2, "the wheels and freethreaded jobs build wheels");
+    let wheel_jobs = jobs(WHEELS)
+        .into_iter()
+        .filter(|(_, j)| j.contains("maturin build"))
+        .count();
+    assert_eq!(
+        wheel_jobs, 2,
+        "the wheels and freethreaded jobs build wheels"
+    );
 }
 
 // Given the wheels workflow, when read, then the source package job does not stage the licences.
@@ -112,7 +120,11 @@ fn a_changed_copy_without_the_stage_call_is_refused() {
 // Given a copy of the workflow with the check moved after the upload, when read, then it is refused.
 #[test]
 fn a_changed_copy_with_the_check_after_upload_is_refused() {
-    let changed = WHEELS.replacen(&format!("        run: {CHECK}\n"), "        run: echo skipped\n", 1);
+    let changed = WHEELS.replacen(
+        &format!("        run: {CHECK}\n"),
+        "        run: echo skipped\n",
+        1,
+    );
     assert_ne!(changed, WHEELS);
     assert!(!jobs_missing_check(&changed).is_empty());
 }
