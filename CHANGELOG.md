@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The C archive replay of `.github/workflows/c-release.yml` sets no `DYLD_LIBRARY_PATH` or `LD_LIBRARY_PATH`, and it opens the catalog helper under its own file name (`libcatalog_helper`, or `catalog_helper.dll` on Windows), so the staged library cannot take its place. A missing catalog function now prints its name and the loader's error text.
+
 - `Stop` is one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer: each stop value is an `int`, a plain integer works where a member is expected, and a wrong integer raises the same `ValueError` in both.
 
 - The wheel jobs of `.github/workflows/wheels.yml` stage `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` with `tools/python/stage_licences.sh` before `maturin build`, and check the licence files of each wheel with `tools/python/check_wheel_licences.py` before the upload.
