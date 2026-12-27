@@ -62,3 +62,48 @@ fn normal_archive_is_first_and_cpu_requirements_are_explained() {
         assert!(GUIDE.contains(required), "missing {required}");
     }
 }
+
+const REPLAY_C: &str = include_str!("c-archives/replay.c");
+
+fn replay_step_unix(workflow: &str) -> &str {
+    let start = workflow
+        .find("      - name: Replay the staged libraries\n")
+        .expect("Unix replay step");
+    let rest = &workflow[start..];
+    let end = rest
+        .find("      - name: Replay the staged Windows libraries\n")
+        .expect("Windows replay step follows");
+    &rest[..end]
+}
+
+#[test]
+fn replay_step_sets_no_dyld_library_path_and_uses_rpath() {
+    // Given the Unix replay step, when read, then it sets no DYLD_LIBRARY_PATH and links the shared program with an rpath.
+    let step = replay_step_unix(WORKFLOW);
+    assert!(!step.contains("DYLD_LIBRARY_PATH"));
+    assert!(!step.contains("LD_LIBRARY_PATH"));
+    assert!(step.contains(r#"-Wl,-rpath,"$PWD/$PACKAGE/lib""#));
+}
+
+#[test]
+fn replay_step_opens_helper_with_its_own_file_name() {
+    // Given the replay steps, when read, then the helper is copied to libcatalog_helper and both replays open that copy.
+    let unix = replay_step_unix(WORKFLOW);
+    assert!(unix.contains("target/catalog-helper/libcatalog_helper.$ext"));
+    assert!(unix.contains(r#"cp "target/catalog/$TARGET/release/$SHARED" "$helper""#));
+    let windows = WORKFLOW
+        .split_once("      - name: Replay the staged Windows libraries\n")
+        .expect("Windows replay step")
+        .1;
+    assert!(windows.contains(r"target\catalog-helper\catalog_helper.dll"));
+    assert!(!windows.contains(r#"$helper = "$pwd\target\catalog\"#));
+}
+
+#[test]
+fn replay_reports_missing_function_name_and_loader_text() {
+    // Given replay.c, when read, then a missing function prints its name and the loader's error text before exit.
+    assert!(REPLAY_C.contains(r#""replay: missing catalog function %s"#));
+    assert!(REPLAY_C.contains("dlerror()"));
+    assert!(REPLAY_C.contains("GetLastError"));
+    assert!(REPLAY_C.contains("exit(2)"));
+}

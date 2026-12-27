@@ -227,7 +227,10 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires $component -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
-          $helper = "$pwd\target\catalog\$env:TARGET\release\$env:SHARED"
+          # The helper gets its own file name, so a DLL of the same name on PATH cannot be loaded in its place.
+          New-Item -ItemType Directory -Force -Path target\catalog-helper | Out-Null
+          $helper = "$pwd\target\catalog-helper\catalog_helper.dll"
+          Copy-Item "$pwd\target\catalog\$env:TARGET\release\$env:SHARED" $helper -Force
           foreach ($kind in @('static', 'shared')) {
             $lib = if ($kind -eq 'static') { $env:STATIC } else { "$($env:LIB_CAPI_FILE).dll.lib" }
             & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$arch -host_arch=$arch && cl /nologo /W3 /I $env:PACKAGE\include tests\c-archives\replay.c $env:PACKAGE\lib\$lib $($libraries -join ' ') /Fe:target\archive-replay-$kind.exe && target\archive-replay-$kind.exe $helper < target-baseline.tsv > target\replay-$kind.txt"
