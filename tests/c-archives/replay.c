@@ -11,17 +11,33 @@
 #ifdef _WIN32
 #include <windows.h>
 static HMODULE catalog;
+static void load_failed(const char *what, const char *path) {
+    fprintf(stderr, "replay: %s '%s' failed (GetLastError %lu)\n", what, path, (unsigned long)GetLastError());
+    exit(2);
+}
 static void symbol(void *out, size_t size, const char *name) {
     FARPROC address = GetProcAddress(catalog, name);
-    if (address == NULL || size != sizeof(address)) exit(2);
+    if (address == NULL || size != sizeof(address)) {
+        fprintf(stderr, "replay: missing catalog function %s (GetLastError %lu)\n", name, (unsigned long)GetLastError());
+        exit(2);
+    }
     memcpy(out, &address, size);
 }
 #else
 #include <dlfcn.h>
 static void *catalog;
+static void load_failed(const char *what, const char *path) {
+    const char *error = dlerror();
+    fprintf(stderr, "replay: %s '%s' failed: %s\n", what, path, error != NULL ? error : "unknown dlerror");
+    exit(2);
+}
 static void symbol(void *out, size_t size, const char *name) {
     void *address = dlsym(catalog, name);
-    if (address == NULL || size != sizeof(address)) exit(2);
+    if (address == NULL || size != sizeof(address)) {
+        const char *error = dlerror();
+        fprintf(stderr, "replay: missing catalog function %s: %s\n", name, error != NULL ? error : "dlsym returned NULL");
+        exit(2);
+    }
     memcpy(out, &address, size);
 }
 #endif
@@ -98,10 +114,11 @@ int main(int argc, char **argv) {
     check(argc == 2, "catalog library argument");
 #ifdef _WIN32
     catalog = LoadLibraryA(argv[1]);
+    if (catalog == NULL) load_failed("LoadLibrary of catalog helper", argv[1]);
 #else
     catalog = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (catalog == NULL) load_failed("dlopen of catalog helper", argv[1]);
 #endif
-    check(catalog != NULL, "load baseline catalog library");
     symbol(&value64, sizeof(value64), "rm_roots_catalog_f");
     symbol(&value32, sizeof(value32), "rm_roots_catalog_f_f32");
     symbol(&d1_64, sizeof(d1_64), "rm_roots_catalog_fd1");

@@ -8,8 +8,11 @@ Each release has a header with its date. The newest release is first.
 Changes after the last release:
 
 - New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
+- The C release workflow `.github/workflows/c-release.yml` makes the `target/` folder before its first step writes `target/catalog-baseline.tsv`, so the step no longer fails on a clean machine. A test in `tests/c_release_folders.rs` checks that each step makes a folder before it writes to it.
 - Blood: `brent`, `toms748`, `itp`, `newton` and `halley` for f64 and f32, so the pilot has the nine scalar functions of the Rust library.
 - Blood has a user page, `blood/README.md`, with an example that the gate runs. Each user page has Blood in its Languages line.
+
+- The C archive replay of `.github/workflows/c-release.yml` sets no `DYLD_LIBRARY_PATH` or `LD_LIBRARY_PATH`, and it opens the catalog helper under its own file name (`libcatalog_helper`, or `catalog_helper.dll` on Windows), so the staged library cannot take its place. A missing catalog function now prints its name and the loader's error text.
 
 - `Stop` is one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer: each stop value is an `int`, a plain integer works where a member is expected, and a wrong integer raises the same `ValueError` in both.
 
