@@ -98,6 +98,7 @@ jobs:
         run: cargo fetch --locked --target "$TARGET"
       - name: Build baseline replay inputs and catalog callbacks
         run: |
+          mkdir -p target
           cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/catalog-baseline.tsv
           cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
       - name: Select the fixed processor level
