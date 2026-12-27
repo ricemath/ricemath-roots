@@ -1,2 +1,0 @@
-- fix: pyright reportMissingModuleSource on test_stub_check.py:7; add same targeted ignore as test_stop_enum.py:12. Then run focused pytest + pyright on that file.
-- last: pyright on test_stub_check.py clean (0 errors); pytest not run: pyrmathroots not installed, needs maturin build. committed.
