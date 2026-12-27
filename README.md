@@ -1158,7 +1158,7 @@ They take slices and fill slices. The callback calculates up to 64 points at one
 Slices of different lengths return `BatchError::LengthMismatch`.
 The results have the same bits as the scalar solvers.
 The default build uses scalar code and forbids unsafe code.
-With the opt-in `simd` feature, the crate selects x86-64-v3 AVX2 at run time, or aarch64 NEON.
+With the opt-in `simd` feature, the crate selects x86-64-v3 AVX2 at run time, or aarch64 NEON, for the `chandrupatla` batch functions. The `bisect` batch functions always use the scalar kernel, because the vector kernel was not faster.
 It uses scalar code on other targets, and in `no_std` without the target feature.
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar code.
 The [measured batch benchmarks](https://github.com/ricemath/ricemath-roots/blob/main/docs/benchmarks.md) give the timings and tell how to run them again.

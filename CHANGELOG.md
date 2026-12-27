@@ -7,6 +7,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The batch functions of `bisect` no longer use the AVX2 or NEON kernel with the `simd` feature: it was slower than the scalar kernel. `chandrupatla` keeps its vector kernel, which is faster. Result bits do not change.
 - New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
 - The C release workflow `.github/workflows/c-release.yml` makes the `target/` folder before its first step writes `target/catalog-baseline.tsv`, so the step no longer fails on a clean machine. A test in `tests/c_release_folders.rs` checks that each step makes a folder before it writes to it.
 - Blood: `brent`, `toms748`, `itp`, `newton` and `halley` for f64 and f32, so the pilot has the nine scalar functions of the Rust library.
