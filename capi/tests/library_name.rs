@@ -13,7 +13,16 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
     };
     let path = target.join("debug").join("libricemath_roots_capi.so");
     if !path.is_file() {
-        return Err(format!("missing {}: build the capi crate first", path.display()).into());
+        // The cdylib is not built by `cargo test` alone: build it with the same cargo, offline.
+        let status = Command::new(env!("CARGO"))
+            .args(["build", "--offline", "-p", "ricemath-roots-capi"])
+            .status()?;
+        if !status.success() {
+            return Err("cargo build of ricemath-roots-capi failed".into());
+        }
+    }
+    if !path.is_file() {
+        return Err(format!("missing {}", path.display()).into());
     }
     Ok(path)
 }
