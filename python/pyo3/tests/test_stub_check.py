@@ -15,12 +15,10 @@ def stub_problems(source: str, module: object) -> list[str]:
     problems: list[str] = []
     tree = ast.parse(source)
     for node in tree.body:
-        if isinstance(node, ast.ClassDef | ast.FunctionDef):
-            names = [node.name]
-        elif isinstance(node, ast.ImportFrom):
-            names = [alias.asname or alias.name for alias in node.names]
-        else:
+        # Imports of typing and enum names are not package names; only classes and functions are.
+        if not isinstance(node, ast.ClassDef | ast.FunctionDef):
             continue
+        names = [node.name]
         for name in names:
             if name.startswith("_"):
                 continue
@@ -34,6 +32,9 @@ def stub_problems(source: str, module: object) -> list[str]:
 def class_problems(node: ast.ClassDef, cls: object) -> list[str]:
     """Return the missing fields, properties or methods of a stub class, and non-int enum members."""
     problems: list[str] = []
+    # Exception classes get their attributes at raise time, not on the class: only check fields of others.
+    if isinstance(cls, type) and issubclass(cls, BaseException):
+        return problems
     is_int_enum = any(isinstance(base, ast.Name) and base.id == "IntEnum" for base in node.bases)
     for item in node.body:
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):

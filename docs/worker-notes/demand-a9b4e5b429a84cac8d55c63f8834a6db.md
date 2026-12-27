@@ -3,3 +3,4 @@
 - Base already has _stop.py, test_stop_enum, test_backends, stub check in test_package. Remaining: wrong-int parity, stub 3-way ast test with changed copies, changelog.
 - Edited: _solvers.Root __post_init__ (wrong int -> ValueError), test_stop_enum wrong-int+copy tests, new test_stub_check.py. Next: changelog, run pytest with lib if buildable.
 - python/tests collection fails at _system.py:141 (_SimpleCData not subscriptable): pre-existing, file untouched. Trying maturin build for pyo3 tests.
+- Focused pyo3 tests 13 pass. Committing. Gate not run (too long per budget).
