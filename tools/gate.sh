@@ -186,7 +186,7 @@ try {
   assert.equal(fullMissingTools.error, undefined);
   assert.notEqual(fullMissingTools.status, 0);
   for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
-                      'gnatprove', 'perlcritic', 'perltidy']) {
+                      'gnatprove', 'perlcritic', 'perltidy', 'blood']) {
     assert.ok(fullMissingTools.stderr.includes(`required tool ${tool} is not installed`),
       fullMissingTools.stderr);
   }
@@ -289,7 +289,7 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             mh_style mh_lint mh_metric mkoctfile octave go gofumpt goimports \
             staticcheck golangci-lint aarch64-linux-gnu-gcc gprbuild gnat \
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
-            perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet swift
+            perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet swift blood
 
 step "crates.io package: file list and size"
 check_package
@@ -1475,6 +1475,59 @@ got = Path(sys.argv[1]).read_text(encoding="utf-8").strip()
 if not want or want.group(1).strip() != got:
     sys.exit("ERROR: the output of the Swift example differs from swift/README.md: " + got)
 PY
+
+step "Blood: native port, no host access; check, tests, lint and replay with the same bits as the Rust library (blood/)"
+have blood
+mkdir -p target/python
+cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+# Work on a copy, so that the store of the compiler and the C library stay out of the source folder.
+BLOOD_WORK="$PWD/target/blood/work"
+rm -rf target/blood
+mkdir -p target/blood
+cp -R blood "$BLOOD_WORK"
+rm -rf "$BLOOD_WORK/.blood" "$BLOOD_WORK"/*/.blood
+mkdir -p "$BLOOD_WORK/check/vendor/lib"
+cp target/python/release/libricemath_roots_capi.so "$BLOOD_WORK/check/vendor/lib/"
+# No download of a compiler or a package, and at most 8 GiB of address space for the compiler.
+blood_offline() {
+  (cd "$BLOOD_WORK" && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@")
+}
+blood_offline check
+blood_offline test 2>&1 | tee target/blood/test.out
+python3 -I - target/blood/test.out <<'PY'
+# Every test in the sources must run and pass: no refused, skipped or missing test. The library asks for no
+# host access, calls no C code and has no dependency.
+import re
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+written = sum(len(re.findall(r'^\s*test "', p.read_text(encoding="utf-8"), re.M)) for p in Path("blood").rglob("*.blood"))
+counts = {k: int(v) for k, v in re.findall(r"\b(picked|executed|passed|failed|skipped|refused)=(\d+)", text)}
+want = {"picked": written, "executed": written, "passed": written, "failed": 0, "skipped": 0, "refused": 0}
+if written == 0 or counts != want:
+    sys.exit(f"ERROR: Blood tests: got {counts}, want {want}")
+version = re.search(r'^version = "([^"]*)"', Path("Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+package = Path("blood/roots/package.blood").read_text(encoding="utf-8")
+if f'version: "{version}"' not in package or "caps: []" not in package or re.search(r"\b(ffi|deps|test_deps)\b", package):
+    sys.exit(f"ERROR: blood/roots/package.blood needs version {version} and caps: [], and no ffi or dependency")
+if not re.search(r'toolchain: "\d+\.\d+\.\d+"', Path("blood/workspace.blood").read_text(encoding="utf-8")):
+    sys.exit("ERROR: blood/workspace.blood does not pin the compiler version")
+PY
+blood_offline lint
+blood_offline build check.main -o "$PWD/target/blood/replay"
+blood_replay() { LD_LIBRARY_PATH="$BLOOD_WORK/check/vendor/lib" target/blood/replay "$1"; }
+blood_replay target/python/catalog_results.tsv
+# The replay must see a fault: a missing line, an extra line and one changed bit.
+awk -F'\t' '!($1 == "R" && $4 == "bisect" && !n++)' target/python/catalog_results.tsv > target/blood/missing.tsv
+awk -F'\t' '{ print } $1 == "E" && !n++ { print }' target/python/catalog_results.tsv > target/blood/extra.tsv
+awk 'BEGIN { FS = OFS = "\t" } $1 == "R" && $4 == "ridders" && $5 == 0 && !n++ { $6 = ($6 ~ /0$/) ? substr($6, 1, length($6) - 1) "1" : substr($6, 1, length($6) - 1) "0" } { print }' \
+  target/python/catalog_results.tsv > target/blood/changed.tsv
+for bad in missing extra changed; do
+  if blood_replay "target/blood/$bad.tsv" > "target/blood/$bad.out" 2>&1; then fail "the Blood replay accepts the table $bad.tsv"; fi
+  grep -q "^ERROR: the Blood functions and the table" "target/blood/$bad.out" || fail "the Blood replay of $bad.tsv stopped for another reason"
+done
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'

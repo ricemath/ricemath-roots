@@ -1,0 +1,136 @@
+/// Ridders' method, a port of `src/ridders.rs`.
+namespace ricemath_roots
+
+/// Finds a root of `f` between `a` and `b` (either order) by Ridders' method (f64).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn ridders(a: f64, b: f64, options: Options, f: f64 -> f64) -> Root fails { Error } {
+    let evaluations: u32 = 0
+    let open = match start(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    let lo = open.0
+    let hi = open.1
+    let f_lo = open.2
+    let f_hi = open.3
+    let iterations: u32 = 0
+    loop {
+        let low = f_lo.abs() <= f_hi.abs()
+        let x: f64 = if low { lo } else { hi }
+        let fx: f64 = if low { f_lo } else { f_hi }
+        let result = Root { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged(options, lo, hi, x) { return result }
+        let mid = midpoint(lo, hi)
+        if !(lo < mid && mid < hi) { return Root { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        iterations += 1
+        let fm = eval(mid, mut evaluations, f)?
+        if fm == 0.0 {
+            return Root { root: mid, value: fm, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        let step = ridders_step(lo, mid, f_lo, f_hi, fm)
+        let candidate = step.0
+        let denominator = step.1
+        // Keep the half with the sign change first, so that a step that cannot be used still makes progress.
+        if opposite_signs(f_lo, fm) {
+            hi = mid
+            f_hi = fm
+        } else {
+            lo = mid
+            f_lo = fm
+        }
+        if denominator == 0.0 || !(lo < candidate && candidate < hi) { continue }
+        let fc = eval(candidate, mut evaluations, f)?
+        if fc == 0.0 {
+            return Root { root: candidate, value: fc, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs(f_lo, fc) {
+            hi = candidate
+            f_hi = fc
+        } else {
+            lo = candidate
+            f_lo = fc
+        }
+    }
+}
+
+// The next point and its denominator. The values are scaled first, so that no square overflows.
+priv fn ridders_step(lo: f64, mid: f64, f_lo: f64, f_hi: f64, fm: f64) -> (f64, f64) {
+    let scale = greatest(greatest(fm.abs(), f_lo.abs()), f_hi.abs())
+    let u = fm / scale
+    let v = f_lo / scale
+    let w = f_hi / scale
+    let denominator = (u * u - v * w).sqrt()
+    let direction: f64 = if f_lo > f_hi { 1.0 } else { -1.0 }
+    (mid + (mid - lo) * (direction * (u / denominator)), denominator)
+}
+
+/// Finds a root of `f` between `a` and `b` (either order) by Ridders' method (f32).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn ridders_f32(a: f32, b: f32, options: OptionsF32, f: f32 -> f32) -> RootF32 fails { ErrorF32 } {
+    let evaluations: u32 = 0
+    let open = match start_f32(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    let lo = open.0
+    let hi = open.1
+    let f_lo = open.2
+    let f_hi = open.3
+    let iterations: u32 = 0
+    loop {
+        let low = f_lo.abs() <= f_hi.abs()
+        let x: f32 = if low { lo } else { hi }
+        let fx: f32 = if low { f_lo } else { f_hi }
+        let result = RootF32 { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged_f32(options, lo, hi, x) { return result }
+        let mid = midpoint_f32(lo, hi)
+        if !(lo < mid && mid < hi) { return RootF32 { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        iterations += 1
+        let fm = eval_f32(mid, mut evaluations, f)?
+        if fm == 0.0 {
+            return RootF32 { root: mid, value: fm, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        let step = ridders_step_f32(lo, mid, f_lo, f_hi, fm)
+        let candidate = step.0
+        let denominator = step.1
+        // Keep the half with the sign change first, so that a step that cannot be used still makes progress.
+        if opposite_signs_f32(f_lo, fm) {
+            hi = mid
+            f_hi = fm
+        } else {
+            lo = mid
+            f_lo = fm
+        }
+        if denominator == 0.0 || !(lo < candidate && candidate < hi) { continue }
+        let fc = eval_f32(candidate, mut evaluations, f)?
+        if fc == 0.0 {
+            return RootF32 { root: candidate, value: fc, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs_f32(f_lo, fc) {
+            hi = candidate
+            f_hi = fc
+        } else {
+            lo = candidate
+            f_lo = fc
+        }
+    }
+}
+
+// The next point and its denominator. The values are scaled first, so that no square overflows.
+priv fn ridders_step_f32(lo: f32, mid: f32, f_lo: f32, f_hi: f32, fm: f32) -> (f32, f32) {
+    let scale = greatest_f32(greatest_f32(fm.abs(), f_lo.abs()), f_hi.abs())
+    let u = fm / scale
+    let v = f_lo / scale
+    let w = f_hi / scale
+    let denominator = (u * u - v * w).sqrt()
+    let direction: f32 = if f_lo > f_hi { 1.0 } else { -1.0 }
+    (mid + (mid - lo) * (direction * (u / denominator)), denominator)
+}
