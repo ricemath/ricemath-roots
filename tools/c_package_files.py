@@ -17,6 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # System libraries of the static library, as in the smoke test step of c-release.yml.
 LIBS_PRIVATE = {"linux": "-lm -ldl -lpthread", "macos": "-lm", "windows": ""}
+# Name of the shared library inside the binary, as build.rs sets it (SONAME, install name).
+SONAME = {
+    "linux": "libricemath_roots_capi.so",
+    "macos": "@rpath/libricemath_roots_capi.dylib",
+    "windows": "ricemath_roots_capi.dll",
+}
 
 
 def cargo_version(cargo_toml: Path) -> str:
@@ -51,7 +57,11 @@ unset(_ricemath_roots_minor)
 def write_files(package: Path, system: str, root: Path = ROOT) -> None:
     """Fill the templates and write the files below package/lib."""
     version = cargo_version(root / "capi" / "Cargo.toml")
-    fill = {"@VERSION@": version, "@LIBS_PRIVATE@": LIBS_PRIVATE[system]}
+    fill = {
+        "@VERSION@": version,
+        "@LIBS_PRIVATE@": LIBS_PRIVATE[system],
+        "@SONAME@": SONAME[system],
+    }
     pc_dir = package / "lib" / "pkgconfig"
     cmake_dir = package / "lib" / "cmake" / "ricemath_roots"
     pc_dir.mkdir(parents=True, exist_ok=True)

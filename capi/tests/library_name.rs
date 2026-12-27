@@ -1,0 +1,53 @@
+//! Linux only: the built shared library names itself by SONAME, not by its build folder.
+#![cfg(target_os = "linux")]
+use core::error::Error;
+use std::{path::PathBuf, process::Command};
+
+fn library() -> Result<PathBuf, Box<dyn Error>> {
+    // The test binary is target/debug/deps/<test>; the cdylib is in target/debug.
+    let exe = std::env::current_exe()?;
+    let debug = exe.parent().and_then(|deps| deps.parent()).ok_or("no target folder")?;
+    let path = debug.join("libricemath_roots_capi.so");
+    if !path.is_file() {
+        return Err(format!("missing {}: build the capi crate first", path.display()).into());
+    }
+    Ok(path)
+}
+
+fn run(program: &str, args: &[&str]) -> Result<String, Box<dyn Error>> {
+    let output = Command::new(program).args(args).output()?;
+    if !output.status.success() {
+        return Err(format!("{program} failed: {}", String::from_utf8_lossy(&output.stderr)).into());
+    }
+    Ok(String::from_utf8(output.stdout)?)
+}
+
+// Given the built library, when readelf reads its dynamic section, then the SONAME is
+// libricemath_roots_capi.so.
+#[test]
+fn linux_library_has_soname() -> Result<(), Box<dyn Error>> {
+    let path = library()?;
+    let text = run("readelf", &["-d", path.to_str().ok_or("path")?])?;
+    assert!(text.contains("Library soname: [libricemath_roots_capi.so]"), "{text}");
+    Ok(())
+}
+
+// Given a program linked with the full path of the library, when readelf lists its NEEDED
+// entries, then the entry is the short name libricemath_roots_capi.so, not the path.
+#[test]
+fn program_linked_by_full_path_needs_short_name() -> Result<(), Box<dyn Error>> {
+    let path = library()?;
+    let dir = std::env::temp_dir().join(format!("rm-soname-{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let source = dir.join("main.c");
+    std::fs::write(&source, "int main(void) { return 0; }\n")?;
+    let program = dir.join("main");
+    let full = path.to_str().ok_or("path")?;
+    run("cc", &[source.to_str().ok_or("path")?, full, "-o", program.to_str().ok_or("path")?])?;
+    let text = run("readelf", &["-d", program.to_str().ok_or("path")?])?;
+    std::fs::remove_dir_all(&dir)?;
+    let needed: Vec<&str> = text.lines().filter(|line| line.contains("(NEEDED)")).collect();
+    assert!(needed.iter().any(|line| line.contains("[libricemath_roots_capi.so]")), "{text}");
+    assert!(!needed.iter().any(|line| line.contains('/')), "{text}");
+    Ok(())
+}

@@ -14,10 +14,12 @@ if(NOT TARGET ricemath::roots)
       IMPORTED_IMPLIB "${_ricemath_roots_lib}/ricemath_roots_capi.dll.lib")
   elseif(APPLE)
     set_target_properties(ricemath::roots PROPERTIES
-      IMPORTED_LOCATION "${_ricemath_roots_lib}/libricemath_roots_capi.dylib")
+      IMPORTED_LOCATION "${_ricemath_roots_lib}/libricemath_roots_capi.dylib"
+      IMPORTED_SONAME "@SONAME@")
   else()
     set_target_properties(ricemath::roots PROPERTIES
-      IMPORTED_LOCATION "${_ricemath_roots_lib}/libricemath_roots_capi.so")
+      IMPORTED_LOCATION "${_ricemath_roots_lib}/libricemath_roots_capi.so"
+      IMPORTED_SONAME "@SONAME@")
   endif()
 endif()
 
