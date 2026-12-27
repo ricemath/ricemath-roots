@@ -1049,7 +1049,7 @@ if ! have maturin >/dev/null; then
 else
   rm -rf target/sdist-out
   # The licence copies are in python/ here, as the wheel jobs need them; the script must still build.
-  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+  bash tools/python/stage_licences.sh || fail "tools/python/stage_licences.sh failed"
   bash tools/python/build_sdist.sh target/sdist-out || fail "tools/python/build_sdist.sh failed"
   for f in LICENSE-MIT LICENSE-APACHE NOTICE; do
     [ -f "python/$f" ] || fail "python/$f was not put back after the source package build"
