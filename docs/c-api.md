@@ -114,7 +114,7 @@ Both files find the archive from their own place, so you can move the extracted 
 The shared library is named `libricemath_roots_capi.so` on Linux and `@rpath/libricemath_roots_capi.dylib` on macOS.
 A program finds it at run time through the rpath or a standard folder, not through the build folder.
 To give the rpath, link with `-Wl,-rpath,/path/to/archive/lib` (Linux and macOS), or set the rpath in your build tool.
-The Linux archive needs glibc 2.34 or newer: `objdump -T` on the Linux shared library of the release build machine shows `GLIBC_2.34` as the highest `GLIBC_` symbol version (measured on the released file, c-v0.1.2 build machine).
+The Linux archive needs glibc 2.34 or newer: `objdump -T` shows `GLIBC_2.34` as the highest `GLIBC_` symbol version of the Linux shared library.
 
 pkg-config (use `--static` for the static library):
 
