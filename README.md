@@ -5,6 +5,7 @@
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
 This crate is the Rust version.
+The `attach_derivative` example uses `Dual`, re-exported by this crate; add only `ricemath-roots` to use it.
 It contains bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders methods.
 It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
