@@ -45,6 +45,7 @@ Changes after the last release:
 - C downloads include fixed x86-64-v3 and x86-64-v4 archives for Linux and Windows, with replay status in the release notes. The normal archive remains recommended.
 
 - The SIMD kernels for the batch functions need the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
+- The C shared library no longer names the folder of its build machine: on Linux it has the name `libricemath_roots_capi.so`, on macOS `@rpath/libricemath_roots_capi.dylib`, so a program starts after the folder is moved. Give the folder of the library with `-Wl,-rpath,<folder>/lib`, or install it in a standard folder.
 - The C library has functions that give the details of an error: `rm_roots_error`, `rm_roots_error_f32` and the `rm_roots_<solver>_detail` functions.
 
 ## 0.2.0 (in preparation)
