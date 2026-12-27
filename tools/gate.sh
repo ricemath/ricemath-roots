@@ -581,6 +581,17 @@ python3 -I tools/check_fixtures.py
 step "each public solver has a spec, each spec names a solver module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "Rust minimum supported version"
+MSRV=$(sed -n 's/^rust-version = "\([^"]*\)"$/\1/p' Cargo.toml)
+if [ -z "$MSRV" ]; then fail "Cargo.toml does not declare rust-version"; fi
+if rustup toolchain list | grep -qx "$MSRV" || rustup toolchain list | grep -qx "$MSRV-x86_64-unknown-linux-gnu"; then
+  RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
+elif [ "${CI:-false}" = true ]; then
+  fail "Rust $MSRV toolchain is required in CI"
+else
+  printf 'SKIPPED: Rust %s toolchain is not installed\n' "$MSRV"
+fi
+
 step "cargo fmt --check"
 cargo fmt --all --check
 

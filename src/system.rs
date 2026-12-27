@@ -331,10 +331,11 @@ fn validate<T: Float>(x: &[T], o: &SystemOptions<'_, T>, work: &[T]) -> Result<(
         (o.scale, "scale needs n finite values above 0"),
         (o.step, "step needs n finite values above 0"),
     ] {
-        if let Some(s) = s
-            && (s.len() != n || s.iter().any(|&v| !v.is_finite() || v <= T::ZERO))
-        {
-            return Err(invalid(reason));
+        match s {
+            Some(s) if s.len() != n || s.iter().any(|&v| !v.is_finite() || v <= T::ZERO) => {
+                return Err(invalid(reason));
+            }
+            Some(_) | None => {}
         }
     }
     Ok(())
