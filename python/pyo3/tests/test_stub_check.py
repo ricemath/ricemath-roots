@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the built package, when its stub is read with `ast`, then names, fields and members agree."""
+"""Given the built package, when its stub is read with `ast`, then names and members agree."""
 
 import ast
 from pathlib import Path
@@ -67,7 +67,7 @@ def test_stub_matches_the_compiled_package() -> None:
 
 
 def test_each_stub_problem_is_found(tmp_path: Path) -> None:
-    """Given changed stub copies, when checked, then a missing name, field and non-int member are found."""
+    """Given changed stub copies, when checked, then each problem kind is found."""
     source = STUB.read_text(encoding="utf-8")
     missing_name = source.replace("\ndef bisect(", "\ndef bisect_renamed_away(", 1)
     missing_field = source.replace("    stop: Stop\n", "    stop_missing: Stop\n", 1)

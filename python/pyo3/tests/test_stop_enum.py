@@ -62,7 +62,7 @@ def test_readme_examples_run_on_the_compiled_module(
 
 
 def test_wrong_integer_gives_the_same_error_in_both_layers() -> None:
-    """Given a non-member integer, when used as a stop, then both layers raise one ValueError text."""
+    """Given a non-member integer, when used as a stop, then both layers raise one ValueError."""
     texts = []
     for layer in (ctypes_layer, compiled):
         try:

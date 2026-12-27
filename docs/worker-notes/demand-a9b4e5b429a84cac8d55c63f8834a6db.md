@@ -1,2 +1,3 @@
 - Lint fix: shorten docstrings/comments in python/pyo3/tests/test_stop_enum.py and test_stub_check.py; replace pickle.loads with __reduce_ex__ rebuild; PERF401 loop to generator; reformat stub check condition. Then ruff check/format on those two files.
 - Lint edits applied; ruff format + check run on the two files.
+- Ruff clean on both files. pytest needs built pyrmathroots: not importable here, cannot run offline.
