@@ -41,7 +41,10 @@ fn run_blocks(text: &str) -> Vec<String> {
 /// Turn a shell word into a repository-relative path under `target/`, or None.
 fn target_path(word: &str) -> Option<String> {
     let word = word.trim_matches(|c| c == '"' || c == '\'');
-    let word = word.strip_prefix("$PWD/").or_else(|| word.strip_prefix("${PWD}/")).unwrap_or(word);
+    let word = word
+        .strip_prefix("$PWD/")
+        .or_else(|| word.strip_prefix("${PWD}/"))
+        .unwrap_or(word);
     let path = word.replace('\\', "/");
     path.starts_with("target/").then_some(path)
 }
@@ -78,7 +81,9 @@ fn made_folders(line: &str) -> Vec<String> {
         } else {
             None
         };
-        if let Some(path) = candidate.and_then(|w| target_path(w).or_else(|| Some(w.replace('\\', "/")))) {
+        if let Some(path) =
+            candidate.and_then(|w| target_path(w).or_else(|| Some(w.replace('\\', "/"))))
+        {
             out.push(path);
         }
     }
@@ -94,10 +99,15 @@ fn check(text: &str) -> (Vec<String>, Vec<String>) {
     for (step, block) in run_blocks(text).iter().enumerate() {
         for line in block.lines() {
             for path in written_targets(line) {
-                let parent = path.rsplit_once('/').map(|(p, _)| p.to_string()).unwrap_or_default();
+                let parent = path
+                    .rsplit_once('/')
+                    .map(|(p, _)| p.to_string())
+                    .unwrap_or_default();
                 writes.push(path.clone());
                 if !made.contains(&parent) {
-                    faults.push(format!("run block {step} writes {path} but no step makes {parent}"));
+                    faults.push(format!(
+                        "run block {step} writes {path} but no step makes {parent}"
+                    ));
                 }
             }
             for folder in made_folders(line) {
@@ -122,7 +132,10 @@ fn check(text: &str) -> (Vec<String>, Vec<String>) {
 #[test]
 fn c_release_steps_make_target_folder_before_writing() {
     let (faults, writes) = check(WORKFLOW);
-    assert!(writes.iter().any(|w| w == "target/catalog-baseline.tsv"), "baseline write not seen");
+    assert!(
+        writes.iter().any(|w| w == "target/catalog-baseline.tsv"),
+        "baseline write not seen"
+    );
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
@@ -132,5 +145,10 @@ fn check_rejects_baseline_write_without_folder() {
     let broken = WORKFLOW.replacen("          mkdir -p target\n", "", 1);
     assert_ne!(broken, WORKFLOW);
     let (faults, _) = check(&broken);
-    assert!(faults.iter().any(|f| f.contains("target/catalog-baseline.tsv")), "{faults:#?}");
+    assert!(
+        faults
+            .iter()
+            .any(|f| f.contains("target/catalog-baseline.tsv")),
+        "{faults:#?}"
+    );
 }
