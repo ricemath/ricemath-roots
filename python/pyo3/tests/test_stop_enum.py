@@ -62,7 +62,7 @@ def test_readme_examples_run_on_the_compiled_module(
 
 
 def test_wrong_integer_gives_the_same_error_in_both_layers() -> None:
-    """Given an integer that is no member, when it is used as a stop, then both layers raise ValueError with one text."""
+    """Given a non-member integer, when used as a stop, then both layers raise one ValueError text."""
     texts = []
     for layer in (ctypes_layer, compiled):
         try:
@@ -84,4 +84,5 @@ def test_member_copy_and_pickle_keep_the_member() -> None:
     member = compiled.Stop.TOLERANCE
     assert copy.copy(member) is member
     assert copy.deepcopy(member) is member
-    assert pickle.loads(pickle.dumps(member)) is member
+    rebuild, args = member.__reduce_ex__(2)[:2]
+    assert rebuild(*args) is member

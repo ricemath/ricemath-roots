@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the built package, when its type stub is read with `ast`, then names, fields and enum members agree."""
+"""Given the built package, when its stub is read with `ast`, then names, fields and members agree."""
 
 import ast
 from pathlib import Path
@@ -29,10 +29,15 @@ def stub_problems(source: str, module: object) -> list[str]:
     return problems
 
 
+def is_int_literal(node: ast.expr) -> bool:
+    """Return True when the expression is a plain integer literal."""
+    return isinstance(node, ast.Constant) and type(node.value) is int
+
+
 def class_problems(node: ast.ClassDef, cls: object) -> list[str]:
-    """Return the missing fields, properties or methods of a stub class, and non-int enum members."""
+    """Return the missing fields, methods or non-int enum members of a stub class."""
     problems: list[str] = []
-    # Exception classes get their attributes at raise time, not on the class: only check fields of others.
+    # Exceptions get their attributes at raise time, so skip them here.
     if isinstance(cls, type) and issubclass(cls, BaseException):
         return problems
     is_int_enum = any(isinstance(base, ast.Name) and base.id == "IntEnum" for base in node.bases)
@@ -42,12 +47,11 @@ def class_problems(node: ast.ClassDef, cls: object) -> list[str]:
         elif isinstance(item, ast.FunctionDef) and not item.name.startswith("__"):
             member = item.name
         elif isinstance(item, ast.Assign) and is_int_enum:
-            for target in item.targets:
-                if isinstance(target, ast.Name) and not (
-                    isinstance(item.value, ast.Constant)
-                    and type(item.value.value) is int
-                ):
-                    problems.append(f"enum member {node.name}.{target.id} is not an int")
+            problems.extend(
+                f"enum member {node.name}.{target.id} is not an int"
+                for target in item.targets
+                if isinstance(target, ast.Name) and not is_int_literal(item.value)
+            )
             continue
         else:
             continue
@@ -57,13 +61,13 @@ def class_problems(node: ast.ClassDef, cls: object) -> list[str]:
 
 
 def test_stub_matches_the_compiled_package() -> None:
-    """Given the built package, when the stub is read with ast, then no name, field or member is missing."""
+    """Given the built package, when the stub is read with ast, then nothing is missing."""
     problems = stub_problems(STUB.read_text(encoding="utf-8"), native)
     check(condition=problems == [])
 
 
 def test_each_stub_problem_is_found(tmp_path: Path) -> None:
-    """Given changed copies of the stub, when each is checked, then a missing name, a missing field and a non-int member are each found."""
+    """Given changed stub copies, when checked, then a missing name, field and non-int member are found."""
     source = STUB.read_text(encoding="utf-8")
     missing_name = source.replace("\ndef bisect(", "\ndef bisect_renamed_away(", 1)
     missing_field = source.replace("    stop: Stop\n", "    stop_missing: Stop\n", 1)
