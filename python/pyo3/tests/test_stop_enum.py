@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given the compiled module, `Stop` behaves as an IntEnum, and the README examples run on it."""
 
+import copy
 import pickle
 import re
 import runpy
@@ -58,3 +59,30 @@ def test_readme_examples_run_on_the_compiled_module(
         program.write_text(code, encoding="utf-8")
         runpy.run_path(str(program))
         assert capsys.readouterr().out == expected, code
+
+
+def test_wrong_integer_gives_the_same_error_in_both_layers() -> None:
+    """Given a non-member integer, when used as a stop, then both layers raise one ValueError."""
+    texts = []
+    for layer in (ctypes_layer, compiled):
+        try:
+            layer.Root(1.0, 0.0, 0.0, 2.0, 3, 4, 9)  # pyright: ignore[reportArgumentType]
+            root_stop = None
+        except ValueError as error:
+            texts.append(str(error))
+            continue
+        try:
+            root_stop = layer.Root(1.0, 0.0, 0.0, 2.0, 3, 4, 9).stop  # pyright: ignore[reportArgumentType]
+        except ValueError as error:
+            texts.append(str(error))
+        assert root_stop is None
+    assert texts == ["9 is not a valid Stop", "9 is not a valid Stop"]
+
+
+def test_member_copy_and_pickle_keep_the_member() -> None:
+    """Given a member, when it is copied or pickled, then the result is the same member."""
+    member = compiled.Stop.TOLERANCE
+    assert copy.copy(member) is member
+    assert copy.deepcopy(member) is member
+    rebuild, args = member.__reduce_ex__(2)[:2]
+    assert rebuild(*args) is member
