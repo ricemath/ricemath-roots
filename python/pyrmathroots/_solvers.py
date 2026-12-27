@@ -67,6 +67,10 @@ class Root:
     evaluations: int
     stop: Stop
 
+    def __post_init__(self) -> None:
+        """Turn a plain integer stop into its `Stop` member; a wrong integer raises ValueError."""
+        object.__setattr__(self, "stop", Stop(self.stop))
+
 
 @dataclass(frozen=True)
 class Bracket:

@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- `Stop` is one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer: each stop value is an `int`, a plain integer works where a member is expected, and a wrong integer raises the same `ValueError` in both.
+
 - The wheel jobs of `.github/workflows/wheels.yml` stage `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` with `tools/python/stage_licences.sh` before `maturin build`, and check the licence files of each wheel with `tools/python/check_wheel_licences.py` before the upload.
 
 - The source package is built by `tools/python/build_sdist.sh`, in the gate and in the `sdist` job of `.github/workflows/wheels.yml`. The script moves the licence files out of `python/` while maturin runs, so the source package holds `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` once each, at its root.
