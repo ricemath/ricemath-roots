@@ -201,11 +201,15 @@ jobs:
           flags=()
           if [[ "$RUNNER_OS" == Linux ]]; then libs+=(-ldl -lpthread); fi
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
-          helper="$PWD/target/catalog/$TARGET/release/$SHARED"
+          # The helper gets its own file name, so no library search path can open the staged library in its place.
+          ext="${SHARED##*.}"
+          mkdir -p target/catalog-helper
+          helper="$PWD/target/catalog-helper/libcatalog_helper.$ext"
+          cp "target/catalog/$TARGET/release/$SHARED" "$helper"
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" tests/c-archives/replay.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/archive-replay-static
-          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" tests/c-archives/replay.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/archive-replay-shared
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" tests/c-archives/replay.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" -Wl,-rpath,"$PWD/$PACKAGE/lib" "${libs[@]}" -o target/archive-replay-shared
           target/archive-replay-static "$helper" < target-baseline.tsv > target/replay-static.txt
-          LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/archive-replay-shared "$helper" < target-baseline.tsv > target/replay-shared.txt
+          target/archive-replay-shared "$helper" < target-baseline.tsv > target/replay-shared.txt
           cmp target/replay-static.txt target/replay-shared.txt
           cat target/replay-static.txt
       - name: Replay the staged Windows libraries
