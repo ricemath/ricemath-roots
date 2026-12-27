@@ -1,0 +1,113 @@
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+/// The base-2 logarithm with the bits of the Rust crate `libm`; `brent` needs it.
+///
+/// A port of `go/libm.go`, which is a port of `src/math/log2.rs` (FreeBSD e_log2.c) and `src/math/log2f.rs`
+/// (FreeBSD e_log2f.c) of `libm` 0.2.16.
+namespace ricemath_roots
+
+priv fn log2(number: f64) -> f64 {
+    let x = number
+    let ivln2hi: f64 = 1.44269504072144627571e+00
+    let ivln2lo: f64 = 1.67517131648865118353e-10
+    let lg1: f64 = 6.666666666666735130e-01
+    let lg2: f64 = 3.999999999940941908e-01
+    let lg3: f64 = 2.857142874366239149e-01
+    let lg4: f64 = 2.222219843214978396e-01
+    let lg5: f64 = 1.818357216161805012e-01
+    let lg6: f64 = 1.531383769920937332e-01
+    let lg7: f64 = 1.479819860511658591e-01
+    let bits = x.to_bits()
+    let hx = (bits >> 32).to_u32()
+    let k: i32 = 0
+    if hx < 0x0010_0000 || hx >> 31 > 0 {
+        if x == 0.0 { return std.f64.NEG_INFINITY }
+        if hx >> 31 > 0 { return std.f64.NAN }
+        // A subnormal number: scale it by 2^54.
+        k -= 54
+        x = x * 18014398509481984.0
+        bits = x.to_bits()
+        hx = (bits >> 32).to_u32()
+    } else if hx >= 0x7ff0_0000 {
+        return x
+    } else if x == 1.0 {
+        return 0.0
+    }
+    // Reduce x to the range from sqrt(2)/2 to sqrt(2).
+    hx += 0x3ff0_0000 - 0x3fe6_a09e
+    k += (hx >> 20).to_i32() - 0x3ff
+    hx = (hx & 0x000f_ffff) + 0x3fe6_a09e
+    x = std.f64.from_bits((hx.to_u64() << 32) | (bits & 0xffff_ffff))
+    let f = x - 1.0
+    let hfsq = 0.5 * f * f
+    let s = f / (2.0 + f)
+    let z = s * s
+    let w = z * z
+    let t1 = w * (lg2 + w * (lg4 + w * lg6))
+    let t2 = z * (lg1 + w * (lg3 + w * (lg5 + w * lg7)))
+    let r = t2 + t1
+    let hi = std.f64.from_bits((f - hfsq).to_bits() & 0xffff_ffff_0000_0000)
+    let lo = f - hi - hfsq + s * (hfsq + r)
+    let val_hi = hi * ivln2hi
+    let val_lo = (lo + hi) * ivln2lo + lo * ivln2hi
+    let y = k.to_f64()
+    let sum = y + val_hi
+    val_lo += (y - sum) + val_hi
+    val_lo + sum
+}
+
+priv fn log2_f32(number: f32) -> f32 {
+    let x = number
+    let ivln2hi: f32 = 1.4428710938e+00
+    let ivln2lo: f32 = -1.7605285393e-04
+    let lg1: f32 = 0.66666662693
+    let lg2: f32 = 0.40000972152
+    let lg3: f32 = 0.28498786688
+    let lg4: f32 = 0.24279078841
+    let ix = x.to_bits()
+    let k: i32 = 0
+    if ix < 0x0080_0000 || ix >> 31 > 0 {
+        if x == 0.0 { return std.f32.NEG_INFINITY }
+        if ix >> 31 > 0 { return std.f32.NAN }
+        // A subnormal number: scale it by 2^25.
+        k -= 25
+        x = x * 33554432.0
+        ix = x.to_bits()
+    } else if ix >= 0x7f80_0000 {
+        return x
+    } else if x == 1.0 {
+        return 0.0
+    }
+    // Reduce x to the range from sqrt(2)/2 to sqrt(2).
+    ix += 0x3f80_0000 - 0x3f35_04f3
+    k += (ix >> 23).to_i32() - 0x7f
+    ix = (ix & 0x007f_ffff) + 0x3f35_04f3
+    x = std.f32.from_bits(ix)
+    let f = x - 1.0
+    let s = f / (2.0 + f)
+    let z = s * s
+    let w = z * z
+    let t1 = w * (lg2 + w * lg4)
+    let t2 = z * (lg1 + w * lg3)
+    let r = t2 + t1
+    let hfsq = 0.5 * f * f
+    let hi = std.f32.from_bits((f - hfsq).to_bits() & 0xffff_f000)
+    let lo = f - hi - hfsq + s * (hfsq + r)
+    (lo + hi) * ivln2lo + lo * ivln2hi + hi * ivln2hi + k.to_f32()
+}

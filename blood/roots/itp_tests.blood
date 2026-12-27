@@ -1,0 +1,100 @@
+/// Tests of `itp`.
+namespace ricemath_roots
+
+test "itp: a normal root, in both orders of the ends (f64)" {
+    let r = itp(0.0, 2.0, Options {}, { x => x * x - 2.0 })?
+    let back = itp(2.0, 0.0, Options {}, { x => x * x - 2.0 })?
+    let two: f64 = 2.0
+    assert r.stop == .Tolerance
+    assert (r.root - two.sqrt()).abs() <= 2e-12 + 2.0 * std.f64.EPSILON * two
+    assert r.value == r.root * r.root - 2.0
+    assert r.bracket.0 <= r.root && r.root <= r.bracket.1
+    assert "$r" == "$back"
+}
+
+test "itp: an exact zero at an end and inside (f64)" {
+    let low = itp(0.0, 1.0, Options {}, { x => x })?
+    assert low.stop == .ExactZero && low.root == 0.0 && low.iterations == 0 && low.evaluations == 1
+    let high = itp(0.0, 1.0, Options {}, { x => x - 1.0 })?
+    assert high.stop == .ExactZero && high.root == 1.0 && high.iterations == 0 && high.evaluations == 2
+    let inside = itp(-1.0, 1.0, Options {}, { x => x })?
+    assert inside.stop == .ExactZero && inside.root == 0.0 && inside.iterations == 1 && inside.evaluations == 3
+}
+
+test "itp: no sign change, and a value that is not finite (f64)" {
+    assert outcome(try itp(-1.0, 1.0, Options {}, { x => x * x + 1.0 })) == "no sign change"
+    assert outcome(try itp(-1.0, 1.0, Options {}, { _x => std.f64.NAN })) == "not finite"
+    let at = try { itp(-1.0, 2.0, Options {}, { x => if x > -1.0 && x < 2.0 { std.f64.INFINITY } else { x } })?.root } catch {
+        Error.NonFiniteValue { x, value } => if value == std.f64.INFINITY { x } else { 9.0 },
+        _ => ?
+    }
+    assert -1.0 < at && at < 2.0
+}
+
+test "itp: input that is not valid (f64)" {
+    let bad_xtol = Options { xtol: -1.0 }
+    assert outcome(try itp(0.0, 1.0, bad_xtol, { x => x })) == "xtol must be finite and at least 0"
+    let bad_rtol = Options { rtol: std.f64.NAN }
+    assert outcome(try itp(0.0, 1.0, bad_rtol, { x => x })) == "rtol must be finite and at least 0"
+    let no_steps = Options { max_iter: 0 }
+    assert outcome(try itp(0.0, 1.0, no_steps, { x => x })) == "max_iter must be at least 1"
+    assert outcome(try itp(0.0, std.f64.INFINITY, Options {}, { x => x })) == "the bracket ends must be finite"
+}
+
+test "itp: the iteration limit, and no progress with zero tolerances (f64)" {
+    let one = Options { max_iter: 1 }
+    assert outcome(try itp(0.0, 1.0, one, { x => x * x * x - 0.3 })).starts_with("limit 1, ")
+    let exact = Options { xtol: 0.0, rtol: 0.0, max_iter: 5000 }
+    let r = itp(0.0, 2.0, exact, { x => x * x - 2.0 })?
+    assert r.stop == .NoProgress
+    assert next_up(r.bracket.0) == r.bracket.1
+}
+
+test "itp: a normal root, in both orders of the ends (f32)" {
+    let r = itp_f32(0.0, 2.0, OptionsF32 {}, { x => x * x - 2.0 })?
+    let back = itp_f32(2.0, 0.0, OptionsF32 {}, { x => x * x - 2.0 })?
+    let two: f32 = 2.0
+    assert r.stop == .Tolerance
+    assert (r.root - two.sqrt()).abs() <= 2e-12 + 2.0 * std.f32.EPSILON * two
+    assert r.value == r.root * r.root - 2.0
+    assert r.bracket.0 <= r.root && r.root <= r.bracket.1
+    assert "$r" == "$back"
+}
+
+test "itp: an exact zero at an end and inside (f32)" {
+    let low = itp_f32(0.0, 1.0, OptionsF32 {}, { x => x })?
+    assert low.stop == .ExactZero && low.root == 0.0 && low.iterations == 0 && low.evaluations == 1
+    let high = itp_f32(0.0, 1.0, OptionsF32 {}, { x => x - 1.0 })?
+    assert high.stop == .ExactZero && high.root == 1.0 && high.iterations == 0 && high.evaluations == 2
+    let inside = itp_f32(-1.0, 1.0, OptionsF32 {}, { x => x })?
+    assert inside.stop == .ExactZero && inside.root == 0.0 && inside.iterations == 1 && inside.evaluations == 3
+}
+
+test "itp: no sign change, and a value that is not finite (f32)" {
+    assert outcome_f32(try itp_f32(-1.0, 1.0, OptionsF32 {}, { x => x * x + 1.0 })) == "no sign change"
+    assert outcome_f32(try itp_f32(-1.0, 1.0, OptionsF32 {}, { _x => std.f32.NAN })) == "not finite"
+    let at = try { itp_f32(-1.0, 2.0, OptionsF32 {}, { x => if x > -1.0 && x < 2.0 { std.f32.INFINITY } else { x } })?.root } catch {
+        ErrorF32.NonFiniteValue { x, value } => if value == std.f32.INFINITY { x } else { 9.0 },
+        _ => ?
+    }
+    assert -1.0 < at && at < 2.0
+}
+
+test "itp: input that is not valid (f32)" {
+    let bad_xtol = OptionsF32 { xtol: -1.0 }
+    assert outcome_f32(try itp_f32(0.0, 1.0, bad_xtol, { x => x })) == "xtol must be finite and at least 0"
+    let bad_rtol = OptionsF32 { rtol: std.f32.NAN }
+    assert outcome_f32(try itp_f32(0.0, 1.0, bad_rtol, { x => x })) == "rtol must be finite and at least 0"
+    let no_steps = OptionsF32 { max_iter: 0 }
+    assert outcome_f32(try itp_f32(0.0, 1.0, no_steps, { x => x })) == "max_iter must be at least 1"
+    assert outcome_f32(try itp_f32(0.0, std.f32.INFINITY, OptionsF32 {}, { x => x })) == "the bracket ends must be finite"
+}
+
+test "itp: the iteration limit, and no progress with zero tolerances (f32)" {
+    let one = OptionsF32 { max_iter: 1 }
+    assert outcome_f32(try itp_f32(0.0, 1.0, one, { x => x * x * x - 0.3 })).starts_with("limit 1, ")
+    let exact = OptionsF32 { xtol: 0.0, rtol: 0.0, max_iter: 5000 }
+    let r = itp_f32(0.0, 2.0, exact, { x => x * x - 2.0 })?
+    assert r.stop == .NoProgress
+    assert next_up_f32(r.bracket.0) == r.bracket.1
+}
