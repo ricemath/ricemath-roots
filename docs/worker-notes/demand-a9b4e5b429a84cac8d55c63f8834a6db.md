@@ -1,0 +1,3 @@
+- Plan: make Stop an enum.IntEnum in python package (ctypes + pyo3 layers share one class), add tests, stub ast test, changelog line.
+- Read AGENTS.md, python/ layout first.
+- Base already has _stop.py, test_stop_enum, test_backends, stub check in test_package. Remaining: wrong-int parity, stub 3-way ast test with changed copies, changelog.
