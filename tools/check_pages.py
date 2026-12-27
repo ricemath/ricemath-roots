@@ -18,7 +18,7 @@ _LINKS = (
     "Fortran|fortran/README.md;COBOL|cobol/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
     "Excel|docs/excel.md;PHP|php/README.md;"
-    "Swift|swift/README.md;Visual Basic|vb/README.md"
+    "Swift|swift/README.md;Visual Basic|vb/README.md;Blood|blood/README.md"
 )
 LANGUAGES = "**Languages:** " + " | ".join(
     f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
@@ -52,6 +52,7 @@ PAGES = [
     "swift/README.md",
     "vb/README.md",
     "fortran/README.md",
+    "blood/README.md",
 ]
 # Functions that a page must also cover, beyond the crate functions of src/lib.rs.
 EXTRA_FUNCS = {"fortran/README.md": ["solve_system", "solve_system_with_jacobian"]}

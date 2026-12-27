@@ -1,0 +1,16 @@
+namespace example
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, ricemath_roots.Error } {
+    // The equation x^3 - 2x - 5 = 0 has a root between 2 and 3.
+    let r = ricemath_roots.brent(2.0, 3.0, ricemath_roots.Options {}, { x => x * x * x - 2.0 * x - 5.0 })?
+    std.sys.Stdio.write_out("root ${r.root} after ${r.evaluations} calls\n")?
+
+    // An interval with no sign change is an error, not a wrong answer.
+    let text = try { "root ${ricemath_roots.brent(-1.0, 1.0, ricemath_roots.Options {}, { x => x * x + 1.0 })?.root}" } catch {
+        ricemath_roots.Error.NoSignChange { f_lo, f_hi, .. } => "no sign change: the ends give $f_lo and $f_hi",
+        ricemath_roots.Error.NonFiniteValue { x, .. } => "the function gives no finite value at $x",
+        ricemath_roots.Error.InvalidInput { reason } => reason.clone(),
+        ricemath_roots.Error.IterationLimit { best, .. } => "too few steps; the best estimate is $best"
+    }
+    std.sys.Stdio.write_out("$text\n")?
+}
