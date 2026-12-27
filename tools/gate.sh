@@ -372,8 +372,9 @@ try:
     env["CARGO_TARGET_DIR"] = str(repo / "target" / "package-test")
     # Each run unpacks into a new folder, and env!("CARGO_MANIFEST_DIR") in the test binaries holds
     # that folder. Drop the cached builds of the package so no binary points to an old folder.
-    for stale in (repo / "target" / "package-test").glob("*/.fingerprint/ricemath-roots-*"):
-        shutil.rmtree(stale, ignore_errors=True)
+    # The whole build folder goes, not only the fingerprints: a test binary built from an older unpack
+    # (a build script output or a deps binary) keeps the old CARGO_MANIFEST_DIR and reads a missing file.
+    shutil.rmtree(repo / "target" / "package-test", ignore_errors=True)
     result = run(["cargo", "test", "--offline", "-j", "2", "--config", PATCH], folder, env)
     if result.returncode != 0:
         print(result.stdout)
@@ -1049,7 +1050,7 @@ if ! have maturin >/dev/null; then
 else
   rm -rf target/sdist-out
   # The licence copies are in python/ here, as the wheel jobs need them; the script must still build.
-  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+  bash tools/python/stage_licences.sh || fail "tools/python/stage_licences.sh failed"
   bash tools/python/build_sdist.sh target/sdist-out || fail "tools/python/build_sdist.sh failed"
   for f in LICENSE-MIT LICENSE-APACHE NOTICE; do
     [ -f "python/$f" ] || fail "python/$f was not put back after the source package build"

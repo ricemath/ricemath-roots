@@ -21,6 +21,7 @@ include = [
     "!/tests/package_versions.rs", "!/tests/registry_text.rs", "!/tests/release_workflow.rs",
     "!/tests/sverif_bindings.rs", "!/tests/validation_pages.rs",
     "!/tests/validation_report_coverage.rs", "!/tests/third_party_notices.rs",
+    "!/tests/wheel_licence_steps.rs",
 ]
 
 [features]
