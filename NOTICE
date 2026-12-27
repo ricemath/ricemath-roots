@@ -48,8 +48,8 @@ Third-party material used to design and check this crate. Notices are kept as th
    Used only to compute the oracle roots of the fixtures (route O). No code of it is in this
    repository; the generator imports it.
 
-3. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
-   the crate).
+3. libm (Rust crate), the only dependency, MIT (its Cargo.toml says MIT only). Its licence text is
+   in the section "Licence texts of the code that compiled packages contain" below.
 
 ==== Licence texts of the code that compiled packages contain ====
 

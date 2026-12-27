@@ -387,6 +387,9 @@ finally:
     shutil.rmtree(tmp, ignore_errors=True)
 PY
 
+step "third-party notices: NOTICE carries the licence texts of the compiled crates"
+python3 -I tools/third_party_notices.py --check || fail "NOTICE is old; run python3 -I tools/third_party_notices.py --write"
+
 step "wheels workflow: py-v* publish job, pins, id-token scope (standard-library check)"
 python3 -I - <<'PY'
 # Plain text parse of .github/workflows/wheels.yml (standard library). Checks: tag trigger py-v*
