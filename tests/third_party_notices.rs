@@ -67,10 +67,16 @@ fn wheel_copies_notice() {
 // Given the workflow files, when they are read, then no job runs maturin sdist directly.
 #[test]
 fn no_workflow_runs_maturin_sdist_directly() {
-    for rel in [".github/workflows/wheels.yml", ".github/workflows/platform-wheels.yml"] {
+    for rel in [
+        ".github/workflows/wheels.yml",
+        ".github/workflows/platform-wheels.yml",
+    ] {
         let Ok(text) = fs::read_to_string(Path::new(ROOT).join(rel)) else {
             continue;
         };
-        assert!(!text.contains("maturin sdist"), "{rel} runs maturin sdist directly");
+        assert!(
+            !text.contains("maturin sdist"),
+            "{rel} runs maturin sdist directly"
+        );
     }
 }
