@@ -1,0 +1,186 @@
+/// Compares each ported function with the Rust library, bit for bit.
+///
+/// The argument is the table of the `catalog_results` example. The program makes the same lines from the Blood
+/// functions, in the same order, and compares the text: each number is written as its bits.
+namespace check
+
+/// The problem number that the C callbacks read.
+@repr(C) @derive(Copy)
+struct Index { value: u32 }
+
+/// The test problems, from the C library built with its `catalog` feature.
+extern service Catalog {
+    fn len() -> u32 = "rm_roots_catalog_len"
+    fn f(x: f64, index: Index) -> f64 = "rm_roots_catalog_f"
+    fn f_f32(x: f32, index: Index) -> f32 = "rm_roots_catalog_f_f32"
+}
+
+/// One problem: its number, its bracket and, when it has one, its start point.
+@derive(Copy)
+struct Problem { index: Index, a: f64, b: f64 }
+
+@derive(Copy)
+struct Tally { rows: u64 = 0, same: u64 = 0 }
+
+fn hex(bits: u64, digits: u64) -> str {
+    let out = std.bytes.Bytes.with_capacity(digits)
+    for i in 0..digits {
+        let digit = (bits >> (4 * (digits - 1 - i))) & 15
+        out.push_byte("0123456789abcdef".byte(digit))
+    }
+    out.to_str() ?? ""
+}
+
+fn parse_hex(text: str) -> u64 fails { std.Malformed } {
+    if text.len() != 16 { fail std.Malformed { at: text.len() } }
+    let bits: u64 = 0
+    for i in 0..16 {
+        let digit = "0123456789abcdef".find(text[i..i + 1]) catch { NotFound { .. } => fail std.Malformed { at: i } }
+        bits = bits * 16 + digit
+    }
+    bits
+}
+
+fn stop_code(stop: ricemath_roots.Stop) -> str { match stop { .ExactZero => "1", .Tolerance => "2", .NoProgress => "3" } }
+
+fn root_line(p: Problem, method: str, result: Result<ricemath_roots.Root, ricemath_roots.Error>) -> str {
+    let head = "R\tf64\t${p.index.value}\t$method"
+    match result {
+        .Ok(r) => "$head\t0\t${hex(r.root.to_bits(), 16)}\t${hex(r.value.to_bits(), 16)}\t${hex(r.bracket.0.to_bits(), 16)}\t${hex(r.bracket.1.to_bits(), 16)}\t${r.iterations}\t${r.evaluations}\t${stop_code(r.stop)}",
+        .Err(.NoSignChange { .. }) => "$head\t1\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.NonFiniteValue { .. }) => "$head\t2\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.InvalidInput { .. }) => "$head\t3\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.IterationLimit { best, bracket, iterations, evaluations }) =>
+            "$head\t4\t${hex(best.to_bits(), 16)}\tnan\t${hex(bracket.0.to_bits(), 16)}\t${hex(bracket.1.to_bits(), 16)}\t$iterations\t$evaluations\t0",
+    }
+}
+
+fn bracket_line(p: Problem) -> str needs { Catalog } {
+    let a = p.a
+    let b = p.b
+    let middle = (a + b) * 0.5
+    let w = (b - a).abs() / 64.0
+    let head = "E\tf64\t${p.index.value}\t${hex((middle - w).to_bits(), 16)}\t${hex((middle + w).to_bits(), 16)}"
+    match try ricemath_roots.expand_bracket(middle - w, middle + w, 2.0, 60, { x => Catalog.f(x, p.index) }) {
+        .Ok(r) => "$head\t0\t${hex(r.lo.to_bits(), 16)}\t${hex(r.hi.to_bits(), 16)}\t${hex(r.f_lo.to_bits(), 16)}\t${hex(r.f_hi.to_bits(), 16)}\t${r.evaluations}",
+        .Err(.NoSignChange { .. }) => "$head\t1\t-\t-\t-\t-\t-",
+        .Err(.NonFiniteValue { .. }) => "$head\t2\t-\t-\t-\t-\t-",
+        .Err(.InvalidInput { .. }) => "$head\t3\t-\t-\t-\t-\t-",
+        .Err(.IterationLimit { .. }) => "$head\t4\t-\t-\t-\t-\t-",
+    }
+}
+
+fn push_lines(mut out: Vec<str>, p: Problem) -> () needs { Catalog } {
+    let a = p.a
+    let b = p.b
+    let o = ricemath_roots.Options {}
+    out.push(root_line(p, "bisect", try ricemath_roots.bisect(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(root_line(p, "chandrupatla", try ricemath_roots.chandrupatla(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(root_line(p, "ridders", try ricemath_roots.ridders(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(bracket_line(p))
+}
+
+fn root_line_f32(p: Problem, method: str, result: Result<ricemath_roots.RootF32, ricemath_roots.ErrorF32>) -> str {
+    let head = "R\tf32\t${p.index.value}\t$method"
+    match result {
+        .Ok(r) => "$head\t0\t${hex(r.root.to_bits().to_u64(), 8)}\t${hex(r.value.to_bits().to_u64(), 8)}\t${hex(r.bracket.0.to_bits().to_u64(), 8)}\t${hex(r.bracket.1.to_bits().to_u64(), 8)}\t${r.iterations}\t${r.evaluations}\t${stop_code(r.stop)}",
+        .Err(.NoSignChange { .. }) => "$head\t1\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.NonFiniteValue { .. }) => "$head\t2\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.InvalidInput { .. }) => "$head\t3\t-\t-\t-\t-\t-\t-\t-",
+        .Err(.IterationLimit { best, bracket, iterations, evaluations }) =>
+            "$head\t4\t${hex(best.to_bits().to_u64(), 8)}\tnan\t${hex(bracket.0.to_bits().to_u64(), 8)}\t${hex(bracket.1.to_bits().to_u64(), 8)}\t$iterations\t$evaluations\t0",
+    }
+}
+
+fn bracket_line_f32(p: Problem) -> str needs { Catalog } {
+    let a = p.a.to_f32()
+    let b = p.b.to_f32()
+    let middle = (a + b) * 0.5
+    let w = (b - a).abs() / 64.0
+    let head = "E\tf32\t${p.index.value}\t${hex((middle - w).to_bits().to_u64(), 8)}\t${hex((middle + w).to_bits().to_u64(), 8)}"
+    match try ricemath_roots.expand_bracket_f32(middle - w, middle + w, 2.0, 60, { x => Catalog.f_f32(x, p.index) }) {
+        .Ok(r) => "$head\t0\t${hex(r.lo.to_bits().to_u64(), 8)}\t${hex(r.hi.to_bits().to_u64(), 8)}\t${hex(r.f_lo.to_bits().to_u64(), 8)}\t${hex(r.f_hi.to_bits().to_u64(), 8)}\t${r.evaluations}",
+        .Err(.NoSignChange { .. }) => "$head\t1\t-\t-\t-\t-\t-",
+        .Err(.NonFiniteValue { .. }) => "$head\t2\t-\t-\t-\t-\t-",
+        .Err(.InvalidInput { .. }) => "$head\t3\t-\t-\t-\t-\t-",
+        .Err(.IterationLimit { .. }) => "$head\t4\t-\t-\t-\t-\t-",
+    }
+}
+
+fn push_lines_f32(mut out: Vec<str>, p: Problem) -> () needs { Catalog } {
+    let a = p.a.to_f32()
+    let b = p.b.to_f32()
+    let o = ricemath_roots.OptionsF32 {}
+    out.push(root_line_f32(p, "bisect", try ricemath_roots.bisect_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(root_line_f32(p, "chandrupatla", try ricemath_roots.chandrupatla_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(root_line_f32(p, "ridders", try ricemath_roots.ridders_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(bracket_line_f32(p))
+}
+
+/// The function of a table line, such as `bisect f64`, or empty text for a line of another function.
+fn function_of(line: str) -> str {
+    let part = line.split("\t")
+    if part.len() < 4 { return "" }
+    if part[0] == "E" { return "expand_bracket ${part[1]}" }
+    if part[0] == "R" && (part[3] == "bisect" || part[3] == "ridders" || part[3] == "chandrupatla") { "${part[3]} ${part[1]}" } else { "" }
+}
+
+fn problem_of(line: str) -> Problem fails { std.Malformed, std.Overflow } {
+    let part = line.split("\t")
+    if part.len() != 8 { fail std.Malformed { at: part.len() } }
+    let index = Index { value: std.num.parse_u64(part[1])?.to_u32() }
+    Problem { index: index, a: std.f64.from_bits(parse_hex(part[4])?), b: std.f64.from_bits(parse_hex(part[5])?) }
+}
+
+fn replay(table: str) -> bool needs { Catalog, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let want: Vec<str> = []
+    let got: Vec<str> = []
+    let problems: u32 = 0
+    let results: u64 = 0
+    let last: str = ""
+    for line in table.lines() {
+        if line.starts_with("P\t") {
+            let p = problem_of(line)?
+            if p.index.value != problems { fail std.Malformed { at: problems.to_u64() } }
+            problems += 1
+            push_lines(mut got, p)
+            push_lines_f32(mut got, p)
+        }
+        if line.starts_with("R\t") || line.starts_with("E\t") { results += 1 }
+        if function_of(line) != "" { want.push(line.clone()) }
+        last = line.clone()
+    }
+    let tallies = std.OrderedMap.new<str, Tally>()
+    let shown: u64 = 0
+    for i in 0..want.len() {
+        let name = function_of(want[i])
+        let tally = tallies.get_cloned(name) ?? Tally {}
+        let same = i < got.len() && got[i] == want[i]
+        tallies.insert(name, Tally { rows: tally.rows + 1, same: tally.same + (if same { 1 } else { 0 }) })
+        if !same && shown < 5 {
+            shown += 1
+            let mine = if i < got.len() { got[i].clone() } else { "no line" }
+            std.sys.Stdio.write_out("DIFFERENT\n  Rust  ${want[i]}\n  Blood $mine\n")?
+        }
+    }
+    let same_rows: u64 = 0
+    for (name, tally) in tallies.entries() {
+        std.sys.Stdio.write_out("$name: ${tally.rows} rows, ${tally.same} with the same bits\n")?
+        same_rows += tally.same
+    }
+    std.sys.Stdio.write_out("problems $problems, lines ${want.len()}, made ${got.len()}, same bits $same_rows\n")?
+    problems > 0 && problems == Catalog.len() && last == "END\t$results" && want.len() == got.len() && same_rows == want.len()
+}
+
+/// Exit status 0: each line has the same bits. Status 1: a line differs, is missing or is one too many.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let args = std.os.args()
+    if args.len() != 1 {
+        std.sys.Stdio.eprintln("usage: replay CATALOG_RESULTS")
+        return 2
+    }
+    let table = std.sys.Fs.read_text(args[0])?
+    let good = provide { Catalog } { replay(table)? }
+    if !good { std.sys.Stdio.eprintln("ERROR: the Blood functions and the table of the Rust library differ") }
+    if good { 0 } else { 1 }
+}

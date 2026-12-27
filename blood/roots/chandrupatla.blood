@@ -1,0 +1,154 @@
+/// Chandrupatla's method, a port of `src/chandrupatla.rs`.
+namespace ricemath_roots
+
+/// Finds a root of `f` between `a` and `b` (either order) by Chandrupatla's method (f64).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn chandrupatla(a: f64, b: f64, options: Options, f: f64 -> f64) -> Root fails { Error } {
+    let evaluations: u32 = 0
+    let open = match start(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (hi, lo, f_hi, f_lo),
+    }
+    // p is the newest point, q the end with the opposite sign, r the point left out last.
+    let p = open.0
+    let q = open.1
+    let fp = open.2
+    let fq = open.3
+    let r = q
+    let fr = fq
+    let iterations: u32 = 0
+    loop {
+        let lo: f64 = if p < q { p } else { q }
+        let hi: f64 = if p < q { q } else { p }
+        let newest = fp.abs() <= fq.abs()
+        let x: f64 = if newest { p } else { q }
+        let fx: f64 = if newest { fp } else { fq }
+        let result = Root { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged(options, lo, hi, x) { return result }
+        if next_up(lo) == hi { return Root { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let next = chandrupatla_step((p, q, r), (fp, fq, fr), tolerance(options, x))
+        iterations += 1
+        let value = eval(next, mut evaluations, f)?
+        if value == 0.0 {
+            return Root { root: next, value: value, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs(fp, value) {
+            r = q
+            fr = fq
+            q = p
+            fq = fp
+        } else {
+            r = p
+            fr = fp
+        }
+        p = next
+        fp = value
+    }
+}
+
+// The next point: inverse quadratic interpolation where the method allows it, else the midpoint.
+priv fn chandrupatla_step(x: (f64, f64, f64), y: (f64, f64, f64), tolerance_at_best: f64) -> f64 {
+    let a = x.0
+    let b = x.1
+    let c = x.2
+    let lo: f64 = if a < b { a } else { b }
+    let hi: f64 = if a < b { b } else { a }
+    let t: f64 = 0.5
+    // The values are scaled first, so that their differences and products do not overflow.
+    let scale = greatest(greatest(y.0.abs(), y.1.abs()), y.2.abs())
+    let ya = y.0 / scale
+    let yb = y.1 / scale
+    let yc = y.2 / scale
+    let xi = (a - b) / (c - b)
+    let phi = (ya - yb) / (yc - yb)
+    if xi > 0.0 && xi < 1.0 && phi > 1.0 - (1.0 - xi).sqrt() && phi < xi.sqrt() {
+        let candidate = ya / (ya - yb) * (yc / (yc - yb)) + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc))
+        if candidate.is_finite() && candidate > 0.0 && candidate < 1.0 { t = candidate }
+    }
+    // Stay about one tolerance away from each end, so that interpolation cannot stall.
+    let margin = (tolerance_at_best / (hi - lo)) * 0.5
+    t = least(greatest(t, margin), 1.0 - margin)
+    let next: f64 = if t == 0.5 { midpoint(a, b) } else { a * (1.0 - t) + b * t }
+    // Rounding can put the point on an end, also with zero tolerances.
+    if next <= lo { next_up(lo) } else if next >= hi { next_down(hi) } else { next }
+}
+
+/// Finds a root of `f` between `a` and `b` (either order) by Chandrupatla's method (f32).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn chandrupatla_f32(a: f32, b: f32, options: OptionsF32, f: f32 -> f32) -> RootF32 fails { ErrorF32 } {
+    let evaluations: u32 = 0
+    let open = match start_f32(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (hi, lo, f_hi, f_lo),
+    }
+    // p is the newest point, q the end with the opposite sign, r the point left out last.
+    let p = open.0
+    let q = open.1
+    let fp = open.2
+    let fq = open.3
+    let r = q
+    let fr = fq
+    let iterations: u32 = 0
+    loop {
+        let lo: f32 = if p < q { p } else { q }
+        let hi: f32 = if p < q { q } else { p }
+        let newest = fp.abs() <= fq.abs()
+        let x: f32 = if newest { p } else { q }
+        let fx: f32 = if newest { fp } else { fq }
+        let result = RootF32 { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged_f32(options, lo, hi, x) { return result }
+        if next_up_f32(lo) == hi { return RootF32 { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let next = chandrupatla_step_f32((p, q, r), (fp, fq, fr), tolerance_f32(options, x))
+        iterations += 1
+        let value = eval_f32(next, mut evaluations, f)?
+        if value == 0.0 {
+            return RootF32 { root: next, value: value, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs_f32(fp, value) {
+            r = q
+            fr = fq
+            q = p
+            fq = fp
+        } else {
+            r = p
+            fr = fp
+        }
+        p = next
+        fp = value
+    }
+}
+
+// The next point: inverse quadratic interpolation where the method allows it, else the midpoint.
+priv fn chandrupatla_step_f32(x: (f32, f32, f32), y: (f32, f32, f32), tolerance_at_best: f32) -> f32 {
+    let a = x.0
+    let b = x.1
+    let c = x.2
+    let lo: f32 = if a < b { a } else { b }
+    let hi: f32 = if a < b { b } else { a }
+    let t: f32 = 0.5
+    // The values are scaled first, so that their differences and products do not overflow.
+    let scale = greatest_f32(greatest_f32(y.0.abs(), y.1.abs()), y.2.abs())
+    let ya = y.0 / scale
+    let yb = y.1 / scale
+    let yc = y.2 / scale
+    let xi = (a - b) / (c - b)
+    let phi = (ya - yb) / (yc - yb)
+    if xi > 0.0 && xi < 1.0 && phi > 1.0 - (1.0 - xi).sqrt() && phi < xi.sqrt() {
+        let candidate = ya / (ya - yb) * (yc / (yc - yb)) + (c - a) / (b - a) * (ya / (ya - yc)) * (yb / (yb - yc))
+        if candidate.is_finite() && candidate > 0.0 && candidate < 1.0 { t = candidate }
+    }
+    // Stay about one tolerance away from each end, so that interpolation cannot stall.
+    let margin = (tolerance_at_best / (hi - lo)) * 0.5
+    t = least_f32(greatest_f32(t, margin), 1.0 - margin)
+    let next: f32 = if t == 0.5 { midpoint_f32(a, b) } else { a * (1.0 - t) + b * t }
+    // Rounding can put the point on an end, also with zero tolerances.
+    if next <= lo { next_up_f32(lo) } else if next >= hi { next_down_f32(hi) } else { next }
+}

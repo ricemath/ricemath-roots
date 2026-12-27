@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
+
 - `Stop` is one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer: each stop value is an `int`, a plain integer works where a member is expected, and a wrong integer raises the same `ValueError` in both.
 
 - The wheel jobs of `.github/workflows/wheels.yml` stage `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` with `tools/python/stage_licences.sh` before `maturin build`, and check the licence files of each wheel with `tools/python/check_wheel_licences.py` before the upload.

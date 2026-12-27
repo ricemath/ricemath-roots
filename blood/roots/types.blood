@@ -1,0 +1,170 @@
+/// The options, results and errors of the solvers, and the start that all bracket solvers share.
+namespace ricemath_roots
+
+/// Why a solver stopped with a root.
+@derive(Copy, Eq, Show)
+pub enum Stop { ExactZero, Tolerance, NoProgress }
+
+/// When a solver stops (f64): the bracket is at most `xtol + rtol * |x|` wide, or `max_iter` steps are done.
+@derive(Copy, Show)
+pub struct Options {
+    pub xtol: f64 = 2e-12
+    pub rtol: f64 = 8.881784197001252e-16
+    pub max_iter: u32 = 100
+}
+
+/// A root (f64), the function value there, the last bracket `(lo, hi)` and the counts.
+@derive(Copy, Show)
+pub struct Root {
+    pub root: f64
+    pub value: f64
+    pub bracket: (f64, f64)
+    pub iterations: u32
+    pub evaluations: u32
+    pub stop: Stop
+}
+
+/// A bracket with a sign change (f64), from `expand_bracket`.
+@derive(Copy, Show)
+pub struct Bracket {
+    pub lo: f64
+    pub hi: f64
+    pub f_lo: f64
+    pub f_hi: f64
+    pub evaluations: u32
+}
+
+/// Why a solver gave no root (f64).
+@derive(Show)
+pub enum Error {
+    NoSignChange { lo: f64, hi: f64, f_lo: f64, f_hi: f64 }
+    NonFiniteValue { x: f64, value: f64 }
+    InvalidInput { reason: str }
+    IterationLimit { best: f64, bracket: (f64, f64), iterations: u32, evaluations: u32 }
+}
+
+@derive(Copy)
+priv enum Start {
+    Done { root: Root }
+    Open { lo: f64, hi: f64, f_lo: f64, f_hi: f64 }
+}
+
+priv fn tolerance(o: Options, x: f64) -> f64 { o.xtol + o.rtol * x.abs() }
+
+priv fn converged(o: Options, a: f64, b: f64, x: f64) -> bool { (b - a).abs() <= tolerance(o, x) }
+
+priv fn validate(o: Options) -> () fails { Error } {
+    if !(o.xtol.is_finite() && o.xtol >= 0.0) { fail .InvalidInput { reason: "xtol must be finite and at least 0" } }
+    if !(o.rtol.is_finite() && o.rtol >= 0.0) { fail .InvalidInput { reason: "rtol must be finite and at least 0" } }
+    if o.max_iter == 0 { fail .InvalidInput { reason: "max_iter must be at least 1" } }
+}
+
+// Calls `f` once, counts the call and refuses a value that is not finite.
+priv fn eval(x: f64, mut evaluations: u32, f: f64 -> f64) -> f64 fails { Error } {
+    evaluations += 1
+    let value = f(x)
+    if !value.is_finite() { fail .NonFiniteValue { x: x, value: value } }
+    value
+}
+
+// Checks the input, puts the ends in order and evaluates them.
+priv fn start(a: f64, b: f64, o: Options, mut evaluations: u32, f: f64 -> f64) -> Start fails { Error } {
+    validate(o)?
+    if !a.is_finite() || !b.is_finite() { fail .InvalidInput { reason: "the bracket ends must be finite" } }
+    let lo: f64 = if a <= b { a } else { b }
+    let hi: f64 = if a <= b { b } else { a }
+    let f_lo = eval(lo, mut evaluations, f)?
+    if f_lo == 0.0 {
+        let root = Root { root: lo, value: f_lo, bracket: (lo, lo), iterations: 0, evaluations: evaluations, stop: .ExactZero }
+        return .Done { root: root }
+    }
+    let f_hi = eval(hi, mut evaluations, f)?
+    if f_hi == 0.0 {
+        let root = Root { root: hi, value: f_hi, bracket: (hi, hi), iterations: 0, evaluations: evaluations, stop: .ExactZero }
+        return .Done { root: root }
+    }
+    if !opposite_signs(f_lo, f_hi) { fail .NoSignChange { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi } }
+    .Open { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi }
+}
+
+/// When a solver stops (f32): the bracket is at most `xtol + rtol * |x|` wide, or `max_iter` steps are done.
+@derive(Copy, Show)
+pub struct OptionsF32 {
+    pub xtol: f32 = 2e-12
+    pub rtol: f32 = 4.76837158203125e-7
+    pub max_iter: u32 = 100
+}
+
+/// A root (f32), the function value there, the last bracket `(lo, hi)` and the counts.
+@derive(Copy, Show)
+pub struct RootF32 {
+    pub root: f32
+    pub value: f32
+    pub bracket: (f32, f32)
+    pub iterations: u32
+    pub evaluations: u32
+    pub stop: Stop
+}
+
+/// A bracket with a sign change (f32), from `expand_bracket_f32`.
+@derive(Copy, Show)
+pub struct BracketF32 {
+    pub lo: f32
+    pub hi: f32
+    pub f_lo: f32
+    pub f_hi: f32
+    pub evaluations: u32
+}
+
+/// Why a solver gave no root (f32).
+@derive(Show)
+pub enum ErrorF32 {
+    NoSignChange { lo: f32, hi: f32, f_lo: f32, f_hi: f32 }
+    NonFiniteValue { x: f32, value: f32 }
+    InvalidInput { reason: str }
+    IterationLimit { best: f32, bracket: (f32, f32), iterations: u32, evaluations: u32 }
+}
+
+@derive(Copy)
+priv enum StartF32 {
+    Done { root: RootF32 }
+    Open { lo: f32, hi: f32, f_lo: f32, f_hi: f32 }
+}
+
+priv fn tolerance_f32(o: OptionsF32, x: f32) -> f32 { o.xtol + o.rtol * x.abs() }
+
+priv fn converged_f32(o: OptionsF32, a: f32, b: f32, x: f32) -> bool { (b - a).abs() <= tolerance_f32(o, x) }
+
+priv fn validate_f32(o: OptionsF32) -> () fails { ErrorF32 } {
+    if !(o.xtol.is_finite() && o.xtol >= 0.0) { fail .InvalidInput { reason: "xtol must be finite and at least 0" } }
+    if !(o.rtol.is_finite() && o.rtol >= 0.0) { fail .InvalidInput { reason: "rtol must be finite and at least 0" } }
+    if o.max_iter == 0 { fail .InvalidInput { reason: "max_iter must be at least 1" } }
+}
+
+// Calls `f` once, counts the call and refuses a value that is not finite.
+priv fn eval_f32(x: f32, mut evaluations: u32, f: f32 -> f32) -> f32 fails { ErrorF32 } {
+    evaluations += 1
+    let value = f(x)
+    if !value.is_finite() { fail .NonFiniteValue { x: x, value: value } }
+    value
+}
+
+// Checks the input, puts the ends in order and evaluates them.
+priv fn start_f32(a: f32, b: f32, o: OptionsF32, mut evaluations: u32, f: f32 -> f32) -> StartF32 fails { ErrorF32 } {
+    validate_f32(o)?
+    if !a.is_finite() || !b.is_finite() { fail .InvalidInput { reason: "the bracket ends must be finite" } }
+    let lo: f32 = if a <= b { a } else { b }
+    let hi: f32 = if a <= b { b } else { a }
+    let f_lo = eval_f32(lo, mut evaluations, f)?
+    if f_lo == 0.0 {
+        let root = RootF32 { root: lo, value: f_lo, bracket: (lo, lo), iterations: 0, evaluations: evaluations, stop: .ExactZero }
+        return .Done { root: root }
+    }
+    let f_hi = eval_f32(hi, mut evaluations, f)?
+    if f_hi == 0.0 {
+        let root = RootF32 { root: hi, value: f_hi, bracket: (hi, hi), iterations: 0, evaluations: evaluations, stop: .ExactZero }
+        return .Done { root: root }
+    }
+    if !opposite_signs_f32(f_lo, f_hi) { fail .NoSignChange { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi } }
+    .Open { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi }
+}

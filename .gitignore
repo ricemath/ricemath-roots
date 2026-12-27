@@ -22,5 +22,9 @@ ada/build/
 # Swift build output; never commit
 swift/.build/
 
+# Blood compiler store; never commit
+blood/.blood/
+blood/*/.blood/
+
 # Texts of old commit messages; not a part of the library
 .git-msg/
