@@ -8,16 +8,27 @@ namespace check
 @repr(C) @derive(Copy)
 struct Index { value: u32 }
 
+/// The number that a C callback writes.
+@repr(C) @derive(Copy)
+struct Number { value: f64 = 0.0 }
+
+@repr(C) @derive(Copy)
+struct NumberF32 { value: f32 = 0.0 }
+
 /// The test problems, from the C library built with its `catalog` feature.
 extern service Catalog {
     fn len() -> u32 = "rm_roots_catalog_len"
     fn f(x: f64, index: Index) -> f64 = "rm_roots_catalog_f"
     fn f_f32(x: f32, index: Index) -> f32 = "rm_roots_catalog_f_f32"
+    fn fd1(x: f64, index: Index, mut value: Number, mut d1: Number) = "rm_roots_catalog_fd1"
+    fn fd1_f32(x: f32, index: Index, mut value: NumberF32, mut d1: NumberF32) = "rm_roots_catalog_fd1_f32"
+    fn fd2(x: f64, index: Index, mut value: Number, mut d1: Number, mut d2: Number) = "rm_roots_catalog_fd2"
+    fn fd2_f32(x: f32, index: Index, mut value: NumberF32, mut d1: NumberF32, mut d2: NumberF32) = "rm_roots_catalog_fd2_f32"
 }
 
 /// One problem: its number, its bracket and, when it has one, its start point.
 @derive(Copy)
-struct Problem { index: Index, a: f64, b: f64 }
+struct Problem { index: Index, a: f64, b: f64, x0: Option<f64> }
 
 @derive(Copy)
 struct Tally { rows: u64 = 0, same: u64 = 0 }
@@ -42,6 +53,21 @@ fn parse_hex(text: str) -> u64 fails { std.Malformed } {
 }
 
 fn stop_code(stop: ricemath_roots.Stop) -> str { match stop { .ExactZero => "1", .Tolerance => "2", .NoProgress => "3" } }
+
+fn slope(x: f64, index: Index) -> (f64, f64) needs { Catalog } {
+    let value = Number {}
+    let d1 = Number {}
+    Catalog.fd1(x, index, mut value, mut d1)
+    (value.value, d1.value)
+}
+
+fn curvature(x: f64, index: Index) -> (f64, f64, f64) needs { Catalog } {
+    let value = Number {}
+    let d1 = Number {}
+    let d2 = Number {}
+    Catalog.fd2(x, index, mut value, mut d1, mut d2)
+    (value.value, d1.value, d2.value)
+}
 
 fn root_line(p: Problem, method: str, result: Result<ricemath_roots.Root, ricemath_roots.Error>) -> str {
     let head = "R\tf64\t${p.index.value}\t$method"
@@ -75,9 +101,35 @@ fn push_lines(mut out: Vec<str>, p: Problem) -> () needs { Catalog } {
     let b = p.b
     let o = ricemath_roots.Options {}
     out.push(root_line(p, "bisect", try ricemath_roots.bisect(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(root_line(p, "brent", try ricemath_roots.brent(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(root_line(p, "toms748", try ricemath_roots.toms748(a, b, o, { x => Catalog.f(x, p.index) })))
     out.push(root_line(p, "chandrupatla", try ricemath_roots.chandrupatla(a, b, o, { x => Catalog.f(x, p.index) })))
+    out.push(root_line(p, "itp", try ricemath_roots.itp(a, b, o, { x => Catalog.f(x, p.index) })))
     out.push(root_line(p, "ridders", try ricemath_roots.ridders(a, b, o, { x => Catalog.f(x, p.index) })))
+    // Only these problems have lines of newton and halley: a start point, and a derivative in the catalog.
+    if p.x0 is .Some(first) {
+        let x0 = first
+        if !slope(x0, p.index).1.is_nan() {
+            out.push(root_line(p, "newton", try ricemath_roots.newton(a, b, x0, o, { x => slope(x, p.index) })))
+            out.push(root_line(p, "halley", try ricemath_roots.halley(a, b, x0, o, { x => curvature(x, p.index) })))
+        }
+    }
     out.push(bracket_line(p))
+}
+
+fn slope_f32(x: f32, index: Index) -> (f32, f32) needs { Catalog } {
+    let value = NumberF32 {}
+    let d1 = NumberF32 {}
+    Catalog.fd1_f32(x, index, mut value, mut d1)
+    (value.value, d1.value)
+}
+
+fn curvature_f32(x: f32, index: Index) -> (f32, f32, f32) needs { Catalog } {
+    let value = NumberF32 {}
+    let d1 = NumberF32 {}
+    let d2 = NumberF32 {}
+    Catalog.fd2_f32(x, index, mut value, mut d1, mut d2)
+    (value.value, d1.value, d2.value)
 }
 
 fn root_line_f32(p: Problem, method: str, result: Result<ricemath_roots.RootF32, ricemath_roots.ErrorF32>) -> str {
@@ -112,8 +164,19 @@ fn push_lines_f32(mut out: Vec<str>, p: Problem) -> () needs { Catalog } {
     let b = p.b.to_f32()
     let o = ricemath_roots.OptionsF32 {}
     out.push(root_line_f32(p, "bisect", try ricemath_roots.bisect_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(root_line_f32(p, "brent", try ricemath_roots.brent_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(root_line_f32(p, "toms748", try ricemath_roots.toms748_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
     out.push(root_line_f32(p, "chandrupatla", try ricemath_roots.chandrupatla_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    out.push(root_line_f32(p, "itp", try ricemath_roots.itp_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
     out.push(root_line_f32(p, "ridders", try ricemath_roots.ridders_f32(a, b, o, { x => Catalog.f_f32(x, p.index) })))
+    // Only these problems have lines of newton and halley: a start point, and a derivative in the catalog.
+    if p.x0 is .Some(first) {
+        let x0 = first.to_f32()
+        if !slope_f32(x0, p.index).1.is_nan() {
+            out.push(root_line_f32(p, "newton", try ricemath_roots.newton_f32(a, b, x0, o, { x => slope_f32(x, p.index) })))
+            out.push(root_line_f32(p, "halley", try ricemath_roots.halley_f32(a, b, x0, o, { x => curvature_f32(x, p.index) })))
+        }
+    }
     out.push(bracket_line_f32(p))
 }
 
@@ -122,14 +185,15 @@ fn function_of(line: str) -> str {
     let part = line.split("\t")
     if part.len() < 4 { return "" }
     if part[0] == "E" { return "expand_bracket ${part[1]}" }
-    if part[0] == "R" && (part[3] == "bisect" || part[3] == "ridders" || part[3] == "chandrupatla") { "${part[3]} ${part[1]}" } else { "" }
+    if part[0] == "R" { "${part[3]} ${part[1]}" } else { "" }
 }
 
 fn problem_of(line: str) -> Problem fails { std.Malformed, std.Overflow } {
     let part = line.split("\t")
     if part.len() != 8 { fail std.Malformed { at: part.len() } }
     let index = Index { value: std.num.parse_u64(part[1])?.to_u32() }
-    Problem { index: index, a: std.f64.from_bits(parse_hex(part[4])?), b: std.f64.from_bits(parse_hex(part[5])?) }
+    let x0: Option<f64> = if part[6] == "-" { .None } else { .Some(std.f64.from_bits(parse_hex(part[6])?)) }
+    Problem { index: index, a: std.f64.from_bits(parse_hex(part[4])?), b: std.f64.from_bits(parse_hex(part[5])?), x0: x0 }
 }
 
 fn replay(table: str) -> bool needs { Catalog, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow } {

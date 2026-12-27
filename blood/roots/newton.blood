@@ -1,0 +1,156 @@
+/// Newton's and Halley's methods inside a bracket, a port of `src/newton.rs`.
+namespace ricemath_roots
+
+/// Finds a root by Newton's method from `x0`, always inside the bracket from `a` to `b` (f64).
+///
+/// `f` gives the pair (value, first derivative). The values at `a` and `b` must have opposite signs, or one is zero.
+pub fn newton(a: f64, b: f64, x0: f64, options: Options, f: f64 -> (f64, f64)) -> Root fails { Error } {
+    newton_solve(a, b, x0, options, { x =>
+        let y = f(x)
+        (y.0, y.1, 0.0)
+    })?
+}
+
+/// Finds a root by Halley's method from `x0`, always inside the bracket from `a` to `b` (f64).
+///
+/// `f` gives (value, first derivative, second derivative). The values at `a` and `b` must have opposite signs,
+/// or one is zero.
+pub fn halley(a: f64, b: f64, x0: f64, options: Options, f: f64 -> (f64, f64, f64)) -> Root fails { Error } {
+    newton_solve(a, b, x0, options, f)?
+}
+
+priv fn newton_solve(a: f64, b: f64, x0: f64, options: Options, f: f64 -> (f64, f64, f64)) -> Root fails { Error } {
+    if !x0.is_finite() || x0 < least(a, b) || x0 > greatest(a, b) {
+        fail .InvalidInput { reason: "x0 must be finite and inside the bracket" }
+    }
+    let evaluations: u32 = 0
+    let open = match start(a, b, options, mut evaluations, { x => f(x).0 })? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    let lo = open.0
+    let hi = open.1
+    let f_lo = open.2
+    let f_hi = open.3
+    let iterations: u32 = 0
+    let candidate = x0
+    let previous = hi * 0.5 - lo * 0.5
+    let two_ago = previous
+    loop {
+        let low = f_lo.abs() <= f_hi.abs()
+        let x: f64 = if low { lo } else { hi }
+        let fx: f64 = if low { f_lo } else { f_hi }
+        let result = Root { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged(options, lo, hi, x) { return result }
+        let middle = midpoint(lo, hi)
+        if !(lo < middle && middle < hi) { return Root { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let width = hi * 0.5 - lo * 0.5
+        let outside = iterations > 0 && !(lo < candidate && candidate < hi)
+        if !candidate.is_finite() || outside || (iterations >= 2 && width > two_ago * 0.5) { candidate = middle }
+        iterations += 1
+        evaluations += 1
+        let y = f(candidate)
+        if !y.0.is_finite() { fail .NonFiniteValue { x: candidate, value: y.0 } }
+        if y.0 == 0.0 {
+            return Root { root: candidate, value: y.0, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs(f_lo, y.0) {
+            hi = candidate
+            f_hi = y.0
+        } else {
+            lo = candidate
+            f_lo = y.0
+        }
+        candidate = newton_step(candidate, y)
+        two_ago = previous
+        previous = width
+    }
+}
+
+// The Halley point; the Newton point when the correction is not valid; NaN when a derivative cannot be used.
+priv fn newton_step(x: f64, y: (f64, f64, f64)) -> f64 {
+    let step = y.0 / y.1
+    let adj = step * y.2 / y.1 / 2.0
+    let correction: f64 = if adj.abs() < 1.0 { 1.0 - adj } else { 1.0 }
+    if y.1 == 0.0 || !y.1.is_finite() || !y.2.is_finite() { std.f64.NAN } else { x - step / correction }
+}
+
+/// Finds a root by Newton's method from `x0`, always inside the bracket from `a` to `b` (f32).
+///
+/// `f` gives the pair (value, first derivative). The values at `a` and `b` must have opposite signs, or one is zero.
+pub fn newton_f32(a: f32, b: f32, x0: f32, options: OptionsF32, f: f32 -> (f32, f32)) -> RootF32 fails { ErrorF32 } {
+    newton_solve_f32(a, b, x0, options, { x =>
+        let y = f(x)
+        (y.0, y.1, 0.0)
+    })?
+}
+
+/// Finds a root by Halley's method from `x0`, always inside the bracket from `a` to `b` (f32).
+///
+/// `f` gives (value, first derivative, second derivative). The values at `a` and `b` must have opposite signs,
+/// or one is zero.
+pub fn halley_f32(a: f32, b: f32, x0: f32, options: OptionsF32, f: f32 -> (f32, f32, f32)) -> RootF32 fails { ErrorF32 } {
+    newton_solve_f32(a, b, x0, options, f)?
+}
+
+priv fn newton_solve_f32(a: f32, b: f32, x0: f32, options: OptionsF32, f: f32 -> (f32, f32, f32)) -> RootF32 fails { ErrorF32 } {
+    if !x0.is_finite() || x0 < least_f32(a, b) || x0 > greatest_f32(a, b) {
+        fail .InvalidInput { reason: "x0 must be finite and inside the bracket" }
+    }
+    let evaluations: u32 = 0
+    let open = match start_f32(a, b, options, mut evaluations, { x => f(x).0 })? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    let lo = open.0
+    let hi = open.1
+    let f_lo = open.2
+    let f_hi = open.3
+    let iterations: u32 = 0
+    let candidate = x0
+    let previous = hi * 0.5 - lo * 0.5
+    let two_ago = previous
+    loop {
+        let low = f_lo.abs() <= f_hi.abs()
+        let x: f32 = if low { lo } else { hi }
+        let fx: f32 = if low { f_lo } else { f_hi }
+        let result = RootF32 { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged_f32(options, lo, hi, x) { return result }
+        let middle = midpoint_f32(lo, hi)
+        if !(lo < middle && middle < hi) { return RootF32 { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: x, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let width = hi * 0.5 - lo * 0.5
+        let outside = iterations > 0 && !(lo < candidate && candidate < hi)
+        if !candidate.is_finite() || outside || (iterations >= 2 && width > two_ago * 0.5) { candidate = middle }
+        iterations += 1
+        evaluations += 1
+        let y = f(candidate)
+        if !y.0.is_finite() { fail .NonFiniteValue { x: candidate, value: y.0 } }
+        if y.0 == 0.0 {
+            return RootF32 { root: candidate, value: y.0, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        if opposite_signs_f32(f_lo, y.0) {
+            hi = candidate
+            f_hi = y.0
+        } else {
+            lo = candidate
+            f_lo = y.0
+        }
+        candidate = newton_step_f32(candidate, y)
+        two_ago = previous
+        previous = width
+    }
+}
+
+// The Halley point; the Newton point when the correction is not valid; NaN when a derivative cannot be used.
+priv fn newton_step_f32(x: f32, y: (f32, f32, f32)) -> f32 {
+    let step = y.0 / y.1
+    let adj = step * y.2 / y.1 / 2.0
+    let correction: f32 = if adj.abs() < 1.0 { 1.0 - adj } else { 1.0 }
+    if y.1 == 0.0 || !y.1.is_finite() || !y.2.is_finite() { std.f32.NAN } else { x - step / correction }
+}

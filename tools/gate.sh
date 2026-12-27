@@ -1512,6 +1512,13 @@ version = re.search(r'^version = "([^"]*)"', Path("Cargo.toml").read_text(encodi
 package = Path("blood/roots/package.blood").read_text(encoding="utf-8")
 if f'version: "{version}"' not in package or "caps: []" not in package or re.search(r"\b(ffi|deps|test_deps)\b", package):
     sys.exit(f"ERROR: blood/roots/package.blood needs version {version} and caps: [], and no ffi or dependency")
+# The bits of these functions of the Blood standard library differ from the Rust library.
+names = "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 sinh cosh tanh cbrt hypot erf erfc fma"
+for path in Path("blood/roots").glob("*.blood"):
+    code = re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
+    found = re.findall(rf"\.(?:{names.replace(' ', '|')})\b", code)
+    if found:
+        sys.exit(f"ERROR: {path} uses {found[0]} of the Blood standard library")
 if not re.search(r'toolchain: "\d+\.\d+\.\d+"', Path("blood/workspace.blood").read_text(encoding="utf-8")):
     sys.exit("ERROR: blood/workspace.blood does not pin the compiler version")
 PY
