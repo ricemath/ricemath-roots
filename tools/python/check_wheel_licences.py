@@ -17,10 +17,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def normal(data: bytes) -> bytes:
+    """Return the bytes with CRLF line ends made LF."""
     return data.replace(b"\r\n", b"\n")
 
 
 def check_wheel(wheel: Path) -> None:
+    """Exit when the wheel lacks a licence file or holds one that differs from the root."""
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         for name in LICENCE_FILES:
@@ -34,6 +36,7 @@ def check_wheel(wheel: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
+    """Check every wheel in the folder named by argv[1]."""
     if len(argv) != 2:
         sys.exit("usage: check_wheel_licences.py FOLDER")
     wheels = sorted(Path(argv[1]).glob("*.whl"))

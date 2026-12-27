@@ -114,7 +114,7 @@ fn every_wheel_job_checks_its_wheels_before_upload() {
 fn a_changed_copy_without_the_stage_call_is_refused() {
     let changed = WHEELS.replacen(&format!("{STAGE}\n"), "", 1);
     assert_ne!(changed, WHEELS);
-    assert!(!steps_missing_stage(&changed).is_empty());
+    assert_ne!(steps_missing_stage(&changed), Vec::<String>::new());
 }
 
 // Given a copy of the workflow with the check moved after the upload, when read, then it is refused.
@@ -126,5 +126,5 @@ fn a_changed_copy_with_the_check_after_upload_is_refused() {
         1,
     );
     assert_ne!(changed, WHEELS);
-    assert!(!jobs_missing_check(&changed).is_empty());
+    assert_ne!(jobs_missing_check(&changed), Vec::<String>::new());
 }
