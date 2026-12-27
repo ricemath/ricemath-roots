@@ -4,7 +4,7 @@
 import ast
 from pathlib import Path
 
-from pyrmathroots import _native_pyo3 as native
+from pyrmathroots import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 from test_bisect import check
 
 STUB = Path(__file__).resolve().parents[2] / "pyrmathroots" / "_native_pyo3.pyi"
