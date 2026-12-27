@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The source package is built by `tools/python/build_sdist.sh`, in the gate and in the `sdist` job of `.github/workflows/wheels.yml`. The script moves the licence files out of `python/` while maturin runs, so the source package holds `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` once each, at its root.
+
 - The crate package no longer holds the tests that read the repository (documents, bindings, scripts). `cargo test` in the downloaded package runs the tests of the functions and passes without python3, node or git.
 
 - `halley` (Rust, Go and Ada) takes the Newton step when the Halley correction is not valid (|adj| >= 1, adj = (f/f') f'' / (2 f')), as the scipy rule does; the call counts of some halley runs change, so `docs/validation-report.json` is made again.

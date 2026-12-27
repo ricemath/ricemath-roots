@@ -55,12 +55,28 @@ fn go_notice_equals_root() {
     assert_eq!(read("go/NOTICE"), read("NOTICE"));
 }
 
-// Given the wheel build, when its copy step is read, then NOTICE is copied with the licence files.
+// Given the workflow files, when the source package job is read, then it runs build_sdist.sh and copies no licence file.
 #[test]
 fn wheel_copies_notice() {
-    assert!(
-        read(".github/workflows/wheels.yml")
-            .contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/")
-    );
+    let wheels = read(".github/workflows/wheels.yml");
+    assert!(wheels.contains("bash tools/python/build_sdist.sh sdist-out"));
+    assert!(!wheels.contains("cp LICENSE-MIT"));
     assert!(read("python/.gitignore").contains("/NOTICE"));
+}
+
+// Given the workflow files, when they are read, then no job runs maturin sdist directly.
+#[test]
+fn no_workflow_runs_maturin_sdist_directly() {
+    for rel in [
+        ".github/workflows/wheels.yml",
+        ".github/workflows/platform-wheels.yml",
+    ] {
+        let Ok(text) = fs::read_to_string(Path::new(ROOT).join(rel)) else {
+            continue;
+        };
+        assert!(
+            !text.contains("maturin sdist"),
+            "{rel} runs maturin sdist directly"
+        );
+    }
 }

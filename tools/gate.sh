@@ -1047,8 +1047,13 @@ step "Python: source package content, install without a C library, replay"
 if ! have maturin >/dev/null; then
   fail "maturin is not installed; source package step"
 else
-  rm -rf target/sdist-out && mkdir -p target/sdist-out
-  (cd python && maturin sdist --out ../target/sdist-out)
+  rm -rf target/sdist-out
+  # The licence copies are in python/ here, as the wheel jobs need them; the script must still build.
+  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+  bash tools/python/build_sdist.sh target/sdist-out || fail "tools/python/build_sdist.sh failed"
+  for f in LICENSE-MIT LICENSE-APACHE NOTICE; do
+    [ -f "python/$f" ] || fail "python/$f was not put back after the source package build"
+  done
   python3 -I - target/sdist-out <<'PY' || fail "source package content is wrong"
 import sys
 import tarfile
@@ -1060,11 +1065,12 @@ with tarfile.open(archives[0]) as tar:
     names = [m.name.split("/", 1)[1] for m in tar.getmembers() if "/" in m.name]
 required = ["src/lib.rs", "capi/src/lib.rs", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
             "Cargo.toml", "Cargo.lock", "python/pyo3/Cargo.lock", "capi/Cargo.toml",
-            "LICENSE-MIT", "LICENSE-APACHE"]
+            "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 missing = [name for name in required if name not in names]
+twice = sorted({n for n in names if names.count(n) > 1 and n in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")})
 banned = [n for n in names if n.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
-if missing or banned:
-    sys.exit(f"missing {missing}, binary files {banned}")
+if missing or twice or banned:
+    sys.exit(f"missing {missing}, listed twice {twice}, binary files {banned}")
 PY
   bash tools/python/sdist_install_check.sh target/sdist-out target/python/catalog_results.tsv \
     "$PWD/target/python/release/libricemath_roots_capi.so"
@@ -1091,6 +1097,13 @@ if not re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) or "pattern
     errors.append("publish must keep needs: wheels and pattern: wheels-*")
 if re.search(r"_lib|cp target", by_name.get("sdist", "")):
     errors.append("sdist must not copy a C library")
+for name, job in by_name.items():
+    if re.search(r"maturin\s+sdist", job):
+        errors.append(f"job {name} runs maturin sdist directly; use tools/python/build_sdist.sh")
+    if re.search(r"^\s*cp\s+LICENSE", job, re.MULTILINE) and name == "sdist":
+        errors.append("sdist job copies a licence file into python/ before the build")
+if "tools/python/build_sdist.sh" not in by_name.get("sdist", ""):
+    errors.append("sdist job must call tools/python/build_sdist.sh")
 if errors:
     raise SystemExit("; ".join(errors))
 PY
