@@ -9,6 +9,7 @@ Changes after the last release:
 
 - New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
 - Blood: `brent`, `toms748`, `itp`, `newton` and `halley` for f64 and f32, so the pilot has the nine scalar functions of the Rust library.
+- Blood has a user page, `blood/README.md`, with an example that the gate runs. Each user page has Blood in its Languages line.
 
 - `Stop` is one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer: each stop value is an `int`, a plain integer works where a member is expected, and a wrong integer raises the same `ValueError` in both.
 

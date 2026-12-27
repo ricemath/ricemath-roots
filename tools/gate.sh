@@ -1535,6 +1535,26 @@ for bad in missing extra changed; do
   if blood_replay "target/blood/$bad.tsv" > "target/blood/$bad.out" 2>&1; then fail "the Blood replay accepts the table $bad.tsv"; fi
   grep -q "^ERROR: the Blood functions and the table" "target/blood/$bad.out" || fail "the Blood replay of $bad.tsv stopped for another reason"
 done
+blood_offline build example.main -o "$PWD/target/blood/example"
+target/blood/example > target/blood/example.out
+python3 -I - target/blood/example.out <<'PY'
+# The Blood block and the text block of the example in blood/README.md must equal the example program and its output.
+import re
+import sys
+from pathlib import Path
+
+page = Path("blood/README.md").read_text(encoding="utf-8")
+code = Path("blood/example/main.blood").read_text(encoding="utf-8").strip()
+if code not in [b.strip() for b in re.findall(r"```blood\n(.*?)\n```", page, re.DOTALL)]:
+    sys.exit("ERROR: blood/README.md does not show blood/example/main.blood")
+want = re.search(r"Output:\n\n```text\n(.*?)\n```", page, re.DOTALL)
+got = Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+if not want or want.group(1).strip() != got:
+    sys.exit("ERROR: the output of the Blood example differs from blood/README.md: " + got)
+version = re.search(r'toolchain: "([^"]+)"', Path("blood/workspace.blood").read_text(encoding="utf-8")).group(1)
+if f"tested with Blood {version} only" not in page:
+    sys.exit(f"ERROR: blood/README.md does not name the pinned compiler version {version}")
+PY
 
 step "Java: pom.xml fields and version, maven.yml publish rules (standard-library check)"
 python3 -I - <<'PY'
