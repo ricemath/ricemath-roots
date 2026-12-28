@@ -25,13 +25,13 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>roots;root-finding;brent;numerical;ffi</PackageTags>
     <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/nupkg/</PackageOutputPath>
-    <!-- Folder with <rid>/<library file>; the gate and nuget.yml fill it. -->
-    <NativeStage Condition="'$(NativeStage)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native/</NativeStage>
+    <!-- Folder with <rid>/native/<library file> for each platform; csharp/pack.sh and nuget.yml fill it. -->
+    <NativeDir Condition="'$(NativeDir)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeDir>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(NativeStage)**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)native/%(Filename)%(Extension)" Visible="false" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
 </Project>
