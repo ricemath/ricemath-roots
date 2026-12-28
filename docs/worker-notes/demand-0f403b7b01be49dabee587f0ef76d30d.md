@@ -1,0 +1,2 @@
+- Plan: add ## Example program to fortran/README.md after install, plus a test that extracts it, compiles with gfortran vs built C lib, compares output.
+- Plan: read AGENTS.md, fortran/, tools/gate.sh first.
