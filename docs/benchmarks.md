@@ -37,12 +37,12 @@ The SIMD kernel is slower than the scalar kernel for: bisect f64 (100000 lanes),
 
 Before this change the AVX2 batch was slower than the plain batch for `bisect` (f32: 0.57x to 0.69x) and for `chandrupatla` f64 (0.69x to 0.89x). Before-and-after times, in ns/lane, batch scalar kernel against batch SIMD kernel:
 
-| solver | type | lanes | before scalar | before SIMD | after scalar | after SIMD |
-|---|---|---:|---:|---:|---:|---:|
-| bisect | f64 | 1000 | 1692.740 | 1656.354 | 4132.018 | 2112.576 |
-| bisect | f32 | 1000 | 825.527 | 1193.600 | 616.995 | 970.343 |
-| chandrupatla | f64 | 1000 | 528.817 | 765.915 | 948.487 | 695.582 |
-| chandrupatla | f32 | 1000 | 572.286 | 462.821 | 703.035 | 426.822 |
+| kernel | before scalar | before SIMD | after scalar | after SIMD |
+|---|---:|---:|---:|---:|
+| bisect f64 at 1000 | 1692.740 | 1656.354 | 4132.018 | 2112.576 |
+| bisect f32 at 1000 | 825.527 | 1193.600 | 616.995 | 970.343 |
+| chandrupatla f64 at 1000 | 528.817 | 765.915 | 948.487 | 695.582 |
+| chandrupatla f32 at 1000 | 572.286 | 462.821 | 703.035 | 426.822 |
 
 Cause: the kernels already hold the full loop inside one `#[target_feature(enable = "avx2")]` function, so the call-through-memory fault (cause a) is not present. For `bisect` the arithmetic of one lane is so small (one add, one multiply, a few compares) that the work to build the per-lane result codes costs more than the vector saves (cause c). `chandrupatla` has enough arithmetic per lane, with divisions and square roots, and wins at 1000 and 100000 lanes (1.3x to 1.7x here). The machine is shared and times vary between runs, even for the same code.
 
