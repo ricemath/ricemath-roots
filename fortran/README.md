@@ -5,6 +5,59 @@
 This folder holds a Fortran module, `ricemath_roots`, that calls the C library of `capi/`. It uses
 `iso_c_binding`. It is written from the header `capi/include/ricemath_roots.h` and from this repository only.
 
+## Example
+
+A complete program. It uses the module, calls two solvers, prints the roots and reads one error. Save it as `roots_demo.f90`:
+
+```fortran
+program roots_demo
+  use, intrinsic :: iso_c_binding
+  use ricemath_roots
+  implicit none
+  type(rm_roots_options) :: opt
+  type(rm_roots_result) :: res
+  integer(c_int32_t) :: st
+  st = rm_roots_options_default(opt)
+  st = rm_roots_brent(c_funloc(f), c_null_ptr, 0.0_c_double, 2.0_c_double, opt, res)
+  print '(a,f12.8,a,i0)', 'brent root:       ', res%root, '  iterations: ', res%iterations
+  st = rm_roots_chandrupatla(c_funloc(f), c_null_ptr, 0.0_c_double, 2.0_c_double, opt, res)
+  print '(a,f12.8,a,i0)', 'chandrupatla root: ', res%root, '  iterations: ', res%iterations
+  st = rm_roots_brent(c_funloc(g), c_null_ptr, 0.0_c_double, 2.0_c_double, opt, res)
+  if (st /= RM_ROOTS_OK) print '(2a)', 'error: ', rm_status_name(st)
+contains
+  function f(x, ctx) bind(C) result(y)
+    real(c_double), value :: x
+    type(c_ptr), value :: ctx
+    real(c_double) :: y
+    y = x*x - 2.0_c_double
+  end function
+  function g(x, ctx) bind(C) result(y)
+    real(c_double), value :: x
+    type(c_ptr), value :: ctx
+    real(c_double) :: y
+    y = x*x + 1.0_c_double
+  end function
+end program roots_demo
+```
+
+Build the C library, then compile and run the program from this folder:
+
+```sh
+cargo build --release -p ricemath-roots-capi
+gfortran -std=f2018 -I. -J. src/ricemath_roots.f90 roots_demo.f90 -o roots_demo -L../target/release -lricemath_roots_capi -lpthread -ldl -lm
+LD_LIBRARY_PATH=../target/release ./roots_demo
+```
+
+The output is:
+
+```text
+brent root:         1.41421356  iterations: 16
+chandrupatla root:   1.41421356  iterations: 7
+error: no_sign_change
+```
+
+The function `g` has no sign change on `[0, 2]`, so `rm_roots_brent` returns `RM_ROOTS_NO_SIGN_CHANGE`, and `rm_status_name` gives its name.
+
 ## How to use it
 
 A callback is a Fortran function with `bind(C)`. It takes `x` by value and a `type(c_ptr)` context, and
