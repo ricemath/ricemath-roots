@@ -10,3 +10,5 @@ cd "$here"
 export FPM_FFLAGS="-Wall -Wextra -Werror -std=f2018 -fcheck=all"
 export FPM_LDFLAGS="-L$lib -Wl,-rpath,$lib"
 fpm test
+# The program of fortran/README.md "## Example" must compile, run and print the output it shows.
+bash "$here/test/readme_example.sh" "$here/README.md" "$lib"

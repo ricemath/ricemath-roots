@@ -1388,10 +1388,11 @@ if "PackageReference" in Path("csharp/src/RiceMath.Roots.csproj").read_text(enco
 flow = Path(".github/workflows/nuget.yml").read_text(encoding="utf-8")
 if "tags: ['v*']" not in flow:
     errors.append("nuget.yml: trigger must be the v* tag")
-if "environment: nuget" not in flow:
-    errors.append("nuget.yml: publish needs environment nuget")
-if "startsWith(github.ref, 'refs/tags/v')" not in flow:
-    errors.append("nuget.yml: publish must require a v* tag")
+for banned in ["nuget push", "NUGET_API_KEY", "secrets.", "environment:"]:
+    if banned in flow:
+        errors.append(f"nuget.yml: must not publish or hold a key ({banned})")
+if "name: nuget-package" not in flow:
+    errors.append("nuget.yml: must upload the artifact nuget-package")
 for number, line in enumerate(flow.splitlines(), 1):
     match = re.search(r"uses:\s*(\S+)", line)
     if match:
@@ -1406,37 +1407,10 @@ if errors:
     sys.exit(1)
 print("csproj and nuget.yml OK, version", cargo)
 PY
-rm -rf target/csharp/native target/csharp/nupkg target/csharp/feed
-mkdir -p "target/csharp/native/$CS_RID" target/csharp/nupkg
-cp "target/python/release/$CS_FILE" "target/csharp/native/$CS_RID/"
-dotnet pack csharp/src/RiceMath.Roots.csproj -c Release -warnaserror
-test -f "target/csharp/nupkg/RiceMath.Roots.$CS_VERSION.nupkg" || fail "C# package: no RiceMath.Roots.$CS_VERSION.nupkg in target/csharp/nupkg"
-python3 -I - "target/csharp/nupkg/RiceMath.Roots.$CS_VERSION.nupkg" "$CS_RID" "$CS_FILE" "$CS_VERSION" <<'PY'
-import sys
-import zipfile
-
-path, rid, name, version = sys.argv[1:]
-with zipfile.ZipFile(path) as z:
-    names = z.namelist()
-    nuspec = z.read("RiceMath.Roots.nuspec").decode("utf-8")
-for want in [f"runtimes/{rid}/native/{name}", "README.md", "lib/net10.0/RiceMath.Roots.xml"]:
-    if want not in names:
-        sys.exit(f"ERROR: C# package lacks {want}")
-for want in ["<license type=\"expression\">MIT OR Apache-2.0</license>", "<repository ", f"<version>{version}</version>",
-             "<readme>README.md</readme>"]:
-    if want not in nuspec:
-        sys.exit(f"ERROR: C# package nuspec lacks {want}")
-if "<dependency " in nuspec:
-    sys.exit("ERROR: C# package must have no dependency")
-PY
-printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' \
-  "$PWD/target/csharp/nupkg" > target/csharp/feed.config
-rm -rf "$HOME/.nuget/packages/ricemath.roots/$CS_VERSION" target/csharp/obj target/csharp/bin
-dotnet restore csharp/tests/RiceMath.Roots.Tests.csproj --configfile target/csharp/feed.config -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
-dotnet build csharp/tests/RiceMath.Roots.Tests.csproj --no-restore -c Release -warnaserror -p:UsePackage=true -p:PackageVersion="$CS_VERSION"
-env -u RICEMATH_ROOTS_LIB dotnet target/csharp/bin/RiceMath.Roots.Tests/Release/net10.0/RiceMath.Roots.Tests.dll \
-  target/python/catalog_results.tsv capi/include/ricemath_roots.h csharp/README.md \
-  "$PWD/target/python/release/$CS_FILE" catalog-only
+rm -rf target/csharp/native
+mkdir -p "target/csharp/native/$CS_RID/native"
+cp "target/python/release/$CS_FILE" "target/csharp/native/$CS_RID/native/"
+bash csharp/pack.sh target/csharp/native || fail "C# package: csharp/pack.sh failed"
 
 step "Swift: package build (warnings are errors), header coverage, replay, errors, callbacks, threads, user page example"
 have swift

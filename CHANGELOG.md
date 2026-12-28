@@ -8,6 +8,7 @@ Each release has a header with its date. The newest release is first.
 Changes after the last release:
 
 - The batch functions of `bisect` no longer use the AVX2 or NEON kernel with the `simd` feature: it was slower than the scalar kernel. `chandrupatla` keeps its vector kernel, which is faster. Result bits do not change.
+- `fortran/README.md` has a complete program under `## Example` (two solvers and one error read), with its output and the compile and run commands. `fortran/test/readme_example.sh`, run by `fortran/run_tests.sh`, compiles that program against the C library, runs it and fails when the output differs from the one shown.
 - New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
 - The C release workflow `.github/workflows/c-release.yml` makes the `target/` folder before its first step writes `target/catalog-baseline.tsv`, so the step no longer fails on a clean machine. A test in `tests/c_release_folders.rs` checks that each step makes a folder before it writes to it.
 - Blood: `brent`, `toms748`, `itp`, `newton` and `halley` for f64 and f32, so the pilot has the nine scalar functions of the Rust library.
@@ -47,7 +48,7 @@ Changes after the last release:
 - Polynomial roots over the C library (`rm_roots_quadratic`, `rm_roots_cubic`, `rm_roots_polynomial`, `rm_roots_polynomial_errors`, `rm_roots_polynomial_work_len`) in C, C#, Java, Python, Perl, Fortran, MATLAB and Octave, R and COBOL.
 - New module `ricemath_roots::system`: `solve_system` and `solve_system_with_jacobian` find roots of 1 to 50 nonlinear equations (Powell dogleg with Broyden updates, no allocation).
 - Each C archive has `lib/pkgconfig/ricemath_roots.pc` and a CMake package (`ricemath::roots`, `ricemath::roots_static`), so `pkg-config` and `find_package` give the flags. The archive folder can be moved.
-- The NuGet package `RiceMath.Roots` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so a .NET user adds one package and installs no C library. The workflow `nuget.yml` builds it; only a `v*` tag publishes.
+- The NuGet package `RiceMath.Roots` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so a .NET user adds one package and installs no C library. The workflow `nuget.yml` builds and tests it with `csharp/pack.sh` and uploads the artifact `nuget-package`; it publishes nothing.
 - WebAssembly can select a supplied SIMD128 module at run time. The npm package keeps one normal build because the pilot did not reach 1.2x; both builds give equal result bits.
 - The C release has an archive for Windows on ARM64 (`ricemath-roots-capi-<version>-aarch64-pc-windows-msvc.zip`), with baseline replay.
 - C downloads include fixed x86-64-v3 and x86-64-v4 archives for Linux and Windows, with replay status in the release notes. The normal archive remains recommended.
