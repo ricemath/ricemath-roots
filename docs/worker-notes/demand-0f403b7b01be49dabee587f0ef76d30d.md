@@ -1,2 +1,3 @@
 - Plan: add ## Example program to fortran/README.md after install, plus a test that extracts it, compiles with gfortran vs built C lib, compares output.
 - Plan: read AGENTS.md, fortran/, tools/gate.sh first.
+- 2026-12-28T01:37:18Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-0f403b7b01be49dabee587f0ef76d30d.md.
