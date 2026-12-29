@@ -115,7 +115,7 @@ static void register_row(XLOPER12 *module, const char *proc, const char *type,
 XLL_EXPORT int xlAutoOpen(void);
 XLL_EXPORT int xlAutoClose(void);
 XLL_EXPORT void xlAutoFree12(XLOPER12 *op);
-XLL_EXPORT XLOPER12 *xlAddInManagerInfo12(XLOPER12 *action);
+XLL_EXPORT XLOPER12 *xlAddInManagerInfo12(const XLOPER12 *action);
 
 XLL_EXPORT int xlAutoOpen(void)
 {
@@ -148,7 +148,7 @@ XLL_EXPORT void xlAutoFree12(XLOPER12 *op)
     (void)op;
 }
 
-XLL_EXPORT XLOPER12 *xlAddInManagerInfo12(XLOPER12 *action)
+XLL_EXPORT XLOPER12 *xlAddInManagerInfo12(const XLOPER12 *action)
 {
     static _Thread_local XCHAR name_buf[XLL_STR_MAX + 2U];
     static _Thread_local XLOPER12 info;

@@ -170,7 +170,7 @@ static void test_has_multiple(fn_a fn)
     XLOPER12 arr;
     int64_t c[3];
     int32_t flag = 0;
-    XLOPER12 *r;
+    const XLOPER12 *r;
     to_ints(dbl, 3, c);
     check(rm_roots_has_multiple_root(c, 3, &flag, NULL) == 0, "C has_multiple_root", "status");
     make_array(&arr, cells, dbl, 3);
@@ -199,7 +199,7 @@ static void test_count(fn_a fn)
     make_array(&arr, cells, huge, 2);
     check(is_err(fn(&arr), xlerrNum), "count_real_roots above 2^53", "expect #NUM!");
     make_array(&arr, cells, good, 3);
-    cells[1].xltype = xltypeStr;
+    arr.val.array.lparray[1].xltype = xltypeStr;
     check(is_err(fn(&arr), xlerrValue), "count_real_roots text cell", "expect #VALUE!");
     memset(&ref, 0, sizeof ref);
     ref.xltype = xltypeSRef;
