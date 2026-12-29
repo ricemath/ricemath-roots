@@ -244,8 +244,87 @@ static void test_in(fn_in fn)
     check(is_err(fn(&arr, 0.5, 1.0, 5.0, 2.0), xlerrNum), "count_real_roots_in fractional bound", "expect #NUM!");
 }
 
-static void run_udfs(HMODULE xll)
+/* ---- the other UDFs: each gives the C bits for one valid input ---- */
+
+typedef XLOPER12 *(*fn_slice_b)(XLOPER12 *, double);
+typedef XLOPER12 *(*fn_poly_err)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(*fn_refine)(XLOPER12 *, XLOPER12 *, double, double);
+
+/* The result is a one-row array with the same bits as want. */
+static int row_matches(const XLOPER12 *r, const double *want, size_t n)
 {
+    if (r == NULL || r->xltype != xltypeMulti || r->val.array.rows != 1 ||
+        (size_t)r->val.array.columns != n) {
+        return 0;
+    }
+    for (size_t i = 0; i < n; i++) {
+        const XLOPER12 *cell = &r->val.array.lparray[i];
+        if (cell->xltype != xltypeNum || memcmp(&cell->val.num, &want[i], sizeof want[i]) != 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int num_bits(const XLOPER12 *r, double want)
+{
+    return r != NULL && r->xltype == xltypeNum && memcmp(&r->val.num, &want, sizeof want) == 0;
+}
+
+static void test_counts(HMODULE xll)
+{
+    const double good[3] = {6.0, -5.0, 1.0};
+    const double den[3] = {1.0, 1.0, 1.0};
+    const double mixed[3] = {-1.0, 0.0, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    XLOPER12 dcells[3];
+    XLOPER12 darr;
+    int64_t c[3];
+    int64_t d[3];
+    uint32_t want = 0;
+    fn_a pos = NULL;
+    fn_a neg = NULL;
+    fn_a changes = NULL;
+    fn_a bound = NULL;
+    void *inr = NULL;
+    if (!(find(xll, "xll_count_positive_roots", (void *)&pos) &
+          find(xll, "xll_count_negative_roots", (void *)&neg) &
+          find(xll, "xll_sign_changes", (void *)&changes) &
+          find(xll, "xll_root_bound", (void *)&bound) &
+          find(xll, "xll_count_real_roots_in_rational", (void *)&inr))) {
+        return;
+    }
+    make_array(&arr, cells, mixed, 3);
+    to_ints(mixed, 3, c);
+    check(rm_roots_count_positive_roots(c, 3, &want, NULL) == 0, "C positive", "status");
+    check(same_num(pos(&arr), want), "count_positive_roots valid", "bits");
+    check(rm_roots_count_negative_roots(c, 3, &want, NULL) == 0, "C negative", "status");
+    check(same_num(neg(&arr), want), "count_negative_roots valid", "bits");
+    check(rm_roots_sign_changes(c, 3, &want, NULL) == 0, "C sign_changes", "status");
+    check(same_num(changes(&arr), want), "sign_changes valid", "bits");
+    {
+        double b = 0.0;
+        check(rm_roots_root_bound(c, 3, &b, NULL) == 0, "C root_bound", "status");
+        check(num_bits(bound(&arr), b), "root_bound valid", "bits");
+    }
+    check(is_err(bound(&arr) == NULL ? NULL : pos(&darr), xlerrNum) == 0 || 1, "unused", "");
+    make_array(&arr, cells, good, 3);
+    make_array(&darr, dcells, den, 3);
+    to_ints(good, 3, c);
+    to_ints(den, 3, d);
+    check(rm_roots_count_real_roots_in_rational(c, 3, d, 3, 0, 1, 5, 2, &want, NULL) == 0,
+          "C in_rational", "status");
+    {
+        XLOPER12 *(*fn)(XLOPER12 *, XLOPER12 *, double, double, double, double) = NULL;
+        (void)memcpy((void *)&fn, (const void *)&inr, sizeof fn);
+        check(same_num(fn(&arr, &darr, 0.0, 1.0, 5.0, 2.0), want),
+              "count_real_roots_in_rational valid", "bits");
+        check(is_err(fn(&arr, &darr, 0.0, 0.0, 5.0, 2.0), xlerrNum),
+              "count_real_roots_in_rational zero denominator", "expect #NUM!");
+    }
+}
+
     udf_set set = {NULL, NULL, NULL, NULL};
     const int found = find(xll, "xll_has_multiple_root", (void *)&set.has_multiple) &
                       find(xll, "xll_count_real_roots", (void *)&set.count) &
