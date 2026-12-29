@@ -7,6 +7,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The Excel XLL has a user page with unsigned-file installation steps and all 16 registered functions. Its console harness checks the function list and example output.
+
 - The batch functions of `bisect` no longer use the AVX2 or NEON kernel with the `simd` feature: it was slower than the scalar kernel. `chandrupatla` keeps its vector kernel, which is faster. Result bits do not change.
 - `fortran/README.md` has a complete program under `## Example` (two solvers and one error read), with its output and the compile and run commands. `fortran/test/readme_example.sh`, run by `fortran/run_tests.sh`, compiles that program against the C library, runs it and fails when the output differs from the one shown.
 - New folder `blood/`: a pilot of the library in the language Blood (0.0.25, pre-alpha), a native port with `bisect`, `ridders`, `chandrupatla` and `expand_bracket` for f64 and f32. The gate compares it with the Rust library, bit for bit.
