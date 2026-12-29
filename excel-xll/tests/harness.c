@@ -513,6 +513,17 @@ static void run_registration(HMODULE xll)
 
 #include "replay.c" /* NOLINT(bugprone-suspicious-include) */
 
+int xll_check_docs(HMODULE xll, const char *const *names, size_t count);
+
+static void run_docs(HMODULE xll)
+{
+    const char *names[MAX_ROWS];
+    for (int i = 0; i < g_nrows; i++) {
+        names[i] = g_rows[i].name;
+    }
+    check(xll_check_docs(xll, names, (size_t)g_nrows), "XLL document", "registered names and example");
+}
+
 int main(int argc, char **argv)
 {
     wchar_t wide[MAX_PATH];
@@ -532,6 +543,7 @@ int main(int argc, char **argv)
     }
     run_registration(xll);
     run_udfs(xll);
+    run_docs(xll);
     if (argc < 3) {
         check(0, "results file given", "the second argument is the results file");
     } else {
