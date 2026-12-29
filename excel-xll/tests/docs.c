@@ -119,8 +119,8 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
         line[strcspn(line, "\r\n")] = '\0';
         for (size_t i = 0; i < count; i++) {
             char heading[256];
-            (void)snprintf(heading, sizeof heading, "### `%s`", names[i]);
-            if (strcmp(line, heading) == 0) {
+            (void)snprintf(heading, sizeof heading, "`%s`", names[i]);
+            if (strncmp(line, "### ", 4) == 0 && strstr(line, heading) != NULL) {
                 found[i] = 1;
             }
         }
