@@ -326,6 +326,114 @@ static void test_counts(HMODULE xll)
     }
 }
 
+static void test_closed_form(HMODULE xll)
+{
+    fn_quad quad = NULL;
+    fn_cubic cubic = NULL;
+    double re[3] = {0.0, 0.0, 0.0};
+    double im[3] = {0.0, 0.0, 0.0};
+    double row[6];
+    if (!(find(xll, "xll_quadratic", (void *)&quad) & find(xll, "xll_cubic", (void *)&cubic))) {
+        return;
+    }
+    check(rm_roots_quadratic(1.0, -3.0, 2.0, re, im, NULL) == 0, "C quadratic", "status");
+    row[0] = re[0];
+    row[1] = re[1];
+    row[2] = im[0];
+    row[3] = im[1];
+    check(row_matches(quad(1.0, -3.0, 2.0), row, 4), "quadratic valid", "bits");
+    check(is_err(quad(0.0, 0.0, 0.0), xlerrNum), "quadratic all zero", "expect #NUM!");
+    check(rm_roots_cubic(1.0, -6.0, 11.0, -6.0, re, im, NULL) == 0, "C cubic", "status");
+    for (size_t i = 0; i < 3U; i++) {
+        row[i] = re[i];
+        row[3U + i] = im[i];
+    }
+    check(row_matches(cubic(1.0, -6.0, 11.0, -6.0), row, 6), "cubic valid", "bits");
+    check(is_err(cubic(0.0, 0.0, 0.0, 0.0), xlerrNum), "cubic all zero", "expect #NUM!");
+}
+
+static void test_polynomial(HMODULE xll)
+{
+    const double coef[3] = {6.0, -5.0, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    XLOPER12 rcells[2];
+    XLOPER12 rarr;
+    XLOPER12 icells[2];
+    XLOPER12 iarr;
+    fn_slice_b poly = NULL;
+    fn_poly_err poly_err = NULL;
+    double re[2] = {0.0, 0.0};
+    double im[2] = {0.0, 0.0};
+    double work[64];
+    double errors[2] = {0.0, 0.0};
+    double row[4];
+    if (!(find(xll, "xll_polynomial", (void *)&poly) &
+          find(xll, "xll_polynomial_errors", (void *)&poly_err))) {
+        return;
+    }
+    check(rm_roots_polynomial_work_len(2) <= 64U, "work length", "fits");
+    check(rm_roots_polynomial(coef, 3, re, im, work, rm_roots_polynomial_work_len(2), 100, NULL,
+                              NULL) == 0, "C polynomial", "status");
+    make_array(&arr, cells, coef, 3);
+    row[0] = re[0];
+    row[1] = re[1];
+    row[2] = im[0];
+    row[3] = im[1];
+    check(row_matches(poly(&arr, 100.0), row, 4), "polynomial valid", "bits");
+    check(is_err(poly(&arr, 0.0), xlerrNum), "polynomial max_iter 0", "expect #NUM!");
+    check(rm_roots_polynomial_errors(coef, 3, re, im, errors, NULL) == 0, "C errors", "status");
+    make_array(&rarr, rcells, re, 2);
+    make_array(&iarr, icells, im, 2);
+    check(row_matches(poly_err(&arr, &rarr, &iarr), errors, 2), "polynomial_errors valid", "bits");
+    check(is_err(poly_err(&arr, &rarr, &arr), xlerrNum), "polynomial_errors wrong length", "expect #NUM!");
+}
+
+static void test_real_roots(HMODULE xll)
+{
+    const double coef[3] = {6.0, -5.0, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    XLOPER12 pcells[8];
+    XLOPER12 parr;
+    fn_slice_b isolate = NULL;
+    fn_slice_b roots = NULL;
+    fn_refine refine = NULL;
+    int64_t c[3];
+    double pairs[8];
+    rm_roots_refined out[4];
+    double row[8];
+    size_t count = 0;
+    if (!(find(xll, "xll_isolate_real_roots", (void *)&isolate) &
+          find(xll, "xll_refine_real_roots", (void *)&refine) &
+          find(xll, "xll_real_roots", (void *)&roots))) {
+        return;
+    }
+    make_array(&arr, cells, coef, 3);
+    to_ints(coef, 3, c);
+    check(rm_roots_isolate_real_roots(c, 3, pairs, 4, &count, NULL) == 0, "C isolate", "status");
+    check(count > 0U && count <= 4U, "C isolate count", "range");
+    check(row_matches(isolate(&arr, 4.0), pairs, 2U * count), "isolate_real_roots valid", "bits");
+    check(is_err(isolate(&arr, 0.0), xlerrNum), "isolate_real_roots capacity 0", "expect #NUM!");
+    make_array(&parr, pcells, pairs, (int)(2U * count));
+    check(rm_roots_refine_real_roots(c, 3, pairs, count, 1e-12, out, 4, &count, NULL) == 0,
+          "C refine", "status");
+    for (size_t i = 0; i < count && i < 4U; i++) {
+        row[2U * i] = out[i].root;
+        row[(2U * i) + 1U] = out[i].width;
+    }
+    check(row_matches(refine(&arr, &parr, 1e-12, 4.0), row, 2U * count), "refine_real_roots valid", "bits");
+    check(rm_roots_real_roots(c, 3, out, 4, &count, NULL) == 0, "C real_roots", "status");
+    for (size_t i = 0; i < count && i < 4U; i++) {
+        row[2U * i] = out[i].root;
+        row[(2U * i) + 1U] = out[i].width;
+    }
+    check(row_matches(roots(&arr, 4.0), row, 2U * count), "real_roots valid", "bits");
+    check(is_err(roots(&arr, 100.0), xlerrNum), "real_roots capacity too large", "expect #NUM!");
+}
+
+static void run_udfs(HMODULE xll)
+{
     udf_set set = {NULL, NULL, NULL, NULL};
     const int found = find(xll, "xll_has_multiple_root", (void *)&set.has_multiple) &
                       find(xll, "xll_count_real_roots", (void *)&set.count) &
