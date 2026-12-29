@@ -1587,4 +1587,37 @@ if errors:
 print("pom.xml and maven.yml OK, version", cargo)
 PY
 
+
+step "XLL: capi static library (windows-gnu)"
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+# A missing tool or Rust target fails the step and names what is missing.
+xll_need() {
+  have "$XLL_CC"; have clang-tidy; have cppcheck; have wine
+  [ -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ] || fail "required Rust target $XLL_TARGET is not installed"
+}
+xll_need
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_roots_capi.a"
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-roots-capi
+step "XLL: cross build with -Werror"
+mkdir -p target/xll
+XLL_NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-roots-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -1)
+[ -n "$XLL_NATIVE" ] || XLL_NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_roots.xll
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+step "XLL: clang-tidy and cppcheck"
+XLL_SYSROOT="$($XLL_CC -print-sysroot 2>/dev/null)"
+XLL_INC=/usr/x86_64-w64-mingw32/include
+[ -d "$XLL_SYSROOT/mingw/include" ] && XLL_INC="$XLL_SYSROOT/mingw/include"
+[ -d "$XLL_INC" ] || fail "mingw-w64 include folder not found"
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$XLL_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+step "XLL: UDF harness under wine"
+cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --example catalog_results > target/xll/fixture_results.tsv
+mkdir -p target/xll/wine target/xll/run
+XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
+
 printf '\nGATE GREEN\n'

@@ -202,7 +202,6 @@ static void run_udfs(HMODULE xll)
     check(same_num(f_cr(&arr), count), "count_real_roots valid", "bits");
     make_array(&arr, cells, huge, 2);
     check(is_err(f_cr(&arr), xlerrNum), "count_real_roots above 2^53", "expect #NUM!");
-    cells[0].xltype = xltypeStr;
     make_array(&arr, cells, good, 3);
     cells[1].xltype = xltypeStr;
     check(is_err(f_cr(&arr), xlerrValue), "count_real_roots text cell", "expect #VALUE!");
