@@ -86,8 +86,8 @@ static int doc_compare(FILE *page, char lines[DOC_EXAMPLES][DOC_LINE], size_t *n
         }
         line[strcspn(line, "\r\n")] = '\0';
         if (strcmp(line, want) != 0) {
-            (void)printf("docs/excel-xll.md:%zu: first differing line\npage: %s\nXLL:  %s\n",
-                         *number, line, want);
+            (void)printf("docs/excel-xll.md:%llu: first differing line\npage: %s\nXLL:  %s\n",
+                         (unsigned long long)*number, line, want);
             return 0;
         }
     }
@@ -128,7 +128,7 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
             marker++;
             number++;
             if (fgets(line, sizeof line, page) == NULL || strcmp(line, "```text\n") != 0) {
-                (void)printf("docs/excel-xll.md:%zu: expected text fence\n", number);
+                (void)printf("docs/excel-xll.md:%llu: expected text fence\n", (unsigned long long)number);
                 ok = 0;
                 break;
             }
