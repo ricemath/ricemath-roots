@@ -113,7 +113,8 @@ static void doc_names(const char *line, const char *const *names, size_t count,
 static unsigned int doc_safety(const char *line, unsigned int flags)
 {
     const char *const required[] = {
-        "not signed", "**Owner steps:**", "Properties**", "Unblock", "SmartScreen"
+        "not signed", "**Owner steps:**", "Properties**", "Unblock", "SmartScreen",
+        "public Excel C API reference", "size checks"
     };
     for (size_t i = 0; i < sizeof required / sizeof required[0]; i++) {
         if (strstr(line, required[i]) != NULL) {
@@ -121,7 +122,7 @@ static unsigned int doc_safety(const char *line, unsigned int flags)
         }
     }
     if (strstr(line, "TODO") != NULL) {
-        flags |= 32U;
+        flags |= 128U;
     }
     return flags;
 }
@@ -157,12 +158,12 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
             number++;
             if (fgets(line, sizeof line, page) == NULL || strcmp(line, "```text\n") != 0) {
                 (void)printf("docs/excel-xll.md:%llu: expected text fence\n", (unsigned long long)number);
-                ok = 0;
-                break;
+                (void)fclose(page);
+                return 0;
             }
             if (!doc_compare(page, lines, &number)) {
-                ok = 0;
-                break;
+                (void)fclose(page);
+                return 0;
             }
         }
     }
@@ -177,7 +178,7 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
         (void)printf("document check: expected one example marker, got %d\n", marker);
         ok = 0;
     }
-    if (safety != 31U) {
+    if (safety != 127U) {
         (void)puts("document check: missing unsigned-install or declaration guidance, or unfinished text");
         ok = 0;
     }
