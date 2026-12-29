@@ -109,12 +109,30 @@ static void doc_names(const char *line, const char *const *names, size_t count,
     }
 }
 
+/* Each item is a required user instruction or interface explanation. */
+static unsigned int doc_safety(const char *line, unsigned int flags)
+{
+    const char *const required[] = {
+        "not signed", "**Owner steps:**", "Properties**", "Unblock", "SmartScreen"
+    };
+    for (size_t i = 0; i < sizeof required / sizeof required[0]; i++) {
+        if (strstr(line, required[i]) != NULL) {
+            flags |= 1U << i;
+        }
+    }
+    if (strstr(line, "TODO") != NULL) {
+        flags |= 32U;
+    }
+    return flags;
+}
+
 int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
 {
     char lines[DOC_EXAMPLES][DOC_LINE] = {{0}};
     char line[DOC_LINE];
     unsigned char found[32] = {0};
     size_t number = 0;
+    unsigned int safety = 0;
     int marker = 0;
     int ok = 1;
     FILE *page = fopen("docs/excel-xll.md", "r");
@@ -133,6 +151,7 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
         number++;
         line[strcspn(line, "\r\n")] = '\0';
         doc_names(line, names, count, found);
+        safety = doc_safety(line, safety);
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             marker++;
             number++;
@@ -156,6 +175,10 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
     }
     if (marker != 1) {
         (void)printf("document check: expected one example marker, got %d\n", marker);
+        ok = 0;
+    }
+    if (safety != 31U) {
+        (void)puts("document check: missing unsigned-install or declaration guidance, or unfinished text");
         ok = 0;
     }
     return ok;

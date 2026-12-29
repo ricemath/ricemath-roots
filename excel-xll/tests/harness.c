@@ -517,7 +517,7 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count);
 
 static void run_docs(HMODULE xll)
 {
-    const char *names[MAX_ROWS];
+    const char *names[MAX_ROWS] = {NULL};
     for (int i = 0; i < g_nrows; i++) {
         names[i] = g_rows[i].name;
     }

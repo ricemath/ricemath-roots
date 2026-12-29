@@ -394,7 +394,7 @@ FALSE
 ```
 
 ```text
-1 2 3 0 0 0
+3 1 2 0 0 0
 ```
 
 **Method:** It finds one real root in a bracket (`brent`), polishes it, divides the cubic by `(x - root)` and solves the quadratic that remains. A complex pair is refined against the whole cubic.
@@ -482,7 +482,7 @@ FALSE
 ```
 
 ```text
-2 2 3 3
+2 2 2 4
 ```
 
 **Method:** start with `(-B, B]`, `B` the next power of two above `root_bound`; halve at dyadic points with exact counts.
