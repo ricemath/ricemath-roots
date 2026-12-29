@@ -253,6 +253,13 @@ typedef XLOPER12 *(*fn_slice_b)(XLOPER12 *, double);
 typedef XLOPER12 *(*fn_poly_err)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(*fn_refine)(XLOPER12 *, XLOPER12 *, double, double);
 
+static uint64_t bits_of(double x)
+{
+    uint64_t bits;
+    (void)memcpy(&bits, &x, sizeof bits);
+    return bits;
+}
+
 /* The result is a one-row array with the same bits as want. */
 static int row_matches(const XLOPER12 *r, const double *want, size_t n)
 {
@@ -262,7 +269,7 @@ static int row_matches(const XLOPER12 *r, const double *want, size_t n)
     }
     for (size_t i = 0; i < n; i++) {
         const XLOPER12 *cell = &r->val.array.lparray[i];
-        if (cell->xltype != xltypeNum || memcmp(&cell->val.num, &want[i], sizeof want[i]) != 0) {
+        if (cell->xltype != xltypeNum || bits_of(cell->val.num) != bits_of(want[i])) {
             return 0;
         }
     }
@@ -271,7 +278,7 @@ static int row_matches(const XLOPER12 *r, const double *want, size_t n)
 
 static int num_bits(const XLOPER12 *r, double want)
 {
-    return r != NULL && r->xltype == xltypeNum && memcmp(&r->val.num, &want, sizeof want) == 0;
+    return r != NULL && r->xltype == xltypeNum && bits_of(r->val.num) == bits_of(want);
 }
 
 static void test_counts(HMODULE xll)
@@ -332,7 +339,7 @@ static void test_closed_form(HMODULE xll)
     fn_cubic cubic = NULL;
     double re[3] = {0.0, 0.0, 0.0};
     double im[3] = {0.0, 0.0, 0.0};
-    double row[6];
+    double row[6] = {0.0};
     if (!(find(xll, "xll_quadratic", (void *)&quad) & find(xll, "xll_cubic", (void *)&cubic))) {
         return;
     }
@@ -367,7 +374,7 @@ static void test_polynomial(HMODULE xll)
     double im[2] = {0.0, 0.0};
     double work[64];
     double errors[2] = {0.0, 0.0};
-    double row[4];
+    double row[4] = {0.0};
     if (!(find(xll, "xll_polynomial", (void *)&poly) &
           find(xll, "xll_polynomial_errors", (void *)&poly_err))) {
         return;
@@ -402,7 +409,7 @@ static void test_real_roots(HMODULE xll)
     int64_t c[3];
     double pairs[8];
     rm_roots_refined out[4];
-    double row[8];
+    double row[8] = {0.0};
     size_t count = 0;
     if (!(find(xll, "xll_isolate_real_roots", (void *)&isolate) &
           find(xll, "xll_refine_real_roots", (void *)&refine) &

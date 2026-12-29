@@ -116,7 +116,10 @@ static void run_replay(HMODULE xll, const char *path)
         return;
     }
     while (fgets(line, sizeof line, in) != NULL) {
-        line[strcspn(line, "\r\n")] = '\0';
+        char *eol = strpbrk(line, "\r\n");
+        if (eol != NULL) {
+            *eol = '\0';
+        }
         const int n = replay_split(line, fields, REPLAY_FIELDS);
         if (strcmp(fields[0], "R") == 0) {
             counts.lines++;

@@ -17,6 +17,7 @@
 #define XLL_MAX_OPERS 24U
 #define XLL_MAX_ROOTS 64U
 #define XLL_MAX_CELLS 128U
+#define XLL_MAX_PAIR_CELLS 128U
 #define XLL_MAX_ITER 1000000.0
 #define XLL_TWO_53 9007199254740992.0
 
@@ -469,7 +470,7 @@ static XLOPER12 *shape_inr_u32(fn_inr_u32 fn, XLOPER12 *a, XLOPER12 *b, const do
 /* Real parts, then imaginary parts, as one row. */
 static XLOPER12 *join_parts(const double *re, const double *im, size_t k)
 {
-    double row[XLL_MAX_CELLS];
+    double row[XLL_MAX_CELLS] = {0.0};
     for (size_t i = 0; i < k; i++) {
         row[i] = re[i];
         row[k + i] = im[i];
@@ -542,7 +543,7 @@ static XLOPER12 *shape_poly_err(fn_poly_err fn, XLOPER12 *a, XLOPER12 *b, XLOPER
 static XLOPER12 *shape_isolate(fn_isolate fn, XLOPER12 *a, double cap_arg)
 {
     int64_t c[XLL_MAX_COEF];
-    double pairs[2U * XLL_MAX_ROOTS];
+    double pairs[XLL_MAX_PAIR_CELLS];
     size_t n = 0;
     size_t cap = 0;
     size_t count = 0;
@@ -557,7 +558,7 @@ static XLOPER12 *shape_isolate(fn_isolate fn, XLOPER12 *a, double cap_arg)
 /* Roots and widths as one row of pairs. */
 static XLOPER12 *refined_row(const rm_roots_refined *r, size_t count)
 {
-    double row[2U * XLL_MAX_ROOTS];
+    double row[XLL_MAX_PAIR_CELLS] = {0.0};
     if (count > XLL_MAX_ROOTS) {
         return result_error(xlerrValue);
     }
@@ -571,14 +572,14 @@ static XLOPER12 *refined_row(const rm_roots_refined *r, size_t count)
 static XLOPER12 *shape_refine(fn_refine fn, XLOPER12 *a, XLOPER12 *b, double tol, double cap_arg)
 {
     int64_t c[XLL_MAX_COEF];
-    double pairs[2U * XLL_MAX_ROOTS];
+    double pairs[XLL_MAX_PAIR_CELLS];
     rm_roots_refined out[XLL_MAX_ROOTS];
     size_t n = 0;
     size_t pair_n = 0;
     size_t cap = 0;
     size_t count = 0;
     int32_t err = xlerrValue;
-    if (!slice_to_i64(a, c, &n, &err) || !slice_to_f64(b, pairs, 2U * XLL_MAX_ROOTS, &pair_n, &err) ||
+    if (!slice_to_i64(a, c, &n, &err) || !slice_to_f64(b, pairs, XLL_MAX_PAIR_CELLS, &pair_n, &err) ||
         !count_arg(cap_arg, (double)XLL_MAX_ROOTS, &cap, &err)) {
         return result_error(err);
     }
