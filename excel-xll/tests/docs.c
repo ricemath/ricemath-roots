@@ -21,7 +21,7 @@ static int doc_export(HMODULE xll, const char *name, void *out)
         (void)printf("document example: missing export %s\n", name);
         return 0;
     }
-    (void)memcpy(out, &proc, sizeof proc);
+    (void)memcpy(out, (const void *)&proc, sizeof proc);
     return 1;
 }
 
@@ -35,9 +35,9 @@ static int doc_examples(HMODULE xll, char lines[DOC_EXAMPLES][DOC_LINE])
     XLOPER12 coef = {0};
     const double values[3] = {6.0, -5.0, 1.0};
     const XLOPER12 *r;
-    if (!doc_export(xll, "xll_count_real_roots", &count) ||
-        !doc_export(xll, "xll_quadratic", &quad) ||
-        !doc_export(xll, "xll_polynomial", &poly)) {
+    if (!doc_export(xll, "xll_count_real_roots", (void *)&count) ||
+        !doc_export(xll, "xll_quadratic", (void *)&quad) ||
+        !doc_export(xll, "xll_polynomial", (void *)&poly)) {
         return 0;
     }
     for (size_t i = 0; i < 3U; i++) {
@@ -94,6 +94,21 @@ static int doc_compare(FILE *page, char lines[DOC_EXAMPLES][DOC_LINE], size_t *n
     return 1;
 }
 
+static void doc_names(const char *line, const char *const *names, size_t count,
+                      unsigned char *found)
+{
+    if (strncmp(line, "### ", 4) != 0) {
+        return;
+    }
+    for (size_t i = 0; i < count; i++) {
+        char heading[256];
+        (void)snprintf(heading, sizeof heading, "`%s`", names[i]);
+        if (strstr(line, heading) != NULL) {
+            found[i] = 1;
+        }
+    }
+}
+
 int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
 {
     char lines[DOC_EXAMPLES][DOC_LINE] = {{0}};
@@ -117,13 +132,7 @@ int xll_check_docs(HMODULE xll, const char *const *names, size_t count)
     while (fgets(line, sizeof line, page) != NULL) {
         number++;
         line[strcspn(line, "\r\n")] = '\0';
-        for (size_t i = 0; i < count; i++) {
-            char heading[256];
-            (void)snprintf(heading, sizeof heading, "`%s`", names[i]);
-            if (strncmp(line, "### ", 4) == 0 && strstr(line, heading) != NULL) {
-                found[i] = 1;
-            }
-        }
+        doc_names(line, names, count, found);
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             marker++;
             number++;

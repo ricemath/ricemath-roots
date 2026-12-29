@@ -554,9 +554,9 @@ FALSE
 | `#NUM!` | A number violates a limit, no numeric result exists, or checked integer arithmetic overflows. C status 3 or 8. | Check the function input table. Reduce integer sizes or use a lower degree. |
 | `#VALUE!` | A range has a nonnumeric cell, coercion fails, memory cannot be allocated, or another C status is returned. | Remove labels and blank cells. For POLYNOMIAL, increase max_iter if needed. |
 
-The XLL exposes cell errors, not a C error-detail record. C status numbers are: 0 OK, 1 no sign change, 2 nonfinite value, 3 invalid input, 4 iteration limit, 5 null pointer, 6 panic, 7 insufficient workspace, 8 overflow. The XLL maps 3 and 8 to `#NUM!` and all other nonzero statuses to `#VALUE!`. Range conversion can also produce either error before a C call.
+The XLL exposes cell errors, not a C error-detail record. C status numbers are: 0 OK, 1 no sign change, 2 nonfinite value, 3 invalid input, 4 iteration limit, 5 null pointer, 6 panic, 7 unknown error, 8 overflow. The XLL maps 3 and 8 to `#NUM!` and all other nonzero statuses to `#VALUE!`. Range conversion can also produce either error before a C call.
 
-There is no worksheet enum argument. In the C API, stop values are 0 exact zero, 1 tolerance, 2 no progress. This XLL does not return stop values.
+There is no worksheet enum argument. In the C API, stop values are 0 none, 1 exact zero, 2 tolerance, 3 no progress. This XLL does not return stop values.
 
 ## Number types
 
