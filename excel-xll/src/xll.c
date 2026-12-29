@@ -39,7 +39,7 @@ static int load_callback(void)
     if (proc == NULL) {
         return 0;
     }
-    memcpy(&g_callback, &proc, sizeof g_callback);
+    memcpy((void *)&g_callback, (const void *)&proc, sizeof g_callback);
     return 1;
 }
 
