@@ -92,6 +92,8 @@
 
 14. A task that adds a function to the C header (`capi/include/ricemath_roots.h`) adds a line to `docs/language-coverage.md` for each language that does not offer it. The coverage tests of Kotlin, PHP, Swift and Visual Basic read the header and that table, and fail on a function that has neither a call nor a line. No Swift test may skip: a missing variable or library throws an error, and the Swift step of `tools/gate.sh` fails on a skipped test or on zero executed tests.
 
+15. The XLL `excel-xll/` is C over the static library of `capi/` with its own Excel C API declarations (`excel-xll/src/xll_abi.h`); never add, read or copy a Microsoft SDK file; XLL rows edit only `excel-xll/` (the document row also `docs/excel-xll.md` and `README.md`), add at most 30 new files, keep the XLL steps of `tools/gate.sh` green, and write a lint exception only as `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
+
 ## 6. Where things are
 
 | Path | Content |

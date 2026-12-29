@@ -1,0 +1,314 @@
+/* Console harness for the XLL. It exports its own MdCallBack12 (the callback Excel
+ * offers), loads the XLL, runs xlAutoOpen and calls the UDFs. 64-bit Windows only.
+ * Usage: harness <xll> <fixture_results.tsv> <fixtures dir>  (the last two are for later parts). */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <windows.h>
+
+#include "ricemath_roots.h"
+#include "udf_list.h"
+#include "xll_abi.h"
+
+#define MAX_ROWS 32
+#define MAX_TEXT 256
+
+typedef struct reg_row {
+    char proc[MAX_TEXT];
+    char type[MAX_TEXT];
+    char name[MAX_TEXT];
+    int count;
+} reg_row;
+
+static reg_row g_rows[MAX_ROWS];
+static int g_nrows = 0;
+static int g_failures = 0;
+static int g_checks = 0;
+
+static void check(int ok, const char *what, const char *detail)
+{
+    g_checks++;
+    if (!ok) {
+        g_failures++;
+        (void)printf("FAIL: %s (%s)\n", what, detail);
+    }
+}
+
+static void pascal_to_text(const XLOPER12 *op, char *dst)
+{
+    size_t len = 0;
+    if (op->xltype == xltypeStr && op->val.str != NULL) {
+        len = (size_t)op->val.str[0];
+        if (len >= MAX_TEXT) {
+            len = MAX_TEXT - 1U;
+        }
+        for (size_t i = 0; i < len; i++) {
+            dst[i] = (char)op->val.str[i + 1U];
+        }
+    }
+    dst[len] = '\0';
+}
+
+/* Cells that xlCoerce answers for a reference argument. */
+static const double g_ref_cells[3] = {6.0, -5.0, 1.0};
+
+__declspec(dllexport) int MdCallBack12(int xlfn, int coper, XLOPER12 **opers, XLOPER12 *res);
+
+__declspec(dllexport) int MdCallBack12(int xlfn, int coper, XLOPER12 **opers, XLOPER12 *res)
+{
+    if (xlfn == xlfRegister) {
+        if (coper >= 10 && g_nrows < MAX_ROWS) {
+            reg_row *row = &g_rows[g_nrows++];
+            pascal_to_text(opers[1], row->proc);
+            pascal_to_text(opers[2], row->type);
+            pascal_to_text(opers[3], row->name);
+            row->count = coper;
+        }
+        if (res != NULL) {
+            memset(res, 0, sizeof *res);
+            res->xltype = xltypeNum;
+            res->val.num = (double)g_nrows;
+        }
+        return xlretSuccess;
+    }
+    if (xlfn == xlGetName && res != NULL) {
+        static XCHAR name[] = {10, 'r', 'i', 'c', 'e', '.', 'x', 'l', 'l', '.', 'x'};
+        memset(res, 0, sizeof *res);
+        res->xltype = xltypeStr;
+        res->val.str = name;
+        return xlretSuccess;
+    }
+    if (xlfn == xlCoerce && res != NULL) {
+        XLOPER12 *cells = calloc(3, sizeof *cells);
+        if (cells == NULL) {
+            return 1;
+        }
+        for (size_t i = 0; i < 3U; i++) {
+            cells[i].xltype = xltypeNum;
+            cells[i].val.num = g_ref_cells[i];
+        }
+        memset(res, 0, sizeof *res);
+        res->xltype = xltypeMulti | xlbitXLFree;
+        res->val.array.lparray = cells;
+        res->val.array.rows = 1;
+        res->val.array.columns = 3;
+        return xlretSuccess;
+    }
+    if (xlfn == xlFree) {
+        if (opers != NULL && coper == 1 && opers[0] != NULL &&
+            (opers[0]->xltype & xlbitXLFree) != 0U &&
+            (opers[0]->xltype & 0xFFFU) == xltypeMulti) {
+            free(opers[0]->val.array.lparray);
+            opers[0]->val.array.lparray = NULL;
+        }
+        return xlretSuccess;
+    }
+    return 1;
+}
+
+static void make_array(XLOPER12 *arr, XLOPER12 *cells, const double *values, int n)
+{
+    for (int i = 0; i < n; i++) {
+        memset(&cells[i], 0, sizeof cells[i]);
+        cells[i].xltype = xltypeNum;
+        cells[i].val.num = values[i];
+    }
+    memset(arr, 0, sizeof *arr);
+    arr->xltype = xltypeMulti;
+    arr->val.array.lparray = cells;
+    arr->val.array.rows = 1;
+    arr->val.array.columns = n;
+}
+
+static void to_ints(const double *v, int n, int64_t *out)
+{
+    for (int i = 0; i < n; i++) {
+        out[i] = (int64_t)v[i];
+    }
+}
+
+typedef XLOPER12 *(*fn_a)(XLOPER12 *);
+typedef XLOPER12 *(*fn_ab)(XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(*fn_in)(XLOPER12 *, double, double, double, double);
+
+static int is_err(const XLOPER12 *r, int32_t code)
+{
+    return r != NULL && r->xltype == xltypeErr && r->val.err == code;
+}
+
+static int same_num(const XLOPER12 *r, uint32_t expect)
+{
+    return r != NULL && r->xltype == xltypeNum && r->val.num == (double)expect;
+}
+
+/* Stores the export `name` in the function pointer that dst points to. */
+static int find(HMODULE xll, const char *name, void *dst)
+{
+    FARPROC p = GetProcAddress(xll, name);
+    check(p != NULL, "export found", name);
+    if (p != NULL) {
+        memcpy(dst, (const void *)&p, sizeof p);
+    }
+    return p != NULL;
+}
+
+typedef struct udf_set {
+    fn_a has_multiple;
+    fn_a count;
+    fn_ab rational;
+    fn_in in_range;
+} udf_set;
+
+static void test_has_multiple(fn_a fn)
+{
+    const double good[3] = {6.0, -5.0, 1.0};
+    const double dbl[3] = {1.0, 2.0, 1.0};
+    const double bad[3] = {6.0, 1.5, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    int64_t c[3];
+    int32_t flag = 0;
+    const XLOPER12 *r;
+    to_ints(dbl, 3, c);
+    check(rm_roots_has_multiple_root(c, 3, &flag, NULL) == 0, "C has_multiple_root", "status");
+    make_array(&arr, cells, dbl, 3);
+    r = fn(&arr);
+    check(r->xltype == xltypeBool && r->val.xbool == (flag != 0 ? 1 : 0), "has_multiple_root valid", "bits");
+    make_array(&arr, cells, good, 3);
+    r = fn(&arr);
+    check(r->xltype == xltypeBool && r->val.xbool == 0, "has_multiple_root simple roots", "bits");
+    make_array(&arr, cells, bad, 3);
+    check(is_err(fn(&arr), xlerrNum), "has_multiple_root invalid", "expect #NUM!");
+}
+
+static void test_count(fn_a fn)
+{
+    const double good[3] = {6.0, -5.0, 1.0};
+    const double huge[2] = {9007199254740994.0, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    XLOPER12 ref;
+    int64_t c[3];
+    uint32_t count = 0;
+    make_array(&arr, cells, good, 3);
+    to_ints(good, 3, c);
+    check(rm_roots_count_real_roots(c, 3, &count, NULL) == 0, "C count_real_roots", "status");
+    check(same_num(fn(&arr), count), "count_real_roots valid", "bits");
+    make_array(&arr, cells, huge, 2);
+    check(is_err(fn(&arr), xlerrNum), "count_real_roots above 2^53", "expect #NUM!");
+    make_array(&arr, cells, good, 3);
+    arr.val.array.lparray[1].xltype = xltypeStr;
+    check(is_err(fn(&arr), xlerrValue), "count_real_roots text cell", "expect #VALUE!");
+    memset(&ref, 0, sizeof ref);
+    ref.xltype = xltypeSRef;
+    check(same_num(fn(&ref), count), "count_real_roots through xlCoerce", "bits");
+}
+
+static void test_rational(fn_ab fn)
+{
+    const double good[3] = {6.0, -5.0, 1.0};
+    const double den[3] = {1.0, 1.0, 1.0};
+    int64_t c[3];
+    int64_t d[3];
+    XLOPER12 ncells[3];
+    XLOPER12 narr;
+    XLOPER12 qcells[3];
+    XLOPER12 qarr;
+    uint32_t count = 0;
+    make_array(&narr, ncells, good, 3);
+    make_array(&qarr, qcells, den, 3);
+    to_ints(good, 3, c);
+    to_ints(den, 3, d);
+    check(rm_roots_count_real_roots_rational(c, 3, d, 3, &count, NULL) == 0, "C rational", "status");
+    check(same_num(fn(&narr, &qarr), count), "count_real_roots_rational valid", "bits");
+    for (size_t i = 0; i < 3U; i++) {
+        qcells[i].val.num = 0.0;
+    }
+    check(is_err(fn(&narr, &qarr), xlerrNum), "count_real_roots_rational zero denominators", "expect #NUM!");
+}
+
+static void test_in(fn_in fn)
+{
+    const double good[3] = {6.0, -5.0, 1.0};
+    XLOPER12 cells[3];
+    XLOPER12 arr;
+    int64_t c[3];
+    uint32_t count = 0;
+    make_array(&arr, cells, good, 3);
+    to_ints(good, 3, c);
+    check(rm_roots_count_real_roots_in(c, 3, 0, 1, 5, 2, &count, NULL) == 0, "C in", "status");
+    check(same_num(fn(&arr, 0.0, 1.0, 5.0, 2.0), count), "count_real_roots_in valid", "bits");
+    check(is_err(fn(&arr, 0.0, 0.0, 5.0, 2.0), xlerrNum), "count_real_roots_in zero denominator", "expect #NUM!");
+    check(is_err(fn(&arr, 0.5, 1.0, 5.0, 2.0), xlerrNum), "count_real_roots_in fractional bound", "expect #NUM!");
+}
+
+static void run_udfs(HMODULE xll)
+{
+    udf_set set = {NULL, NULL, NULL, NULL};
+    const int found = find(xll, "xll_has_multiple_root", (void *)&set.has_multiple) &
+                      find(xll, "xll_count_real_roots", (void *)&set.count) &
+                      find(xll, "xll_count_real_roots_rational", (void *)&set.rational) &
+                      find(xll, "xll_count_real_roots_in", (void *)&set.in_range);
+    if (found == 0) {
+        return;
+    }
+    test_has_multiple(set.has_multiple);
+    test_count(set.count);
+    test_rational(set.rational);
+    test_in(set.in_range);
+}
+
+static void check_row(const char *proc, const char *type, const char *name, int nargs)
+{
+    int found = 0;
+    for (int i = 0; i < g_nrows; i++) {
+        if (strcmp(g_rows[i].proc, proc) == 0) {
+            found++;
+            check(strcmp(g_rows[i].type, type) == 0, "type text", proc);
+            check(strcmp(g_rows[i].name, name) == 0, "Excel name", proc);
+            check(g_rows[i].count == 10 + nargs, "argument count", proc);
+        }
+    }
+    check(found == 1, "row registered once", proc);
+}
+
+static void run_registration(HMODULE xll)
+{
+    int (*open_fn)(void) = NULL;
+    int expected = 0;
+    if (!find(xll, "xlAutoOpen", (void *)&open_fn)) {
+        return;
+    }
+    check(open_fn() == 1, "xlAutoOpen returns 1", "result");
+#define X(cfn, id, shape, help) \
+    check_row("xll_" #cfn, XLL_TYPE_##shape, "ROOTS." #id, XLL_NARGS_##shape); \
+    expected++;
+    XLL_UDF_LIST(X)
+#undef X
+    check(g_nrows == expected, "no extra registration", "count");
+}
+
+int main(int argc, char **argv)
+{
+    wchar_t wide[MAX_PATH];
+    HMODULE xll;
+    if (argc < 2) {
+        (void)fprintf(stderr, "usage: harness <xll> [fixture_results.tsv] [fixtures dir]\n");
+        return 2;
+    }
+    if (MultiByteToWideChar(CP_ACP, 0, argv[1], -1, wide, MAX_PATH) == 0) {
+        (void)fprintf(stderr, "bad path\n");
+        return 2;
+    }
+    xll = LoadLibraryW(wide);
+    if (xll == NULL) {
+        (void)fprintf(stderr, "cannot load %s (error %lu)\n", argv[1], GetLastError());
+        return 2;
+    }
+    run_registration(xll);
+    run_udfs(xll);
+    (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
+    return g_failures == 0 ? 0 : 1;
+}
