@@ -246,6 +246,9 @@ static void test_in(fn_in fn)
 
 /* ---- the other UDFs: each gives the C bits for one valid input ---- */
 
+typedef XLOPER12 *(*fn_inr)(XLOPER12 *, XLOPER12 *, double, double, double, double);
+typedef XLOPER12 *(*fn_quad)(double, double, double);
+typedef XLOPER12 *(*fn_cubic)(double, double, double, double);
 typedef XLOPER12 *(*fn_slice_b)(XLOPER12 *, double);
 typedef XLOPER12 *(*fn_poly_err)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(*fn_refine)(XLOPER12 *, XLOPER12 *, double, double);
@@ -287,7 +290,7 @@ static void test_counts(HMODULE xll)
     fn_a neg = NULL;
     fn_a changes = NULL;
     fn_a bound = NULL;
-    void *inr = NULL;
+    fn_inr inr = NULL;
     if (!(find(xll, "xll_count_positive_roots", (void *)&pos) &
           find(xll, "xll_count_negative_roots", (void *)&neg) &
           find(xll, "xll_sign_changes", (void *)&changes) &
@@ -308,7 +311,6 @@ static void test_counts(HMODULE xll)
         check(rm_roots_root_bound(c, 3, &b, NULL) == 0, "C root_bound", "status");
         check(num_bits(bound(&arr), b), "root_bound valid", "bits");
     }
-    check(is_err(bound(&arr) == NULL ? NULL : pos(&darr), xlerrNum) == 0 || 1, "unused", "");
     make_array(&arr, cells, good, 3);
     make_array(&darr, dcells, den, 3);
     to_ints(good, 3, c);
@@ -316,8 +318,7 @@ static void test_counts(HMODULE xll)
     check(rm_roots_count_real_roots_in_rational(c, 3, d, 3, 0, 1, 5, 2, &want, NULL) == 0,
           "C in_rational", "status");
     {
-        XLOPER12 *(*fn)(XLOPER12 *, XLOPER12 *, double, double, double, double) = NULL;
-        (void)memcpy((void *)&fn, (const void *)&inr, sizeof fn);
+        const fn_inr fn = inr;
         check(same_num(fn(&arr, &darr, 0.0, 1.0, 5.0, 2.0), want),
               "count_real_roots_in_rational valid", "bits");
         check(is_err(fn(&arr, &darr, 0.0, 0.0, 5.0, 2.0), xlerrNum),
@@ -337,6 +338,10 @@ static void test_counts(HMODULE xll)
     test_count(set.count);
     test_rational(set.rational);
     test_in(set.in_range);
+    test_counts(xll);
+    test_closed_form(xll);
+    test_polynomial(xll);
+    test_real_roots(xll);
 }
 
 static void check_row(const char *proc, const char *type, const char *name, int nargs)
@@ -353,6 +358,27 @@ static void check_row(const char *proc, const char *type, const char *name, int 
     check(found == 1, "row registered once", proc);
 }
 
+/* Every C export of the header that is in scope (no callback, no f32 form, no system
+ * solver). A name here without a UDF row fails and is named. */
+static const char *const g_in_scope[] = {
+    "has_multiple_root", "count_real_roots", "count_real_roots_rational",
+    "count_real_roots_in", "count_real_roots_in_rational", "count_positive_roots",
+    "count_negative_roots", "sign_changes", "root_bound", "quadratic", "cubic", "polynomial",
+    "polynomial_errors", "isolate_real_roots", "refine_real_roots", "real_roots"};
+
+static void check_in_scope(void)
+{
+    for (size_t i = 0; i < sizeof g_in_scope / sizeof g_in_scope[0]; i++) {
+        char proc[MAX_TEXT];
+        int found = 0;
+        (void)snprintf(proc, sizeof proc, "xll_%s", g_in_scope[i]);
+        for (int r = 0; r < g_nrows; r++) {
+            found |= strcmp(g_rows[r].proc, proc) == 0;
+        }
+        check(found != 0, "C export has a UDF row", g_in_scope[i]);
+    }
+}
+
 static void run_registration(HMODULE xll)
 {
     int (*open_fn)(void) = NULL;
@@ -367,7 +393,10 @@ static void run_registration(HMODULE xll)
     XLL_UDF_LIST(X)
 #undef X
     check(g_nrows == expected, "no extra registration", "count");
+    check_in_scope();
 }
+
+#include "replay.c" /* NOLINT(bugprone-suspicious-include) */
 
 int main(int argc, char **argv)
 {
@@ -388,6 +417,11 @@ int main(int argc, char **argv)
     }
     run_registration(xll);
     run_udfs(xll);
+    if (argc < 3) {
+        check(0, "results file given", "the second argument is the results file");
+    } else {
+        run_replay(xll, argv[2]);
+    }
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
