@@ -1618,6 +1618,6 @@ cppcheck --platform=win64 --enable=warning,style,performance,portability --error
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/xll/fixture_results.tsv
 mkdir -p target/xll/wine target/xll/run
-XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
+env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'
