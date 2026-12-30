@@ -128,3 +128,37 @@ fn a_changed_copy_with_the_check_after_upload_is_refused() {
     assert_ne!(changed, WHEELS);
     assert_ne!(jobs_missing_check(&changed), Vec::<String>::new());
 }
+
+// Given the wheels workflow, when read, then the source package is the artifact wheels-sdist and publish needs the sdist job.
+#[test]
+fn publish_takes_the_source_package_with_the_wheels() {
+    let all = jobs(WHEELS);
+    let sdist = &all
+        .iter()
+        .find(|(n, _)| n == "sdist")
+        .expect("sdist job exists")
+        .1;
+    assert!(sdist.contains("name: wheels-sdist"));
+    assert!(!sdist.contains("extra-sdist"));
+    let publish = &all
+        .iter()
+        .find(|(n, _)| n == "publish")
+        .expect("publish job exists")
+        .1;
+    assert!(publish.contains("needs: [wheels, sdist]"));
+    assert!(publish.contains("pattern: wheels-*"));
+}
+
+// Given the build and check scripts, when read, then the source package is vendored, fixed in time, and checked offline.
+#[test]
+fn source_package_scripts_vendor_and_check_offline() {
+    let build = include_str!("../tools/python/build_sdist.sh");
+    assert!(build.contains("cargo vendor --locked"));
+    assert!(build.contains("mtime = 0") || build.contains("mtime=0"));
+    let check = include_str!("../tools/python/sdist_install_check.sh");
+    assert!(check.contains("CARGO_NET_OFFLINE=true"));
+    assert!(
+        check.contains("pip install --no-index --no-deps --no-build-isolation")
+            || check.contains("--no-index --no-deps --no-build-isolation")
+    );
+}

@@ -491,6 +491,33 @@ Every reported error is in its test tolerance.
 This is not an accuracy guarantee for all inputs.
 Read the [validation report](https://github.com/ricemath/ricemath-roots/blob/main/docs/validation-report.json).
 
+## Build it yourself
+
+Some sites install only what they build from source, on machines with no internet.
+Each release has a source package (`pyrmathroots-<version>.tar.gz`) on PyPI.
+It holds the source of every Rust crate that the build needs, in `cargo-vendor/`, and a `.cargo/config.toml` that points to it.
+
+You need:
+
+- Rust 1.85 or newer (`rustc` and `cargo`), and a C linker (`cc`).
+- `maturin` 1.7 or newer, and `pip`.
+
+Build and install with no internet:
+
+```bash
+tar -xzf pyrmathroots-<version>.tar.gz
+export CARGO_NET_OFFLINE=true
+pip install --no-index --no-build-isolation pyrmathroots-<version>.tar.gz
+```
+
+`--no-build-isolation` needs the `maturin` Python module in the environment.
+If you only have the `maturin` program, run `maturin build --release --offline` in the unpacked folder, then `pip install --no-index` the wheel.
+
+To compare the result with the replay, run the replay script from the source repository on the installed package:
+`python python/tests/wheel_replay.py <repository> results.tsv <catalog library>`.
+It compares each result with the catalog and reports a difference.
+The file `VENDORED-CRATES.txt` in the package lists the vendored crates, and each crate folder has its licence texts.
+
 ## Release notes
 
 Newest first.

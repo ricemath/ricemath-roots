@@ -5,6 +5,8 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+- The Python source package holds the vendored Rust crates and builds with no internet. It is published with the wheels.
+
 Changes after the last release:
 
 - The Excel XLL has a user page with unsigned-file installation steps and all 16 registered functions. Its console harness checks the function list and example output.

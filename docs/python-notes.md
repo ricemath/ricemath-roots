@@ -164,3 +164,15 @@ The interval ends can be in either order.
 The source package holds the Rust sources, and `pip` builds the pyo3 module from them with no built C library.
 The module links the C API crate as a Rust library, and `python/pyo3/src/keep.rs` (made by `tools/gen_keep.py`) keeps the C exports in the module file, so the `ctypes` layer loads that file as its last step.
 The free-threaded wheel is built with `--no-default-features --features free-threaded`, which turns off `abi3` and declares the module as safe without the GIL (Python 3.14t only).
+
+## Pilot: source package with no internet
+
+Steps to repeat this for another library:
+
+1. `build_sdist.sh` runs `maturin sdist`, then `cargo vendor --locked --versioned-dirs` on the crate manifest (add `--offline` unless `CARGO_NET_OFFLINE=false`).
+2. Put `.cargo/config.toml` at the package root. cargo reads it when pip builds the unpacked folder. The `directory` path is relative to the folder that holds `.cargo`.
+3. Pack the archive again with sorted names, mtime 0, user id 0 and gzip time 0. Two runs then give the same file.
+4. Stop when the archive is over 20 MB, and print the largest crate. Here it is about 3.7 MB.
+5. `sdist_install_check.sh` installs with an empty `CARGO_HOME`, `CARGO_NET_OFFLINE=true` and a PATH of rustc, cargo, maturin and cc only. It fails when cargo asks for a registry.
+6. Name the artifact `wheels-sdist` and make the publish job need the `sdist` job, so the publish job takes it with the wheels.
+7. If the maturin Python module is not installed, `--no-build-isolation` cannot run. The script then builds a wheel with the `maturin` program.

@@ -403,7 +403,7 @@ from pathlib import Path
 
 URL = "https://pypi.org/p/pyrmathroots"
 PUBLISH_CHECKS = [
-    (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
+    (r"^    needs:\s*\[\s*wheels\s*,\s*sdist\s*\]\s*$", "publish must need the build job wheels and the job sdist"),
     (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
     (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
     (r"^      id-token: write\s*$", "publish must have id-token: write"),
@@ -1077,7 +1077,7 @@ PY
     "$PWD/target/python/release/libricemath_roots_capi.so"
 fi
 
-step "wheels workflow: sdist and freethreaded jobs, artifacts named extra-, publish unchanged"
+step "wheels workflow: sdist and freethreaded jobs, sdist artifact wheels-sdist, publish needs sdist"
 python3 -I - <<'PY' || fail "wheels.yml: sdist or freethreaded job"
 import re
 from pathlib import Path
@@ -1086,16 +1086,15 @@ text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
 jobs = re.split(r"^  (?=[a-z]+:\n)", text.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
 by_name = {job.split(":", 1)[0]: job for job in jobs if job.strip()}
 errors = []
-for name in ("sdist", "freethreaded"):
+for name, prefix in (("sdist", "wheels-sdist"), ("freethreaded", "extra-")):
     job = by_name.get(name)
     if job is None:
         errors.append(f"job {name} is missing")
-    elif not re.search(r"upload-artifact@.*\n\s+with:\n\s+name: extra-", job):
-        errors.append(f"job {name}: artifact name must start with extra-")
-        errors.append(f"job {name}: artifact name must start with extra-")
+    elif not re.search(r"upload-artifact@.*\n\s+with:\n\s+name: " + re.escape(prefix), job):
+        errors.append(f"job {name}: artifact name must start with {prefix}")
 publish = by_name.get("publish", "")
-if not re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) or "pattern: wheels-*" not in publish:
-    errors.append("publish must keep needs: wheels and pattern: wheels-*")
+if not re.search(r"^    needs:\s*\[\s*wheels\s*,\s*sdist\s*\]\s*$", publish, re.MULTILINE) or "pattern: wheels-*" not in publish:
+    errors.append("publish must need wheels and sdist and keep pattern: wheels-*")
 if re.search(r"_lib|cp target", by_name.get("sdist", "")):
     errors.append("sdist must not copy a C library")
 for name, job in by_name.items():
