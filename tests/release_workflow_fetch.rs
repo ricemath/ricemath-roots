@@ -12,9 +12,7 @@ fn check_job_fetches_crates_of_each_cargo_lock_before_test() {
     let check = check
         .split_once("\n  publish-crate:\n")
         .map_or(check, |(before, _)| before);
-    let test_at = check
-        .find("cargo test")
-        .expect("check job runs cargo test");
+    let test_at = check.find("cargo test").expect("check job runs cargo test");
     let before_test = &check[..test_at];
     assert!(before_test.contains("git ls-files -- 'Cargo.lock' '*/Cargo.lock'"));
     assert!(before_test.contains("cargo fetch --locked"));
