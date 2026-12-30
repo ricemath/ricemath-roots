@@ -69,17 +69,20 @@ fn gate_setup_fetches_every_tracked_lock() {
     assert!(setup.contains("cargo fetch --locked --manifest-path \"$folder/Cargo.toml\""));
 }
 
-// Given .github/workflows/gate-setup.sh, when its file mode is read, then it is executable (755).
+// Given .github/workflows/gate-setup.sh, when its tracked file mode is read, then it is executable (755).
+// The mode is read from the git index, because a checkout gives the file the mode the index records.
 #[test]
 fn gate_setup_is_mode_755() {
-    use std::os::unix::fs::PermissionsExt;
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github/workflows/gate-setup.sh");
     if !path.exists() {
         return;
     }
-    let mode = std::fs::metadata(&path)
-        .expect("gate-setup.sh exists")
-        .permissions()
-        .mode();
-    assert_eq!(mode & 0o777, 0o755);
+    let output = std::process::Command::new("git")
+        .args(["ls-files", "-s", "--", ".github/workflows/gate-setup.sh"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("git runs");
+    let listing = String::from_utf8(output.stdout).expect("utf-8 listing");
+    let mode = listing.split_whitespace().next().expect("file is tracked");
+    assert_eq!(mode, "100755");
 }
