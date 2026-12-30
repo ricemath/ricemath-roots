@@ -326,8 +326,7 @@ class Register:
 
     def edited(self) -> dict[Path, str]:
         """Return the new text of the files edited in place (rustdoc, functions.md)."""
-        gen = self.outputs()
-        out = gen.copy()
+        out = self.outputs().copy()
         for name, (path, i) in sorted(self.fns.items(), key=lambda kv: (str(kv[1][0]), -kv[1][1])):
             if self.entry(name) is None:
                 continue
