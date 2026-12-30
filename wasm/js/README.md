@@ -1,6 +1,6 @@
 # @ricemath/roots, for JavaScript and TypeScript
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
@@ -60,6 +60,23 @@ try {
 }
 ```
 
+Use `load(source, { simdSource, simd: 'auto' })` to supply an optional SIMD128
+candidate. Both sources accept bytes or a compiled module. Auto checks SIMD128
+with `WebAssembly.validate()` and uses the normal source when the check fails.
+`simd: 'off'` forces the normal build; `simd: 'on'` requires a candidate and SIMD128
+support. Invalid options throw `TypeError`; unavailable forced SIMD128 throws `Error`.
+Loading has no physical units. The returned solver object has the same API for both
+builds. The package ships one normal build; the measured pilot did not reach 1.2x.
+
+This example forces the normal build and solves the dimensionless function `f(x) = x`:
+
+```js
+import { load } from '@ricemath/roots';
+const roots = await load(undefined, { simd: 'off' });
+console.log(roots.f64.bisect(x => x, -1, 1).root);
+// => 0
+```
+
 ## TypeScript
 
 The package has its own type declarations (`roots.d.ts`). You need no `@types` package. In `tsconfig.json` use `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `bundler`). In `package.json` use `"type": "module"`.
@@ -91,7 +108,7 @@ try {
 }
 ```
 
-Compile with `npx tsc` and run the result with `node`. The gate compiles this example and runs it on the built module.
+Compile with `npx tsc` and run the result with `node`.
 
 ## Functions
 
@@ -430,6 +447,57 @@ console.log(c.lo, c.hi, c.fLo, c.fHi, c.evaluations);
 
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`, and it needs two calls of `f`.
 
+### `solveSystem`
+
+- **In plain words:** Finds the root of a small system of nonlinear equations: n equations in n unknowns, with n from 1 to 50. Use it when you have no formula for the Jacobian.
+
+- **Call:** `roots.solveSystem(f, x0, options?)`. Only double precision exists here, because JavaScript numbers are doubles. `roots.systemWorkLen(n)` gives the work memory that the module keeps for n unknowns (`2 n^2 + 11 n`, or 0 for n outside 1 to 50), and `roots.systemDefaults()` gives the default settings.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[]) => number[] \| null \| false` | unknowns in, equations out | Your function. It returns the n residuals. `null` or `false` means the point is not allowed. | The values must be finite at the start point. |
+| `x0` | `number[]` | unknowns | The start point. | 1 to 50 finite numbers. |
+| `options` | `{ fTol?, xTol?, maxEvals?, scale?, step? }` | `fTol`: equations; `xTol`: unknowns; `maxEvals`: count | The settings. A missing field uses `systemDefaults()`. | `fTol` and `xTol` are finite and at least 0. `maxEvals` is at least 1. `scale` and `step` have n finite values above 0. |
+
+- **Result:** A `SystemRoot` object with these fields: `x` (numbers: the root estimate); `f` (numbers: the residuals there); `stop` (string: `residual`, `step`, `no_progress` or `evaluation_limit`); `residual` (the largest absolute residual); `condition` (the condition estimate of the Jacobian); `iterations`, `evaluations`, `jacobianEvaluations` (integers: the steps, and the calls of your functions). The result `no_progress` means that the point may be a local minimum and no root.
+- **Errors:** each one is a `RootsError` that has this `code`:
+  - `invalid_input`: n is not from 1 to 50, a start value or an option is not valid, your function refuses the start point, or it refuses both difference steps. Correct the input.
+  - `non_finite_value`: your function returned NaN or infinity at the start point or in a difference step. Correct the function.
+  - An exception that your function throws ends the run, and the same exception comes out of `solveSystem` after the module call has returned. It never crosses the module call. Do not start another system solve inside your function.
+- **Example:**
+
+```js
+const circle = x => [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1];
+const r = roots.solveSystem(circle, [2, 0.5]);
+console.log(r.x[0].toPrecision(12), r.x[1].toPrecision(12), r.stop);
+// => 1.93185165258 0.517638090205 residual
+```
+
+- **Method:** Powell's dogleg method with Broyden updates and a forward difference Jacobian.
+
+### `solveSystemWithJacobian`
+
+- **In plain words:** The same as `solveSystem`, and you give the Jacobian. Use it when the Jacobian is easy to write: it needs fewer calls of `f`.
+
+- **Call:** `roots.solveSystemWithJacobian(f, jac, x0, options?)`.
+- **Inputs:** The inputs of `solveSystem`, and `jac`: `(x: number[]) => number[] | null | false`. It returns the row-major n by n Jacobian: entry `i * n + j` is the derivative of equation i by unknown j. `options.step` is not used.
+- **Result:** The same as `solveSystem`. The calls of `jac` are in `jacobianEvaluations`.
+- **Errors:** The errors of `solveSystem`. Also `invalid_input` when `jac` refuses the point or returns a value that is not finite.
+- **Example:**
+
+```js
+const circle = x => [x[0] * x[0] + x[1] * x[1] - 4, x[0] * x[1] - 1];
+const jac = x => [2 * x[0], 2 * x[1], x[1], x[0]];
+const r = roots.solveSystemWithJacobian(circle, jac, [2, 0.5]);
+console.log(r.x[0].toPrecision(12), r.x[1].toPrecision(12), r.stop, r.jacobianEvaluations > 0);
+// => 1.93185165258 0.517638090205 residual true
+```
+
+- **Method:** The method of `solveSystem` with your Jacobian.
+
+Real roots of an integer polynomial: `countRealRoots(c)`, `realRoots(c)` and 10 more functions take the coefficients as `BigInt` or safe integers, constant term first, and refuse other numbers. See [the WebAssembly page](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md) for each function. Example: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`.
+
 ## Errors
 
 A failure throws `RootsError`. It has these fields: `status` (a number), `code` (a text, the name of the status in the module), `partial` (a `Root` or null) and the message `<code> (status <status>)`.
@@ -470,7 +538,7 @@ Report a fault or ask a question on the [issues page](https://github.com/ricemat
 
 ## Technical notes
 
-The full maintainer document is [docs/wasm.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md). It describes the module ABI, the build and the checks. The package files are `roots.js`, `roots.d.ts`, `roots.wasm`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`. The repository checks the module with a replay of the 204 catalog problems and with the tests of this page.
+The full maintainer document is [docs/wasm.md](https://github.com/ricemath/ricemath-roots/blob/main/docs/wasm.md). It describes the module ABI, the build and the checks. The package files are `roots.js`, `roots.d.ts`, `roots.wasm`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`. The repository checks the module with a replay of the 204 catalog problems and with the tests of this page. The gate compiles the example in the TypeScript section and runs it on the built module.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

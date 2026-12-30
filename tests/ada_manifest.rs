@@ -71,7 +71,7 @@ fn given_manifest_when_read_then_description_is_at_most_72_characters() {
 }
 
 #[test]
-fn given_ada_doc_when_read_then_it_shows_index_and_clone_install_lines() {
-    assert!(ADA_DOC.contains("alr with ricemath_roots`"));
-    assert!(ADA_DOC.contains("alr with ricemath_roots --use=<path to ada/>`"));
+fn given_ada_doc_when_read_then_it_shows_copy_install_line_and_no_index_line() {
+    assert!(ADA_DOC.contains("alr with ricemath_roots --use=<path of the copy>/ada`"));
+    assert!(!ADA_DOC.contains("alr with ricemath_roots`"));
 }

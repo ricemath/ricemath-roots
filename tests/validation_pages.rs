@@ -223,7 +223,12 @@ fn every_solver_spec_is_listed() {
 fn every_solver_has_a_page() {
     let specs = specs();
     let names: BTreeSet<_> = specs.iter().map(|spec| value(spec, "name")).collect();
-    let exported: BTreeSet<_> = specs.iter().map(|spec| export_name(spec)).collect();
+    // The system solvers are reached by the path `system::`; language bindings come later.
+    let exported: BTreeSet<_> = specs
+        .iter()
+        .filter(|spec| value(spec, "module") != "system")
+        .map(|spec| export_name(spec))
+        .collect();
     let lib = read("src/lib.rs");
     let exports: BTreeSet<_> = lib
         .lines()

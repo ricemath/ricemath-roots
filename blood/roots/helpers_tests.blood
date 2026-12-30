@@ -1,0 +1,22 @@
+/// Shared by the tests: a short text for the result of a solver.
+namespace ricemath_roots
+
+priv fn outcome(r: Result<Root, Error>) -> str {
+    match r {
+        .Ok(root) => "$root",
+        .Err(.NoSignChange { .. }) => "no sign change",
+        .Err(.NonFiniteValue { .. }) => "not finite",
+        .Err(.InvalidInput { reason }) => reason.clone(),
+        .Err(.IterationLimit { iterations, evaluations, .. }) => "limit $iterations, $evaluations calls",
+    }
+}
+
+priv fn outcome_f32(r: Result<RootF32, ErrorF32>) -> str {
+    match r {
+        .Ok(root) => "$root",
+        .Err(.NoSignChange { .. }) => "no sign change",
+        .Err(.NonFiniteValue { .. }) => "not finite",
+        .Err(.InvalidInput { reason }) => reason.clone(),
+        .Err(.IterationLimit { iterations, evaluations, .. }) => "limit $iterations, $evaluations calls",
+    }
+}

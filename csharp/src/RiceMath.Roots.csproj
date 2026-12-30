@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>RiceMath.Roots</AssemblyName>
+    <RootNamespace>RiceMath.Roots</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Keep this equal to the version of Cargo.toml; the gate checks it. -->
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <PackageId>RiceMath.Roots</PackageId>
+    <Description>Bracketing root finders for .NET (Brent and others) over the RiceMath roots C library. The package holds the C library for each platform; no other package is needed.</Description>
+    <Authors>Kevin J. Rice</Authors>
+    <Copyright>Kevin J. Rice</Copyright>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-roots</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>roots;root-finding;brent;numerical;ffi</PackageTags>
+    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/nupkg/</PackageOutputPath>
+    <!-- Folder with <rid>/native/<library file> for each platform; csharp/pack.sh and nuget.yml fill it. -->
+    <NativeDir Condition="'$(NativeDir)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+
+</Project>

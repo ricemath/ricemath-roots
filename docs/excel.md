@@ -1,6 +1,6 @@
 # Use ricemath-roots in Excel
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. In Excel, you type a worksheet formula in a cell, and the cell shows the root. The formulas are custom functions in the `ROOTS` namespace. They call the same Rust solvers as the other pages of this library.
 
@@ -35,7 +35,7 @@ The cell shows `1.41421356237` (12 significant digits). To see how an error look
 
 The cell shows `#NUM!`. Hover over the cell to read `invalid input (no_sign_change)`. To catch the error in a sheet, write `=IFERROR(ROOTS.BRENT(2, 3), "no root here")`.
 
-This script prints the cells that an Excel user sees: five values with 12 significant digits and two error cells.
+This script prints the cells that an Excel user sees: five values with 12 significant digits and two error cells. The last two lines are results that fill several cells: one row for each root, with the real part and then the imaginary part.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
@@ -47,6 +47,8 @@ formula | cell
 =ROOTS.HALLEY(0, 2, 1) | 1.41421356237
 =ROOTS.BRENT(2, 3) | #NUM! invalid input (no_sign_change)
 =ROOTS.BISECT(0, 2, 1) | #VALUE! roots error (iteration_limit)
+=ROOTS.QUADRATIC_ROOTS(1, -3, 2) | 1.000000 0.000000; 2.000000 0.000000
+=ROOTS.POLYNOMIAL_ROOTS(A1:C1) | -1.000000 2.000000; -1.000000 -2.000000
 ```
 
 ## Functions
@@ -63,10 +65,45 @@ Every function uses double precision only (`f64`). Excel has no `f32` form. Unit
 | [`ridders`](#ridders) | `=ROOTS.RIDDERS(...)` | Finds a root in an interval with a smooth, steady search. |
 | [`newton`](#newton) | `=ROOTS.NEWTON(...)` | Finds a root when you can also give the slope of the function. |
 | [`halley`](#halley) | `=ROOTS.HALLEY(...)` | Finds a root when you can give the slope and the slope of the slope. |
+| [`QUADRATIC_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.QUADRATIC_ROOTS(a, b, c)` | Finds both roots of a quadratic, real or complex. |
+| [`CUBIC_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.CUBIC_ROOTS(a, b, c, d)` | Finds the three roots of a cubic, real or complex. |
+| [`POLYNOMIAL_ROOTS`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOTS(coefficients)` | Finds all roots of a polynomial of any degree. |
+| [`POLYNOMIAL_ROOT_ERRORS`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOT_ERRORS(coefficients, roots)` | Gives a distance bound for each root. |
+| [`POLYNOMIAL_ROOTS_WORK_LEN`](#all-roots-of-a-polynomial) | `=ROOTS.POLYNOMIAL_ROOTS_WORK_LEN(degree)` | Gives the length of the work memory. |
 
 A cell cannot hold a callback. A function that needs your own code has no Excel form. The batch functions and the `Options` methods have no Excel form.
 
 Not in this language: expand_bracket, attach_derivative
+
+## All roots of a polynomial
+
+These five functions take only numbers from cells, so they have an Excel form. They find the real and complex roots of a polynomial with real coefficients. A result with several roots fills one row for each root: the real part, then the imaginary part. Units: a root has the unit of `x`. The checked example is the last two lines of the output block in [Quick start](#quick-start).
+
+- `=ROOTS.QUADRATIC_ROOTS(a, b, c)`: the roots of `a x^2 + b x + c`. `a` is the leading coefficient and is not 0. The result has two rows. Example: `=ROOTS.QUADRATIC_ROOTS(1, -3, 2)` shows `1 0` and `2 0`.
+- `=ROOTS.CUBIC_ROOTS(a, b, c, d)`: the roots of `a x^3 + b x^2 + c x + d`. `a` is not 0. The result has three rows; the real root is first.
+- `=ROOTS.POLYNOMIAL_ROOTS(coefficients)`: all roots. Give the coefficients in one row or one column, with the constant term first (ascending powers): 2 to 129 cells, all finite, the last one not 0. The result has one row for each root. Example: with `5`, `2` and `1` in `A1:C1`, `=ROOTS.POLYNOMIAL_ROOTS(A1:C1)` shows `-1 2` and `-1 -2`.
+- `=ROOTS.POLYNOMIAL_ROOT_ERRORS(coefficients, roots)`: for each root, a bound for the distance to the nearest true root. `roots` is the block of two columns that `POLYNOMIAL_ROOTS` gave. The result has one row for each root.
+- `=ROOTS.POLYNOMIAL_ROOTS_WORK_LEN(degree)`: `3 * (degree + 1)`. It is for information: the add-in manages its own memory.
+
+Errors: an input that is not finite, `a = 0`, a wrong number of cells or a leading coefficient of 0 gives `#NUM!` (`invalid input (invalid_input)`). A root that does not stop gives `#VALUE!` (`roots error (iteration_limit)`). A cell cannot hold a callback, and these functions take none. `excel/tests/addin.test.ts` and the wasm test `wasm/tests/polynomial.mjs` replay the common reference rows of the Rust tests.
+
+## Real roots of a polynomial with whole-number coefficients
+
+These 12 functions count the real roots of a polynomial exactly and find them. The coefficients are a row (or a column) of whole numbers, constant term first. A whole number is safe up to 9 007 199 254 740 991; a cell with a fraction or a larger number gives `#NUM!`. At most 31 cells; the last one is not 0. Example: for `x^3 - 3x + 1`, put `1`, `-3`, `0` and `1` in `A1:D1`. Then `=ROOTS.COUNT_REAL_ROOTS(A1:D1)` shows `3`, and `=ROOTS.REAL_ROOTS(A1:D1)` fills three rows with a root and the width of its last bracket (0 when exact). A polynomial that has no real root gives `#N/A` in the functions that return rows.
+
+- `=ROOTS.COUNT_REAL_ROOTS(coefficients)`: the number of distinct real roots. `COUNT_POSITIVE_ROOTS` and `COUNT_NEGATIVE_ROOTS` count the roots above and below 0.
+- `=ROOTS.COUNT_REAL_ROOTS_IN(coefficients, a_num, a_den, b_num, b_den)`: the roots in `(a, b]` with `a = a_num / a_den` and `b = b_num / b_den`. `a` is below `b`; the denominators are not 0. Example: for `-2`, `0`, `1` in `A1:C1`, `=ROOTS.COUNT_REAL_ROOTS_IN(A1:C1, 0, 1, 2, 1)` shows `1`.
+- `=ROOTS.COUNT_REAL_ROOTS_RATIONAL(numerators, denominators)` and `=ROOTS.COUNT_REAL_ROOTS_IN_RATIONAL(numerators, denominators, a_num, a_den, b_num, b_den)`: the same, with coefficient `i` equal to `numerators[i] / denominators[i]`. The denominators are not 0 and both blocks have the same number of cells.
+- `=ROOTS.HAS_MULTIPLE_ROOT(coefficients)`: `TRUE` when a root is repeated. `=ROOTS.SIGN_CHANGES(coefficients)`: the sign changes of the coefficients (Descartes' rule). `=ROOTS.ROOT_BOUND(coefficients)`: a number `B` with every root of absolute value below `B`.
+- `=ROOTS.ISOLATE_REAL_ROOTS(coefficients)`: one row `lo`, `hi` for each real root, rising. The interval is `(lo, hi]`; a root that is exactly at a dyadic end gives `lo = hi`.
+- `=ROOTS.REFINE_REAL_ROOTS(coefficients, intervals, tolerance)`: one row `root`, `width` for each interval. `tolerance` is 0 or more, in the unit of `x`.
+- `=ROOTS.REAL_ROOTS(coefficients)`: isolation and refinement in one call.
+
+Errors: a cell that is not a safe whole number, a zero polynomial, a degree above 30, `a` not below `b` or a zero denominator gives `#NUM!`. When the exact 128-bit arithmetic does not fit, the result is `#VALUE!` (`roots error (overflow)`), never a wrong count. `sturm_sequence` and `square_free_part` have no Excel form: their results are 128-bit integers that a cell cannot hold. There is no `excel-xll/` folder. `excel/tests/sturm.test.ts` replays the common reference rows of the Rust tests.
+
+### `solve_system` and `solve_system_with_jacobian`
+
+Not in Excel. These two functions find the root of a system of n equations in n unknowns. Each one needs your own function that fills n residuals (and, for the second, a Jacobian function). A cell cannot hold such a function, and a function of the add-in gets only numbers from cells. So the add-in has no `=ROOTS.` form for them. Use the [JavaScript module](wasm.md): `solveSystem` and `solveSystemWithJacobian`, in `wasm/js`.
 
 ### `bisect`
 
@@ -372,6 +409,7 @@ import { readFileSync } from "node:fs";
 import { load } from "../../wasm/js/roots.js";
 import type { Fn, Root } from "../../wasm/js/roots.d.ts";
 import { call, engine, setEngine } from "../src/engine.ts";
+import { polynomialRoots, quadraticRoots } from "../src/functions.ts";
 
 const path = process.argv[2];
 if (path === undefined) {
@@ -399,6 +437,17 @@ for (const [formula, run] of rows) {
     cell = e instanceof Error ? e.message : String(e);
   }
   console.log(`${formula} | ${cell}`);
+}
+
+const spills: [string, () => number[][]][] = [
+  ["=ROOTS.QUADRATIC_ROOTS(1, -3, 2)", () => quadraticRoots(1, -3, 2)],
+  ["=ROOTS.POLYNOMIAL_ROOTS(A1:C1)", () => polynomialRoots([[5, 2, 1]])],
+];
+for (const [formula, run] of spills) {
+  const text = run()
+    .map((row) => row.map((v) => v.toFixed(6)).join(" "))
+    .join("; ");
+  console.log(`${formula} | ${text}`);
 }
 ```
 

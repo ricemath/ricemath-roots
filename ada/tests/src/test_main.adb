@@ -157,6 +157,9 @@ with Test_Ridders_Chandrupatla;
 with Test_ITP_TOMS748;
 with Test_Newton_Bracket;
 with Test_Docs;
+with Test_Systems;
+with Test_Polynomial;
+with Test_Sturm;
 package body Roots_Suite with SPARK_Mode => Off is
    --  AUnit allocates the test suite.
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -186,6 +189,12 @@ package body Roots_Suite with SPARK_Mode => Off is
       Result.Add_Test
         (AUnit.Test_Cases.Test_Case_Access'(new Test_Newton_Bracket.Test));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Test_Docs.Test));
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_Systems.Test));
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_Polynomial.Test));
+      Result.Add_Test
+        (AUnit.Test_Cases.Test_Case_Access'(new Test_Sturm.Test));
       return Result;
    end Suite;
 end Roots_Suite;

@@ -7,15 +7,19 @@
 //! catches nothing there. JavaScript receives a `WebAssembly.RuntimeError`.
 #[cfg(not(target_arch = "wasm32"))]
 use core::cell::Cell;
+pub mod sturm;
 use core::{cell::UnsafeCell, ffi::c_void};
 use ricemath_roots::Scalar;
 use ricemath_roots_capi::{
     RM_ROOTS_ITERATION_LIMIT, RM_ROOTS_OK, RmRootsBracket, RmRootsOptions, RmRootsResult,
-    rm_roots_bisect, rm_roots_bisect_f32, rm_roots_brent, rm_roots_brent_f32,
-    rm_roots_chandrupatla, rm_roots_chandrupatla_f32, rm_roots_expand_bracket,
-    rm_roots_expand_bracket_f32, rm_roots_halley, rm_roots_halley_f32, rm_roots_itp,
-    rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32, rm_roots_ridders, rm_roots_ridders_f32,
-    rm_roots_status_name, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
+    RmRootsSystemOptions, RmRootsSystemResult, rm_roots_bisect, rm_roots_bisect_f32,
+    rm_roots_brent, rm_roots_brent_f32, rm_roots_chandrupatla, rm_roots_chandrupatla_f32,
+    rm_roots_cubic, rm_roots_expand_bracket, rm_roots_expand_bracket_f32, rm_roots_halley,
+    rm_roots_halley_f32, rm_roots_itp, rm_roots_itp_f32, rm_roots_newton, rm_roots_newton_f32,
+    rm_roots_polynomial, rm_roots_polynomial_errors, rm_roots_polynomial_work_len,
+    rm_roots_quadratic, rm_roots_ridders, rm_roots_ridders_f32, rm_roots_solve_system,
+    rm_roots_solve_system_with_jacobian, rm_roots_status_name, rm_roots_system_options_default,
+    rm_roots_system_work_len, rm_roots_toms748, rm_roots_toms748_f32, rm_roots_version,
 };
 
 #[cfg(feature = "catalog")]
@@ -91,6 +95,8 @@ pub extern "C" fn rm_roots_wasm_catalog_eval(index: u32, x: f64) -> i32 {
 
 /// Status for a method outside 0 through 7; no callback is invoked.
 pub const RM_ROOTS_WASM_UNKNOWN_METHOD: i32 = 100;
+/// Status for a polynomial that has fewer than 2 or more than 129 coefficients.
+pub const RM_ROOTS_WASM_INVALID_INPUT: i32 = 3;
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
@@ -244,6 +250,205 @@ exports!(f32, rm_roots_wasm_solve_f32, rm_roots_wasm_expand_f32, rm_roots_wasm_r
     rm_roots_wasm_default_max_iter_f32, rm_roots_options_default_f32, 1, 3, value_f32, d1_f32, d2_f32,
     rm_roots_expand_bracket_f32; 0 => rm_roots_bisect_f32, 1 => rm_roots_brent_f32, 2 => rm_roots_toms748_f32,
     3 => rm_roots_chandrupatla_f32, 4 => rm_roots_itp_f32, 5 => rm_roots_ridders_f32; rm_roots_newton_f32, rm_roots_halley_f32);
+// Systems of equations. The host callback is the same import as for one unknown: it gets the
+// handle and the kind (0 residual, 1 Jacobian) in `x`, reads the point from the `x_in` buffer,
+// writes the values into the `out` buffer and sets slot 0 of its answer to 1 (allowed) or 0
+// (point refused). A throw in the host callback is held by the host and ends in a refused point,
+// so no exception crosses the C call. One system solve at a time: a callback must not start
+// another system solve.
+const SYS_MAX: usize = 50;
+#[repr(C)]
+struct SystemBuffers {
+    n: usize,
+    x: [f64; SYS_MAX],
+    fx: [f64; SYS_MAX],
+    scale: [f64; SYS_MAX],
+    step: [f64; SYS_MAX],
+    x_in: [f64; SYS_MAX],
+    out: [f64; SYS_MAX * SYS_MAX],
+    work: [f64; 2 * SYS_MAX * SYS_MAX + 11 * SYS_MAX],
+    result: RmRootsSystemResult<f64>,
+}
+struct SystemStorage(UnsafeCell<SystemBuffers>);
+// SAFETY: each instance has one thread; native callers must serialize all access.
+unsafe impl Sync for SystemStorage {}
+// SAFETY: the buffers hold only floats and integers; zero is valid for every field.
+static SYSTEM: SystemStorage = SystemStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
+macro_rules! system_field {
+    ($field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        addr32(unsafe { core::ptr::addr_of!((*SYSTEM.0.get()).$field) } as usize)
+    };
+}
+/// Returns the address of a system buffer: 0 x, 1 fx, 2 scale, 3 step, 4 `x_in`, 5 out, 6 result.
+/// The result holds residual and condition (f64), then `iterations`, `evaluations`,
+/// `jacobian_evaluations` (u32) and stop (i32). An unknown index gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_ptr(which: u32) -> u32 {
+    match which {
+        0 => system_field!(x),
+        1 => system_field!(fx),
+        2 => system_field!(scale),
+        3 => system_field!(step),
+        4 => system_field!(x_in),
+        5 => system_field!(out),
+        6 => system_field!(result),
+        _ => 0,
+    }
+}
+/// Returns `2 n^2 + 11 n`, or 0 for n outside 1 to 50.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_work_len(n: u32) -> u32 {
+    rm_roots_system_work_len(n)
+}
+fn system_defaults() -> RmRootsSystemOptions<f64> {
+    let mut o = RmRootsSystemOptions {
+        f_tol: 0.0,
+        x_tol: 0.0,
+        max_evals: 0,
+        scale: core::ptr::null(),
+        step: core::ptr::null(),
+    };
+    // SAFETY: `o` is a live, aligned, writable options value.
+    unsafe { rm_roots_system_options_default(&raw mut o) };
+    o
+}
+/// Returns the default `f_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_f_tol() -> f64 {
+    system_defaults().f_tol
+}
+/// Returns the default `x_tol` of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_x_tol() -> f64 {
+    system_defaults().x_tol
+}
+/// Returns the default call limit of the system solvers.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_default_max_evals() -> u32 {
+    system_defaults().max_evals
+}
+/// Raw pointer to a float array field of the system buffers.
+macro_rules! system_ptr {
+    ($field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).$field) }.cast::<f64>()
+    };
+}
+/// Copies `len` floats; the two ranges are distinct buffers.
+fn copy_floats(from: *const f64, to: *mut f64, len: usize) {
+    // SAFETY: the callers pass buffers of at least `len` floats that do not overlap, and no
+    // reference to them is live.
+    unsafe { core::ptr::copy_nonoverlapping(from, to, len) };
+}
+fn system_count_ptr() -> *mut usize {
+    // SAFETY: only an address is formed; the static lives for the whole run.
+    unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).n) }
+}
+fn system_count() -> usize {
+    // SAFETY: the pointer is to the live static; no reference spans a host call.
+    unsafe { system_count_ptr().read() }
+}
+/// Calls the host for kind 0 (residual) or 1 (Jacobian); copies the answer to `out`.
+fn system_host(kind: f64, x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    let n = system_count();
+    let len = if kind.to_bits() == 1.0_f64.to_bits() {
+        n * n
+    } else {
+        n
+    };
+    copy_floats(x, system_ptr!(x_in), n);
+    let answer = host_call(addr32(ctx.addr()), kind);
+    if answer[0].to_bits() != 1.0_f64.to_bits() {
+        return 0;
+    }
+    copy_floats(system_ptr!(out), out, len);
+    1
+}
+unsafe extern "C" fn system_f(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(0.0, x, out, ctx)
+}
+unsafe extern "C" fn system_jac(x: *const f64, out: *mut f64, ctx: *mut c_void) -> i32 {
+    system_host(1.0, x, out, ctx)
+}
+/// Solves a system of `n` equations. The `x` buffer holds the start and receives the root, `fx`
+/// the residual. `jacobian` 1 uses the Jacobian of the host. `use_scale` and `use_step` 1 read
+/// the `scale` and `step` buffers. Returns the C status; the result buffer is written on status 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_system_solve(
+    jacobian: u32,
+    handle: u32,
+    n: u32,
+    f_tol: f64,
+    x_tol: f64,
+    max_evals: u32,
+    use_scale: u32,
+    use_step: u32,
+) -> i32 {
+    // SAFETY: single-thread access; the count is written before the solver runs.
+    unsafe { system_count_ptr().write((n as usize).min(SYS_MAX)) };
+    let options = RmRootsSystemOptions {
+        f_tol,
+        x_tol,
+        max_evals,
+        scale: if use_scale == 1 {
+            system_ptr!(scale).cast_const()
+        } else {
+            core::ptr::null()
+        },
+        step: if use_step == 1 {
+            system_ptr!(step).cast_const()
+        } else {
+            core::ptr::null()
+        },
+    };
+    let mut result = RmRootsSystemResult::<f64>::default();
+    let ctx = handle as usize as *mut c_void;
+    let work_len = rm_roots_system_work_len(n);
+    let (x, fx, work) = (system_ptr!(x), system_ptr!(fx), system_ptr!(work));
+    let status = if jacobian == 1 {
+        // SAFETY: the buffers are live statics that hold the 2 n^2 + 11 n values for n <= 50 (a
+        // larger n gives work_len 0 and is refused); the callbacks do not unwind.
+        unsafe {
+            rm_roots_solve_system_with_jacobian(
+                Some(system_f),
+                Some(system_jac),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len,
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        }
+    } else {
+        // SAFETY: as above.
+        unsafe {
+            rm_roots_solve_system(
+                Some(system_f),
+                ctx,
+                n,
+                x,
+                fx,
+                &raw const options,
+                work,
+                work_len,
+                &raw mut result,
+                core::ptr::null_mut(),
+            )
+        }
+    };
+    if status == RM_ROOTS_OK {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        let slot = unsafe { core::ptr::addr_of_mut!((*SYSTEM.0.get()).result) };
+        // SAFETY: single-thread access; the result is copied after the solve has ended.
+        unsafe { slot.write(result) };
+    }
+    status
+}
 /// Returns the address of a static nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
@@ -253,6 +458,139 @@ pub extern "C" fn rm_roots_wasm_status_name(status: i32) -> u32 {
         rm_roots_status_name(status)
     };
     addr32(ptr as usize)
+}
+/// Highest polynomial degree of the polynomial exports.
+const POLY_MAX: usize = 128;
+#[repr(C)]
+struct PolyBuffers {
+    coefficients: [f64; POLY_MAX + 1],
+    re: [f64; POLY_MAX],
+    im: [f64; POLY_MAX],
+    errors: [f64; POLY_MAX],
+    work: [f64; 3 * (POLY_MAX + 1)],
+    sweeps: u32,
+}
+struct PolyStorage(UnsafeCell<PolyBuffers>);
+// SAFETY: each instance has one thread; native callers must serialize all access.
+unsafe impl Sync for PolyStorage {}
+// SAFETY: the buffers hold only floats and one integer; zero is valid for every field.
+static POLY: PolyStorage = PolyStorage(UnsafeCell::new(unsafe { core::mem::zeroed() }));
+/// Address of a polynomial float buffer: 0 coefficients, 1 real parts, 2 imaginary parts,
+/// 3 bounds, 4 work.
+macro_rules! poly_ptr {
+    ($cell:ident, $field:ident) => {
+        // SAFETY: only an address is formed; the static lives for the whole run.
+        unsafe { core::ptr::addr_of_mut!((*$cell).$field) }.cast::<f64>()
+    };
+}
+fn poly_floats(which: u32) -> *mut f64 {
+    let cell = POLY.0.get();
+    match which {
+        0 => poly_ptr!(cell, coefficients),
+        1 => poly_ptr!(cell, re),
+        2 => poly_ptr!(cell, im),
+        3 => poly_ptr!(cell, errors),
+        _ => poly_ptr!(cell, work),
+    }
+}
+fn poly_sweeps() -> *mut u32 {
+    // SAFETY: only an address is formed.
+    unsafe { core::ptr::addr_of_mut!((*POLY.0.get()).sweeps) }
+}
+/// Returns the address of a polynomial buffer: 0 coefficients (129 f64), 1 real parts, 2 imaginary
+/// parts, 3 distance bounds (128 f64 each), 4 the sweep count (one u32). An unknown index gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_poly_ptr(which: u32) -> u32 {
+    match which {
+        0..=3 => addr32(poly_floats(which) as usize),
+        4 => addr32(poly_sweeps() as usize),
+        _ => 0,
+    }
+}
+/// Returns the highest degree that the polynomial exports accept (128).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_poly_max_degree() -> u32 {
+    addr32(POLY_MAX)
+}
+/// Returns the work length for a polynomial of `degree`, which is `3 (degree + 1)`.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_work_len(degree: u32) -> u32 {
+    addr32(rm_roots_polynomial_work_len(degree as usize))
+}
+/// Roots of `a x^2 + b x + c` into the real-part and imaginary-part buffers (2 values each).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_quadratic(a: f64, b: f64, c: f64) -> i32 {
+    // SAFETY: both buffers hold at least 2 values; a null detail is allowed.
+    unsafe {
+        rm_roots_quadratic(
+            a,
+            b,
+            c,
+            poly_floats(1),
+            poly_floats(2),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// Roots of `a x^3 + b x^2 + c x + d` into the real-part and imaginary-part buffers (3 each).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_cubic(a: f64, b: f64, c: f64, d: f64) -> i32 {
+    // SAFETY: both buffers hold at least 3 values; a null detail is allowed.
+    unsafe {
+        rm_roots_cubic(
+            a,
+            b,
+            c,
+            d,
+            poly_floats(1),
+            poly_floats(2),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// All roots of the polynomial in the coefficient buffer (`count` values, 2 to 129), into the
+/// real-part and imaginary-part buffers; writes the sweep count. Status 4 keeps partial roots.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_roots(count: u32, max_iter: u32) -> i32 {
+    let count = count as usize;
+    if !(2..=POLY_MAX + 1).contains(&count) {
+        return RM_ROOTS_WASM_INVALID_INPUT;
+    }
+    // SAFETY: the buffers hold POLY_MAX + 1, POLY_MAX and 3 (POLY_MAX + 1) values, enough for
+    // `count`; the sweeps pointer is aligned and writable; a null detail is allowed.
+    unsafe {
+        rm_roots_polynomial(
+            poly_floats(0),
+            count,
+            poly_floats(1),
+            poly_floats(2),
+            poly_floats(4),
+            rm_roots_polynomial_work_len(count - 1),
+            max_iter,
+            poly_sweeps(),
+            core::ptr::null_mut(),
+        )
+    }
+}
+/// Distance bounds of the roots in the real-part and imaginary-part buffers for the polynomial in
+/// the coefficient buffer (`count` values, 2 to 129), into the bound buffer.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_roots_wasm_polynomial_errors(count: u32) -> i32 {
+    let count = count as usize;
+    if !(2..=POLY_MAX + 1).contains(&count) {
+        return RM_ROOTS_WASM_INVALID_INPUT;
+    }
+    // SAFETY: the buffers hold at least `count` and `count - 1` values; a null detail is allowed.
+    unsafe {
+        rm_roots_polynomial_errors(
+            poly_floats(0),
+            count,
+            poly_floats(1),
+            poly_floats(2),
+            poly_floats(3),
+            core::ptr::null_mut(),
+        )
+    }
 }
 /// Returns the address of the static nul-terminated core version.
 #[unsafe(no_mangle)]
@@ -421,10 +759,19 @@ mod tests {
                 addr32(rm_roots_status_name(status) as usize)
             );
         }
-        assert_eq!(
-            rm_roots_wasm_status_name(100),
-            addr32(c"unknown_method".as_ptr() as usize)
-        );
+        // The wasm ABI returns a 32-bit address, so the text is read only where that
+        // address is a real pointer (32-bit targets). Elsewhere the check is skipped.
+        #[cfg(target_pointer_width = "32")]
+        {
+            let text = unsafe {
+                core::ffi::CStr::from_ptr(
+                    rm_roots_wasm_status_name(100) as usize as *const core::ffi::c_char
+                )
+            };
+            assert_eq!(text.to_bytes(), b"unknown_method");
+        }
+        #[cfg(not(target_pointer_width = "32"))]
+        eprintln!("SKIP: 32-bit address text check needs a 32-bit target");
         assert_eq!(rm_roots_wasm_version(), addr32(rm_roots_version() as usize));
         NATIVE_HOST.set(None);
     }

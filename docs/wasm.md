@@ -59,7 +59,7 @@ Rust panics trap and reach JavaScript as `WebAssembly.RuntimeError`.
 ## JavaScript wrapper
 
 `wasm/js/roots.js` is an ES module for Node 22 and browsers. It exports `STATUS`
-(frozen numeric ABI statuses), `RootsError`, and `load(source)`. Supply an
+(frozen numeric ABI statuses), `RootsError`, and `load(source, options?)`. Supply an
 `ArrayBuffer`, typed array, or compiled `WebAssembly.Module`; `load` returns
 `{ version, exports, f64, f32 }`. The raw instance exports are available for expert use.
 The `@ricemath/roots` package includes declarations in `roots.d.ts`. It also ships
@@ -71,6 +71,8 @@ options?)`; Newton and Halley insert `x0` before options and require callbacks
 returning `[value, d1]` and `[value, d1, d2]`, respectively. Missing `xtol`, `rtol`,
 and `maxIter` fields use `defaults()`. f32 arguments and callback outputs round to f32.
 `maxIter` and `maxSteps` must be integers from 0 through 4294967295.
+
+The object that `load` returns also has `solveSystem`, `solveSystemWithJacobian`, `systemWorkLen` and `systemDefaults`. They solve n equations in n unknowns (n from 1 to 50), in double precision only. An exception in your callback ends the run and comes out of the call after the module call has returned. Inputs, results and errors are in [wasm/js/README.md](../wasm/js/README.md). `wasm/tests/system.mjs` replays the reference file `tests/systems_data/systems.tsv` and tests invalid input.
 
 A solver returns `{ root, value, lo, hi, iterations, evaluations, stop }`, where
 `stop` is `none`, `exact_zero`, `tolerance`, or `no_progress`.
@@ -86,6 +88,22 @@ each callback because memory can grow. It saves the first thrown value and write
 NaN rather than throwing through WebAssembly frames, which would leave the module
 stack pointer unrestored. After the export returns, the wrapper rethrows that
 same value. Result objects copy the shared buffers before another call can change them.
+
+## All roots of a polynomial
+
+The object that `load` returns has five more functions, in double precision only. They find the real and complex roots of a polynomial with real coefficients. They take no callback, so no error or exception crosses the WebAssembly call from your code.
+
+The plain call comes first: `roots.quadraticRoots(a, b, c)` and `roots.cubicRoots(a, b, c, d)` take the usual names (`a` is the leading coefficient and is not 0). They return `{ re, im }`, two arrays with the real and the imaginary parts of the roots. `roots.polynomialRoots(coefficients, options?)` takes the coefficients with the constant term first (ascending powers), 2 to 129 numbers, all finite, the last one not 0. It returns `{ re, im, sweeps }` with one entry per root. Only `options.maxIter` is read. `roots.polynomialRootErrors(coefficients, re, im)` returns an array with, for each root, a bound for the distance to the nearest true root. `roots.polynomialRootsWorkLen(degree)` returns `3 * (degree + 1)`, the length of the work memory that the module uses; you do not need it. Units: a root has the unit of `x`.
+
+Errors: invalid input (a value that is not finite, `a = 0`, a wrong length) throws `RootsError` with the code `invalid_input`. A root that does not stop within `maxIter` sweeps throws `RootsError` with the code `iteration_limit`. The example is in the [Example](#example) section: the gate runs it and compares the printed lines. `wasm/tests/polynomial.mjs` replays the common reference rows of the Rust tests with the tolerance of the Rust test and tests invalid input.
+
+## Count and find the real roots of an integer polynomial
+
+The object that `load` returns has 12 more functions. They count and find the real roots of a polynomial with integer coefficients exactly (the Rust module `sturm`). The coefficients are an array, constant term first, at most 31 of them (degree 30). Each integer is a `BigInt` or a safe integer `number`; any other value (a fraction, a string, a number above 2^53, a value outside 64 bits) throws `RootsError` with the code `invalid_input`. They take no callback, so no error or exception crosses the WebAssembly call.
+
+The plain call comes first: `roots.countRealRoots([-6, 11, -6, 1])` gives `3`, the number of distinct real roots of `x^3 - 6x^2 + 11x - 6`. `countPositiveRoots(c)`, `countNegativeRoots(c)` and `signChanges(c)` take the same array. `countRealRootsIn(c, aNum, aDen, bNum, bDen)` counts the roots in `(a, b]` with `a = aNum / aDen` and `b = bNum / bDen`. `countRealRootsRational(num, den)` and `countRealRootsInRational(num, den, ...)` take the coefficients `num[i] / den[i]`. `hasMultipleRoot(c)` gives `true` or `false`. `rootBound(c)` gives `B` with `|x| < B` for each root. `isolateRealRoots(c)` gives `[{ lo, hi }]`, one interval `(lo, hi]` for each root, rising. `refineRealRoots(c, intervals, tolerance = 0)` and `realRoots(c)` give `[{ root, width }]`; units are the unit of `x`.
+
+Errors: `RootsError` with the code `invalid_input` for an empty or zero polynomial, more than 31 coefficients, `a >= b`, a zero denominator, a negative tolerance or an interval with no sign change. The code `overflow` (status 8, `STATUS.OVERFLOW`) means that a 128-bit step of the exact arithmetic overflowed; no wrong number is given. `sturm_sequence` and `square_free_part` are not offered: their results are 128-bit integers, which the module does not pass. The example is in the [Example](#example) section (the line `real_roots`). `wasm/tests/sturm.mjs` replays `tests/fixtures_sturm/sturm.tsv` with the rules of `tests/sturm.rs` and tests invalid input.
 
 ## Use from Node
 
@@ -121,7 +139,7 @@ The complete ES module is [wasm/js/example.mjs](../wasm/js/example.mjs).
 It solves `x*x*x - 2*x - 5` on `[2, 3]` with Brent (f64) and ITP (f32), then
 `x*x - 2` on `[0, 2]` with Newton, derivative `2*x` and `x0 = 1`.
 The last call catches `RootsError` for `x*x + 1` on `[-1, 1]` and prints its
-status and code. The callbacks use JavaScript arithmetic only.
+status and code. It then finds the roots of `x^2 - 3x + 2` with `quadraticRoots` and the roots of `x^2 + 2x + 5` with `polynomialRoots`. The callbacks use JavaScript arithmetic only.
 
 After the gate has copied the default module, run:
 
@@ -137,6 +155,9 @@ brent: root=2.09455148154275 evaluations=19 stop=tolerance
 itp_f32: root=2.09455 evaluations=8 stop=tolerance
 newton: root=1.41421356237309 evaluations=38 stop=tolerance
 bisect: status=1 code=no_sign_change
+quadratic: re=1 2 im=0 0
+polynomial: re=-1.000000 -1.000000 im=2.000000 -2.000000
+real_roots: count=3 roots=1.000000 2.000000 3.000000
 ```
 
 ## Tests
@@ -188,3 +209,39 @@ To run the replay directly after building with `--features catalog`:
 cargo run --offline --locked -j 2 -p ricemath-roots-wasm --features catalog --example catalog_results | node tools/wasm-replay/replay.mjs target/wasm/ricemath_roots_wasm_catalog.wasm
 ```
 The gate builds and copies that catalog module separately from the default module.
+
+## SIMD128 selection and package size
+
+The npm package keeps one normal `roots.wasm`. The SIMD128 pilot reached at most
+1.122x for the two tested functions, below the required 1.2x. See the full
+[measurements and decision](benchmarks.md#webassembly-simd128-pilot). No second
+build is planned for the other libraries from this pilot.
+
+To build both candidates offline, run `bash wasm/build-simd-pilot.sh`. This writes
+normal and SIMD128 modules, with separate catalog modules, under `target/wasm/`.
+The default normal module is 91,758 bytes; the SIMD128 candidate is 89,839 bytes.
+Neither catalog module is included in the npm package. With the files in this
+revision, `npm pack --offline --dry-run --json` reports 42,442 bytes compressed
+and 151,894 bytes unpacked, including the module, wrapper, types, README and
+licence notices (eight files).
+
+For experiments, call `load(normalBytes, { simdSource: simdBytes })`. Sources accept
+bytes or compiled `WebAssembly.Module` objects, without physical units. The returned
+object and solver signatures are the same. The default `simd: 'auto'` uses
+`WebAssembly.validate()` on a small SIMD128 module to select the candidate; a host
+without SIMD128 uses the normal bytes. `simd: 'off'` forces the normal bytes.
+`simd: 'on'` requires both a candidate and SIMD128 support. Missing candidate or
+invalid mode throws `TypeError`; unsupported forced SIMD128 throws `Error`.
+Compilation and instantiation errors propagate. No candidate is fetched by default.
+
+Supported browser families are Chrome, Edge, Firefox and Safari when ES modules,
+WebAssembly, BigInt and the standard typed-array APIs are enabled. The normal
+package does not require SIMD128. Candidate selection depends on feature validation,
+not a browser version or user-agent string. Browser execution was not measured in
+this pilot; the automated runtime checks use Node 22.22.1.
+
+The gate replays both catalog modules against native reference bits, then reads
+all 397 generated fixture rows and compares 2,998 forced-build solver pairs. It
+also checks selection with SIMD validation forced to fail, plus success, errors,
+partial results and reversed brackets in both precisions. New Node tests take
+less than one minute; performance measurements are a separate command.

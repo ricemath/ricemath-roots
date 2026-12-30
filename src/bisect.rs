@@ -11,13 +11,6 @@
 //!
 //! - Classical bisection method (no source text); locator: missing; read: none.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::float_cmp,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Error, Root, Start, Stop, eval, start};
@@ -59,10 +52,24 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// This is the most certain solver and the slowest. Use [`crate::brent()`] or
+/// [`crate::toms748()`] when each call of `f` costs much. Get a bracket from
+/// [`crate::expand_bracket()`] when you have none. The method is the [bisection
+/// method](https://en.wikipedia.org/wiki/Bisection_method).
+///
 /// # See also
 ///
 /// [`crate::brent()`] uses safeguarded interpolation; [`crate::batch::bisect_batch()`]
 /// solves multiple brackets with a slice callback.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/bisect.md#bisect
+/// ```
 pub fn bisect<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -182,7 +189,7 @@ mod tests {
         ));
         assert!(matches!(
             bisect(|x: f64| 1.0 / (x - 0.5), -1.0, 2.0, &o),
-            Err(Error::NonFiniteValue { x, .. }) if x == 0.5
+            Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == 0.5f64.to_bits()
         ));
         assert!(matches!(
             bisect(|x: f64| x, f64::NAN, 1.0, &o),

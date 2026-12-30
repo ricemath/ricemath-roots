@@ -1,5 +1,5 @@
 \name{roots_bracketed}
-lias{roots_bisect} lias{roots_brent} lias{roots_toms748} lias{roots_chandrupatla} lias{roots_itp} lias{roots_ridders} lias{roots_newton} lias{roots_halley} lias{roots_expand_bracket} lias{roots_options_default} lias{roots_status_name} lias{roots_version}
+\alias{roots_bisect} \alias{roots_brent} \alias{roots_toms748} \alias{roots_chandrupatla} \alias{roots_itp} \alias{roots_ridders} \alias{roots_newton} \alias{roots_halley} \alias{roots_expand_bracket} \alias{roots_options_default} \alias{roots_status_name} \alias{roots_version}
 \title{Root finders of the C library}
 \usage{
 roots_bisect(f, a, b, xtol = NULL, rtol = NULL, max_iter = NULL, single = FALSE, on_error = c("stop", "status"))

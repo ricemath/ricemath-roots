@@ -78,7 +78,7 @@ static mxArray *copy_rm_roots_bracket_f32(const rm_roots_bracket_f32 *value) {
     mxSetFieldByNumber(result, 0, 4, rm_number((double)value->evaluations, mxUINT32_CLASS));
     return result;
 }
-static mxArray *copy_rm_roots_error(const rm_roots_error *value) {
+mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -91,7 +91,7 @@ static mxArray *copy_rm_roots_error(const rm_roots_error *value) {
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
     return result;
 }
-static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
+mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     const char *names[] = {"status", "x", "value", "lo", "hi", "f_lo", "f_hi", "reason"};
     mxArray *result = mxCreateStructMatrix(1, 1, 8, names);
     mxSetFieldByNumber(result, 0, 0, rm_number((double)value->status, mxINT32_CLASS));
@@ -102,6 +102,44 @@ static mxArray *copy_rm_roots_error_f32(const rm_roots_error_f32 *value) {
     mxSetFieldByNumber(result, 0, 5, rm_number((double)value->f_lo, mxSINGLE_CLASS));
     mxSetFieldByNumber(result, 0, 6, rm_number((double)value->f_hi, mxSINGLE_CLASS));
     mxSetFieldByNumber(result, 0, 7, mxCreateString(value->reason));
+    return result;
+}
+mxArray *copy_rm_roots_system_options(const rm_roots_system_options *value) {
+    const char *names[] = {"f_tol", "x_tol", "max_evals"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 3, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->f_tol, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->x_tol, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->max_evals, mxUINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_options_f32(const rm_roots_system_options_f32 *value) {
+    const char *names[] = {"f_tol", "x_tol", "max_evals"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 3, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->f_tol, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->x_tol, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->max_evals, mxUINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_result(const rm_roots_system_result *value) {
+    const char *names[] = {"residual", "condition", "iterations", "evaluations", "jacobian_evaluations", "stop"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->residual, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->condition, mxDOUBLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->iterations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 3, rm_number((double)value->evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 4, rm_number((double)value->jacobian_evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 5, rm_number((double)value->stop, mxINT32_CLASS));
+    return result;
+}
+mxArray *copy_rm_roots_system_result_f32(const rm_roots_system_result_f32 *value) {
+    const char *names[] = {"residual", "condition", "iterations", "evaluations", "jacobian_evaluations", "stop"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, names);
+    mxSetFieldByNumber(result, 0, 0, rm_number((double)value->residual, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 1, rm_number((double)value->condition, mxSINGLE_CLASS));
+    mxSetFieldByNumber(result, 0, 2, rm_number((double)value->iterations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 3, rm_number((double)value->evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 4, rm_number((double)value->jacobian_evaluations, mxUINT32_CLASS));
+    mxSetFieldByNumber(result, 0, 5, rm_number((double)value->stop, mxINT32_CLASS));
     return result;
 }
 static void invoke_bisect(int count, const mxArray **in, mxArray **out) {
@@ -572,5 +610,232 @@ const rm_entry rm_table_f32[] = {
     {"newton", "d1", invoke_newton_f32},
     {"halley", "d2", invoke_halley_f32},
     {"expand_bracket", "expand", invoke_expand_bracket_f32},
+    {NULL, NULL, NULL}
+};
+static void invoke_solve_system(int count, const mxArray **in, mxArray **out) {
+    rm_system_context context = {NULL, NULL, 0, 0};
+    rm_roots_system_result result = {0}; rm_roots_error detail;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
+    mxArray *x, *fx; double *work;
+    rm_require(count == 6, "Wrong system argument count");
+    rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
+    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]), "Expected real double start vector");
+    n = (uint32_t)mxGetNumberOfElements(in[2]);
+    work_len = rm_roots_system_work_len(n);
+    rm_require(work_len > 0, "System size must be 1 to 50");
+    options.f_tol = rm_scalar(in[3]); options.x_tol = rm_scalar(in[4]);
+    options.max_evals = rm_integer(in[5]); options.scale = NULL; options.step = NULL;
+    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);
+    work = mxCalloc(work_len, sizeof(double));
+    memcpy(mxGetPr(x), mxGetPr(in[2]), n * sizeof(double));
+    context.handle = mxDuplicateArray(in[1]);
+    context.size = n;
+    status = rm_roots_solve_system(rm_system_callback, &context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);
+    mxFree(work); mxDestroyArray(context.handle);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = copy_rm_roots_system_result(&result);
+    mxAddField(out[1], "x"); mxSetField(out[1], 0, "x", x);
+    mxAddField(out[1], "fx"); mxSetField(out[1], 0, "fx", fx);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_solve_system_with_jacobian(int count, const mxArray **in, mxArray **out) {
+    rm_system_context context = {NULL, NULL, 0, 0};
+    rm_roots_system_result result = {0}; rm_roots_error detail;
+    rm_roots_system_options options;
+    int32_t status;
+    uint32_t n;
+    uint32_t work_len;
+    mxArray *x, *fx; double *work;
+    rm_require(count == 7, "Wrong system argument count");
+    rm_require(mxIsClass(in[1], "function_handle"), "Expected function handle");
+    rm_require(mxIsClass(in[2], "function_handle"), "Expected Jacobian handle");
+    rm_require(mxIsDouble(in[3]) && !mxIsComplex(in[3]), "Expected real double start vector");
+    n = (uint32_t)mxGetNumberOfElements(in[3]);
+    work_len = rm_roots_system_work_len(n);
+    rm_require(work_len > 0, "System size must be 1 to 50");
+    options.f_tol = rm_scalar(in[4]); options.x_tol = rm_scalar(in[5]);
+    options.max_evals = rm_integer(in[6]); options.scale = NULL; options.step = NULL;
+    x = mxCreateDoubleMatrix(n, 1, mxREAL); fx = mxCreateDoubleMatrix(n, 1, mxREAL);
+    work = mxCalloc(work_len, sizeof(double));
+    memcpy(mxGetPr(x), mxGetPr(in[3]), n * sizeof(double));
+    context.handle = mxDuplicateArray(in[1]);
+    context.jacobian = mxDuplicateArray(in[2]);
+    context.size = n;
+    status = rm_roots_solve_system_with_jacobian(rm_system_callback, rm_system_jacobian_callback, &context, n, mxGetPr(x), mxGetPr(fx), &options, work, work_len, &result, &detail);
+    mxFree(work); mxDestroyArray(context.handle);
+    mxDestroyArray(context.jacobian);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = copy_rm_roots_system_result(&result);
+    mxAddField(out[1], "x"); mxSetField(out[1], 0, "x", x);
+    mxAddField(out[1], "fx"); mxSetField(out[1], 0, "fx", fx);
+    out[2] = copy_rm_roots_error(&detail);
+}
+const rm_entry rm_system_table[] = {
+    {"solve_system", "system", invoke_solve_system},
+    {"solve_system_with_jacobian", "system", invoke_solve_system_with_jacobian},
+    {NULL, NULL, NULL}
+};
+static void invoke_sturm_count_real_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    uint32_t value = 0;
+    status = rm_roots_count_real_roots(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_count_positive_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    uint32_t value = 0;
+    status = rm_roots_count_positive_roots(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_count_negative_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    uint32_t value = 0;
+    status = rm_roots_count_negative_roots(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_sign_changes(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    uint32_t value = 0;
+    status = rm_roots_sign_changes(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_has_multiple_root(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    int32_t value = 0;
+    status = rm_roots_has_multiple_root(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_root_bound(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    double value = 0;
+    status = rm_roots_root_bound(c0, n0, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number(value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_count_real_roots_rational(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL; size_t n1 = 0; const int64_t *c1 = NULL;
+    rm_require(count == 3, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    c1 = rm_int64_array(in[2], &n1);
+    uint32_t value = 0;
+    status = rm_roots_count_real_roots_rational(c0, n0, c1, n1, &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_count_real_roots_in(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 6, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    uint32_t value = 0;
+    status = rm_roots_count_real_roots_in(c0, n0, rm_int64_scalar(in[2]), rm_int64_scalar(in[3]), rm_int64_scalar(in[4]), rm_int64_scalar(in[5]), &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_count_real_roots_in_rational(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL; size_t n1 = 0; const int64_t *c1 = NULL;
+    rm_require(count == 7, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    c1 = rm_int64_array(in[2], &n1);
+    uint32_t value = 0;
+    status = rm_roots_count_real_roots_in_rational(c0, n0, c1, n1, rm_int64_scalar(in[3]), rm_int64_scalar(in[4]), rm_int64_scalar(in[5]), rm_int64_scalar(in[6]), &value, &detail);
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_number((double)value, mxDOUBLE_CLASS) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_isolate_real_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    double pairs[62] = {0}; double lo[31] = {0}; double hi[31] = {0}; size_t found = 0;
+    status = rm_roots_isolate_real_roots(c0, n0, pairs, 31, &found, &detail);
+    for (size_t i = 0; i < found && i < 31; ++i) { lo[i] = pairs[2 * i]; hi[i] = pairs[2 * i + 1]; }
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_pairs(lo, hi, found < 31 ? found : 31) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_refine_real_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 4, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    size_t m = mxGetM(in[2]); size_t i0; const double *iv = mxGetPr(in[2]);
+    double *pairs; rm_roots_refined *refined; double *a; double *b; size_t found = 0;
+    rm_require(mxIsDouble(in[2]) && !mxIsComplex(in[2]) && mxGetN(in[2]) == 2, "Expected an m-by-2 matrix");
+    pairs = (double *)mxMalloc((2 * m + 2) * sizeof(double));
+    refined = (rm_roots_refined *)mxMalloc((m + 1) * sizeof(rm_roots_refined));
+    for (i0 = 0; i0 < m; ++i0) { pairs[2 * i0] = iv[i0]; pairs[2 * i0 + 1] = iv[i0 + m]; }
+    status = rm_roots_refine_real_roots(c0, n0, pairs, m, rm_scalar(in[3]), refined, m + 1, &found, &detail);
+    a = (double *)mxMalloc((found + 1) * sizeof(double));
+    b = (double *)mxMalloc((found + 1) * sizeof(double));
+    for (size_t i = 0; i < found; ++i) { a[i] = refined[i].root; b[i] = refined[i].width; }
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_pairs(a, b, found) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+static void invoke_sturm_real_roots(int count, const mxArray **in, mxArray **out) {
+    rm_roots_error detail = {0}; int32_t status; size_t n0 = 0;
+    const int64_t *c0 = NULL;
+    rm_require(count == 2, "Wrong argument count");
+    c0 = rm_int64_array(in[1], &n0);
+    rm_roots_refined refined[31]; double *a; double *b; size_t found = 0;
+    status = rm_roots_real_roots(c0, n0, refined, 31, &found, &detail);
+    a = (double *)mxMalloc((found + 1) * sizeof(double));
+    b = (double *)mxMalloc((found + 1) * sizeof(double));
+    for (size_t i = 0; i < found; ++i) { a[i] = refined[i].root; b[i] = refined[i].width; }
+    out[0] = mxCreateString(rm_roots_status_name(status));
+    out[1] = status == 0 ? rm_pairs(a, b, found) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    out[2] = copy_rm_roots_error(&detail);
+}
+const rm_entry rm_table_sturm[] = {
+    {"count_real_roots", "sturm", invoke_sturm_count_real_roots},
+    {"count_positive_roots", "sturm", invoke_sturm_count_positive_roots},
+    {"count_negative_roots", "sturm", invoke_sturm_count_negative_roots},
+    {"sign_changes", "sturm", invoke_sturm_sign_changes},
+    {"has_multiple_root", "sturm", invoke_sturm_has_multiple_root},
+    {"root_bound", "sturm", invoke_sturm_root_bound},
+    {"count_real_roots_rational", "sturm", invoke_sturm_count_real_roots_rational},
+    {"count_real_roots_in", "sturm", invoke_sturm_count_real_roots_in},
+    {"count_real_roots_in_rational", "sturm", invoke_sturm_count_real_roots_in_rational},
+    {"isolate_real_roots", "sturm", invoke_sturm_isolate_real_roots},
+    {"refine_real_roots", "sturm", invoke_sturm_refine_real_roots},
+    {"real_roots", "sturm", invoke_sturm_real_roots},
     {NULL, NULL, NULL}
 };

@@ -22,6 +22,14 @@ def test_package() -> None:
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
+    # `Stop` is the Python enum of the package, re-exported by the stub.
+    declarations |= {
+        alias.asname: node
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.asname
+    }
     for name in dir(native):
         if name.startswith("_") or inspect.ismodule(getattr(native, name)):
             continue

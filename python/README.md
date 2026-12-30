@@ -1,6 +1,6 @@
 # pyrmathroots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. `pyrmathroots` gives you this library in Python. You need no knowledge of Rust.
 
@@ -16,6 +16,12 @@ Wheels (ready-made packages) are built for these platforms:
 - Linux x86_64 and aarch64 (manylinux)
 - macOS x86_64 and arm64
 - Windows x86_64
+
+| Platform | Package | State |
+|---|---|---|
+| Linux, macOS, Windows (listed above) | Wheel | On PyPI |
+| Other systems with Rust (for example FreeBSD, riscv64, ppc64le) | Source package | On PyPI |
+| Free-threaded Python 3.14t | Wheel for each interpreter | Built by the workflow, not on PyPI yet |
 
 A wheel has no runtime dependency. Import the package with this line:
 
@@ -407,7 +413,32 @@ Options(xtol=1.9999999920083944e-12, rtol=4.76837158203125e-07, max_iter=100)
 
 - **Method:** It returns fixed values.
 
-Not in this language: attach_derivative
+### Real root count and isolation
+
+- **In plain words:** These functions count the real roots of a polynomial with whole-number coefficients and find each root.
+- **Call:** `count_real_roots(c)`, `count_positive_roots(c)`, `count_negative_roots(c)`, `sign_changes(c)`, `has_multiple_root(c)`, `root_bound(c)`, `count_real_roots_rational(num, den)`, `count_real_roots_in(c, a, b)`, `count_real_roots_in_rational(num, den, a, b)`, `isolate_real_roots(c)`, `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`.
+- **Inputs:** `c` is a list of int, constant term first, degree 30 at most. The input has no unit. The ends `a` and `b` are pairs `(numerator, denominator)`.
+- **Result:** The counts are int. `isolate_real_roots` gives a list of `(lo, hi)` intervals. `refine_real_roots` and `real_roots` give a list of `(root, width)` pairs. The roots have the unit of x.
+- **Errors:** `InvalidInputError` for an empty list or a degree above 30. `OverflowError` when the exact arithmetic overflows. A count is never wrong.
+- **Example:**
+
+```python
+import pyrmathroots as r
+
+print(r.count_real_roots([1, -3, 0, 1]))
+print(r.real_roots([1, -3, 0, 1])[0][0])
+```
+
+The output is:
+
+```text
+3
+-1.8793852415718169
+```
+
+- **Method:** Sturm's theorem with exact integer arithmetic.
+
+Not in this language: attach_derivative, sturm_sequence, square_free_part (their results are 128-bit integers, which the C library does not carry).
 
 ## Errors
 
@@ -459,6 +490,33 @@ The references are 60-digit mpmath bisection, and SciPy 1.16.3 `brentq` and `tom
 Every reported error is in its test tolerance.
 This is not an accuracy guarantee for all inputs.
 Read the [validation report](https://github.com/ricemath/ricemath-roots/blob/main/docs/validation-report.json).
+
+## Build it yourself
+
+Some sites install only what they build from source, on machines with no internet.
+Each release has a source package (`pyrmathroots-<version>.tar.gz`) on PyPI.
+It holds the source of every Rust crate that the build needs, in `cargo-vendor/`, and a `.cargo/config.toml` that points to it.
+
+You need:
+
+- Rust 1.85 or newer (`rustc` and `cargo`), and a C linker (`cc`).
+- `maturin` 1.7 or newer, and `pip`.
+
+Build and install with no internet:
+
+```bash
+tar -xzf pyrmathroots-<version>.tar.gz
+export CARGO_NET_OFFLINE=true
+pip install --no-index --no-build-isolation pyrmathroots-<version>.tar.gz
+```
+
+`--no-build-isolation` needs the `maturin` Python module in the environment.
+If you only have the `maturin` program, run `maturin build --release --offline` in the unpacked folder, then `pip install --no-index` the wheel.
+
+To compare the result with the replay, run the replay script from the source repository on the installed package:
+`python python/tests/wheel_replay.py <repository> results.tsv <catalog library>`.
+It compares each result with the catalog and reports a difference.
+The file `VENDORED-CRATES.txt` in the package lists the vendored crates, and each crate folder has its licence texts.
 
 ## Release notes
 

@@ -62,3 +62,9 @@ func Example_errors() {
 	// f(3) = 7, f(4) = 14
 	// no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
 }
+
+func ExampleCountRealRoots() {
+	n, err := roots.CountRealRoots([]int64{1, -3, 0, 1}) // x^3 - 3x + 1, constant term first
+	fmt.Println(n, err)
+	// Output: 3 <nil>
+}

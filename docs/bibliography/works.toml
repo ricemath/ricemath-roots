@@ -1,0 +1,79 @@
+# One table for each work. See docs/bibliography/README.md for the form.
+
+[brent1973]
+kind = "book"
+authors = ["Brent, R. P."]
+title = "Algorithms for Minimization Without Derivatives"
+year = 1973
+publisher = "Prentice-Hall"
+checked = "no (read in a scan of the author's book, https://maths-people.anu.edu.au/~brent/pd/rpb011i.pdf, 2026-12-25; chapter 4, section 2, pages 48-51)"
+
+[chandrupatla1997]
+kind = "paper"
+authors = ["Chandrupatla, T. R."]
+title = "A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives"
+year = 1997
+container = "Advances in Engineering Software"
+volume = "28"
+issue = "3"
+pages = "145-149"
+doi = "10.1016/s0965-9978(96)00051-8"
+checked = "Crossref register, 2026-12-25 (publication data only; the paper was not read)"
+
+[ridders1979]
+kind = "paper"
+authors = ["Ridders, C."]
+title = "A new algorithm for computing a single root of a real continuous function"
+year = 1979
+container = "IEEE Transactions on Circuits and Systems"
+volume = "26"
+issue = "11"
+pages = "979-980"
+doi = "10.1109/tcs.1979.1084580"
+checked = "Crossref register, 2026-12-25 (publication data only; the paper was not read)"
+
+[oliveira2020]
+kind = "paper"
+authors = ["Oliveira, I. F. D.", "Takahashi, R. H. C."]
+title = "The ITP method (title as given in spec/itp.yaml; volume, pages and doi not checked)"
+year = 2020
+container = "ACM Transactions on Mathematical Software"
+checked = "no"
+
+[scipy1_16_3]
+kind = "code"
+authors = ["SciPy developers"]
+title = "SciPy 1.16.3 (BSD-3-Clause), scipy.optimize"
+year = 2025
+checked = "no (the source text was read for behaviour; see PROVENANCE.md)"
+
+[aberth-wikipedia]
+kind = "web"
+authors = ["Wikipedia contributors"]
+title = "Aberth method"
+checked = "no (quoted by a planning task, read 2026-12-24)"
+
+[plan2026]
+kind = "report"
+authors = ["ricemath-roots project"]
+title = "Plan and task texts of the project (domains/num-numerics-core.md and the seed brief)"
+year = 2026
+checked = "no"
+
+[alefeld1995]
+kind = "paper"
+authors = ["Alefeld, G. E.", "Potra, F. A.", "Shi, Y."]
+title = "Algorithm 748: enclosing zeros of continuous functions"
+year = 1995
+container = "ACM Transactions on Mathematical Software"
+volume = "21"
+issue = "3"
+pages = "327-344"
+doi = "10.1145/210089.210111"
+checked = "Crossref register, 2026-12-25 (publication data only; the paper was not read)"
+
+[sturm-wikipedia]
+kind = "web"
+authors = ["Wikipedia contributors"]
+title = "Sturm's theorem"
+checked = "no (read on 2026-12-24 for the statement only, via the project's real-root-count and isolation method text; every result is proved in docs/methods/sturm.md)"

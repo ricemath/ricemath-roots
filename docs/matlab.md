@@ -1,6 +1,6 @@
 # ricemath-roots, for MATLAB and Octave
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it.
 
@@ -34,7 +34,7 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-roots');
 ```
 
-  `out_dir` must be a new folder outside the repository. The file is `ricemath-roots-0.1.2.tar.gz`. Build it again for each platform and each Octave version. To remove it, run `pkg uninstall -local ricemath-roots`.
+  `out_dir` must be a new folder outside the repository. The file is `ricemath-roots-0.2.0.tar.gz`. Build it again for each platform and each Octave version. To remove it, run `pkg uninstall -local ricemath-roots`.
 
 - **MATLAB, on Linux.** Build the same C library first. Then run this at the MATLAB prompt, from the repository root:
 
@@ -98,6 +98,30 @@ brent: status=1 (no_sign_change) f(lo)=2 f(hi)=2
 | [`expand_bracket`](#expand_bracket) | Looks for an interval with a sign change | `b = ricemath.roots.expand_bracket(f, a, b, factor, max_steps)` |
 | [`default_options`](#default_options) | The standard settings | `o = ricemath.roots.default_options()` |
 | [`version`](#version) | The version of the core library | `v = ricemath.roots.version()` |
+
+| [`solve_system`](#solve_system) | Solves a system of equations without a Jacobian | `[x, fx, info] = ricemath.roots.solve_system(f, x0, opts)` |
+| [`solve_system_with_jacobian`](#solve_system_with_jacobian) | Solves a system of equations with the slopes | `[x, fx, info] = ricemath.roots.solve_system_with_jacobian(f, jac, x0, opts)` |
+
+The `_f32` twins of the C library are not in this language: MATLAB and Octave use doubles only.
+
+### `solve_system`
+
+- **In plain words:** Finds a point where all equations are 0, for 1 to 50 equations in as many unknowns.
+- **Call:** `[x, fx, info] = ricemath.roots.solve_system(f, x0)` or `ricemath.roots.solve_system(f, x0, opts)`.
+- **Inputs:** `f`, a function handle that takes a column vector of `n` values and returns a real column of `n` values. `x0`, a real column vector of `n` start values. `opts`, optional, a struct with `f_tol`, `x_tol` and `max_evals`; without it the system defaults are used.
+- **Result:** `x`, the solution; `fx`, the residual vector; `info`, a struct with the stop reason (`info.stop`) and the counts.
+- **Errors:** `ricemath:roots:invalid_input` for a non-handle `f`, a bad start vector or bad options; an error from `f` is rethrown; `ricemath:roots:<status>` when the solver stops without a root.
+- **Example:** `[x, fx] = ricemath.roots.solve_system(@(v) [v(1)^2 + v(2)^2 - 4; v(1)*v(2) - 1], [2; 0])`.
+- **Method:** Powell dogleg with Broyden updates.
+
+### `solve_system_with_jacobian`
+
+- **In plain words:** The same as `solve_system`, for the case that you can give the slopes of all equations.
+- **Call:** `[x, fx, info] = ricemath.roots.solve_system_with_jacobian(f, jac, x0, opts)`.
+- **Inputs:** `f` and `x0` as for `solve_system`. `jac`, a function handle that returns the `n`-by-`n` matrix of slopes at `x`.
+- **Result:** As for `solve_system`.
+- **Errors:** As for `solve_system`; `jac` must return a real `n`-by-`n` matrix, or the call fails with `ricemath:roots:callback_result`.
+- **Method:** Powell dogleg with the given slopes.
 
 Not in this language: attach_derivative
 
@@ -240,6 +264,82 @@ The settings in `opts` are the struct fields `xtol`, `rtol` and `max_iter`. Both
 - **Example:** `b = ricemath.roots.expand_bracket(@(x) x.^2 - 2, 0, 1, 2, 8)` gives `b.lo` = -0.5, `b.hi` = 1.5 and `b.evaluations` = 4, as the Quick start shows.
 - **Method:** Widening about a fixed centre: each step multiplies the width by `factor`.
 
+### Real root count and isolation
+
+These functions work on a polynomial with whole-number coefficients (constant term first, degree 30 at most). They have no unit for the coefficients. Roots and interval ends have the unit of x. All of them are in the package `ricemath.roots`.
+
+- `count_real_roots`: the distinct real roots, as a whole number. The plain call comes first: `ricemath.roots.count_real_roots([1 -3 0 1])` gives `3`.
+- `count_positive_roots`, `count_negative_roots` and `sign_changes`: whole numbers. Call them as `f(c)`.
+- `has_multiple_root`: true when a root repeats. Call it as `has_multiple_root(c)`.
+- `root_bound`: a number B so that every real root is in [-B, B]. Call it as `root_bound(c)`.
+- `count_real_roots_rational`: the roots of num/den. Call it as `count_real_roots_rational(num, den)`.
+- `count_real_roots_in`: the roots in (a, b]; a and b are `[numerator denominator]`. Call it as `count_real_roots_in(c, a, b)`.
+- `count_real_roots_in_rational`: the same for num/den. Call it as `count_real_roots_in_rational(num, den, a, b)`.
+- `isolate_real_roots`: a matrix with one row `[lo hi]` for each root, in increasing order. Call it as `isolate_real_roots(c)`.
+- `refine_real_roots` and `real_roots`: a matrix with one row `[root width]` for each root. Call them as `refine_real_roots(c, intervals, tolerance)` and `real_roots(c)`.
+
+Errors: the identifier `ricemath:roots:invalid_input` for an empty list, a degree above 30 or a value that is not whole; `ricemath:roots:overflow` when the exact arithmetic overflows (a count is never wrong).
+
+```matlab
+disp(ricemath.roots.count_real_roots([1 -3 0 1]))
+```
+
+```text
+     3
+```
+
+Not in MATLAB and Octave: `sturm_sequence` and `square_free_part`. The C library does not export them, because their results are 128-bit integers.
+
+### `quadratic_roots`
+
+- **In plain words:** Finds both roots of a quadratic, real or complex.
+- **Call:** `z = ricemath.roots.quadratic_roots(a, b, c)`. Give `single` numbers for single precision.
+- **Inputs:** Three real scalars of one class: the coefficients of `a x^2 + b x + c`. `a` is not 0. The unit of the roots is the unit of `x`.
+- **Result:** A 1x2 complex row of the same class.
+- **Errors:** The call throws `ricemath:roots:invalid_input` when `a` is 0 or a value is not finite. The message holds the reason.
+- **Example:** `z = ricemath.roots.quadratic_roots(1, 0, 1)` gives `z = [0 + 1i, 0 - 1i]` up to the order, so `sort(imag(z))` is `[-1 1]`.
+- **Method:** The closed form, with care against cancellation.
+
+### `cubic_roots`
+
+- **In plain words:** Finds all three roots of a cubic, real or complex.
+- **Call:** `z = ricemath.roots.cubic_roots(a, b, c, d)`.
+- **Inputs:** Four real scalars of one class: the coefficients of `a x^3 + b x^2 + c x + d`. `a` is not 0.
+- **Result:** A 1x3 complex row of the same class.
+- **Errors:** `ricemath:roots:invalid_input` when `a` is 0 or a value is not finite.
+- **Example:** `z = ricemath.roots.cubic_roots(1, 0, 0, -1)` gives the cube roots of 1; `max(real(z))` is 1.
+- **Method:** A closed form with a Newton step to polish the roots.
+
+### `polynomial_roots`
+
+- **In plain words:** Finds all roots of a polynomial of any degree, real and complex, at the same time.
+- **Call:** `[z, sweeps] = ricemath.roots.polynomial_roots(c)` or `ricemath.roots.polynomial_roots(c, max_iter)`.
+- **Inputs:** `c`, a real vector with the constant term first (at least 2 values, the last is not 0). `max_iter`, a whole number of at least 1 (default 100).
+- **Result:** A complex row of `numel(c) - 1` roots, and the number of sweeps.
+- **Errors:** `ricemath:roots:invalid_input` for a NaN or infinite coefficient or a 0 leading coefficient; `ricemath:roots:iteration_limit` when `max_iter` sweeps are not enough.
+- **Example:** `z = ricemath.roots.polynomial_roots([-2 0 1])` gives `sort(real(z))` = `[-1.4142 1.4142]`.
+- **Method:** The Aberth-Ehrlich iteration.
+
+### `polynomial_root_errors`
+
+- **In plain words:** Gives, for each root, a bound for the distance to the nearest true root. Use it after `polynomial_roots`.
+- **Call:** `b = ricemath.roots.polynomial_root_errors(c, z)`.
+- **Inputs:** `c` as for `polynomial_roots`, and `z`, a vector of `numel(c) - 1` roots of the same class.
+- **Result:** A real row with one bound for each root.
+- **Errors:** `ricemath:roots:invalid_input` when the counts do not match or a value is not finite.
+- **Example:** `b = ricemath.roots.polynomial_root_errors([-2 0 1], ricemath.roots.polynomial_roots([-2 0 1]))` gives two small positive numbers.
+- **Method:** A bound from the value of the polynomial and the product of the distances to the other roots.
+
+### `polynomial_roots_work_len`
+
+- **In plain words:** Tells how much work memory the C library needs for a degree. The MATLAB functions allocate it for you; the function is here for completeness.
+- **Call:** `n = ricemath.roots.polynomial_roots_work_len(degree)`.
+- **Inputs:** `degree`, a whole number of at least 0.
+- **Result:** A number of elements.
+- **Errors:** `ricemath:roots:invalid_input` when `degree` is not a whole number.
+- **Example:** `ricemath.roots.polynomial_roots_work_len(4)` gives 15.
+- **Method:** A fixed formula.
+
 ### `default_options`
 
 - **In plain words:** Gives you the standard settings. Use it when you have no special need. You can change one field after that.
@@ -302,7 +402,7 @@ The project compared the results of every solver, in `double` and in `single`, w
 
 Newest first. This list holds only what a user of MATLAB and Octave can see. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-roots/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the C library gives the details of an error. The MATLAB error struct uses these details (the fields in the table above).
+- **0.2.0:** the package version is 0.2.0. New functions: polynomial roots, count and isolation of real roots, and solvers for systems of equations. The C library gives the details of an error, and the MATLAB error struct uses them (the fields in the table above).
 - **0.1.2 (2026-12-14):** the package version is 0.1.2. No change to the functions or their results.
 - **0.1.1:** the package version is 0.1.1. It is in this repository only, in no package registry.
 - **0.1.0 (Rust crate, 2026-12-08):** the first release of the core. It has bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton, Halley and bracket expansion, for f32 and f64.

@@ -16,6 +16,7 @@ The `go/` directory holds `roots`, a pure Go port of every solver of the Rust cr
 | 7 | `Newton`, `Halley` and `ExpandBracket` | done |
 | 8 | This document, the checked example and the README line | done |
 | 9 | cgo package | done |
+| 10 | `SolveSystem` and `SolveSystemWithJacobian` | done |
 
 ## Use
 
@@ -42,6 +43,11 @@ go get ricemath.com/roots@latest
 | `newton` | `Newton` |
 | `halley` | `Halley` |
 | `expand_bracket` | `ExpandBracket` |
+| `system::solve_system`, `system::solve_system_with_jacobian` | `SolveSystem`, `SolveSystemWithJacobian` |
+| `SystemOptions`, `SystemRoot`, `SystemStop` | `SystemOptions[T]`, `SystemRoot[T]`, `SystemStop` |
+| `polynomial::quadratic_roots`, `polynomial::cubic_roots` | `QuadraticRoots`, `CubicRoots` |
+| `polynomial::polynomial_roots`, `polynomial::polynomial_root_errors`, `polynomial::polynomial_roots_work_len` | `PolynomialRoots`, `PolynomialRootErrors`, `PolynomialRootsWorkLen` |
+| `Complex`, `SmallRoots` | `Complex[T]` (`Re`, `Im`), `SmallRoots[T]` (slices `Re`, `Im`) |
 | `Options`, `Options::default()` | `Options[T]`, `DefaultOptions[T]()` |
 | `Root` | `Root[T]` |
 | `Bracket` | `Bracket[T]` |
@@ -124,6 +130,80 @@ counted true
 true
 f(3) = 7, f(4) = 14
 no sign change in the bracket [3, 4]: f(lo) = 7, f(hi) = 14
+```
+
+## Systems of equations
+
+`SolveSystem` and `SolveSystemWithJacobian` find the root of n equations in n unknowns, with n from 1 to 50.
+They are ports of `ricemath_roots::system`. `MaxUnknowns` is 50. `WorkLen(n)` gives `2 n^2 + 11 n`; the Go code allocates
+its own work memory, so you do not need it. `SystemOptions[T]` has `FTol`, `XTol`, `MaxEvals`, `Scale` and `Step`;
+`DefaultSystemOptions[T]()` gives the defaults of the Rust crate. The result is a `SystemRoot[T]` with `X`, `F`, `Stop`,
+`Residual`, `Iterations`, `Evaluations`, `JacobianEvaluations` and `Condition`. `Stop` is `SystemResidual`, `SystemStep`,
+`SystemNoProgress` or `SystemEvaluationLimit`. Your function `f(x, out []T) bool` fills `out` and returns `false` for a
+point that is not allowed. The errors are `ErrInvalidInput` and `ErrNonFiniteValue`, as for the other solvers. The package is pure Go, so a
+callback never crosses a C call. A panic in your callback is yours: the package does not catch it.
+
+The example is the marked part of `go/system_test.go`. `go test` keeps it equal to this document.
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystem(f, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
+```
+
+## All roots of a polynomial
+
+These functions are ports of `ricemath_roots::polynomial`. They find the real and complex roots of a polynomial with real coefficients.
+The plain call comes first: `QuadraticRoots(a, b, c)` and `CubicRoots(a, b, c, d)` take the usual names, `a` is the leading coefficient. They return a
+`SmallRoots[T]` with the slices `Re` and `Im`. `PolynomialRoots(coefficients, roots, work, opts)` takes the coefficients with the constant term first
+(ascending powers), at least 2 values, all finite, the last one not 0. `roots` is a slice of `Complex[T]` with `len(coefficients)-1` elements. `work` has at least
+`PolynomialRootsWorkLen(degree)` values (`3 * (degree + 1)`). It returns the number of sweeps. Only `opts.MaxIter` is read.
+`PolynomialRootErrors(coefficients, roots, errors)` fills `errors` with a bound of the distance of each root to the nearest true root.
+The unit of a root is the unit of `x`. The errors are `ErrInvalidInput` (a wrong length, a value that is not finite, `a = 0`) and
+`ErrIterationLimit` (a root did not stop within `MaxIter` sweeps). The package is pure Go, so a callback never crosses a C call (these functions take no callback).
+
+The example is the marked part of `go/polynomial_test.go`. `go test` keeps it equal to this document.
+
+```go
+// x^2 - 3x + 2 = 0, then x^2 + 2x + 5 = 0 (constant term first).
+q, err := roots.QuadraticRoots(1.0, -3.0, 2.0)
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("%.1f %.1f\n", q.Re[0], q.Re[1])
+c := []float64{5, 2, 1}
+z := make([]roots.Complex[float64], len(c)-1)
+work := make([]float64, roots.PolynomialRootsWorkLen(len(c)-1))
+if _, err := roots.PolynomialRoots(c, z, work, roots.DefaultOptions[float64]()); err != nil {
+	fmt.Println("error:", err)
+	return
+}
+for _, r := range z {
+	fmt.Printf("%.6f %+.6fi\n", r.Re, r.Im)
+}
+```
+
+```text
+1.0 2.0
+-1.000000 +2.000000i
+-1.000000 -2.000000i
 ```
 
 ## cgo package

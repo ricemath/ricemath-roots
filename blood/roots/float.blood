@@ -1,0 +1,46 @@
+/// Number helpers with the rules of `src/float.rs`.
+namespace ricemath_roots
+
+priv fn least(a: f64, b: f64) -> f64 { if a.is_nan() || b < a { b } else { a } }
+
+priv fn greatest(a: f64, b: f64) -> f64 { if a.is_nan() || b > a { b } else { a } }
+
+// The second form is for a sum that overflows.
+priv fn midpoint(a: f64, b: f64) -> f64 {
+    let m = (a + b) * 0.5
+    if m.is_finite() { m } else { a * 0.5 + b * 0.5 }
+}
+
+priv fn opposite_signs(a: f64, b: f64) -> bool { (a < 0.0 && b > 0.0) || (a > 0.0 && b < 0.0) }
+
+// The next number up; NaN and infinity stay as they are.
+priv fn next_up(x: f64) -> f64 {
+    if x.is_nan() || x == std.f64.INFINITY { return x }
+    if x == 0.0 { return std.f64.from_bits(1) }
+    let bits = x.to_bits()
+    std.f64.from_bits(if x > 0.0 { bits + 1 } else { bits - 1 })
+}
+
+priv fn next_down(x: f64) -> f64 { -next_up(-x) }
+
+priv fn least_f32(a: f32, b: f32) -> f32 { if a.is_nan() || b < a { b } else { a } }
+
+priv fn greatest_f32(a: f32, b: f32) -> f32 { if a.is_nan() || b > a { b } else { a } }
+
+// The second form is for a sum that overflows.
+priv fn midpoint_f32(a: f32, b: f32) -> f32 {
+    let m = (a + b) * 0.5
+    if m.is_finite() { m } else { a * 0.5 + b * 0.5 }
+}
+
+priv fn opposite_signs_f32(a: f32, b: f32) -> bool { (a < 0.0 && b > 0.0) || (a > 0.0 && b < 0.0) }
+
+// The next number up; NaN and infinity stay as they are.
+priv fn next_up_f32(x: f32) -> f32 {
+    if x.is_nan() || x == std.f32.INFINITY { return x }
+    if x == 0.0 { return std.f32.from_bits(1) }
+    let bits = x.to_bits()
+    std.f32.from_bits(if x > 0.0 { bits + 1 } else { bits - 1 })
+}
+
+priv fn next_down_f32(x: f32) -> f32 { -next_up_f32(-x) }

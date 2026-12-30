@@ -215,7 +215,7 @@ solver_tests!(halley_cases, halley, d2, |v: (f64, f64, f64)| v);
 
 #[test]
 fn halley_refuses_invalid_second_derivatives_and_singular_correction() {
-    for d2 in [f64::NAN, f64::INFINITY, -2.0] {
+    for d2 in [f64::NAN, f64::INFINITY] {
         let mut calls = Vec::new();
         let r = halley(
             |x: f64| {
@@ -231,4 +231,24 @@ fn halley_refuses_invalid_second_derivatives_and_singular_correction() {
         assert!((r.root - 1.0).abs() < 1e-11);
         assert_eq!(calls[3], 1.5);
     }
+}
+
+#[test]
+fn halley_takes_the_newton_step_when_the_correction_is_not_valid() {
+    // Given f = x - 1 with f'' = -2 at x = 0, adj = 1 (|adj| >= 1), when halley makes the next
+    // point, then it is the Newton step x = 1.
+    let mut calls = Vec::new();
+    let r = halley(
+        |x: f64| {
+            calls.push(x);
+            (x - 1.0, 1.0, -2.0)
+        },
+        0.0,
+        3.0,
+        0.0,
+        &Options::default(),
+    )
+    .unwrap();
+    assert!((r.root - 1.0).abs() < 1e-11);
+    assert_eq!(calls[3], 1.0);
 }

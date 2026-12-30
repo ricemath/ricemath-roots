@@ -1,3 +1,4 @@
+/** @typedef {{simd?: 'auto' | 'off' | 'on', simdSource?: BufferSource | WebAssembly.Module}} LoadOptions */
 /** @typedef {{xtol?: number, rtol?: number, maxIter?: number}} Options */
 /** @typedef {{root: number, value: number, lo: number, hi: number,
  * iterations: number, evaluations: number, stop: string}} Root */
@@ -18,11 +19,39 @@
  * @property {(f: FnD2, a: number, b: number, x0: number, options?: Options) => Root} halley
  * @property {(f: Fn, a: number, b: number, factor: number, maxSteps: number) => Bracket} expandBracket
  */
-/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers}} Roots */
+/** @typedef {{re: number[], im: number[]}} PolynomialRoots Roots as real and imaginary parts. */
+/** @typedef {{re: number[], im: number[], sweeps: number}} PolynomialResult */
+/** @typedef {(x: number[]) => ArrayLike<number> | null | false} SystemFn */
+/** @typedef {{fTol?: number, xTol?: number, maxEvals?: number, scale?: ArrayLike<number>,
+ * step?: ArrayLike<number>}} SystemOptions */
+/** @typedef {{x: number[], f: number[], stop: string, residual: number, condition: number,
+ * iterations: number, evaluations: number, jacobianEvaluations: number}} SystemRoot */
+/** @typedef {{version: string, exports: WebAssembly.Exports, f64: Solvers, f32: Solvers,
+ * quadraticRoots: (a: number, b: number, c: number) => PolynomialRoots,
+ * cubicRoots: (a: number, b: number, c: number, d: number) => PolynomialRoots,
+ * polynomialRoots: (coefficients: ArrayLike<number>, options?: {maxIter?: number}) => PolynomialResult,
+ * polynomialRootErrors: (coefficients: ArrayLike<number>, re: ArrayLike<number>, im: ArrayLike<number>) => number[],
+ * polynomialRootsWorkLen: (degree: number) => number,
+ * systemWorkLen: (n: number) => number,
+ * countRealRoots: (c: Ints) => number, countPositiveRoots: (c: Ints) => number,
+ * countNegativeRoots: (c: Ints) => number, signChanges: (c: Ints) => number,
+ * countRealRootsIn: (c: Ints, aNum: Int, aDen: Int, bNum: Int, bDen: Int) => number,
+ * countRealRootsRational: (num: Ints, den: Ints) => number,
+ * countRealRootsInRational: (num: Ints, den: Ints, aNum: Int, aDen: Int, bNum: Int, bDen: Int) => number,
+ * hasMultipleRoot: (c: Ints) => boolean, rootBound: (c: Ints) => number,
+ * isolateRealRoots: (c: Ints) => {lo: number, hi: number}[],
+ * refineRealRoots: (c: Ints, intervals: {lo: number, hi: number}[], tolerance?: number) => {root: number, width: number}[],
+ * realRoots: (c: Ints) => {root: number, width: number}[],
+ * systemDefaults: () => {fTol: number, xTol: number, maxEvals: number},
+ * solveSystem: (f: SystemFn, x0: ArrayLike<number>, options?: SystemOptions) => SystemRoot,
+ * solveSystemWithJacobian: (f: SystemFn, jac: SystemFn, x0: ArrayLike<number>,
+ * options?: SystemOptions) => SystemRoot}} Roots */
 
+/** @typedef {bigint | number} Int A BigInt or a safe integer. */
+/** @typedef {ArrayLike<Int>} Ints Integer coefficients, constant term first. */
 /** @typedef {Fn | FnD1 | FnD2} Callback */
 /** @typedef {{thrown: boolean, error: unknown}} CallFrame */
-/** @typedef {(...args: number[]) => number} AbiFunction */
+/** @typedef {(...args: (number | bigint)[]) => number} AbiFunction */
 /** @typedef {WebAssembly.Exports & {
  * memory: WebAssembly.Memory,
  * rm_roots_wasm_status_name: AbiFunction,
@@ -33,7 +62,7 @@
 export const STATUS = Object.freeze({
   OK: 0, NO_SIGN_CHANGE: 1, NON_FINITE_VALUE: 2, INVALID_INPUT: 3,
   ITERATION_LIMIT: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
-  UNKNOWN_METHOD: 100,
+  OVERFLOW: 8, UNKNOWN_METHOD: 100,
 });
 
 /** A solver status, with a partial root when the iteration limit is reached. */
@@ -79,9 +108,24 @@ async function packagedBytes() {
 /**
  * Instantiate caller-supplied bytes or a compiled module; with no argument, the packaged module.
  * @param {BufferSource | WebAssembly.Module} [source] Module bytes or compiled module.
+ * @param {LoadOptions} [options] Optional SIMD candidate and selection override.
  * @returns {Promise<Roots>} Independent wrapper and callback table.
  */
-export async function load(source) {
+export async function load(source, options = {}) {
+  const mode = options.simd ?? 'auto';
+  if (!['auto', 'off', 'on'].includes(mode)) throw new TypeError('invalid simd option');
+  if (mode === 'on' && options.simdSource === undefined) {
+    throw new TypeError('simdSource is required to force SIMD128');
+  }
+  if (options.simdSource !== undefined && mode !== 'off') {
+    // () -> (): i32.const 0, i8x16.splat, drop. Validation requires SIMD128.
+    const supported = WebAssembly.validate(new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0,
+      10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
+    ]));
+    if (mode === 'on' && !supported) throw new Error('SIMD128 is not supported');
+    if (supported) source = options.simdSource;
+  }
   if (source === undefined) source = await packagedBytes();
   /** @type {Map<number, Callback>} */
   const callbacks = new Map();
@@ -218,6 +262,227 @@ export async function load(source) {
       },
     };
   };
+  /**
+   * Solves a system of n equations in n unknowns (1 to 50). The result has x, f, stop and the
+   * counters. A callback that returns null or false refuses the point; a callback that throws
+   * ends the run and the error is thrown here after the C call has returned.
+   * @param {boolean} withJacobian
+   * @param {SystemFn} f
+   * @param {SystemFn | null} jac
+   * @param {ArrayLike<number>} x0
+   * @param {SystemOptions} options
+   * @returns {SystemRoot}
+   */
+  const solveSystemWith = (withJacobian, f, jac, x0, options = {}) => {
+    const n = x0 === null || x0 === undefined ? 0 : x0.length;
+    if (!Number.isInteger(n) || n < 1 || n > 50) throw invalid();
+    const { scale, step, maxEvals } = options;
+    if (maxEvals !== undefined) checkCount(maxEvals);
+    for (const list of [scale, step]) {
+      if (list !== undefined && list.length !== n) throw invalid();
+    }
+    const ptr = /** @type {(i: number) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_ptr));
+    const view = (/** @type {number} */ i, /** @type {number} */ count) =>
+      new Float64Array(exports.memory.buffer, ptr(i) >>> 0, count);
+    view(0, n).set(Array.from(x0));
+    if (scale !== undefined) view(2, n).set(Array.from(scale));
+    if (step !== undefined) view(3, n).set(Array.from(step));
+    const systemCallback = (/** @type {number} */ kind) => {
+      const fn = kind === 1 ? jac : f;
+      const value = /** @type {SystemFn} */ (fn)(Array.from(view(4, n)));
+      if (value === null || value === undefined || value === false) return 0;
+      const need = kind === 1 ? n * n : n;
+      if (typeof value !== 'object' || value.length !== need) {
+        throw new RangeError(`the system callback must return ${need} numbers`);
+      }
+      view(5, need).set(Array.from(value, Number));
+      return 1;
+    };
+    const call = (/** @type {number} */ handle) => /** @type {(...a: number[]) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_solve))(
+      withJacobian ? 1 : 0, handle, n,
+      options.fTol ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_f_tol))(),
+      options.xTol ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_x_tol))(),
+      maxEvals ?? /** @type {() => number} */ (
+        /** @type {unknown} */ (exports.rm_roots_wasm_system_default_max_evals))(),
+      scale === undefined ? 0 : 1, step === undefined ? 0 : 1);
+    const read = () => {
+      const base = ptr(6) >>> 0;
+      const [residual, condition] = new Float64Array(exports.memory.buffer, base, 2);
+      const [iterations, evaluations, jacobianEvaluations] =
+        new Uint32Array(exports.memory.buffer, base + 16, 3);
+      const [stop] = new Int32Array(exports.memory.buffer, base + 28, 1);
+      return { x: Array.from(view(0, n)), f: Array.from(view(1, n)),
+        stop: ['none', 'residual', 'step', 'no_progress', 'evaluation_limit'][stop],
+        residual, condition, iterations, evaluations, jacobianEvaluations };
+    };
+    return /** @type {SystemRoot} */ (/** @type {unknown} */ (
+      invoke(/** @type {Callback} */ (/** @type {unknown} */ (systemCallback)), call,
+        /** @type {() => Root} */ (/** @type {unknown} */ (read)))));
+  };
+  const systemDefaults = () => ({
+    fTol: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_f_tol))(),
+    xTol: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_x_tol))(),
+    maxEvals: /** @type {() => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_default_max_evals))(),
+  });
+  /** @param {string} name @returns {AbiFunction} */
+  const poly = (name) => /** @type {AbiFunction} */ (
+    /** @type {unknown} */ (exports[`rm_roots_wasm_${name}`]));
+  const polyView = (/** @type {number} */ i, /** @type {number} */ count) =>
+    new Float64Array(exports.memory.buffer, poly('poly_ptr')(i) >>> 0, count);
+  const polyRead = (/** @type {number} */ count) =>
+    ({ re: Array.from(polyView(1, count)), im: Array.from(polyView(2, count)) });
+  /** Throws RootsError for a status other than OK; status 4 carries the partial roots. */
+  const polyCheck = (/** @type {number} */ status, /** @type {number} */ count) => {
+    if (status === STATUS.OK) return;
+    const partial = status === STATUS.ITERATION_LIMIT ? polyRead(count) : null;
+    throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)),
+      /** @type {Root | null} */ (/** @type {unknown} */ (partial)));
+  };
+  const maxDegree = () => poly('poly_max_degree')();
+  const checkList = (/** @type {ArrayLike<number>} */ list, /** @type {number} */ least) => {
+    if (list === null || list === undefined || !Number.isInteger(list.length)
+      || list.length < least || list.length > maxDegree() + 1) throw invalid();
+  };
+  /** @param {ArrayLike<number>} list */
+  const putList = (list) => polyView(0, list.length).set(Array.from(list, Number));
+  /** @param {ArrayLike<number>} coefficients @param {{maxIter?: number}} [options] */
+  const polynomialRoots = (coefficients, options = {}) => {
+    checkList(coefficients, 2);
+    const maxIter = options.maxIter ?? 100;
+    checkCount(maxIter);
+    putList(coefficients);
+    const n = coefficients.length - 1;
+    polyCheck(poly('polynomial_roots')(coefficients.length, maxIter), n);
+    const sweeps = new Uint32Array(exports.memory.buffer, poly('poly_ptr')(4) >>> 0, 1)[0];
+    return { ...polyRead(n), sweeps };
+  };
+  /** @param {ArrayLike<number>} coefficients @param {ArrayLike<number>} re @param {ArrayLike<number>} im */
+  const polynomialRootErrors = (coefficients, re, im) => {
+    checkList(coefficients, 2);
+    const n = coefficients.length - 1;
+    if (re.length !== n || im.length !== n) throw invalid();
+    putList(coefficients);
+    polyView(1, n).set(Array.from(re, Number));
+    polyView(2, n).set(Array.from(im, Number));
+    polyCheck(poly('polynomial_errors')(coefficients.length), n);
+    return Array.from(polyView(3, n));
+  };
+  // Real root count and isolation (module `sturm`). Integers: BigInt or safe integer numbers.
+  const sturm = (/** @type {string} */ name) => /** @type {AbiFunction} */ (
+    /** @type {unknown} */ (exports[`rm_roots_wasm_sturm_${name}`]));
+  const sturmPtr = (/** @type {number} */ which) => sturm('ptr')(which) >>> 0;
+  /** @param {unknown} v @returns {bigint} */
+  const wholeNumber = (v) => {
+    if (typeof v === 'bigint') {
+      if (BigInt.asIntN(64, v) !== v) throw invalid();
+      return v;
+    }
+    if (typeof v !== 'number' || !Number.isSafeInteger(v)) throw invalid();
+    return BigInt(v);
+  };
+  /** @param {unknown} list @param {number} which @returns {number} */
+  const putInts = (list, which) => {
+    const array = /** @type {ArrayLike<unknown>} */ (list);
+    if (array === null || array === undefined || !Number.isInteger(array.length)
+      || array.length > 31) throw invalid();
+    const view = new BigInt64Array(exports.memory.buffer, sturmPtr(which), 31);
+    const values = Array.from(array, wholeNumber);
+    view.set(values);
+    return values.length;
+  };
+  const sturmCheck = (/** @type {number} */ status) => {
+    if (status !== STATUS.OK) {
+      throw new RootsError(status, text(exports.rm_roots_wasm_status_name(status)), null);
+    }
+  };
+  const sturmCount = () => new Uint32Array(exports.memory.buffer, sturmPtr(4), 1)[0];
+  const sturmCall = (/** @type {number} */ op, /** @type {ArrayLike<number | bigint>} */ c,
+    /** @type {ArrayLike<number | bigint> | null} */ den,
+    /** @type {unknown[]} */ ends) => {
+    const n = putInts(c, 0);
+    if (den !== null && putInts(den, 1) !== n) throw invalid();
+    const [an = 0n, ad = 1n, bn = 0n, bd = 1n] = ends.map(wholeNumber);
+    sturmCheck(sturm('count')(op, n, an, ad, bn, bd));
+    return sturmCount();
+  };
+  const sturmPairs = (/** @type {number} */ count) =>
+    new Float64Array(exports.memory.buffer, sturmPtr(2), 2 * count);
+  const readIntervals = () => {
+    const count = sturmCount();
+    const pairs = sturmPairs(count);
+    return Array.from({ length: count }, (_, i) => ({ lo: pairs[2 * i], hi: pairs[2 * i + 1] }));
+  };
+  const readRefined = () => {
+    const count = sturmCount();
+    const v = new Float64Array(exports.memory.buffer, sturmPtr(3), 2 * count);
+    return Array.from({ length: count }, (_, i) => ({ root: v[2 * i], width: v[2 * i + 1] }));
+  };
+  /** @param {ArrayLike<number | bigint>} c */
+  const isolateRealRoots = (c) => {
+    sturmCheck(sturm('isolate')(putInts(c, 0)));
+    return readIntervals();
+  };
+  /** @param {ArrayLike<number | bigint>} c @param {{lo: number, hi: number}[]} intervals @param {number} [tolerance] */
+  const refineRealRoots = (c, intervals, tolerance = 0) => {
+    if (!Array.isArray(intervals) || intervals.length > 30
+      || typeof tolerance !== 'number') throw invalid();
+    const n = putInts(c, 0);
+    const pairs = new Float64Array(exports.memory.buffer, sturmPtr(2), 60);
+    intervals.forEach(({ lo, hi }, i) => {
+      if (typeof lo !== 'number' || typeof hi !== 'number') throw invalid();
+      pairs[2 * i] = lo;
+      pairs[2 * i + 1] = hi;
+    });
+    sturmCheck(sturm('refine')(n, intervals.length, tolerance));
+    return readRefined();
+  };
   return { version: text(exports.rm_roots_wasm_version()), exports,
-    f64: solvers(false), f32: solvers(true) };
+    countRealRoots: (c) => sturmCall(0, c, null, []),
+    countPositiveRoots: (c) => sturmCall(1, c, null, []),
+    countNegativeRoots: (c) => sturmCall(2, c, null, []),
+    signChanges: (c) => sturmCall(3, c, null, []),
+    countRealRootsIn: (c, aNum, aDen, bNum, bDen) => sturmCall(4, c, null, [aNum, aDen, bNum, bDen]),
+    countRealRootsRational: (num, den) => sturmCall(5, num, den, []),
+    countRealRootsInRational: (num, den, aNum, aDen, bNum, bDen) =>
+      sturmCall(6, num, den, [aNum, aDen, bNum, bDen]),
+    hasMultipleRoot: (c) => {
+      sturmCheck(sturm('has_multiple_root')(putInts(c, 0)));
+      return new Int32Array(exports.memory.buffer, sturmPtr(6), 1)[0] !== 0;
+    },
+    rootBound: (c) => {
+      sturmCheck(sturm('root_bound')(putInts(c, 0)));
+      return new Float64Array(exports.memory.buffer, sturmPtr(5), 1)[0];
+    },
+    isolateRealRoots, refineRealRoots,
+    realRoots: (c) => {
+      sturmCheck(sturm('real_roots')(putInts(c, 0)));
+      return readRefined();
+    },
+    quadraticRoots: (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => {
+      polyCheck(poly('quadratic')(a, b, c), 2);
+      return polyRead(2);
+    },
+    cubicRoots: (/** @type {number} */ a, /** @type {number} */ b,
+      /** @type {number} */ c, /** @type {number} */ d) => {
+      polyCheck(poly('cubic')(a, b, c, d), 3);
+      return polyRead(3);
+    },
+    polynomialRoots, polynomialRootErrors,
+    polynomialRootsWorkLen: (/** @type {number} */ degree) => {
+      if (!Number.isInteger(degree) || degree < 1 || degree > 4294967294) throw invalid();
+      return poly('polynomial_work_len')(degree);
+    },
+    f64: solvers(false), f32: solvers(true),
+    systemWorkLen: (/** @type {number} */ n) => /** @type {(n: number) => number} */ (
+      /** @type {unknown} */ (exports.rm_roots_wasm_system_work_len))(n),
+    systemDefaults,
+    solveSystem: (f, x0, options) => solveSystemWith(false, f, null, x0, options),
+    solveSystemWithJacobian: (f, jac, x0, options) => solveSystemWith(true, f, jac, x0, options) };
 }

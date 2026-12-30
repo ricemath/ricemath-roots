@@ -8,8 +8,8 @@
 //! Float type (D45): the solver computes in the caller's float type `T` (`f32` or `f64`); it does not
 //! promote to f64.
 //!
-//! Status: implemented. Row `ROOTS-NEWTON-AND-HALLEY-WITH-BRACKET-SAFEGUARD`.
-//! Tests: `tests/newton.rs`; specifications: `spec/newton.yaml` and `spec/halley.yaml`.
+//! The specifications are in `spec/newton.yaml` and `spec/halley.yaml`, and the tests are in
+//! `tests/newton.rs`.
 //!
 //! Signature to write:
 //!
@@ -64,10 +64,24 @@ use crate::outcome::{Error, Root, Start, Stop, eval, start};
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`crate::expand_bracket()`] first when you have no bracket. Use [`crate::halley()`]
+/// when you also have the second derivative, or [`crate::brent()`] when you have no derivative.
+/// The method is [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
+///
 /// # See also
 ///
 /// [`crate::halley()`] uses second derivatives too;
 /// [`crate::brent()`] needs no derivatives.
+///
+/// # References
+///
+/// ```text
+/// - SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton (behaviour reference) (read directly; see-also)
+/// - Method: docs/methods/newton.md#newton
+/// - Note: The crate keeps a bracket and replaces a bad Newton point by the midpoint; the plain Newton step is only the candidate.
+/// ```
 pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
     mut f: F,
     a: T,
@@ -119,10 +133,24 @@ pub fn newton<T: Float, F: FnMut(T) -> (T, T)>(
 /// assert!((r.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(r.root));
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`crate::expand_bracket()`] first when you have no bracket. Use [`crate::newton()`]
+/// when you have only the first derivative. The method is [Halley's
+/// method](https://en.wikipedia.org/wiki/Halley%27s_method).
+///
 /// # See also
 ///
 /// [`crate::newton()`] uses only first derivatives;
 /// [`crate::brent()`] needs no derivatives.
+///
+/// # References
+///
+/// ```text
+/// - SciPy developers (2025), SciPy 1.16.3 (BSD-3-Clause), scipy.optimize, scipy/optimize/_zeros_py.py, function newton, Halley step (behaviour reference) (read directly; see-also)
+/// - Method: docs/methods/newton.md#halley
+/// - Note: Same bracket safeguard as newton.
+/// ```
 pub fn halley<T: Float, F: FnMut(T) -> (T, T, T)>(
     f: F,
     a: T,
@@ -225,7 +253,13 @@ fn solve<T: Float, F: FnMut(T) -> (T, T, T)>(
 fn next_point<T: Float>(candidate: T, fx: T, derivatives: (T, T)) -> T {
     let (d1, d2) = derivatives;
     let step = fx / d1;
-    let correction = T::ONE - (step * T::HALF) * (d2 / d1);
+    let adj = step * d2 / d1 / (T::ONE + T::ONE);
+    // The Halley correction is valid only when |adj| < 1; else take the Newton step.
+    let correction = if adj.abs() < T::ONE {
+        T::ONE - adj
+    } else {
+        T::ONE
+    };
     if d1 == T::ZERO || !d1.is_finite() || !d2.is_finite() {
         T::NAN
     } else {

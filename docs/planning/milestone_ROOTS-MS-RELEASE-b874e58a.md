@@ -1,0 +1,23 @@
+# Milestone ROOTS-MS-RELEASE-b874e58a: Release: the next version
+
+- ROOTS-KOTLIN-1-PACKAGE-TESTS-AND-PAGE | roots: Kotlin package over the Java package, with replay tests and the user page (pilot) | 02d1d72518133ebb513782f16c4fae287b2403b1
+- ROOTS-PHP-1-PACKAGE-TESTS-AND-PAGE | roots: PHP package over the C library with FFI, with replay tests and the user page (pilot) | 2464fdfa4bb1b4e8dd5d9cabe7c0845b1c5107a2
+  - ROOTS-CSHARP-2-NUGET-PACKAGE-AND-WORKFLOW | roots: NuGet package with the C library for each platform, and its publish workflow | 436e397020c2faf2a0d030bc4516cd87b225fc39
+    - ROOTS-CSHARP-1-BINDING-TESTS-AND-PAGE | roots: C# binding in csharp/ over the C library, with replay tests and the user page | 8205079a89ee4cdb9e0807b93e641dba402b0ef9
+      - ROOTS-JAVA-2-JAR-WITH-LIBRARIES-AND-MAVEN-WORKFLOW | roots: Java jar with the C library for each platform, and the Maven Central workflow | 5c3add8b47b596a8887004aeac61d562807d47f4
+        - ROOTS-JAVA-1-BINDING-TESTS-AND-PAGE | roots: Java binding in java/ over the C library, with replay tests and the user page | 0554a23cd6f04a548c046065501de6e6cfe9d361
+- ROOTS-POLYNOMIAL-ROOTS-C-BINDINGS | ROOTS-POLYNOMIAL-ROOTS-C-BINDINGS: roots: all roots of a polynomial, real or complex, in C and the languages over the C library | ed70a4d947cdb11df800ff39996dbaa2ec64d94b
+  - ROOTS-POLYNOMIAL-ROOTS-RS | ROOTS-POLYNOMIAL-ROOTS-RS: roots: all roots of a polynomial, real or complex (Rust) | b31016673c07923a437054ed7d4d15d99b26520b
+- ROOTS-POLYNOMIAL-ROOTS-NATIVE-PORTS | ROOTS-POLYNOMIAL-ROOTS-NATIVE-PORTS: roots: all roots of a polynomial, real or complex, in Go, Ada, JavaScript and the Excel add-in | d87217812f8c88338be276f1fb5b11b66ad74ea3
+- ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS | ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS: roots: exact count and isolation of real polynomial roots, in C and the languages over the C library | none (closed without a recorded merge)
+  - ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS-1 | ROOTS-REAL-ROOT-BINDINGS-1-C-AND-CSHARP: roots: exact count and isolation of real polynomial roots, in C and C#, with the committed work of the branch | b51f7893a1bb1ba46477f9d5846e178c054698ce
+  - ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS-2 | ROOTS-REAL-ROOT-BINDINGS-2-JAVA-AND-PYTHON: roots: exact count and isolation of real polynomial roots, in Java and Python | 2f65e2a4dbbab512d39d1a902739e0783c20ae56
+  - ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-C-BINDINGS-3 | ROOTS-REAL-ROOT-BINDINGS-3-PERL-MATLAB-R: roots: exact count and isolation of real polynomial roots, in Perl, MATLAB and Octave, and R | c8a402a843c56c81f3a8e7238820f42c87886c14
+  - ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-RS | ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-RS: roots: a proof of how many real roots a polynomial has and where: exact count by Sturm sequences, isolating intervals, then refinement (Rust) | 3353caee84bd5b8a7f30f06cc5d9c1fe4f56bc71
+- ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-NATIVE-PORTS | ROOTS-REAL-ROOT-COUNT-AND-ISOLATION-NATIVE-PORTS: roots: exact count and isolation of real polynomial roots, in Go, Ada, JavaScript and the Excel add-in | 01efd5ef96104f37f2fdd56365f7a1736fd437ce
+- ROOTS-SOURCE-PACKAGE-AND-FREE-THREADED-WHEELS | ROOTS-SOURCE-PACKAGE-AND-FREE-THREADED-WHEELS: roots: wheels.yml builds a Python source package and wheels for free-threaded Python | 86d901ffa81d3ae5a1432f1c45d0d59ab30ed33e
+- ROOTS-SWIFT-1-PACKAGE-TESTS-AND-PAGE | roots: Swift package over the C library, tested on Linux, with the user page (pilot) | af86cb6a2d301d2781d94ff15120f810a48e281b
+- ROOTS-SYSTEMS-OF-EQUATIONS-C-BINDINGS | ROOTS-SYSTEMS-OF-EQUATIONS-C-BINDINGS: roots: roots of small systems of nonlinear equations, in C and the languages over the C library | 71d7f2a8a7f8e019bf446cfa72e539e21e767dd6
+  - ROOTS-SYSTEMS-OF-EQUATIONS-RS | ROOTS-SYSTEMS-OF-EQUATIONS-RS: roots: roots of small systems of nonlinear equations (Rust) | c4ae65125859a66eb3771c364e0d68e476da3178
+- ROOTS-SYSTEMS-OF-EQUATIONS-NATIVE-PORTS | ROOTS-SYSTEMS-OF-EQUATIONS-NATIVE-PORTS: roots: roots of small systems of nonlinear equations, in Go, Ada, JavaScript and the Excel add-in | cc30946d134fe4866fa2b03035ca647a8fcedace
+- ROOTS-VISUAL-BASIC-1-EXAMPLES-TESTS-AND-PAGE | roots: Visual Basic for .NET over the C# package, and a VBA module over the C library (pilot) | 9779fdf35275623897fc0a94c715fb2b3ff5a922

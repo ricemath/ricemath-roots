@@ -4,9 +4,9 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathroots"
-version = "0.1.2"
-description = "Find the input that makes a function give zero, with bracketing, Newton and Halley methods."
-keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "numerical analysis", "solver"]
+version = "0.2.0"
+description = "Root finding in Python: the zero of a function (bracketing, Brent, Newton, Halley), quadratic, cubic and polynomial roots, and systems of equations."
+keywords = ["root finding", "zero of a function", "bisection", "brent", "newton", "halley", "polynomial roots", "quadratic equation", "cubic equation", "system of equations", "numerical analysis", "solver"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
@@ -46,6 +46,13 @@ manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathroots._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathroots"]
-features = ["pyo3/abi3-py311"]
 locked = true
 exclude = ["pyrmathroots/_lib/**"]
+# The root crate takes ricemath-core from vendor/ through [patch.crates-io]; the source package needs it.
+include = [
+  { path = "vendor/generated/num-core/**/*", format = "sdist" },
+  { path = "benches/batch.rs", format = "sdist" },
+]
+
+[tool.mypy]
+python_version = "3.11"

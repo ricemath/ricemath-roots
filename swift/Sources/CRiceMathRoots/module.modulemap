@@ -1,0 +1,5 @@
+module CRiceMathRoots [system] {
+    header "../../../capi/include/ricemath_roots.h"
+    link "ricemath_roots_capi"
+    export *
+}

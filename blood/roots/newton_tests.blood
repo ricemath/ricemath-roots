@@ -1,0 +1,122 @@
+/// Tests of `newton`.
+namespace ricemath_roots
+
+test "newton: a normal root, in both orders of the ends (f64)" {
+    let r = newton(0.0, 2.0, 1.0, Options {}, { x => (x * x - 2.0, 2.0 * x) })?
+    let back = newton(2.0, 0.0, 1.0, Options {}, { x => (x * x - 2.0, 2.0 * x) })?
+    let two: f64 = 2.0
+    assert r.stop == .Tolerance
+    assert (r.root - two.sqrt()).abs() <= 2e-12 + 2.0 * std.f64.EPSILON * two
+    assert r.value == r.root * r.root - 2.0
+    assert r.bracket.0 <= r.root && r.root <= r.bracket.1
+    assert "$r" == "$back"
+}
+
+test "newton: an exact zero at an end and inside (f64)" {
+    let low = newton(0.0, 1.0, 0.5, Options {}, { x => (x, 1.0) })?
+    assert low.stop == .ExactZero && low.root == 0.0 && low.iterations == 0 && low.evaluations == 1
+    let high = newton(0.0, 1.0, 0.5, Options {}, { x => (x - 1.0, 1.0) })?
+    assert high.stop == .ExactZero && high.root == 1.0 && high.iterations == 0 && high.evaluations == 2
+    let inside = newton(-1.0, 1.0, 0.5, Options {}, { x => (x, 1.0) })?
+    assert inside.stop == .ExactZero && inside.root == 0.0 && inside.iterations == 2 && inside.evaluations == 4
+}
+
+test "newton: no sign change, and a value that is not finite (f64)" {
+    assert outcome(try newton(-1.0, 1.0, 0.5, Options {}, { x => (x * x + 1.0, 2.0 * x) })) == "no sign change"
+    assert outcome(try newton(-1.0, 1.0, 0.5, Options {}, { _x => (std.f64.NAN, 1.0) })) == "not finite"
+    let at = try { newton(-1.0, 2.0, 0.5, Options {}, { x => ((if x > -1.0 && x < 2.0 { std.f64.INFINITY } else { x }), 1.0) })?.root } catch {
+        Error.NonFiniteValue { x, value } => if value == std.f64.INFINITY { x } else { 9.0 },
+        _ => ?
+    }
+    assert -1.0 < at && at < 2.0
+}
+
+test "newton: input that is not valid (f64)" {
+    let bad_xtol = Options { xtol: -1.0 }
+    assert outcome(try newton(0.0, 1.0, 0.5, bad_xtol, { x => (x, 1.0) })) == "xtol must be finite and at least 0"
+    let bad_rtol = Options { rtol: std.f64.NAN }
+    assert outcome(try newton(0.0, 1.0, 0.5, bad_rtol, { x => (x, 1.0) })) == "rtol must be finite and at least 0"
+    let no_steps = Options { max_iter: 0 }
+    assert outcome(try newton(0.0, 1.0, 0.5, no_steps, { x => (x, 1.0) })) == "max_iter must be at least 1"
+    assert outcome(try newton(0.0, std.f64.INFINITY, 0.5, Options {}, { x => (x, 1.0) })) == "the bracket ends must be finite"
+}
+
+test "newton: the iteration limit, and no progress with zero tolerances (f64)" {
+    let one = Options { max_iter: 1 }
+    assert outcome(try newton(0.0, 1.0, 0.5, one, { x => (x * x * x - 0.3, 3.0 * x * x) })).starts_with("limit 1, ")
+    let exact = Options { xtol: 0.0, rtol: 0.0, max_iter: 5000 }
+    let r = newton(0.0, 2.0, 1.0, exact, { x => (x * x - 2.0, 2.0 * x) })?
+    assert r.stop == .NoProgress
+    assert next_up(r.bracket.0) == r.bracket.1
+}
+
+test "newton: a start point that is not valid, and derivatives that cannot be used (f64)" {
+    assert outcome(try newton(0.0, 1.0, 2.0, Options {}, { x => (x, 1.0) })) == "x0 must be finite and inside the bracket"
+    assert outcome(try newton(0.0, 1.0, std.f64.NAN, Options {}, { x => (x, 1.0) })) == "x0 must be finite and inside the bracket"
+    // A slope of zero or NaN gives bisection steps.
+    let two: f64 = 2.0
+    let flat = newton(0.0, 2.0, 1.0, Options {}, { x => (x * x - 2.0, 0.0) })?
+    let none = newton(0.0, 2.0, 1.0, Options {}, { x => (x * x - 2.0, std.f64.NAN) })?
+    assert flat.stop == .Tolerance && (flat.root - two.sqrt()).abs() <= 3e-12 + 2.0 * std.f64.EPSILON * two
+    assert "$flat" == "$none"
+}
+
+test "newton: a normal root, in both orders of the ends (f32)" {
+    let r = newton_f32(0.0, 2.0, 1.0, OptionsF32 {}, { x => (x * x - 2.0, 2.0 * x) })?
+    let back = newton_f32(2.0, 0.0, 1.0, OptionsF32 {}, { x => (x * x - 2.0, 2.0 * x) })?
+    let two: f32 = 2.0
+    assert r.stop == .Tolerance
+    assert (r.root - two.sqrt()).abs() <= 2e-12 + 2.0 * std.f32.EPSILON * two
+    assert r.value == r.root * r.root - 2.0
+    assert r.bracket.0 <= r.root && r.root <= r.bracket.1
+    assert "$r" == "$back"
+}
+
+test "newton: an exact zero at an end and inside (f32)" {
+    let low = newton_f32(0.0, 1.0, 0.5, OptionsF32 {}, { x => (x, 1.0) })?
+    assert low.stop == .ExactZero && low.root == 0.0 && low.iterations == 0 && low.evaluations == 1
+    let high = newton_f32(0.0, 1.0, 0.5, OptionsF32 {}, { x => (x - 1.0, 1.0) })?
+    assert high.stop == .ExactZero && high.root == 1.0 && high.iterations == 0 && high.evaluations == 2
+    let inside = newton_f32(-1.0, 1.0, 0.5, OptionsF32 {}, { x => (x, 1.0) })?
+    assert inside.stop == .ExactZero && inside.root == 0.0 && inside.iterations == 2 && inside.evaluations == 4
+}
+
+test "newton: no sign change, and a value that is not finite (f32)" {
+    assert outcome_f32(try newton_f32(-1.0, 1.0, 0.5, OptionsF32 {}, { x => (x * x + 1.0, 2.0 * x) })) == "no sign change"
+    assert outcome_f32(try newton_f32(-1.0, 1.0, 0.5, OptionsF32 {}, { _x => (std.f32.NAN, 1.0) })) == "not finite"
+    let at = try { newton_f32(-1.0, 2.0, 0.5, OptionsF32 {}, { x => ((if x > -1.0 && x < 2.0 { std.f32.INFINITY } else { x }), 1.0) })?.root } catch {
+        ErrorF32.NonFiniteValue { x, value } => if value == std.f32.INFINITY { x } else { 9.0 },
+        _ => ?
+    }
+    assert -1.0 < at && at < 2.0
+}
+
+test "newton: input that is not valid (f32)" {
+    let bad_xtol = OptionsF32 { xtol: -1.0 }
+    assert outcome_f32(try newton_f32(0.0, 1.0, 0.5, bad_xtol, { x => (x, 1.0) })) == "xtol must be finite and at least 0"
+    let bad_rtol = OptionsF32 { rtol: std.f32.NAN }
+    assert outcome_f32(try newton_f32(0.0, 1.0, 0.5, bad_rtol, { x => (x, 1.0) })) == "rtol must be finite and at least 0"
+    let no_steps = OptionsF32 { max_iter: 0 }
+    assert outcome_f32(try newton_f32(0.0, 1.0, 0.5, no_steps, { x => (x, 1.0) })) == "max_iter must be at least 1"
+    assert outcome_f32(try newton_f32(0.0, std.f32.INFINITY, 0.5, OptionsF32 {}, { x => (x, 1.0) })) == "the bracket ends must be finite"
+}
+
+test "newton: the iteration limit, and no progress with zero tolerances (f32)" {
+    let one = OptionsF32 { max_iter: 1 }
+    assert outcome_f32(try newton_f32(0.0, 1.0, 0.5, one, { x => (x * x * x - 0.3, 3.0 * x * x) })).starts_with("limit 1, ")
+    let exact = OptionsF32 { xtol: 0.0, rtol: 0.0, max_iter: 5000 }
+    let r = newton_f32(0.0, 2.0, 1.0, exact, { x => (x * x - 2.0, 2.0 * x) })?
+    assert r.stop == .NoProgress
+    assert next_up_f32(r.bracket.0) == r.bracket.1
+}
+
+test "newton: a start point that is not valid, and derivatives that cannot be used (f32)" {
+    assert outcome_f32(try newton_f32(0.0, 1.0, 2.0, OptionsF32 {}, { x => (x, 1.0) })) == "x0 must be finite and inside the bracket"
+    assert outcome_f32(try newton_f32(0.0, 1.0, std.f32.NAN, OptionsF32 {}, { x => (x, 1.0) })) == "x0 must be finite and inside the bracket"
+    // A slope of zero or NaN gives bisection steps.
+    let two: f32 = 2.0
+    let flat = newton_f32(0.0, 2.0, 1.0, OptionsF32 {}, { x => (x * x - 2.0, 0.0) })?
+    let none = newton_f32(0.0, 2.0, 1.0, OptionsF32 {}, { x => (x * x - 2.0, std.f32.NAN) })?
+    assert flat.stop == .Tolerance && (flat.root - two.sqrt()).abs() <= 3e-12 + 2.0 * std.f32.EPSILON * two
+    assert "$flat" == "$none"
+}

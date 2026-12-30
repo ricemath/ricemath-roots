@@ -104,11 +104,21 @@ func TestNewtonHalleyBisectsAfterTwoStepsWithoutHalving(t *testing.T) {
 }
 
 func TestHalleyRefusesInvalidSecondDerivativesAndSingularCorrection(t *testing.T) {
-	for _, d2 := range []float64{math.NaN(), math.Inf(1), -2} {
+	for _, d2 := range []float64{math.NaN(), math.Inf(1)} {
 		var calls []float64
 		r, e := Halley(func(x float64) (float64, float64, float64) { calls = append(calls, x); return x - 1, 1, d2 }, 0, 3, 0, DefaultOptions[float64]())
 		if e != nil || math.Abs(r.Root-1) >= 1e-11 || len(calls) < 4 || calls[3] != 1.5 {
 			t.Fatal(r, e, calls)
 		}
+	}
+}
+
+func TestHalleyTakesTheNewtonStepWhenTheCorrectionIsNotValid(t *testing.T) {
+	// Given f = x - 1 with f'' = -2 at x = 0, adj = (f/f') f'' / (2 f') = 1 (|adj| >= 1),
+	// when halley makes the next point, then it is the Newton step: x = 1.
+	var calls []float64
+	r, e := Halley(func(x float64) (float64, float64, float64) { calls = append(calls, x); return x - 1, 1, -2 }, 0, 3, 0, DefaultOptions[float64]())
+	if e != nil || math.Abs(r.Root-1) >= 1e-11 || len(calls) < 4 || calls[3] != 1 {
+		t.Fatal(r, e, calls)
 	}
 }

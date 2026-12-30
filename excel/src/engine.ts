@@ -30,6 +30,11 @@ export function setErrorFactory(factory: ErrorFactory): void {
   makeError = factory;
 }
 
+/** Throws an Excel error with the factory of `setErrorFactory`. */
+export function fail(code: ExcelErrorCode, message: string): never {
+  throw makeError(code, message);
+}
+
 function isRootsError(e: unknown): e is { name: "RootsError"; code: string; status: number } {
   return e instanceof Error && e.name === "RootsError";
 }

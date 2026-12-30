@@ -1,0 +1,108 @@
+/// Tests of `log2`. The replay sees only its value rounded up, so the bits are compared here.
+namespace ricemath_roots
+
+test "log2: powers of two, subnormal numbers too (f64)" {
+    let x: f64 = 1.0
+    for k in 0..127 {
+        assert log2(x) == k.to_f64() && log2(1.0 / x) == -k.to_f64()
+        x = x * 2.0
+    }
+    let digits: u64 = 52
+    let tiny = std.f64.from_bits(1)
+    for k in 0..digits {
+        assert log2(tiny) == -1074.0 + k.to_f64()
+        tiny = tiny * 2.0
+    }
+}
+
+test "log2: values near 1 and other values (f64)" {
+    assert log2(1.0) == 0.0
+    // log2(1 + e) is about e / ln 2, and log2(1 - e) about -e / ln 2.
+    let e: f64 = std.f64.EPSILON
+    assert (log2(1.0 + e) / e - 1.4426950408889634).abs() < 1e-6
+    assert (log2(1.0 - e) / e + 1.4426950408889634).abs() < 1e-6
+    assert (log2(3.0) - 1.584962500721156).abs() <= 2.0 * e
+    assert (log2(10.0) - 3.321928094887362).abs() <= 4.0 * e
+    assert log2(std.f64.MAX) == 1024.0
+}
+
+test "log2: zero, a negative number, infinity and NaN (f64)" {
+    let zero: f64 = 0.0
+    assert log2(zero) == std.f64.NEG_INFINITY && log2(-zero) == std.f64.NEG_INFINITY
+    assert log2(-1.0).is_nan() && log2(std.f64.NEG_INFINITY).is_nan() && log2(std.f64.NAN).is_nan()
+    assert log2(std.f64.INFINITY) == std.f64.INFINITY
+}
+
+// A sweep over all positive numbers and over 0.75 to 1.5. The number is a digest of the results of `libm` 0.2.16.
+@overflow(wrap)
+priv fn log2_digest(count: u64) -> u64 {
+    let state: u64 = 0x9e37_79b9_7f4a_7c15
+    let digest: u64 = 0xcbf2_9ce4_8422_2325
+    for _ in 0..count {
+        state = state * 6364136223846793005 + 1442695040888963407
+        let anywhere = std.f64.from_bits(state % 0x7ff0_0000_0000_0000)
+        let near_one = std.f64.from_bits(0x3fe8_0000_0000_0000 + (state >> 12))
+        for x in [anywhere, near_one] {
+            digest = (digest ^ log2(x).to_bits()) * 0x100_0000_01b3
+            digest = (digest << 23) | (digest >> 41)
+        }
+    }
+    digest
+}
+
+test "log2: the same bits as the Rust crate libm on 20000 numbers (f64)" {
+    assert log2_digest(10_000) == 0x3c71_93c1_5cb2_e248
+}
+
+test "log2: powers of two, subnormal numbers too (f32)" {
+    let x: f32 = 1.0
+    for k in 0..127 {
+        assert log2_f32(x) == k.to_f32() && log2_f32(1.0 / x) == -k.to_f32()
+        x = x * 2.0
+    }
+    let digits: u64 = 23
+    let tiny = std.f32.from_bits(1)
+    for k in 0..digits {
+        assert log2_f32(tiny) == -149.0 + k.to_f32()
+        tiny = tiny * 2.0
+    }
+}
+
+test "log2: values near 1 and other values (f32)" {
+    assert log2_f32(1.0) == 0.0
+    // log2_f32(1 + e) is about e / ln 2, and log2_f32(1 - e) about -e / ln 2.
+    let e: f32 = std.f32.EPSILON
+    assert (log2_f32(1.0 + e) / e - 1.4426950408889634).abs() < 1e-6
+    assert (log2_f32(1.0 - e) / e + 1.4426950408889634).abs() < 1e-6
+    assert (log2_f32(3.0) - 1.584962500721156).abs() <= 2.0 * e
+    assert (log2_f32(10.0) - 3.321928094887362).abs() <= 4.0 * e
+    assert log2_f32(std.f32.MAX) == 128.0
+}
+
+test "log2: zero, a negative number, infinity and NaN (f32)" {
+    let zero: f32 = 0.0
+    assert log2_f32(zero) == std.f32.NEG_INFINITY && log2_f32(-zero) == std.f32.NEG_INFINITY
+    assert log2_f32(-1.0).is_nan() && log2_f32(std.f32.NEG_INFINITY).is_nan() && log2_f32(std.f32.NAN).is_nan()
+    assert log2_f32(std.f32.INFINITY) == std.f32.INFINITY
+}
+
+// A sweep over all positive numbers and over 0.75 to 1.5. The number is a digest of the results of `libm` 0.2.16.
+@overflow(wrap)
+priv fn log2_digest_f32(count: u64) -> u64 {
+    let state: u64 = 0x9e37_79b9_7f4a_7c15
+    let digest: u64 = 0xcbf2_9ce4_8422_2325
+    for _ in 0..count {
+        state = state * 6364136223846793005 + 1442695040888963407
+        let anywhere = std.f32.from_bits((state >> 32).to_u32() % 0x7f80_0000)
+        let near_one = std.f32.from_bits(0x3f40_0000 + (state >> 41).to_u32())
+        for x in [anywhere, near_one] {
+            digest = (digest ^ log2_f32(x).to_bits().to_u64()) * 0x100_0000_01b3
+            digest = (digest << 23) | (digest >> 41)
+        }
+    }
+    digest
+}
+
+test "log2: the same bits as the Rust crate libm on 20000 numbers (f32)" {
+    assert log2_digest_f32(10_000) == 0x3805_08ae_d2f6_7cdf
+}

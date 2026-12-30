@@ -20,3 +20,5 @@ For K greater than 1, `--out DIR` is required and must name a separate folder ou
 
 A change of `problems.py` or `gen_fixtures.py` changes their sha256 in `MANIFEST`, so the gate fails until the
 generator is run again. Solver rows do not run it and do not edit this directory.
+
+`gen_polynomial.py` writes `tests/fixtures_polynomial/polynomial_roots.tsv` and its own `MANIFEST` (mpmath, 60 digits; about 35 seconds): `nice -n 10 python3 -I tools/oracle/gen_polynomial.py --date YYYY-MM-DD`. `tools/check_fixtures.py` checks both manifests.

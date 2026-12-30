@@ -8,6 +8,9 @@ mod common;
 
 use std::io::{self, Write};
 
+#[path = "validation_report/functions.rs"]
+mod functions;
+
 use common::replay::{Case, Probe, bisection_bound, replay};
 use ricemath_roots::{
     Error, Float, Options, Root, Stop, bisect, brent, chandrupatla, expand_bracket, halley, itp,
@@ -224,6 +227,8 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         .ok_or("usage: validation_report OUTPUT.json")?;
     let mut output = Vec::new();
     writeln!(output, "[")?;
+    // The entries of the functions come first, so no old line of the report changes.
+    functions::entries(&mut output)?;
     for (index, solver) in SOLVERS.iter().enumerate() {
         entry::<f64>(&mut output, solver, false)?;
         entry::<f32>(&mut output, solver, index + 1 == SOLVERS.len())?;

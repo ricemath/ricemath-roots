@@ -1,0 +1,11 @@
+prefix=${pcfiledir}/../..
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: ricemath_roots
+Description: Root finding for C (ricemath-roots C API)
+URL: https://ricemath.com/roots/
+Version: @VERSION@
+Cflags: -I${includedir}
+Libs: -L${libdir} -lricemath_roots_capi
+Libs.private: @LIBS_PRIVATE@

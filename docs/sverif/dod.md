@@ -162,3 +162,92 @@ Error map of the base: Rust `NoSignChange`, `NonFiniteValue`, `InvalidInput`, `I
 | D7.9 | Mutation testing on `src/` meets the bar of the done record; each surviving mutant is listed with a reason. | row text (mutants at the bar) | `cargo mutants --offline` result file |
 | D7.10 | `tools/gate.sh` ends with `GATE GREEN`; clippy with warnings as errors and `rustfmt --check` pass. | AGENTS.md 5.1, 5.4 | run the gate |
 | D7.11 | Each new test of the crate runs under 1 minute. | owner standing rule 4 | `cargo test -- --report-time` style timing or wall time per binary |
+
+## Scope added since 2026-12-09
+
+Written on 2026-12-26 before any body of `src/polynomial.rs`, `src/sturm.rs` or `src/system.rs` was read. Sources: PLAN.md,
+`spec/polynomial/polynomial.yaml`, `spec/sturm/sturm.yaml`, `spec/solve_system.yaml`, `spec/solve_system_with_jacobian.yaml`,
+PROVENANCE.md and the public signatures. The 25 new public names are listed by
+`git grep -hoE '^ *pub (const )?fn [a-z0-9_]+' <old commit> -- src` against the same command on the head: `Complex::new`,
+`cubic_roots`, `quadratic_roots`, `polynomial_roots`, `polynomial_roots_work_len`, `polynomial_root_errors`,
+`square_free_part`, `has_multiple_root`, `sturm_sequence`, `count_real_roots`, `count_real_roots_rational`,
+`count_real_roots_in`, `count_real_roots_in_rational`, `count_positive_roots`, `count_negative_roots`, `sign_changes`,
+`root_bound`, `isolate_real_roots`, `refine_real_roots`, `real_roots`, `work_len` (module `system`), `SystemRoot::x`,
+`SystemRoot::f`, `solve_system`, `solve_system_with_jacobian`. Coefficients: constant term first (the module pages and the spec
+`range` line). `eps` is the machine epsilon of the type. A "fresh point" is a row of `tests/sverif/generated/fresh_points.tsv` of
+kind `quad`, `cubic`, `poly`, `sturm_all`, `sturm_in` or `sys`, made by `tools/sverif/fresh_points.py` with mpmath at 50 digits
+(or exact Python integers and fractions), not a row of `tests/fixtures/`.
+
+### D1 Scope complete (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D1.22 | `quadratic_roots` (degree 2) and `cubic_roots` (degree 3) return all roots of a real polynomial as `SmallRoots` with `re` and `im` arrays, for `f32` and `f64`. | spec polynomial `signatures`, `types` | call both for each type on a fresh point |
+| D1.23 | `polynomial_roots` returns all `n` roots of a real polynomial of degree `n >= 1` in `roots`, the number of sweeps as `Ok`, using `work` of length `polynomial_roots_work_len(n)`. | spec polynomial `signature` | fresh points of kind `poly`, degrees 4 to 8 |
+| D1.24 | `polynomial_root_errors` gives for each root a distance bound; `polynomial_roots_work_len` gives the work length and `Complex::new` builds a root. | spec polynomial `summary` | read the result on a fresh point |
+| D1.25 | `count_real_roots`, `count_real_roots_rational`, `count_real_roots_in`, `count_real_roots_in_rational`, `count_positive_roots` and `count_negative_roots` count the distinct real roots (without multiplicity) of an integer polynomial, in total, in `(a, b]`, and on each side of 0. | spec sturm `formula` | fresh points of kind `sturm_all` and `sturm_in` |
+| D1.26 | `square_free_part`, `has_multiple_root`, `sturm_sequence`, `sign_changes` and `root_bound` give the square-free part, the repeated-root flag, the Sturm sequence, the sign changes of a list, and a bound on the size of the roots. | spec sturm `functions` | fresh points; hand cases |
+| D1.27 | `isolate_real_roots`, `refine_real_roots` and `real_roots` give one interval for each distinct real root, a refined root with its width, and both steps in one call. | spec sturm `functions` | fresh points of kind `sturm_all` |
+| D1.28 | `solve_system` (difference Jacobian) and `solve_system_with_jacobian` (Jacobian of the caller) solve `n` equations in `n` unknowns, `1 <= n <= 50`; `work_len(n)` gives the work length; `SystemRoot::x` and `SystemRoot::f` give the root and the residual vector, each of `n` values. | spec solve_system `summary`, `signature` | fresh points of kind `sys` |
+
+### D2 Formula (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D2.14 | `quadratic_roots` and `cubic_roots` equal the roots of the polynomial: each root is within `64 eps` times the condition bound `sum |c_i| |z|^i / |p'(z)|` of the mpmath root, for all fresh points of both types. | spec polynomial route O | compare with the `quad` and `cubic` rows |
+| D2.15 | `polynomial_roots` equals the roots of mpmath `polyroots` at 50 digits within the condition bound of the spec, as a set (pairing by nearest root). | spec polynomial route O | `poly` rows |
+| D2.16 | `polynomial_root_errors` gives for each root a bound that is at least the true distance to the nearest true root, when the root is simple. | spec polynomial route P | `poly` rows, errors against the oracle roots |
+| D2.17 | `polynomial_roots_work_len(n)` is `3 * (n + 1)` and `work_len(n)` of `system` is `2 n^2 + 11 n`. | the public docs of both functions | compare with the formulas for n = 1 to 50 |
+| D2.18 | Each Sturm count equals the exact count: `V(a) - V(b)` of the formula in the spec, equal to the number of distinct real roots in `(a, b]`; the `_rational` forms equal the count of the integer polynomial with cleared denominators. | spec sturm `formula` | `sturm_all` and `sturm_in` rows from exact construction |
+| D2.19 | `square_free_part(p)` is `p / gcd(p, p')` up to a positive scale and has the same distinct real roots; `has_multiple_root` is true exactly when some root has multiplicity 2 or more. | spec sturm `summary` | rows with a repeated factor |
+| D2.20 | `real_roots` and `refine_real_roots` give each real root within 4 ulp of the mpmath root for a well separated root; each interval of `isolate_real_roots` holds exactly one root. | spec sturm route X | `sturm_all` rows with 30-digit roots |
+| D2.21 | `solve_system` and `solve_system_with_jacobian` end on a root: `max|F_i| <= f_tol` for stop `Residual`, and the root equals the mpmath `findroot` root at 50 digits within `1e-6 max(1, |x|)` on the fresh systems. | spec solve_system route O | `sys` rows |
+| D2.22 | `sign_changes` counts the sign changes of a list of integers, zeros dropped; `root_bound(c)` is at least the largest absolute value of a real root. | module page (Descartes rule, Cauchy bound) | `sturm_all` rows |
+
+### D3 Edges (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D3.19 | `quadratic_roots` and `cubic_roots` return `InvalidInput` for a zero leading coefficient and for any NaN or infinite coefficient; no other error. | the public error text | each bad input |
+| D3.20 | `quadratic_roots` and `cubic_roots` keep the roots right near a regime change: a discriminant of 0 or within a few eps of 0 (double root, pair of conjugate roots), `b` much larger than `a` and `c` (cancellation), and the largest finite coefficients. | spec polynomial citation (no cancellation form) | rows near `b^2 = 4ac`; a very large `b` |
+| D3.21 | `polynomial_roots` returns `InvalidInput` for a length of `roots` other than `n`, a short `work`, a NaN, infinite or zero leading coefficient, a list of fewer than 2 values, `max_iter = 0`; zeros of the low end of the list give exact zero roots that come last. | the public docs | each bad input; a list with trailing zero roots |
+| D3.22 | `polynomial_root_errors` returns `InvalidInput` for a wrong length; the bound is 0 when `p(z)` is exactly 0, and infinite when `p'(z) = 0` and `p(z)` is not. | the public docs | each case |
+| D3.23 | The Sturm functions return `InvalidInput` for an empty or zero polynomial, a degree above 30, `a >= b`, a zero denominator and a short output slice, and `Overflow` when an `i128` value does not fit; a count is exact or an error, never another number. | spec sturm `range` | each bad input; coefficients near `i64::MAX` with degree 30 |
+| D3.24 | `count_real_roots_in` counts a root at the right end `b` and not a root at the left end `a`; a root at 0 is in neither `count_positive_roots` nor `count_negative_roots`; a polynomial of degree 0 has 0 roots. | spec sturm `formula` (half-open interval) | rows with a root at a bound; `[5]`; `[0, 1]` |
+| D3.25 | `root_bound`, `isolate_real_roots` and `refine_real_roots` with the coefficients `i64::MIN`, `i64::MAX`, a tiny root of about 1e-9 and a large root of about 1e9 give a result or an error, no panic and no wrong count. | spec sturm `range` | boundary coefficients |
+| D3.26 | `solve_system` and `solve_system_with_jacobian` return `InvalidInput` for `n = 0`, `n > 50`, a short `work`, a non-finite start and a bad option (negative or NaN `f_tol` or `x_tol`, `max_evals = 0`, a wrong `scale` or `step`); `NonFiniteValue` for a NaN residual at the start. | the public docs | each bad input |
+| D3.27 | A system with no root ends with a stop reason (`NoProgress` or `EvaluationLimit`) and not `Residual`; `EvaluationLimit` counts calls of `f`: `evaluations <= max_evals`. | spec solve_system route P | `x^2 + 1 = 0` as a system; `max_evals = 3` |
+
+### D4 Properties and identities (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D4.13 | The complex roots of `quadratic_roots`, `cubic_roots` and `polynomial_roots` of a real polynomial come as exact conjugate pairs (equal `re`, `im` of opposite sign, same bits); the same input gives the same bits on a second run. | spec polynomial route P | `quad`, `cubic` and `poly` rows |
+| D4.14 | The product of `(x - z_k)` over the roots of `polynomial_roots` gives back the coefficients within the condition bound; scaling all coefficients by 2 does not change the roots. | spec polynomial route X | rows; scaled copy |
+| D4.15 | `count_real_roots(p)` equals `count_positive_roots(p) + count_negative_roots(p) + (1 if p(0) = 0 else 0)` and equals `count_real_roots_in(p, -B, B)` with `B` an integer above `root_bound(p)`; `count_real_roots(p)` equals `count_real_roots(q)` when `q` is `p` times a positive integer. | spec sturm `formula` | `sturm_all` rows |
+| D4.16 | The count of the positive roots is at most `sign_changes(c)` and differs from it by an even number (rule of Descartes) when all roots are real or when `p` has no multiple root. | module page | `sturm_all` rows |
+| D4.17 | For `a < m < b`: `count_real_roots_in(p, a, b) = count_real_roots_in(p, a, m) + count_real_roots_in(p, m, b)`; the rational form with denominators 1 gives the same counts. | spec sturm `formula` | `sturm_in` rows |
+| D4.18 | `real_roots` is in increasing order, each `RefinedRoot` has `width >= 0` and its interval holds the root; `isolate_real_roots` gives disjoint intervals; the number equals `count_real_roots`. | spec sturm `summary` | `sturm_all` rows |
+| D4.19 | `solve_system` and `solve_system_with_jacobian` give the same root within `1e-6 max(1, |x|)` on a smooth system; `SystemRoot::f()` equals `F(x())` at the result; the same input gives the same bits. | spec solve_system route X | `sys` rows |
+
+### D5 Bindings (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D5.19 | The surface that the C header, the wasm module, the Go package and the Python stubs give for the polynomial and the Sturm functions names functions of the crate and no other function; a function of the crate that a binding does not give is not a finding unless a doc says it is. | PLAN.md row C-LIBRARY, docs/c-api.md | grep the names of the new functions in each binding file; report each name missing |
+| D5.20 | `docs/c-api.md`, `docs/go.md` and `docs/python.md` name each of the functions of the surface of D5.19 that they give. | AGENTS.md 5.7 | grep |
+
+### D6 Docs (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D6.10 | Each of the 25 new public functions has a doc comment with usage, an example that compiles and runs, and the error cases; `cargo doc` has no `missing_docs` warning. | AGENTS.md 5.1 | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps`; `cargo test --offline --doc` |
+| D6.11 | Each doc and spec states the order of the coefficients (constant term first) and the limits (degree 30 for the Sturm functions, `n` at most 50 for the systems). | spec `range` | read |
+| D6.12 | The citations of the three new specs use `read: via` or `read: none` with `locator: missing`; no locator is written that the spec did not read; no denylisted source. | AGENTS.md 4 | read the spec files; grep |
+
+### D7 Tests (added)
+
+| id | statement | input | check |
+|---|---|---|---|
+| D7.12 | `tests/polynomial.rs`, `tests/sturm.rs` and `tests/system.rs` exist, use the data of `tests/fixtures_polynomial/`, `tests/fixtures_sturm/`, `tests/systems_data/` made by `tools/oracle/gen_polynomial.py`, `gen_sturm.py`, `gen_systems.py`, and the generators import no module of the crate. | spec `validation` | `ls`; `grep -n import tools/oracle/gen_*.py` |
+| D7.13 | The fresh points of the new families come from `tools/sverif/fresh_points.py`, not from the fixtures of D7.12: no input of a fresh row is an input of those fixtures. | task text | compare the keys of the rows in a script |

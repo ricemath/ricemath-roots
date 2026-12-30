@@ -22,6 +22,13 @@ use crate::outcome::Error;
 /// let mut options = ricemath_roots::Options::<f64>::default();
 /// options.xtol = 1e-14;
 /// ```
+///
+/// # How it fits
+///
+/// Every solver, such as [`brent`](crate::brent()) or [`bisect`](crate::bisect()), takes
+/// these options. Start from [`Options::default`], change a field, and call
+/// [`Options::validate`] before you solve. The tolerance mixes an absolute and a relative part
+/// (see [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon) for the default `rtol`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Options<T> {
@@ -62,9 +69,22 @@ impl<T: Float> Options<T> {
     /// assert_eq!(options.tolerance(0.0), options.xtol);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// [`Self::converged`] uses this number to decide when a solver stops. The rule is a mix of
+    /// an absolute and a relative tolerance (see [approximation
+    /// error](https://en.wikipedia.org/wiki/Approximation_error)).
+    ///
     /// # See also
     ///
     /// [`Self::converged`] compares a bracket width; [`Self::validate`] checks option fields.
+    ///
+    /// # References
+    ///
+    /// ```text
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: docs/methods/options.md#optionstolerance
+    /// ```
     #[inline]
     pub fn tolerance(&self, x: T) -> T {
         self.xtol + self.rtol * x.abs()
@@ -89,9 +109,21 @@ impl<T: Float> Options<T> {
     /// assert!(!options.converged(0.0, 2.0, 1.0));
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// The solvers use the same rule to stop. [`Self::tolerance`] gives the threshold, and
+    /// [`Self::validate`] checks the fields.
+    ///
     /// # See also
     ///
     /// [`Self::tolerance`] computes the width threshold; [`Self::validate`] checks option fields.
+    ///
+    /// # References
+    ///
+    /// ```text
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: docs/methods/options.md#optionsconverged
+    /// ```
     #[inline]
     pub fn converged(&self, a: T, b: T, x: T) -> bool {
         (b - a).abs() <= self.tolerance(x)
@@ -122,9 +154,21 @@ impl<T: Float> Options<T> {
     /// assert!(matches!(options.validate(), Err(Error::InvalidInput { .. })));
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Call this after you change a field of [`Options::default`] and before you call a solver
+    /// such as [`crate::brent()`].
+    ///
     /// # See also
     ///
     /// [`Self::tolerance`] computes the width threshold; [`Self::converged`] tests bracket width.
+    ///
+    /// # References
+    ///
+    /// ```text
+    /// - No outside source: definition (the definition is in the method page).
+    /// - Method: docs/methods/options.md#optionsvalidate
+    /// ```
     pub fn validate(&self) -> Result<(), Error<T>> {
         let ok = |v: T| v.is_finite() && v >= T::ZERO;
         if !ok(self.xtol) {

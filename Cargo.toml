@@ -1,18 +1,28 @@
 [package]
 name = "ricemath-roots"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
-description = "One-dimensional root finding for f32 and f64: Brent, bisection, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion; no_std."
+description = "Root finding for f32 and f64, no_std: the zero of one function (Brent, bisection, TOMS 748, Newton, Halley), quadratic, cubic and polynomial roots, real-root counting and isolation, and systems of equations."
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-keywords = ["root-finding", "brent", "bisection", "numerics", "no-std"]
+keywords = ["root-finding", "polynomial-roots", "equation-solver", "numerics", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-roots"
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/tests/**", "/examples/**", "/benches/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    # Tests of the repository itself read files or start programs (python3, node, git) that a
+    # user does not get with the package. They run in tools/gate.sh, not in the package.
+    "!/tests/ada_manifest.rs", "!/tests/benchmarks_doc.rs", "!/tests/c_archives.rs",
+    "!/tests/c-archives/**", "!/tests/bibliography/**", "!/tests/c_release_folders.rs",
+    "!/tests/catalog_fixture_gate.rs",
+    "!/tests/doc_guide_pages.rs", "!/tests/matlab_coverage.rs", "!/tests/package_descriptions.rs",
+    "!/tests/package_versions.rs", "!/tests/registry_text.rs", "!/tests/release_workflow.rs",
+    "!/tests/sverif_bindings.rs", "!/tests/validation_pages.rs",
+    "!/tests/validation_report_coverage.rs", "!/tests/third_party_notices.rs",
+    "!/tests/wheel_licence_steps.rs",
 ]
 
 [features]

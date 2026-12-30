@@ -1,0 +1,246 @@
+/// Algorithm 748 of Alefeld, Potra and Shi, a port of `src/toms748.rs`.
+namespace ricemath_roots
+
+/// Finds a root of `f` between `a` and `b` (either order) by algorithm 748 of Alefeld, Potra and Shi (f64).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn toms748(a: f64, b: f64, options: Options, f: f64 -> f64) -> Root fails { Error } {
+    let evaluations: u32 = 0
+    let open = match start(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    // Points are pairs of x and f(x); d and e are the two ends left out last.
+    let lo = (open.0, open.2)
+    let hi = (open.1, open.3)
+    let d: Option<(f64, f64)> = .None
+    let e: Option<(f64, f64)> = .None
+    let iterations: u32 = 0
+    let phase: u32 = 0
+    let old_halfwidth: f64 = 0.0
+    loop {
+        let best = if lo.1.abs() <= hi.1.abs() { lo } else { hi }
+        let result = Root { root: best.0, value: best.1, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged(options, lo.0, hi.0, best.0) { return result }
+        if next_up(lo.0) >= hi.0 { return Root { stop: .NoProgress, ..result } }
+        // A complete cycle must make the width at most half as large; else it ends with a bisection step.
+        if phase == 4 && hi.0 - lo.0 <= old_halfwidth { phase = 1 }
+        if phase <= 1 {
+            if iterations == options.max_iter {
+                fail .IterationLimit { best: best.0, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations }
+            }
+            iterations += 1
+            old_halfwidth = hi.0 * 0.5 - lo.0 * 0.5
+        }
+        let x = toms748_step((lo, hi), d, e, best.0, phase, tolerance(options, best.0))
+        let fx = eval(x, mut evaluations, f)?
+        if fx == 0.0 {
+            return Root { root: x, value: fx, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        e = d
+        if opposite_signs(lo.1, fx) {
+            d = .Some(hi)
+            hi = (x, fx)
+        } else {
+            d = .Some(lo)
+            lo = (x, fx)
+        }
+        phase = if phase == 0 || phase == 4 { 1 } else { phase + 1 }
+    }
+}
+
+priv fn toms748_step(ends: ((f64, f64), (f64, f64)), d: Option<(f64, f64)>, e: Option<(f64, f64)>, best: f64, phase: u32, tolerance_at_best: f64) -> f64 {
+    let a = ends.0
+    let b = ends.1
+    let middle = midpoint(a.0, b.0)
+    let halfwidth = b.0 * 0.5 - a.0 * 0.5
+    let x = middle
+    if phase == 0 {
+        x = secant(a, b)
+    } else if phase <= 2 {
+        x = match (d, e) {
+            (.Some(last), .Some(older)) => inverse_cubic([a.0, b.0, last.0, older.0], [a.1, b.1, last.1, older.1]),
+            _ => std.f64.NAN,
+        }
+        if !(a.0 < x && x < b.0) {
+            x = match d {
+                .Some(last) => quadratic(a, b, last, phase + 1),
+                .None => secant(a, b),
+            }
+        }
+    } else if phase == 3 {
+        let step = 2.0 * (secant(a, b) - best)
+        // Refuse a step that is too long, and one that leaves most of the bracket.
+        x = if step.abs() > halfwidth || step.abs() < halfwidth * 0.5 { middle } else { best + step }
+    }
+    if !x.is_finite() || x < a.0 || x > b.0 { x = middle }
+    // Stay about half a tolerance away from each end, so that a flat function cannot stall the method.
+    let margin = least(tolerance_at_best * 0.5, halfwidth * 0.5)
+    least(greatest(x, greatest(a.0 + margin, next_up(a.0))), least(b.0 - margin, next_down(b.0)))
+}
+
+// The values are scaled first, so that f(b) - f(a) does not overflow.
+priv fn secant(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let scale = greatest(a.1.abs(), b.1.abs())
+    let fa = a.1 / scale
+    let fb = b.1 / scale
+    let t = -fa / (fb - fa)
+    (1.0 - t) * a.0 + t * b.0
+}
+
+// Neville interpolation of x as a function of f, at f = 0. NaN when two values are almost equal.
+priv fn inverse_cubic(points: [f64; 4], values: [f64; 4]) -> f64 {
+    let scale: f64 = 0.0
+    for v in values { scale = greatest(scale, v.abs()) }
+    let x = points
+    for order in 1..4 {
+        for i in 0..4 - order {
+            let yi = values[i] / scale
+            let yj = values[i + order] / scale
+            let delta = yj - yi
+            if delta.abs() <= 32.0 * std.f64.EPSILON * greatest(yi.abs(), yj.abs()) { return std.f64.NAN }
+            x[i] = x[i] + (x[i] - x[i + 1]) * (yi / delta)
+        }
+    }
+    x[0]
+}
+
+// Newton steps on the parabola through a, b and d, with t = (x - a) / (b - a) and scaled values.
+priv fn quadratic(a: (f64, f64), b: (f64, f64), d: (f64, f64), steps: u32) -> f64 {
+    let scale = greatest(greatest(a.1.abs(), b.1.abs()), d.1.abs())
+    let fa = a.1 / scale
+    let fb = b.1 / scale
+    let fd = d.1 / scale
+    let td = (d.0 - a.0) / (b.0 - a.0)
+    let slope = fb - fa
+    let curvature = ((fd - fb) / (td - 1.0) - slope) / td
+    let t: f64 = if opposite_signs(curvature, fa) { 1.0 } else { 0.0 }
+    for _ in 0..steps {
+        let value = fa + t * (slope + curvature * (t - 1.0))
+        let derivative = slope + curvature * (2.0 * t - 1.0)
+        t = t - value / derivative
+    }
+    (1.0 - t) * a.0 + t * b.0
+}
+
+/// Finds a root of `f` between `a` and `b` (either order) by algorithm 748 of Alefeld, Potra and Shi (f32).
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn toms748_f32(a: f32, b: f32, options: OptionsF32, f: f32 -> f32) -> RootF32 fails { ErrorF32 } {
+    let evaluations: u32 = 0
+    let open = match start_f32(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    // Points are pairs of x and f(x); d and e are the two ends left out last.
+    let lo = (open.0, open.2)
+    let hi = (open.1, open.3)
+    let d: Option<(f32, f32)> = .None
+    let e: Option<(f32, f32)> = .None
+    let iterations: u32 = 0
+    let phase: u32 = 0
+    let old_halfwidth: f32 = 0.0
+    loop {
+        let best = if lo.1.abs() <= hi.1.abs() { lo } else { hi }
+        let result = RootF32 { root: best.0, value: best.1, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged_f32(options, lo.0, hi.0, best.0) { return result }
+        if next_up_f32(lo.0) >= hi.0 { return RootF32 { stop: .NoProgress, ..result } }
+        // A complete cycle must make the width at most half as large; else it ends with a bisection step.
+        if phase == 4 && hi.0 - lo.0 <= old_halfwidth { phase = 1 }
+        if phase <= 1 {
+            if iterations == options.max_iter {
+                fail .IterationLimit { best: best.0, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations }
+            }
+            iterations += 1
+            old_halfwidth = hi.0 * 0.5 - lo.0 * 0.5
+        }
+        let x = toms748_step_f32((lo, hi), d, e, best.0, phase, tolerance_f32(options, best.0))
+        let fx = eval_f32(x, mut evaluations, f)?
+        if fx == 0.0 {
+            return RootF32 { root: x, value: fx, bracket: (lo.0, hi.0), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        e = d
+        if opposite_signs_f32(lo.1, fx) {
+            d = .Some(hi)
+            hi = (x, fx)
+        } else {
+            d = .Some(lo)
+            lo = (x, fx)
+        }
+        phase = if phase == 0 || phase == 4 { 1 } else { phase + 1 }
+    }
+}
+
+priv fn toms748_step_f32(ends: ((f32, f32), (f32, f32)), d: Option<(f32, f32)>, e: Option<(f32, f32)>, best: f32, phase: u32, tolerance_at_best: f32) -> f32 {
+    let a = ends.0
+    let b = ends.1
+    let middle = midpoint_f32(a.0, b.0)
+    let halfwidth = b.0 * 0.5 - a.0 * 0.5
+    let x = middle
+    if phase == 0 {
+        x = secant_f32(a, b)
+    } else if phase <= 2 {
+        x = match (d, e) {
+            (.Some(last), .Some(older)) => inverse_cubic_f32([a.0, b.0, last.0, older.0], [a.1, b.1, last.1, older.1]),
+            _ => std.f32.NAN,
+        }
+        if !(a.0 < x && x < b.0) {
+            x = match d {
+                .Some(last) => quadratic_f32(a, b, last, phase + 1),
+                .None => secant_f32(a, b),
+            }
+        }
+    } else if phase == 3 {
+        let step = 2.0 * (secant_f32(a, b) - best)
+        // Refuse a step that is too long, and one that leaves most of the bracket.
+        x = if step.abs() > halfwidth || step.abs() < halfwidth * 0.5 { middle } else { best + step }
+    }
+    if !x.is_finite() || x < a.0 || x > b.0 { x = middle }
+    // Stay about half a tolerance away from each end, so that a flat function cannot stall the method.
+    let margin = least_f32(tolerance_at_best * 0.5, halfwidth * 0.5)
+    least_f32(greatest_f32(x, greatest_f32(a.0 + margin, next_up_f32(a.0))), least_f32(b.0 - margin, next_down_f32(b.0)))
+}
+
+// The values are scaled first, so that f(b) - f(a) does not overflow.
+priv fn secant_f32(a: (f32, f32), b: (f32, f32)) -> f32 {
+    let scale = greatest_f32(a.1.abs(), b.1.abs())
+    let fa = a.1 / scale
+    let fb = b.1 / scale
+    let t = -fa / (fb - fa)
+    (1.0 - t) * a.0 + t * b.0
+}
+
+// Neville interpolation of x as a function of f, at f = 0. NaN when two values are almost equal.
+priv fn inverse_cubic_f32(points: [f32; 4], values: [f32; 4]) -> f32 {
+    let scale: f32 = 0.0
+    for v in values { scale = greatest_f32(scale, v.abs()) }
+    let x = points
+    for order in 1..4 {
+        for i in 0..4 - order {
+            let yi = values[i] / scale
+            let yj = values[i + order] / scale
+            let delta = yj - yi
+            if delta.abs() <= 32.0 * std.f32.EPSILON * greatest_f32(yi.abs(), yj.abs()) { return std.f32.NAN }
+            x[i] = x[i] + (x[i] - x[i + 1]) * (yi / delta)
+        }
+    }
+    x[0]
+}
+
+// Newton steps on the parabola through a, b and d, with t = (x - a) / (b - a) and scaled values.
+priv fn quadratic_f32(a: (f32, f32), b: (f32, f32), d: (f32, f32), steps: u32) -> f32 {
+    let scale = greatest_f32(greatest_f32(a.1.abs(), b.1.abs()), d.1.abs())
+    let fa = a.1 / scale
+    let fb = b.1 / scale
+    let fd = d.1 / scale
+    let td = (d.0 - a.0) / (b.0 - a.0)
+    let slope = fb - fa
+    let curvature = ((fd - fb) / (td - 1.0) - slope) / td
+    let t: f32 = if opposite_signs_f32(curvature, fa) { 1.0 } else { 0.0 }
+    for _ in 0..steps {
+        let value = fa + t * (slope + curvature * (t - 1.0))
+        let derivative = slope + curvature * (2.0 * t - 1.0)
+        t = t - value / derivative
+    }
+    (1.0 - t) * a.0 + t * b.0
+}

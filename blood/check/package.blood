@@ -1,0 +1,10 @@
+Package {
+    name: "check"
+    entry: "check.main"
+    deps: [Dep { name: "ricemath_roots" }]
+    caps: [.Env, .Fs, .Stdio]
+    ffi: Ffi {
+        symbols: ["rm_roots_catalog_*"]
+        common: Link { libs: ["ricemath_roots_capi"], lib_dirs: ["vendor/lib"] }
+    }
+}

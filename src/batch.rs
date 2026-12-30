@@ -62,10 +62,24 @@ impl core::error::Error for BatchError {}
 /// assert_eq!(batch_kernel(), expected);
 /// ```
 ///
+/// # How it fits
+///
+/// This reports on the code path of [`bisect_batch()`] and [`chandrupatla_batch()`]. The name
+/// `x86-64-v3 avx2` refers to [AVX2](https://en.wikipedia.org/wiki/Advanced_Vector_Extensions)
+/// and the name `aarch64 neon` to the vector instructions of 64-bit Arm processors; both are
+/// [SIMD](https://en.wikipedia.org/wiki/SIMD) code.
+///
 /// # See also
 ///
 /// [`bisect_batch()`] solves lanes by halving;
 /// [`chandrupatla_batch()`] uses quadratic interpolation with bisection.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: definition (the definition is in the method page).
+/// - Method: docs/methods/batch.md#batch_kernel
+/// ```
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -107,10 +121,25 @@ pub fn batch_kernel() -> &'static str {
 /// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
 ///
+/// # How it fits
+///
+/// Use this when you have many brackets and want the simplest method for each.
+/// [`crate::bisect()`] solves one bracket, and [`chandrupatla_batch()`] is the faster choice
+/// for smooth functions. The method is the [bisection
+/// method](https://en.wikipedia.org/wiki/Bisection_method).
+///
 /// # See also
 ///
 /// [`crate::bisect()`] solves one bracket; [`chandrupatla_batch()`] uses
 /// quadratic interpolation with bisection for each lane; [`batch_kernel()`] identifies the kernel.
+///
+/// # References
+///
+/// Same method as [`crate::bisect()`]; see its sources.
+///
+/// ```text
+/// - Note: The same halving rule on many intervals; the kernel is shared with chandrupatla_batch.
+/// ```
 pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],
@@ -150,10 +179,24 @@ pub fn bisect_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
 /// assert_eq!(out[0].unwrap().root, 1.5);
 /// ```
 ///
+/// # How it fits
+///
+/// Use this when you have many brackets and smooth functions. [`crate::chandrupatla()`] solves
+/// one bracket, and [`bisect_batch()`] is the plain alternative. The method is [Chandrupatla's
+/// method](https://en.wikipedia.org/wiki/Chandrupatla%27s_method).
+///
 /// # See also
 ///
 /// [`crate::chandrupatla()`] solves one bracket; [`bisect_batch()`] uses
 /// interval halving for each lane; [`batch_kernel()`] identifies the kernel.
+///
+/// # References
+///
+/// Same method as [`crate::chandrupatla()`]; see its sources.
+///
+/// ```text
+/// - Gap: same method as chandrupatla, which has no read source
+/// ```
 pub fn chandrupatla_batch<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     f: F,
     a: &[T],

@@ -174,11 +174,15 @@ package body Test_Newton_Bracket with SPARK_Mode => Off is
                and then Points (5) = (Points (4) + 1.0) / 2.0, "bisects");
          end loop;
          Mode := 5;
-         for D of Wide_Array'(NaN, Inf, -2.0) loop
+         for D of Wide_Array'(NaN, Inf) loop
             Bad := D; Solve (0.0, 3.0, 0.0);
             Assert (V.Status = Ok and then abs (V.Root.Root - 1.0) < 1.0e-11
                and then Points (4) = 1.5, "Halley rejects correction");
          end loop;
+         --  |adj| = 1 here: Halley takes the Newton step, x = 1.
+         Bad := -2.0; Solve (0.0, 3.0, 0.0);
+         Assert (V.Status = Ok and then abs (V.Root.Root - 1.0) < 1.0e-11
+            and then Points (4) = 1.0, "Halley takes the Newton step");
       end Test_Errors;
    begin
       Test_Errors; Mode := 6; Calls := 0; Vb := E (2.0, 0.0, 2.0, 2);

@@ -62,7 +62,7 @@ await test("the manifest passes; a wrong namespace, resource or version fails", 
   };
   assert.notEqual(bad("ns.xml", 'DefaultValue="ROOTS"', 'DefaultValue="OTHER"'), 0);
   assert.notEqual(bad("res.xml", "excel/src/register.js", "excel/src/missing.js"), 0);
-  assert.notEqual(bad("ver.xml", "0.1.0.0", "0.2.0.0"), 0);
+  assert.notEqual(bad("ver.xml", "0.2.0.0", "0.3.0.0"), 0);
 });
 
 await test("the map of register.ts holds every id of functions.json and no other", (): void => {

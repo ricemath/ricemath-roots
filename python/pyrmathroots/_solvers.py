@@ -5,11 +5,11 @@ import ctypes as ct
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from enum import IntEnum
 from numbers import Real
 from typing import Protocol, cast
 
 from . import _native as native
+from ._stop import Stop
 
 __version__ = native.LIB.rm_roots_version().decode()
 
@@ -44,7 +44,6 @@ class IterationLimitError(RootsError):
 Function = Callable[[float], float]
 FnD1 = Callable[[float], tuple[float, float]]
 FnD2 = Callable[[float], tuple[float, float, float]]
-Stop = IntEnum("Stop", {"NONE": 0, "EXACT_ZERO": 1, "TOLERANCE": 2, "NO_PROGRESS": 3})
 
 
 @dataclass(frozen=True)
@@ -67,6 +66,10 @@ class Root:
     iterations: int
     evaluations: int
     stop: Stop
+
+    def __post_init__(self) -> None:
+        """Turn a plain integer stop into its `Stop` member; a wrong integer raises ValueError."""
+        object.__setattr__(self, "stop", Stop(self.stop))
 
 
 @dataclass(frozen=True)

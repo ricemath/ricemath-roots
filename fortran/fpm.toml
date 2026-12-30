@@ -1,5 +1,5 @@
 name = "ricemath-roots"
-version = "0.1.0"
+version = "0.2.0"
 license = "MIT OR Apache-2.0"
 description = "Fortran iso_c_binding module over the C library of capi/"
 
@@ -13,3 +13,13 @@ link = ["ricemath_roots_capi", "dl", "pthread", "m"]
 name = "check"
 source-dir = "test"
 main = "check.f90"
+
+[[test]]
+name = "sturm"
+source-dir = "test"
+main = "sturm.f90"
+
+[[test]]
+name = "system_check"
+source-dir = "test"
+main = "system_check.f90"

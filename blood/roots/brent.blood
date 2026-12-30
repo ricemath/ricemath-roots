@@ -1,0 +1,218 @@
+/// Brent's method, a port of `src/brent.rs`.
+namespace ricemath_roots
+
+/// Finds a root of `f` between `a` and `b` (either order) by Brent's method (f64). Use it first.
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn brent(a: f64, b: f64, options: Options, f: f64 -> f64) -> Root fails { Error } {
+    let evaluations: u32 = 0
+    let open = match start(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    // q is the best estimate, p the one before it, r the end with the opposite sign.
+    let p = open.0
+    let q = open.1
+    let fp = open.2
+    let fq = open.3
+    let r = p
+    let fr = fp
+    let step = q - p
+    let previous_step = step
+    let interpolation_width: f64 = std.f64.INFINITY
+    let iterations: u32 = 0
+    loop {
+        if !opposite_signs(fq, fr) {
+            r = p
+            fr = fp
+            step = q - p
+            previous_step = step
+        }
+        if fr.abs() < fq.abs() {
+            p = q
+            fp = fq
+            q = r
+            fq = fr
+            r = p
+            fr = fp
+        }
+        let lo: f64 = if q < r { q } else { r }
+        let hi: f64 = if q < r { r } else { q }
+        let result = Root { root: q, value: fq, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged(options, lo, hi, q) { return result }
+        if next_up(lo) == hi { return Root { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: q, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let next = brent_step((p, q, r), (fp, fq, fr), (step, previous_step, interpolation_width), options.max_iter - iterations, options)
+        let x = next.0
+        step = next.1
+        previous_step = next.2
+        interpolation_width = next.3
+        iterations += 1
+        let fx = eval(x, mut evaluations, f)?
+        if fx == 0.0 {
+            return Root { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        p = q
+        fp = fq
+        q = x
+        fq = fx
+    }
+}
+
+// The next point, its step, the step before it and the bracket width of the last interpolation.
+priv fn brent_step(x: (f64, f64, f64), y: (f64, f64, f64), before: (f64, f64, f64), steps_left: u32, options: Options) -> (f64, f64, f64, f64) {
+    let a = x.0
+    let b = x.1
+    let c = x.2
+    let step = before.0
+    let previous_step = before.1
+    let interpolation_width = before.2
+    let lo: f64 = if b < c { b } else { c }
+    let hi: f64 = if b < c { c } else { b }
+    let middle = midpoint(b, c)
+    let half = middle - b
+    let min_step = tolerance(options, b) * 0.5
+    let width = hi - lo
+    // Keep enough steps to finish by bisection when xtol gives a finite number of halvings.
+    let halvings = log2(width / options.xtol).ceil()
+    let reserve = options.xtol > 0.0 && steps_left.to_f64() <= halvings + 2.0
+    let proposal: f64 = std.f64.NAN
+    if previous_step.abs() > min_step && !reserve && y.0.abs() > y.1.abs() && width <= interpolation_width * 0.5 {
+        // The values are scaled first, so that their differences do not overflow.
+        let scale = greatest(greatest(y.0.abs(), y.1.abs()), y.2.abs())
+        let ya = y.0 / scale
+        let yb = y.1 / scale
+        let yc = y.2 / scale
+        proposal = if a == c {
+            (c - b) * (yb / (yb - yc))
+        } else {
+            (a - b) * (yb / (yb - ya)) * (yc / (yc - ya)) + (c - b) * (yb / (yb - yc)) * (ya / (ya - yc))
+        }
+    }
+    let limit = least(1.5 * half.abs() - min_step * 0.5, previous_step.abs() * 0.5)
+    if proposal.is_finite() && proposal.abs() < limit && proposal * half > 0.0 {
+        interpolation_width = width
+        previous_step = step
+        step = proposal
+    } else {
+        interpolation_width = std.f64.INFINITY
+        step = half
+        previous_step = half
+    }
+    let movement: f64 = if step.abs() < min_step { min_step.copysign(half) } else { step }
+    let next = b + movement
+    if next == b { next = if b < c { next_up(b) } else { next_down(b) } }
+    // This also covers an overflow in the interpolation.
+    if !(lo < next && next < hi) { next = middle }
+    (next, step, previous_step, interpolation_width)
+}
+
+/// Finds a root of `f` between `a` and `b` (either order) by Brent's method (f32). Use it first.
+///
+/// `f(a)` and `f(b)` must have opposite signs, or one of them is zero.
+pub fn brent_f32(a: f32, b: f32, options: OptionsF32, f: f32 -> f32) -> RootF32 fails { ErrorF32 } {
+    let evaluations: u32 = 0
+    let open = match start_f32(a, b, options, mut evaluations, f)? {
+        .Done { root } => return root,
+        .Open { lo, hi, f_lo, f_hi } => (lo, hi, f_lo, f_hi),
+    }
+    // q is the best estimate, p the one before it, r the end with the opposite sign.
+    let p = open.0
+    let q = open.1
+    let fp = open.2
+    let fq = open.3
+    let r = p
+    let fr = fp
+    let step = q - p
+    let previous_step = step
+    let interpolation_width: f32 = std.f32.INFINITY
+    let iterations: u32 = 0
+    loop {
+        if !opposite_signs_f32(fq, fr) {
+            r = p
+            fr = fp
+            step = q - p
+            previous_step = step
+        }
+        if fr.abs() < fq.abs() {
+            p = q
+            fp = fq
+            q = r
+            fq = fr
+            r = p
+            fr = fp
+        }
+        let lo: f32 = if q < r { q } else { r }
+        let hi: f32 = if q < r { r } else { q }
+        let result = RootF32 { root: q, value: fq, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .Tolerance }
+        if converged_f32(options, lo, hi, q) { return result }
+        if next_up_f32(lo) == hi { return RootF32 { stop: .NoProgress, ..result } }
+        if iterations == options.max_iter {
+            fail .IterationLimit { best: q, bracket: (lo, hi), iterations: iterations, evaluations: evaluations }
+        }
+        let next = brent_step_f32((p, q, r), (fp, fq, fr), (step, previous_step, interpolation_width), options.max_iter - iterations, options)
+        let x = next.0
+        step = next.1
+        previous_step = next.2
+        interpolation_width = next.3
+        iterations += 1
+        let fx = eval_f32(x, mut evaluations, f)?
+        if fx == 0.0 {
+            return RootF32 { root: x, value: fx, bracket: (lo, hi), iterations: iterations, evaluations: evaluations, stop: .ExactZero }
+        }
+        p = q
+        fp = fq
+        q = x
+        fq = fx
+    }
+}
+
+// The next point, its step, the step before it and the bracket width of the last interpolation.
+priv fn brent_step_f32(x: (f32, f32, f32), y: (f32, f32, f32), before: (f32, f32, f32), steps_left: u32, options: OptionsF32) -> (f32, f32, f32, f32) {
+    let a = x.0
+    let b = x.1
+    let c = x.2
+    let step = before.0
+    let previous_step = before.1
+    let interpolation_width = before.2
+    let lo: f32 = if b < c { b } else { c }
+    let hi: f32 = if b < c { c } else { b }
+    let middle = midpoint_f32(b, c)
+    let half = middle - b
+    let min_step = tolerance_f32(options, b) * 0.5
+    let width = hi - lo
+    // Keep enough steps to finish by bisection when xtol gives a finite number of halvings.
+    let halvings = log2_f32(width / options.xtol).ceil()
+    let reserve = options.xtol > 0.0 && steps_left.to_f32() <= halvings + 2.0
+    let proposal: f32 = std.f32.NAN
+    if previous_step.abs() > min_step && !reserve && y.0.abs() > y.1.abs() && width <= interpolation_width * 0.5 {
+        // The values are scaled first, so that their differences do not overflow.
+        let scale = greatest_f32(greatest_f32(y.0.abs(), y.1.abs()), y.2.abs())
+        let ya = y.0 / scale
+        let yb = y.1 / scale
+        let yc = y.2 / scale
+        proposal = if a == c {
+            (c - b) * (yb / (yb - yc))
+        } else {
+            (a - b) * (yb / (yb - ya)) * (yc / (yc - ya)) + (c - b) * (yb / (yb - yc)) * (ya / (ya - yc))
+        }
+    }
+    let limit = least_f32(1.5 * half.abs() - min_step * 0.5, previous_step.abs() * 0.5)
+    if proposal.is_finite() && proposal.abs() < limit && proposal * half > 0.0 {
+        interpolation_width = width
+        previous_step = step
+        step = proposal
+    } else {
+        interpolation_width = std.f32.INFINITY
+        step = half
+        previous_step = half
+    }
+    let movement: f32 = if step.abs() < min_step { min_step.copysign(half) } else { step }
+    let next = b + movement
+    if next == b { next = if b < c { next_up_f32(b) } else { next_down_f32(b) } }
+    // This also covers an overflow in the interpolation.
+    if !(lo < next && next < hi) { next = middle }
+    (next, step, previous_step, interpolation_width)
+}

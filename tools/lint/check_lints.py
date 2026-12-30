@@ -222,7 +222,7 @@ def source_counts(root: Path, fault: Fault) -> Counter[str]:
     counts: Counter[str] = Counter()
     for path in files(root):
         rel = path.relative_to(root).as_posix()
-        if rel.startswith(GENERATED):
+        if ("/" + rel).find("/" + GENERATED) >= 0:
             continue
         if path.suffix not in {".rs", ".py", ".c", ".h", ".js", ".mjs", ".ts", ".cpp", ".go"}:
             continue

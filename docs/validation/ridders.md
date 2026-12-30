@@ -9,6 +9,7 @@ pub fn ridders<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T
 ## Where this comes from
 
 - source: Ridders, C. F. J. (1979), A New Algorithm for Computing a Single Root of a Real Continuous Function, IEEE Trans. Circuits Systems 26, 979-980
+- work: ridders1979
 - locator: missing
 - read: via
 - via: scipy 1.16.3, references of scipy.optimize.ridder in scipy/optimize/_zeros_py.py; the paper was not read

@@ -1,6 +1,6 @@
 # roots, for Go
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 [![Go Reference](https://pkg.go.dev/badge/ricemath.com/roots.svg)](https://pkg.go.dev/ricemath.com/roots)
 
@@ -101,6 +101,8 @@ Each function has its own section below. Click a name in the table to go there.
 | [`Options.Tolerance`](#optionstolerance) | Tells you how narrow the final interval must be at a given point. |
 | [`Options.Converged`](#optionsconverged) | Tells you if an interval is narrow enough. |
 | [`Options.Validate`](#optionsvalidate) | Checks that your settings make sense. |
+| [`SolveSystem`](#solvesystem) | Finds the root of a small system of equations; the slopes are found by differences. |
+| [`SolveSystemWithJacobian`](#solvesystemwithjacobian) | The same, and you give the Jacobian. |
 
 Not in this language: AttachDerivative, BisectBatch, ChandrupatlaBatch, BatchKernel.
 The Go module has no batch functions and no function that gives the derivative of a root.
@@ -605,6 +607,115 @@ invalid input: xtol must be finite and at least 0
 true
 ```
 
+### `SolveSystem`
+
+- **In plain words:** Finds the point where n equations are all zero at the same time. Use it when you have a few unknowns and no formula for the slopes.
+
+- **Call:** `func SolveSystem[T Float](f func(x, out []T) bool, x []T, o SystemOptions[T]) (SystemRoot[T], error)`
+  Single precision: use `float32` values. Then the result is a `SystemRoot[float32]`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | `func(x, out []T) bool` | unknowns in, equations out | Your function. It fills `out` with the n residuals. It returns `false` for a point that is not allowed. | The residuals at the start point are finite. |
+  | `x` | `[]T` | unknowns | The start point. It is not changed. | 1 to 50 finite values. |
+  | `o` | `SystemOptions[T]` | `FTol`: equations; `XTol`: unknowns | The settings. Get them from `DefaultSystemOptions`. | `FTol` and `XTol` are finite and at least 0. `MaxEvals` is at least 1. `Scale` and `Step` are nil or n finite values above 0. |
+- **Result:** A `SystemRoot[T]` (and an `error`). Fields: `X` and `F` (`[]T`: the root and the residuals there), `Stop` (`SystemResidual`, `SystemStep`, `SystemNoProgress` or `SystemEvaluationLimit`), `Residual` (largest absolute residual), `Iterations`, `Evaluations`, `JacobianEvaluations` (`uint32`) and `Condition` (condition estimate of the Jacobian). `SystemNoProgress` means the point may be a local minimum and no root.
+- **Errors:**
+  - `ErrInvalidInput` (`*InvalidInputError`). Cause: n is not from 1 to 50, the start point or an option is not valid, or a callback refuses the start point or a difference step. Correct it: Correct the argument that `Reason` names.
+  - `ErrNonFiniteValue` (`*NonFiniteValueError[T]`). Cause: `f` returned NaN or infinity at the start point or in a difference step. Correct it: Make `f` return finite numbers.
+- **Method:** Powell's dogleg method with Broyden updates and a forward difference Jacobian.
+- **Example:**
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystem(f, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
+```
+
+### `SolveSystemWithJacobian`
+
+- **In plain words:** The same as `SolveSystem`, and you give the Jacobian. Use it when the Jacobian is easy to write: it needs fewer calls of `f`.
+
+- **Call:** `func SolveSystemWithJacobian[T Float](f, jac func(x, out []T) bool, x []T, o SystemOptions[T]) (SystemRoot[T], error)`
+  Single precision: use `float32` values. Then the result is a `SystemRoot[float32]`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | `func(x, out []T) bool` | unknowns in, equations out | Your function. It fills `out` with the n residuals. It returns `false` for a point that is not allowed. | The residuals at the start point are finite. |
+  | `jac` | `func(x, out []T) bool` | equations per unknown | Your Jacobian. It fills the row-major n by n matrix: `out[i*n+j]` is the derivative of equation i by unknown j. It returns `false` for a point that is not allowed. | Finite entries. `o.Step` is not used. |
+  | `x` | `[]T` | unknowns | The start point. It is not changed. | 1 to 50 finite values. |
+  | `o` | `SystemOptions[T]` | `FTol`: equations; `XTol`: unknowns | The settings. Get them from `DefaultSystemOptions`. | `FTol` and `XTol` are finite and at least 0. `MaxEvals` is at least 1. `Scale` and `Step` are nil or n finite values above 0. |
+- **Result:** A `SystemRoot[T]` (and an `error`). Fields: `X` and `F` (`[]T`: the root and the residuals there), `Stop` (`SystemResidual`, `SystemStep`, `SystemNoProgress` or `SystemEvaluationLimit`), `Residual` (largest absolute residual), `Iterations`, `Evaluations`, `JacobianEvaluations` (`uint32`) and `Condition` (condition estimate of the Jacobian). `SystemNoProgress` means the point may be a local minimum and no root.
+- **Errors:**
+  - `ErrInvalidInput` (`*InvalidInputError`). Cause: n is not from 1 to 50, the start point or an option is not valid, or a callback refuses the start point or a difference step. Correct it: Correct the argument that `Reason` names.
+  - `ErrNonFiniteValue` (`*NonFiniteValueError[T]`). Cause: `f` returned NaN or infinity at the start point or in a difference step. Correct it: Make `f` return finite numbers.
+- **Method:** The method of `SolveSystem` with your Jacobian.
+- **Example:**
+
+```go
+// x^2 + y^2 = 4 and x y = 1, from (2, 0.5).
+f := func(x, out []float64) bool {
+	out[0] = x[0]*x[0] + x[1]*x[1] - 4
+	out[1] = x[0]*x[1] - 1
+	return true
+}
+jac := func(x, out []float64) bool {
+	out[0], out[1], out[2], out[3] = 2*x[0], 2*x[1], x[1], x[0]
+	return true
+}
+x := []float64{2, 0.5}
+r, err := roots.SolveSystemWithJacobian(f, jac, x, roots.DefaultSystemOptions[float64]())
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("x %.8f y %.8f\n", r.X[0], r.X[1])
+fmt.Printf("stop %v\n", r.Stop)
+```
+
+```text
+x 1.93185165 y 0.51763809
+stop Residual
+```
+
+### Real roots of an integer polynomial
+
+These 14 functions count and find the real roots of a polynomial with integer coefficients exactly. They are a native port of the Rust module `sturm`. The coefficients are `[]int64`, constant term first, degree at most 30 (`MaxDegree`). The plain call comes first.
+
+```go
+n, err := roots.CountRealRoots([]int64{1, -3, 0, 1}) // x^3 - 3x + 1
+fmt.Println(n, err)
+```
+
+```text
+3 <nil>
+```
+
+- `CountRealRoots(c)`, `CountRealRootsRational(num, den)`, `CountRealRootsIn(c, aNum, aDen, bNum, bDen)` and `CountRealRootsInRational(...)` give the number of distinct real roots, in all of R or in `(a, b]`.
+- `CountPositiveRoots(c)` and `CountNegativeRoots(c)` count the roots above and below 0.
+- `HasMultipleRoot(c)` tells if a root is repeated. `SquareFreePart(c)` gives the primitive integer coefficients as `[]*big.Int` and the degree. `SturmSequence(c)` gives the members as `[][]*big.Int`.
+- `SignChanges(c)` counts the sign changes of the coefficients. `RootBound(c)` gives `B` with `|x| < B` for each root.
+- `IsolateRealRoots(c)` gives `[]Interval` (`Lo`, `Hi`), one for each root, in the unit of `x`, rising. `RefineRealRoots(c, intervals, tolerance)` and `RealRoots(c)` give `[]RefinedRoot` (`Root`, `Width`).
+- Errors: `*InvalidInputError` for an empty or zero polynomial, degree above 30, `a >= b`, a zero denominator, a negative tolerance or an interval with no sign change. `*OverflowError` (sentinel `ErrOverflow`) when a 128-bit step overflows: no wrong number is given.
+
 ## Errors
 
 Every error from a solver is a pointer to one of four types. Each type has a sentinel value.
@@ -646,6 +757,7 @@ Newest first. Only changes that a Go user can see are here. [The full CHANGELOG.
 - First Go release, for the module `ricemath.com/roots`.
 - Solvers: `Bisect`, `Brent`, `TOMS748`, `Chandrupatla`, `ITP`, `Ridders`, `Newton` and `Halley`.
 - `ExpandBracket`, `DefaultOptions`, and the error types.
+- Real roots of an integer polynomial: `CountRealRoots`, `IsolateRealRoots`, `RealRoots` and the 11 other functions of the Rust module `sturm`.
 - Version v0 makes no stability promise.
 
 ## Help

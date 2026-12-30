@@ -5,16 +5,20 @@ Standard library only. Usage: python3 -I tools/check_pages.py [--self-test]
 
 import re
 import sys
+from collections.abc import Mapping
+from itertools import chain
 from pathlib import Path
 
 R = "https://github.com/ricemath/ricemath-roots/blob/main/"
 U = R + "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
-    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|#r;Perl|docs/perl.md;"
-    "Java|#java;Ada|docs/ada.md;Kotlin|#kotlin;Fortran|#fortran;"
-    "MATLAB and Octave|docs/matlab.md;C# and .NET|#csharp;Excel|#excel;PHP|#php;"
-    "Swift|#swift;Visual Basic|#vb"
+    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;"
+    "Perl|docs/perl.md;Java|java/README.md;Ada|docs/ada.md;Kotlin|kotlin/README.md;"
+    "Fortran|fortran/README.md;COBOL|cobol/README.md;"
+    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
+    "Excel|docs/excel.md;PHP|php/README.md;"
+    "Swift|swift/README.md;Visual Basic|vb/README.md;Blood|blood/README.md"
 )
 LANGUAGES = "**Languages:** " + " | ".join(
     f"[{n} (under construction)]({U}{p[1:]})" if p.startswith("#") else f"[{n}]({R}{p})"
@@ -35,9 +39,29 @@ FOOTER = (
 MARK = "<!-- user-page -->"
 _BANNED = "factory-progress,dev-0,PLAN.md,mutants,lint standard,fixture,route O,route X,"
 BANNED = re.split(",", _BANNED + "not yet published,names no overlap")
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+PAGES = [
+    "README.md",
+    "python/README.md",
+    "wasm/js/README.md",
+    "go/README.md",
+    "java/README.md",
+    "kotlin/README.md",
+    "php/README.md",
+    "cobol/README.md",
+    "csharp/README.md",
+    "swift/README.md",
+    "vb/README.md",
+    "fortran/README.md",
+    "blood/README.md",
+]
+# Functions that a page must also cover, beyond the crate functions of src/lib.rs.
+EXTRA_FUNCS = {"fortran/README.md": ["solve_system", "solve_system_with_jacobian"]}
 NOT_IN = re.compile(r"^Not in this language:\s*(.*)$", re.MULTILINE)
 MULTI = re.MULTILINE
+# Install commands that name a package registry. Until the packages are in the registries, a page
+# must not give these commands. A release task that publishes a package empties this list.
+REGISTRY_INSTALLS = ["composer require ricemath/", "dotnet add package RiceMath."]
+INSTALL_PAGES = ["php/README.md", "vb/README.md"]
 
 
 def norm(name: str) -> str:
@@ -69,6 +93,7 @@ def match(header: str, funcs: list[str]) -> str | None:
     """Return the function that a header names (any case, `_` ignored, Go `New` prefix)."""
     words = header.split("(", 1)[0].split()
     n = norm(words[0]) if words else ""
+    n = n.removeprefix("rmroots")  # Fortran and C names: rm_roots_<name>
     by_norm = {norm(f): f for f in funcs}
     if n in by_norm:
         return by_norm[n]
@@ -90,7 +115,7 @@ def check_functions(text: str, funcs: list[str]) -> tuple[list[str], dict[str, s
 def check_user_page(
     text: str,
     funcs: list[str],
-    paras: dict[str, str | None],
+    paras: Mapping[str, str | None],
     *,
     notes: bool = True,
     languages: str = LANGUAGES,
@@ -123,16 +148,35 @@ def check_user_page(
     return faults
 
 
+def registry_faults(page: str, text: str, banned: list[str] = REGISTRY_INSTALLS) -> list[str]:
+    """Return one fault for each line of a page that gives an install command for a registry."""
+    return [
+        f"{page}:{n}: install command names a package registry: {cmd}"
+        for n, line in enumerate(text.splitlines(), 1)
+        for cmd in banned
+        if cmd in line
+    ]
+
+
 def run() -> list[str]:
     """Check the repository; return the faults."""
     funcs = crate_functions(Path("src/lib.rs").read_text(encoding="utf-8"))
     if not funcs:
         return ["src/lib.rs: no public function found"]
     fn_text = Path("docs/pages/functions.md").read_text(encoding="utf-8")
-    faults, paras = check_functions(fn_text, funcs)
+    extra = sorted(set(chain.from_iterable(EXTRA_FUNCS.values())) - set(funcs))
+    faults, paras = check_functions(fn_text, sorted({*funcs, *extra}))
     out = [f"docs/pages/functions.md: {f}" for f in faults]
+    for p in INSTALL_PAGES:
+        path = Path(p)
+        if path.is_file():
+            out += registry_faults(p, path.read_text(encoding="utf-8"))
     files = sorted(
-        {*PAGES, *map(str, Path("docs").glob("*.md")), *map(str, Path("docs/pages").glob("*.md"))}
+        {
+            *PAGES,
+            *map(str, Path("docs").glob("*.md")),
+            *map(str, Path("docs/pages").glob("*.md")),
+        }
     )
     for p in files:
         path = Path(p)
@@ -145,7 +189,7 @@ def run() -> list[str]:
             if own
             else check_user_page(
                 text,
-                funcs,
+                sorted({*funcs, *EXTRA_FUNCS.get(p, [])}),
                 paras,
                 languages=LANGUAGES_EXCEL if path.name == "excel.md" else LANGUAGES,
             )
@@ -190,7 +234,10 @@ def self_test() -> None:
     expect(faults_of(page.replace("One. Two.", "One."), "differs"), "changed plain words")
     expect(faults_of(page.replace(LANGUAGES, ""), "Languages"), "missing Languages line")
     expect(faults_of(page.replace("who makes", "who built"), "footer"), "changed footer")
-    expect(faults_of(page.replace("## Release", "## Old"), "Release notes"), "no release notes")
+    expect(
+        faults_of(page.replace("## Release", "## Old"), "Release notes"),
+        "no release notes",
+    )
     expect(faults_of(page.replace("# P", "# P mutants"), "banned text: mutants"), "banned")
     tech = page.replace(FOOTER, "## Technical notes\nmutants and fixture.\n\n" + FOOTER)
     expect(check_user_page(tech, funcs, paras) == [], "banned text in Technical notes")
@@ -205,7 +252,27 @@ def self_test() -> None:
         == ["b", "c", "e"],
         "crate function names",
     )
-    print("check_pages self-test: 8 fault cases found, 3 correct cases accepted")
+    ex = ["bisect", "solve_system"]
+    exp = {"bisect": "A.", "solve_system": "B."}
+    head = f"# P\n{LANGUAGES}\n## Release notes\n"
+    fp = f"{head}### rm_roots_bisect\n**In plain words:** A.\n\n{FOOTER}\n"
+    expect(
+        any("solve_system has no section" in f for f in check_user_page(fp, ex, exp)),
+        "Fortran name rm_roots_ matched; missing solve_system found",
+    )
+    fp2 = fp.replace(FOOTER, "Not in this language: solve_system\n\n" + FOOTER)
+    expect(check_user_page(fp2, ex, exp) == [], "Fortran page with Not in line")
+    reg = "# Install\n\n```sh\ncomposer require ricemath/roots\n```\n"
+    hits = registry_faults("php/README.md", reg, ["composer require ricemath/"])
+    want = "php/README.md:4: install command names a package registry: composer require ricemath/"
+    expect(hits == [want], "registry line named")
+    dotnet = "dotnet add package RiceMath.Roots\n"
+    dotnet_list = ["dotnet add package RiceMath."]
+    expect(registry_faults("vb/README.md", dotnet, dotnet_list) != [], "dotnet")
+    path_text = "Use a Composer path repository.\n"
+    expect(registry_faults("php/README.md", path_text) == [], "path install accepted")
+    expect(registry_faults("php/README.md", reg, []) == [], "empty list accepts")
+    print("check_pages self-test: 10 fault cases found, 5 correct cases accepted")
 
 
 def main(argv: list[str]) -> None:

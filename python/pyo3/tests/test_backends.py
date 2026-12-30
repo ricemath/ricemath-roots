@@ -9,6 +9,7 @@ import pyrmathroots
 import pytest
 from pyrmathroots import _native_pyo3 as compiled
 from pyrmathroots import _solvers as ctypes_layer
+from pyrmathroots import _sturm
 from test_bisect import check
 
 ERRORS = ("RootsError", "NoSignChangeError", "NonFiniteValueError")
@@ -16,8 +17,14 @@ ERRORS += ("InvalidInputError", "IterationLimitError")
 
 
 def public_names() -> list[str]:
-    """Return the public names of the ctypes layer that both backends serve."""
-    return [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
+    """Return the public names both backends serve (Sturm and system functions are ctypes only)."""
+    names = [name for name in pyrmathroots.__all__ if name != "LibraryNotFoundError"]
+    return [
+        n
+        for n in names
+        if "system" not in n.lower()
+        and getattr(getattr(pyrmathroots, n), "__module__", "") != _sturm.__name__
+    ]
 
 
 def parameters(value: Callable[..., object]) -> list[tuple[str, object, object]]:

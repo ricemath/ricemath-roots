@@ -1,0 +1,110 @@
+/// Tests of `expand_bracket` and of the number helpers.
+namespace ricemath_roots
+
+test "expand_bracket: finds a sign change, in both orders of the ends (f64)" {
+    let r = expand_bracket(0.0, 1.0, 2.0, 10, { x => x - 10.0 })?
+    let back = expand_bracket(1.0, 0.0, 2.0, 10, { x => x - 10.0 })?
+    // The half width goes from 0.5 to 16 in five steps of two calls each, after two calls.
+    assert r.lo == -15.5 && r.hi == 16.5 && r.f_lo == -25.5 && r.f_hi == 6.5 && r.evaluations == 12
+    assert "$r" == "$back"
+}
+
+test "expand_bracket: a bracket that is good at once, and a zero at an end (f64)" {
+    let good = expand_bracket(-1.0, 2.0, 2.0, 0, { x => x })?
+    assert good.lo == -1.0 && good.hi == 2.0 && good.evaluations == 2
+    let low = expand_bracket(0.0, 1.0, 2.0, 5, { x => x })?
+    assert low.lo == 0.0 && low.hi == 0.0 && low.f_hi == 0.0 && low.evaluations == 1
+    let high = expand_bracket(0.0, 1.0, 2.0, 5, { x => x - 1.0 })?
+    assert high.lo == 1.0 && high.hi == 1.0 && high.evaluations == 2
+    let later = expand_bracket(1.0, 3.0, 2.0, 5, { x => x })?
+    assert later.lo == 0.0 && later.f_lo == 0.0 && later.hi == 4.0 && later.evaluations == 4
+}
+
+priv fn expand_outcome(a: f64, factor: f64, f: f64 -> f64) -> str {
+    try { let b = expand_bracket(a, 1.0, factor, 2000, f)?
+        "$b" } catch {
+        Error.NoSignChange { .. } => "no sign change",
+        Error.NonFiniteValue { .. } => "not finite",
+        Error.InvalidInput { reason } => reason.clone(),
+        Error.IterationLimit { .. } => "limit"
+    }
+}
+
+test "expand_bracket: each error (f64)" {
+    assert expand_outcome(0.0, 1.0, { x => x }) == "factor must be finite and greater than one"
+    assert expand_outcome(0.0, std.f64.NAN, { x => x }) == "factor must be finite and greater than one"
+    assert expand_outcome(std.f64.NAN, 2.0, { x => x }) == "the bracket ends must be finite"
+    assert expand_outcome(0.0, 2.0, { _x => 1.0 }) == "the expanded bracket ends must be finite"
+    assert expand_outcome(0.0, 2.0, { x => if x < 0.0 { std.f64.NAN } else { 1.0 } }) == "not finite"
+    let none = try { expand_bracket(0.0, 1.0, 2.0, 3, { _x => 1.0 })?.hi } catch { Error.NoSignChange { hi, .. } => hi, _ => ? }
+    assert none == 4.5
+}
+
+test "number helpers: steps between neighbours, signs, NaN and overflow (f64)" {
+    let zero: f64 = 0.0
+    let tiny = std.f64.from_bits(1)
+    assert next_up(zero).to_bits() == 1 && next_up(-zero).to_bits() == 1
+    assert next_down(zero).to_bits() == (-tiny).to_bits() && next_down(tiny).to_bits() == 0
+    assert next_up(-tiny).to_bits() == (-zero).to_bits()
+    assert next_up(1.0) == 1.0 + std.f64.EPSILON && next_down(1.0 + std.f64.EPSILON) == 1.0
+    assert next_up(std.f64.MAX) == std.f64.INFINITY && next_up(std.f64.INFINITY) == std.f64.INFINITY
+    assert next_up(std.f64.NEG_INFINITY) == -std.f64.MAX && next_up(std.f64.NAN).is_nan()
+    assert least(std.f64.NAN, 1.0) == 1.0 && greatest(std.f64.NAN, 1.0) == 1.0
+    assert least(1.0, 2.0) == 1.0 && greatest(1.0, 2.0) == 2.0
+    assert midpoint(std.f64.MAX, std.f64.MAX) == std.f64.MAX
+    assert !opposite_signs(zero, 1.0) && opposite_signs(-tiny, tiny)
+}
+
+test "expand_bracket: finds a sign change, in both orders of the ends (f32)" {
+    let r = expand_bracket_f32(0.0, 1.0, 2.0, 10, { x => x - 10.0 })?
+    let back = expand_bracket_f32(1.0, 0.0, 2.0, 10, { x => x - 10.0 })?
+    // The half width goes from 0.5 to 16 in five steps of two calls each, after two calls.
+    assert r.lo == -15.5 && r.hi == 16.5 && r.f_lo == -25.5 && r.f_hi == 6.5 && r.evaluations == 12
+    assert "$r" == "$back"
+}
+
+test "expand_bracket: a bracket that is good at once, and a zero at an end (f32)" {
+    let good = expand_bracket_f32(-1.0, 2.0, 2.0, 0, { x => x })?
+    assert good.lo == -1.0 && good.hi == 2.0 && good.evaluations == 2
+    let low = expand_bracket_f32(0.0, 1.0, 2.0, 5, { x => x })?
+    assert low.lo == 0.0 && low.hi == 0.0 && low.f_hi == 0.0 && low.evaluations == 1
+    let high = expand_bracket_f32(0.0, 1.0, 2.0, 5, { x => x - 1.0 })?
+    assert high.lo == 1.0 && high.hi == 1.0 && high.evaluations == 2
+    let later = expand_bracket_f32(1.0, 3.0, 2.0, 5, { x => x })?
+    assert later.lo == 0.0 && later.f_lo == 0.0 && later.hi == 4.0 && later.evaluations == 4
+}
+
+priv fn expand_outcome_f32(a: f32, factor: f32, f: f32 -> f32) -> str {
+    try { let b = expand_bracket_f32(a, 1.0, factor, 2000, f)?
+        "$b" } catch {
+        ErrorF32.NoSignChange { .. } => "no sign change",
+        ErrorF32.NonFiniteValue { .. } => "not finite",
+        ErrorF32.InvalidInput { reason } => reason.clone(),
+        ErrorF32.IterationLimit { .. } => "limit"
+    }
+}
+
+test "expand_bracket: each error (f32)" {
+    assert expand_outcome_f32(0.0, 1.0, { x => x }) == "factor must be finite and greater than one"
+    assert expand_outcome_f32(0.0, std.f32.NAN, { x => x }) == "factor must be finite and greater than one"
+    assert expand_outcome_f32(std.f32.NAN, 2.0, { x => x }) == "the bracket ends must be finite"
+    assert expand_outcome_f32(0.0, 2.0, { _x => 1.0 }) == "the expanded bracket ends must be finite"
+    assert expand_outcome_f32(0.0, 2.0, { x => if x < 0.0 { std.f32.NAN } else { 1.0 } }) == "not finite"
+    let none = try { expand_bracket_f32(0.0, 1.0, 2.0, 3, { _x => 1.0 })?.hi } catch { ErrorF32.NoSignChange { hi, .. } => hi, _ => ? }
+    assert none == 4.5
+}
+
+test "number helpers: steps between neighbours, signs, NaN and overflow (f32)" {
+    let zero: f32 = 0.0
+    let tiny = std.f32.from_bits(1)
+    assert next_up_f32(zero).to_bits() == 1 && next_up_f32(-zero).to_bits() == 1
+    assert next_down_f32(zero).to_bits() == (-tiny).to_bits() && next_down_f32(tiny).to_bits() == 0
+    assert next_up_f32(-tiny).to_bits() == (-zero).to_bits()
+    assert next_up_f32(1.0) == 1.0 + std.f32.EPSILON && next_down_f32(1.0 + std.f32.EPSILON) == 1.0
+    assert next_up_f32(std.f32.MAX) == std.f32.INFINITY && next_up_f32(std.f32.INFINITY) == std.f32.INFINITY
+    assert next_up_f32(std.f32.NEG_INFINITY) == -std.f32.MAX && next_up_f32(std.f32.NAN).is_nan()
+    assert least_f32(std.f32.NAN, 1.0) == 1.0 && greatest_f32(std.f32.NAN, 1.0) == 1.0
+    assert least_f32(1.0, 2.0) == 1.0 && greatest_f32(1.0, 2.0) == 2.0
+    assert midpoint_f32(std.f32.MAX, std.f32.MAX) == std.f32.MAX
+    assert !opposite_signs_f32(zero, 1.0) && opposite_signs_f32(-tiny, tiny)
+}

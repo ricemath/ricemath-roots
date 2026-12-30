@@ -73,8 +73,12 @@ func derivativeNext[T Float](x, fx, d1, d2 T) T {
 		return T(math.NaN())
 	}
 	step := fx / d1
-	correction := 1 - T(T(step*0.5)*(d2/d1))
-	return x - step/correction
+	adj := step * d2 / d1 / 2
+	// The Halley correction is valid only when |adj| < 1; else take the Newton step.
+	if adj < 1 && adj > -1 {
+		return x - step/(1-adj)
+	}
+	return x - step
 }
 
 func derivativeStart[T Float](f func(T) (T, T, T), a, b, x0 T, opts Options[T], evaluations *uint32) (startState[T], error) {

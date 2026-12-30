@@ -1,0 +1,68 @@
+/// The search for a bracket, a port of `src/bracket.rs`.
+namespace ricemath_roots
+
+/// Makes the bracket from `a` to `b` (either order) wider about its middle until `f` changes sign (f64).
+///
+/// Each step multiplies the half width by `factor`, which must be greater than one.
+pub fn expand_bracket(a: f64, b: f64, factor: f64, max_steps: u32, f: f64 -> f64) -> Bracket fails { Error } {
+    if !factor.is_finite() || factor <= 1.0 { fail .InvalidInput { reason: "factor must be finite and greater than one" } }
+    let evaluations: u32 = 0
+    let first = try { start(a, b, Options {}, mut evaluations, f)? } catch {
+        Error.NoSignChange { lo, hi, f_lo, f_hi } => Start.Open { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi },
+        _ => ?
+    }
+    let open = match first {
+        .Done { root } => return Bracket { lo: root.root, hi: root.root, f_lo: root.value, f_hi: root.value, evaluations: evaluations },
+        .Open { lo, hi, f_lo, f_hi } => Bracket { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi, evaluations: evaluations },
+    }
+    if opposite_signs(open.f_lo, open.f_hi) { return open }
+    let lo = open.lo
+    let hi = open.hi
+    let f_lo = open.f_lo
+    let f_hi = open.f_hi
+    let centre = midpoint(lo, hi)
+    for _ in 0..max_steps {
+        lo = centre - factor * (centre - lo)
+        hi = centre + factor * (hi - centre)
+        if !lo.is_finite() || !hi.is_finite() { fail .InvalidInput { reason: "the expanded bracket ends must be finite" } }
+        f_lo = eval(lo, mut evaluations, f)?
+        f_hi = eval(hi, mut evaluations, f)?
+        if f_lo == 0.0 || f_hi == 0.0 || opposite_signs(f_lo, f_hi) {
+            return Bracket { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi, evaluations: evaluations }
+        }
+    }
+    fail .NoSignChange { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi }
+}
+
+/// Makes the bracket from `a` to `b` (either order) wider about its middle until `f` changes sign (f32).
+///
+/// Each step multiplies the half width by `factor`, which must be greater than one.
+pub fn expand_bracket_f32(a: f32, b: f32, factor: f32, max_steps: u32, f: f32 -> f32) -> BracketF32 fails { ErrorF32 } {
+    if !factor.is_finite() || factor <= 1.0 { fail .InvalidInput { reason: "factor must be finite and greater than one" } }
+    let evaluations: u32 = 0
+    let first = try { start_f32(a, b, OptionsF32 {}, mut evaluations, f)? } catch {
+        ErrorF32.NoSignChange { lo, hi, f_lo, f_hi } => StartF32.Open { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi },
+        _ => ?
+    }
+    let open = match first {
+        .Done { root } => return BracketF32 { lo: root.root, hi: root.root, f_lo: root.value, f_hi: root.value, evaluations: evaluations },
+        .Open { lo, hi, f_lo, f_hi } => BracketF32 { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi, evaluations: evaluations },
+    }
+    if opposite_signs_f32(open.f_lo, open.f_hi) { return open }
+    let lo = open.lo
+    let hi = open.hi
+    let f_lo = open.f_lo
+    let f_hi = open.f_hi
+    let centre = midpoint_f32(lo, hi)
+    for _ in 0..max_steps {
+        lo = centre - factor * (centre - lo)
+        hi = centre + factor * (hi - centre)
+        if !lo.is_finite() || !hi.is_finite() { fail .InvalidInput { reason: "the expanded bracket ends must be finite" } }
+        f_lo = eval_f32(lo, mut evaluations, f)?
+        f_hi = eval_f32(hi, mut evaluations, f)?
+        if f_lo == 0.0 || f_hi == 0.0 || opposite_signs_f32(f_lo, f_hi) {
+            return BracketF32 { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi, evaluations: evaluations }
+        }
+    }
+    fail .NoSignChange { lo: lo, hi: hi, f_lo: f_lo, f_hi: f_hi }
+}

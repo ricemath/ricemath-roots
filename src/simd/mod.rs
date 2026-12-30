@@ -68,8 +68,25 @@ macro_rules! dispatch {
         }
     };
 }
-dispatch!(bisect_propose_f64, f64, 4, bisect_propose, propose_f64, false, [a,b,fa,fb] => [a,b,a,fa,fb,fa]);
-dispatch!(bisect_propose_f32, f32, 4, bisect_propose, propose_f32, false, [a,b,fa,fb] => [a,b,a,fa,fb,fa]);
+// Bisect has so little arithmetic per lane that the AVX2 and NEON kernels measured slower than the
+// scalar kernel (docs/benchmarks.md), so bisect keeps the scalar kernel. The vector code stays
+// compiled for the bit-equality tests only.
+pub(crate) fn bisect_propose_f64(
+    input: [&[f64]; 4],
+    o: &Options<f64>,
+    next: &mut [f64],
+    code: &mut [u8],
+) {
+    kernel::bisect_propose(input, o, next, code);
+}
+pub(crate) fn bisect_propose_f32(
+    input: [&[f32]; 4],
+    o: &Options<f32>,
+    next: &mut [f32],
+    code: &mut [u8],
+) {
+    kernel::bisect_propose(input, o, next, code);
+}
 dispatch!(chandrupatla_propose_f64, f64, 6, chandrupatla_propose, propose_f64, true, x => x);
 dispatch!(chandrupatla_propose_f32, f32, 6, chandrupatla_propose, propose_f32, true, x => x);
 

@@ -28,7 +28,7 @@ commands from the repository root:
 python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathroots
 ```
 
-The build makes a wheel `pyrmathroots-0.1.2-cp311-abi3-<platform>.whl`. Its Rust
+The build makes a wheel `pyrmathroots-0.2.0-cp311-abi3-<platform>.whl`. Its Rust
 crate is `python/pyo3/`. The workflow `.github/workflows/wheels.yml` builds the
 wheels with maturin-action and keeps them as a workflow artifact.
 
@@ -67,6 +67,16 @@ PYTHONPATH=python RICEMATH_ROOTS_LIB=/path/to/libricemath_roots_capi.so python3 
 
 The package uses only the standard library. Developer tests use pytest and
 source checks use ruff; neither is needed to call a solver.
+
+## Systems of equations
+
+`solve_system(f, x0, options=None)` finds `x` with `F(x) = 0` for `n` equations in `n` unknowns (1 to 50). `f(x)` takes a tuple of `n` numbers and returns `n` residuals, or `None` to refuse the point. `solve_system_with_jacobian(f, jac, x0, options=None)` also takes `jac(x)`, which returns `n` rows of `n` slopes. The `_f32` twins use f32. `default_system_options()` gives `SystemOptions(f_tol, x_tol, max_evals, scale, step)`. The result is `SystemRoot` with `x`, `f`, `stop`, `residual`, `iterations`, `evaluations`, `jacobian_evaluations` and `condition`. A refused point, a bad `n` or a bad option raises `InvalidInputError`. A NaN or infinite residual raises `NonFiniteValueError`. An exception in your callback is kept and raised again after the C call returns; it never crosses the C call. These functions use ctypes also when the compiled module (pyo3) is active, because the compiled module does not have them yet.
+
+```python
+import pyrmathroots as r
+root = r.solve_system(lambda x: [x[0] ** 2 + x[1] ** 2 - 4, x[0] * x[1] - 1], [2.0, 0.5])
+print(round(root.x[0], 6), round(root.x[1], 6))
+```
 
 ## API
 
@@ -196,6 +206,28 @@ batch call, each processing 10 000 lanes):
 | bisect x10000 (loop vs batch) | 206175263 | 154081339 | 1.34 |
 
 Machine: x86_64, Python 3.14.4, batch kernel x86-64-v3 avx2
+
+## Real roots of an integer polynomial
+
+`pyrmathroots` has `count_real_roots`, `count_positive_roots`, `count_negative_roots`, `sign_changes`, `has_multiple_root`, `root_bound`, `count_real_roots_rational`, `count_real_roots_in`, `count_real_roots_in_rational`, `isolate_real_roots`, `refine_real_roots` and `real_roots`. They use ctypes over the C library with both backends. The plain call comes first: `count_real_roots(c)` and `real_roots(c)`.
+
+- **Inputs:** `c` is a list of `int`, constant term first, degree at most 30. Interval ends are `(numerator, denominator)` pairs. The unit of `c[i]` is the unit of `p` divided by the unit of `x` to the power `i`.
+- **Result:** `int` counts, a `float` bound, a list of `(lo, hi)` intervals in the unit of `x`, or a list of `(root, width)`.
+- **Errors:** `InvalidInputError` for degree above 30, an empty polynomial or a zero denominator. `OverflowError` when the exact arithmetic does not fit (status 8 of the C library) or an `int` does not fit in 64 bits.
+- Not offered: `sturm_sequence` and `square_free_part` (the results are 128-bit integers, which the C ABI does not carry). The pyo3 module has none of these functions; the ctypes functions work with both.
+
+```python
+import pyrmathroots as r
+print(r.count_real_roots([1, -3, 0, 1]))
+print([round(x, 6) for x, _ in r.real_roots([1, -3, 0, 1])])
+```
+
+```text
+3
+[-1.879385, 0.347296, 1.532089]
+```
+
+The tests `python/tests/test_sturm.py` replay `tests/fixtures_sturm/sturm.tsv`.
 
 ## Example
 

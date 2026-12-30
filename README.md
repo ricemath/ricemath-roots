@@ -1,6 +1,6 @@
 # ricemath-roots
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#csharp) | [Excel (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#excel) | [PHP (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-roots/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-roots/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-roots/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-roots/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-roots/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-roots/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-roots/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-roots/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-roots/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-roots/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-roots/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-roots/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-roots/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-roots/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-roots/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-roots/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-roots/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-roots/blob/main/vb/README.md) | [Blood](https://github.com/ricemath/ricemath-roots/blob/main/blood/README.md)
 
 Many problems ask this question: for which input does a calculation give zero? This library answers it. The answer is called a root. For example, you know the balance of a loan after 12 months, and you want the interest rate that makes the balance zero. You write the calculation as a function. You give the library an interval where the answer must be. It returns the number that you want. Engineers, scientists and programmers use it. It works in Rust, and the pages of other languages show the same functions.
 
@@ -9,6 +9,7 @@ It contains bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders methods.
 It also contains safeguarded Newton and Halley methods, and bracket expansion.
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 - `no_std`: turn off the default `std` feature to use the crate without the standard library.
 - No allocation: the library allocates nothing.
 - No unsafe code in the default build.
@@ -31,7 +32,7 @@ Or add this line to the `[dependencies]` section of your `Cargo.toml`:
 ricemath-roots = "0.1"
 ```
 
-- Current version: 0.1.2. It is on crates.io.
+- Current version: 0.2.0 (in preparation; the latest release on crates.io is 0.1.2).
 - Rust version: 1.85 or newer (edition 2024).
 - Platforms: the crate has no platform code. The release tests run on Linux (x86-64, aarch64, riscv64 and big-endian s390x), macOS (Apple arm64) and Windows (x86-64, MSVC). The crate also builds for `thumbv7em-none-eabihf` and `wasm32-unknown-unknown`. See the [platform notes](https://github.com/ricemath/ricemath-roots/blob/main/docs/platforms.md).
 - For `no_std`, add `default-features = false` to the dependency entry.
@@ -1096,8 +1097,7 @@ A dual number with the value of `root` and the derivatives of the root with resp
 - **Example:**
 
 ```rust
-use num_core::Dual;
-use ricemath_roots::implicit::attach_derivative;
+use ricemath_roots::implicit::{Dual, attach_derivative};
 
 // The root of x * x - p = 0 for p = 4 is x = 2. The slope is 2 * x = 4.
 let p = Dual::<f64, 1>::variable(4.0, 0).unwrap();
@@ -1159,7 +1159,7 @@ They take slices and fill slices. The callback calculates up to 64 points at one
 Slices of different lengths return `BatchError::LengthMismatch`.
 The results have the same bits as the scalar solvers.
 The default build uses scalar code and forbids unsafe code.
-With the opt-in `simd` feature, the crate selects x86-64-v3 AVX2 at run time, or aarch64 NEON.
+With the opt-in `simd` feature, the crate selects x86-64-v3 AVX2 at run time, or aarch64 NEON, for the `chandrupatla` batch functions. The `bisect` batch functions always use the scalar kernel, because the vector kernel was not faster.
 It uses scalar code on other targets, and in `no_std` without the target feature.
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar code.
 The [measured batch benchmarks](https://github.com/ricemath/ricemath-roots/blob/main/docs/benchmarks.md) give the timings and tell how to run them again.
@@ -1170,6 +1170,8 @@ The team compared each solver with other ways to find the same roots.
 The [validation report](https://github.com/ricemath/ricemath-roots/blob/main/docs/validation-report.json) lists the checks.
 It covers 204 `f64` problems and 193 `f32` problems for each solver that needs no derivative, and for expansion with bisection.
 Newton and Halley each use 157 `f64` problems and 147 `f32` problems that have derivatives.
+
+The report has 25 functions with reference data. The other 16 are the polynomial, real-root and system functions. They use the rows of their own reference files, in `f64` only. Functions with no reference rows are not in the report.
 
 - Check 1 compares the root with a 60-digit bisection in the mpmath library.
 - Check 2 compares the root with SciPy 1.16.3 `brentq` and `toms748`, on the functions of SciPy.
@@ -1193,7 +1195,7 @@ These counts are not timing benchmarks. [docs/validation](https://github.com/ric
 | `itp` | 5467 (204) | 4128 (193) |
 | `ridders` | 5701 (204) | 4251 (193) |
 | `newton` | 5515 (157) | 3542 (147) |
-| `halley` | 2616 (157) | 2711 (147) |
+| `halley` | 2589 (157) | 2700 (147) |
 
 See also the [release checklist](https://github.com/ricemath/ricemath-roots/blob/main/docs/release-checklist-0.1.md).
 
@@ -1208,6 +1210,10 @@ The methods are classical. Each one has a paper or a book:
 - Oliveira and Takahashi (2020), the ITP method.
 - Ridders (1979), exponential interpolation.
 
+<!-- bibliography:start -->
+Source register: 32 of 41 public functions show a complete source and method; the others are in the gap list. See the [bibliography](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/bibliography.md).
+<!-- bibliography:end -->
+
 The authors wrote the Rust code new from the description of each method.
 SciPy 1.16.3 (BSD-3-Clause) gives the test problems and the expected behaviour.
 mpmath 1.3.0 (BSD-3-Clause) gives the independent check.
@@ -1219,9 +1225,7 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-roots/blob/mai
 
 ### 0.1.2 (2026-12-14)
 
-- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
-- No change to the functions or their results.
-- As in 0.1.1, the SIMD code of the batch functions needs the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
+- The SIMD code of the batch functions needs the opt-in `simd` feature. A default build uses plain scalar code and has no unsafe code.
 
 ### 0.1.1 (2026-12-08)
 
