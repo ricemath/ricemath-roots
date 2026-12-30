@@ -171,7 +171,7 @@ Steps to repeat this for another library:
 
 1. `build_sdist.sh` runs `maturin sdist`, then `cargo vendor --locked --versioned-dirs` on the crate manifest (add `--offline` unless `CARGO_NET_OFFLINE=false`).
 2. Put `.cargo/config.toml` at the package root. cargo reads it when pip builds the unpacked folder. The `directory` path is relative to the folder that holds `.cargo`.
-3. Pack the archive again with sorted names, mtime 0, owner 0 and gzip time 0. Two runs then give the same file.
+3. Pack the archive again with sorted names, mtime 0, user id 0 and gzip time 0. Two runs then give the same file.
 4. Stop when the archive is over 20 MB, and print the largest crate. Here it is about 3.7 MB.
 5. `sdist_install_check.sh` installs with an empty `CARGO_HOME`, `CARGO_NET_OFFLINE=true` and a PATH of rustc, cargo, maturin and cc only. It fails when cargo asks for a registry.
 6. Name the artifact `wheels-sdist` and make the publish job need the `sdist` job, so the publish job takes it with the wheels.

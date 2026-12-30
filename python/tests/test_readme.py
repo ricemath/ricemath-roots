@@ -39,6 +39,7 @@ def test_sections_and_functions() -> None:
         "Errors",
         "Number types",
         "Accuracy",
+        "Build it yourself",
         "Release notes",
         "Help",
     ]
