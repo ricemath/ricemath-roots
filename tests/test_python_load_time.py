@@ -71,7 +71,7 @@ class LoadTimeAnnotationTest(unittest.TestCase):
             lines = load_time_faults(path.read_text(encoding="utf-8"))
             if lines:
                 faults[path.name] = lines
-        assert faults == {}, "ctypes subscript in an annotation without the future import"
+        assert not faults, "ctypes subscript in an annotation without the future import"
 
     def test_detects_the_fault_in_a_module_without_the_future_import(self) -> None:
         """The check reports the line of the subscript when the future import is missing."""
@@ -84,7 +84,7 @@ class LoadTimeAnnotationTest(unittest.TestCase):
             "from __future__ import annotations\nimport ctypes as ct\n"
             "def _array(s: type[ct._SimpleCData[float]]) -> None: ...\n"
         )
-        assert load_time_faults(good) == []
+        assert not load_time_faults(good)
 
     def test_detects_array_and_pointer_in_return_and_variable_annotations(self) -> None:
         """Array and _Pointer are flagged in return and variable annotations too."""
@@ -103,7 +103,7 @@ class LoadTimeAnnotationTest(unittest.TestCase):
             "def f(a: ct.Array) -> list[int]:\n"
             "    return ct.Array[ct.c_int]\n"
         )
-        assert load_time_faults(ok) == []
+        assert not load_time_faults(ok)
 
 
 if __name__ == "__main__":
