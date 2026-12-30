@@ -3,12 +3,24 @@
 
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 
 const EXPECTED: &str = "0.2.0";
 
 fn read(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel);
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+}
+
+/// The text of a joined file: the tool joins it from its parts, so a fresh clone needs no earlier `--write`.
+fn shown(name: &str) -> String {
+    let out = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("python3 runs");
+    assert!(out.status.success(), "parts.py --show {name} failed");
+    String::from_utf8(out.stdout).expect("utf-8 text")
 }
 
 /// The value of the first line that starts with `prefix`, between the first pair of quotes
@@ -186,7 +198,7 @@ fn the_version_is_0_2_0() {
 
 #[test]
 fn the_changelog_has_a_0_2_0_section_with_breaking_changes_for_each_package() {
-    let text = read("CHANGELOG.md");
+    let text = shown("CHANGELOG.md");
     let section = text.split("## 0.2.0").nth(1).expect("no 0.2.0 section");
     let section = section.split("\n## ").next().unwrap();
     for name in [
