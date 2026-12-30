@@ -76,11 +76,12 @@ jobs:
           file="$(basename "${tarballs[0]}")"
           tar_ver="${file#Math-RiceMath-Roots-}"
           tar_ver="${tar_ver%.tar.gz}"
-          if [ "$ver" != "$tar_ver" ]; then
-            echo "tag version $ver does not match tarball version $tar_ver" >&2
+          tar_num="${tar_ver#v}"
+          if [ "$ver" != "$tar_num" ]; then
+            echo "tag version $ver does not match tarball version $tar_num" >&2
             exit 1
           fi
-          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          echo "VERSION=$tar_ver" >> "$GITHUB_ENV"
       - name: Skip if release exists on MetaCPAN
         run: |
           url="https://fastapi.metacpan.org/v1/release/Math-RiceMath-Roots-${VERSION}"
