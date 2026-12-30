@@ -16,6 +16,17 @@ for d in "$HOME/.local/go/bin" "$HOME/go/bin" "$HOME/perl5/bin" \
   [ ! -d "$d" ] || PATH="$PATH:$d"
 done
 cd "$(dirname "$0")/.."
+# A review names the base commit of the change: the steps of the languages that the change does not
+# touch are left out first. When a step of this shorter gate fails, the whole gate decides.
+if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
+  mkdir -p target
+  if python3 -I tools/gate_scope.py target/gate-scoped.sh; then
+    SCOPED=$(cat target/gate-scoped.sh)
+    if env -u SKYBUILD_REVIEW_BASE bash -c "$SCOPED" "$PWD/tools/gate.sh"; then exit 0; fi
+    printf '\n== A step of the shorter gate failed: the whole gate runs now\n'
+  fi
+  unset SKYBUILD_REVIEW_BASE
+fi
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
