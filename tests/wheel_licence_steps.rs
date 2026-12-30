@@ -133,10 +133,18 @@ fn a_changed_copy_with_the_check_after_upload_is_refused() {
 #[test]
 fn publish_takes_the_source_package_with_the_wheels() {
     let all = jobs(WHEELS);
-    let sdist = &all.iter().find(|(n, _)| n == "sdist").expect("sdist job exists").1;
+    let sdist = &all
+        .iter()
+        .find(|(n, _)| n == "sdist")
+        .expect("sdist job exists")
+        .1;
     assert!(sdist.contains("name: wheels-sdist"));
     assert!(!sdist.contains("extra-sdist"));
-    let publish = &all.iter().find(|(n, _)| n == "publish").expect("publish job exists").1;
+    let publish = &all
+        .iter()
+        .find(|(n, _)| n == "publish")
+        .expect("publish job exists")
+        .1;
     assert!(publish.contains("needs: [wheels, sdist]"));
     assert!(publish.contains("pattern: wheels-*"));
 }
@@ -149,5 +157,8 @@ fn source_package_scripts_vendor_and_check_offline() {
     assert!(build.contains("mtime = 0") || build.contains("mtime=0"));
     let check = include_str!("../tools/python/sdist_install_check.sh");
     assert!(check.contains("CARGO_NET_OFFLINE=true"));
-    assert!(check.contains("pip install --no-index --no-deps --no-build-isolation") || check.contains("--no-index --no-deps --no-build-isolation"));
+    assert!(
+        check.contains("pip install --no-index --no-deps --no-build-isolation")
+            || check.contains("--no-index --no-deps --no-build-isolation")
+    );
 }
