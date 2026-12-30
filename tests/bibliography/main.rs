@@ -200,7 +200,14 @@ fn a_direct_ref_without_a_locator_fails() {
 fn a_written_file_that_differs_fails() {
     fails_with(
         "stale",
-        |r| edit(r, "src/lib.rs", "/// # References", "/// # References\n/// hand edit"),
+        |r| {
+            edit(
+                r,
+                "src/lib.rs",
+                "/// # References",
+                "/// # References\n/// hand edit",
+            )
+        },
         "src/lib.rs: differs",
     );
 }
