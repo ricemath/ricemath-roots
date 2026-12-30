@@ -19,7 +19,11 @@ fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed
         .find(|l| l.trim_start().starts_with("keywords ="))
         .expect("Cargo.toml has a keywords line");
     let cargo_keywords: Vec<&str> = line.split('"').skip(1).step_by(2).collect();
-    assert_ne!(cargo_keywords.len(), 0, "Cargo.toml keywords must not be empty");
+    assert_ne!(
+        cargo_keywords.len(),
+        0,
+        "Cargo.toml keywords must not be empty"
+    );
     // when the npm keywords array of wasm/js/package.json is read,
     let package = read("wasm/js/package.json");
     let start = package.find("\"keywords\"").expect("keywords key");

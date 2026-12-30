@@ -497,6 +497,12 @@ PY
 step "npm workflow: tag-only publish, dry run on manual runs, environment npm, pins (standard-library check)"
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+# npm keywords: the packed-package test needs every Cargo keyword in wasm/js/package.json (offline check).
+step "npm keywords: every Cargo keyword is listed in wasm/js/package.json"
+cargo test --offline --locked -j 2 --test npm_keywords
+# npm packed package: the same test as npm.yml step "Test the packed package" (pack, install, test).
+step "npm packed package: node --test wasm/tests/package.mjs"
+node --test wasm/tests/package.mjs
 step "GitHub Actions pins: known-bad pin absent, every uses: pinned to 40 hex (standard-library check)"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
