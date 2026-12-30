@@ -41,9 +41,20 @@ for tool in rustc cargo maturin cc; do
 done
 RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}
 INSTALL_LOG="$WORK/install.log"
-if ! env -i HOME="$HOME" RUSTUP_HOME="$RUSTUP_HOME" CARGO_HOME="$EMPTY_HOME" CARGO_NET_OFFLINE=true \
-    PYTHONDONTWRITEBYTECODE=1 PATH="$WORK/venv/bin:$TOOLS" \
-    "$PY" -m pip install --no-index --no-deps --no-build-isolation "$ARCHIVE" >"$INSTALL_LOG" 2>&1; then
+run_clean() {
+  env -i HOME="$HOME" RUSTUP_HOME="$RUSTUP_HOME" CARGO_HOME="$EMPTY_HOME" CARGO_NET_OFFLINE=true \
+    PYTHONDONTWRITEBYTECODE=1 PATH="$WORK/venv/bin:$TOOLS" "$@"
+}
+if "$PY" -c 'import maturin' 2>/dev/null; then
+  run_clean "$PY" -m pip install --no-index --no-deps --no-build-isolation "$ARCHIVE" >"$INSTALL_LOG" 2>&1 || FAILED=1
+else
+  # maturin is only a program here: unpack, build a wheel in the unpacked tree, install it.
+  mkdir -p "$WORK/unpacked" "$WORK/wheels"
+  tar -xzf "$ARCHIVE" -C "$WORK/unpacked"
+  (cd "$WORK/unpacked"/pyrmathroots-* && run_clean maturin build --release --offline -i "$PY" -o "$WORK/wheels") >"$INSTALL_LOG" 2>&1 \
+    && run_clean "$PY" -m pip install --no-index --no-deps "$WORK"/wheels/pyrmathroots-*.whl >>"$INSTALL_LOG" 2>&1 || FAILED=1
+fi
+if [ "${FAILED:-0}" = 1 ]; then
   cat "$INSTALL_LOG" >&2
   echo "ERROR: the install of the source package failed with an empty CARGO_HOME and no network" >&2
   exit 1
