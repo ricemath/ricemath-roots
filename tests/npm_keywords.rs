@@ -19,7 +19,7 @@ fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed
         .find(|l| l.trim_start().starts_with("keywords ="))
         .expect("Cargo.toml has a keywords line");
     let cargo_keywords: Vec<&str> = line.split('"').skip(1).step_by(2).collect();
-    assert!(!cargo_keywords.is_empty());
+    assert_ne!(cargo_keywords.len(), 0, "Cargo.toml keywords must not be empty");
     // when the npm keywords array of wasm/js/package.json is read,
     let package = read("wasm/js/package.json");
     let start = package.find("\"keywords\"").expect("keywords key");
@@ -27,6 +27,9 @@ fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed
     let npm_block = &rest[..rest.find(']').expect("keywords array end")];
     // then every Cargo keyword is among the npm keywords.
     for k in &cargo_keywords {
-        assert!(npm_block.contains(&format!("\"{k}\"")), "npm keywords must include \"{k}\"");
+        assert!(
+            npm_block.contains(&format!("\"{k}\"")),
+            "npm keywords must include \"{k}\""
+        );
     }
 }

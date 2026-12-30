@@ -1,0 +1,2 @@
+- start: keyword polynomial-roots in wasm/js/package.json; run npm pack+test as npm.yml; make gate check keywords; fix clippy/fmt in tests/npm_keywords.rs
+- keyword already in package.json (base diff); fixed fmt/clippy in tests/npm_keywords.rs; next: run node packed test, add gate step
