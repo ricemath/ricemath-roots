@@ -9,6 +9,8 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The GitHub check runs in the shared tool image: `.github/workflows/ci.yml` runs `tools/gate.sh` in the gate image, after `.github/workflows/gate-setup.sh` fetches the crates of every tracked `Cargo.lock`.
+
 - The Excel XLL has a user page with unsigned-file installation steps and all 16 registered functions. Its console harness checks the function list and example output.
 
 - The batch functions of `bisect` no longer use the AVX2 or NEON kernel with the `simd` feature: it was slower than the scalar kernel. `chandrupatla` keeps its vector kernel, which is faster. Result bits do not change.
