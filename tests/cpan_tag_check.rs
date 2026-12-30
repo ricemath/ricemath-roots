@@ -34,13 +34,13 @@ fn bash_available() -> bool {
     Command::new("bash")
         .arg("--version")
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|o| o.status.success())
 }
 
 // Runs the step in an empty folder that holds the tarball of v0.2.0; returns true when it passes.
 fn step_passes(script: &str, tag: &str, case: &str) -> bool {
-    let dir: PathBuf = std::env::temp_dir().join(format!("cpan-tag-check-{}-{}", std::process::id(), case));
+    let dir: PathBuf =
+        std::env::temp_dir().join(format!("cpan-tag-check-{}-{}", std::process::id(), case));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("dist")).expect("create dist");
     fs::write(dir.join("dist/Math-RiceMath-Roots-v0.2.0.tar.gz"), b"").expect("write tarball");
@@ -57,7 +57,10 @@ fn step_passes(script: &str, tag: &str, case: &str) -> bool {
         .expect("run bash");
     if status.success() {
         let written = fs::read_to_string(&env_file).expect("read env file");
-        assert!(written.contains("VERSION=v0.2.0"), "VERSION not written: {written}");
+        assert!(
+            written.contains("VERSION=v0.2.0"),
+            "VERSION not written: {written}"
+        );
     }
     let _ = fs::remove_dir_all(&dir);
     status.success()
@@ -66,16 +69,26 @@ fn step_passes(script: &str, tag: &str, case: &str) -> bool {
 #[test]
 fn verify_step_accepts_matching_tags_and_rejects_other_version() {
     if !bash_available() {
-        if std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1") {
-            panic!("bash is missing and RICEMATH_REPO_TESTS=1");
-        }
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "bash is missing and RICEMATH_REPO_TESTS=1"
+        );
         println!("SKIP: bash is missing; the CPAN tag check was not run");
         return;
     }
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/cpan.yml");
     let workflow = fs::read_to_string(path).expect("read cpan.yml");
     let script = step_run_text(&workflow);
-    assert!(step_passes(&script, "v0.2.0", "v020"), "tag v0.2.0 must pass");
-    assert!(step_passes(&script, "perl-v0.2.0", "perl-v020"), "tag perl-v0.2.0 must pass");
-    assert!(!step_passes(&script, "v0.2.1", "v021"), "tag v0.2.1 must fail");
+    assert!(
+        step_passes(&script, "v0.2.0", "v020"),
+        "tag v0.2.0 must pass"
+    );
+    assert!(
+        step_passes(&script, "perl-v0.2.0", "perl-v020"),
+        "tag perl-v0.2.0 must pass"
+    );
+    assert!(
+        !step_passes(&script, "v0.2.1", "v021"),
+        "tag v0.2.1 must fail"
+    );
 }

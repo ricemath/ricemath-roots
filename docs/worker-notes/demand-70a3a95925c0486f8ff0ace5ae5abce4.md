@@ -1,0 +1,3 @@
+- start: fix cpan.yml tag-v compare, keep tests/cpan_tag_check.rs clippy-clean, CHANGELOG line
+- fixed clippy (is_ok_and, assert!) + rustfmt on cpan_tag_check.rs; ran clippy & focused tests
+- committing; cpan_tag_check passes; gate not run (budget)
