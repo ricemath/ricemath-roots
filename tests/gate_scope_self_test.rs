@@ -1,5 +1,5 @@
-// Runs the self-test of tools/gate_scope.py, which checks the shorter review gate against tools/gate.sh.
-// The crate package has no tools/ folder and no python3 on every box: then the test passes with a message.
+//! Runs the self-test of tools/gate_scope.py, which checks the shorter review gate against tools/gate.sh.
+//! The crate package has no tools/ folder and no python3 on every box: then the test passes with a message.
 
 use std::path::Path;
 use std::process::Command;
@@ -30,5 +30,8 @@ fn gate_scope_self_test_passes() {
         "gate_scope self-test failed:\n{text}{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert!(text.contains("gate_scope self-test: ok"), "unexpected output: {text}");
+    assert!(
+        text.contains("gate_scope self-test: ok"),
+        "unexpected output: {text}"
+    );
 }
