@@ -2,7 +2,7 @@
   "name": "@ricemath/roots",
   "version": "0.2.0",
   "description": "JavaScript and WebAssembly root finding: the zero of a scalar function with bisection, Brent, TOMS 748, Chandrupatla, ITP, Ridders, Newton and Halley.",
-  "keywords": ["root-finding", "brent", "bisection", "numerics", "webassembly", "wasm"],
+  "keywords": ["root-finding", "polynomial-roots", "equation-solver", "numerics", "no-std", "brent", "bisection", "webassembly", "wasm"],
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
