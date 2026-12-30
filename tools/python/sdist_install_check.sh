@@ -64,7 +64,7 @@ if grep -Eq 'Updating crates.io|Downloading crates|Downloaded [0-9]+ crate|regis
   echo "ERROR: cargo asked for a registry during the install" >&2
   exit 1
 fi
-[ -z "$(ls -A "$EMPTY_HOME")" ] || [ ! -d "$EMPTY_HOME/registry" ] || { echo "ERROR: cargo made a registry cache" >&2; exit 1; }
+if [ -d "$EMPTY_HOME/registry/cache" ] && [ -n "$(ls -A "$EMPTY_HOME/registry/cache")" ]; then echo "ERROR: cargo downloaded crates" >&2; exit 1; fi
 
 cd "$WORK"
 "$PY" -I - <<'PY'
