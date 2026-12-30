@@ -5,6 +5,7 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+- The CPAN workflow installs cpanminus in its own step and sets PERL5LIB to ~/perl5, so the Perl modules that cpanm installs for a non-root user are found.
 - The Python source package holds the vendored Rust crates and builds with no internet. It is published with the wheels.
 - The Python package loads again on Python 3.11, 3.12 and 3.13: the ctypes annotations are not evaluated at load time. A gate step loads and solves with the ctypes layer on each of 3.11 to 3.14 found on the box.
 
