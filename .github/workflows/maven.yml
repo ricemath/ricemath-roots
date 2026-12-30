@@ -3,7 +3,7 @@ name: Maven Central
 # A manual start builds the jar and runs the Java replay from it. Only a v* tag publishes.
 on:
   push:
-    tags: ['v*']
+    branches: [trial/maven-package]
   workflow_dispatch:
 
 permissions:
