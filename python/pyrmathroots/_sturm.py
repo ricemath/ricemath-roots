@@ -5,15 +5,18 @@ Coefficients are a list of `int`, constant term first, degree at most 30. The st
 `Overflow` of the C library raises `OverflowError`.
 """
 
-# Annotations are not evaluated at load time: ct.Array[...] in a signature then loads on 3.11 to 3.13.
+# Annotations are not evaluated at load time: ct.Array[...] in signatures loads on 3.11 to 3.13.
 from __future__ import annotations
 
 import ctypes as ct
 import importlib
-from collections.abc import Sequence
 from itertools import chain
+from typing import TYPE_CHECKING
 
 from ._solvers import InvalidInputError, RootsError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 _I64 = 1 << 63
 _state: dict[str, ct.CDLL] = {}

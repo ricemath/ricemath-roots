@@ -7,14 +7,17 @@ from __future__ import annotations
 
 import ctypes as ct
 import logging
-from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from itertools import chain
 from numbers import Real
+from typing import TYPE_CHECKING
 
 from . import _native as native
 from ._solvers import InvalidInputError, _Capture, _raise_status
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableSequence, Sequence
 
 _LOG = logging.getLogger(__name__)
 MAX_UNKNOWNS = 50
