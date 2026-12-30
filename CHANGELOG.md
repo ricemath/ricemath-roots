@@ -12,6 +12,7 @@ Each release has a header with its date. The newest release is first.
 
 Changes after the last release:
 
+- The CPAN workflow compares the tag with the tarball without the letter v on either side, so tag `v0.2.0` or `perl-v0.2.0` accepts `Math-RiceMath-Roots-v0.2.0.tar.gz`. A test in `tests/cpan_tag_check.rs` runs the step with bash.
 - The release workflow fetches the crates of each tracked `Cargo.lock` before `cargo test`, so `tests/third_party_notices.rs` reads every workspace offline. A test in `tests/release_workflow_fetch.rs` checks the step.
 
 - The GitHub check runs in the shared tool image: `.github/workflows/ci.yml` runs `tools/gate.sh` in the gate image, after `.github/workflows/gate-setup.sh` fetches the crates of every tracked `Cargo.lock`.
