@@ -1,4 +1,4 @@
-//! Runs the self-test of tools/gate_scope.py, which checks the shorter review gate against tools/gate.sh.
+//! Runs the self-test of `tools/gate_scope.py`, which checks the shorter review gate against tools/gate.sh.
 //! The crate package has no tools/ folder and no python3 on every box: then the test passes with a message.
 
 use std::path::Path;
