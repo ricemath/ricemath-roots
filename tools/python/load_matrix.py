@@ -3,12 +3,12 @@
 Usage: python3 -I tools/python/load_matrix.py <libricemath_roots_capi.so> <source-dir>
 
 Interpreters are looked up as `python3.N` on PATH and as `python3.N` under
-~/.local/share/uv/python/cpython-3.N*/bin/. A missing version is printed as not found and is no error.
-At least one version below 3.14 must run when one is on the box; otherwise the check fails.
+~/.local/share/uv/python/cpython-3.N*/bin/. A missing version is printed as
+not found and is no error. At least one version below 3.14 must run when one
+is on the box; otherwise the check fails.
 The solve is one equation, x^3 - 2x - 5 = 0 on [2, 3], through the ctypes backend.
 """
 
-import glob
 import os
 import shutil
 import subprocess
@@ -34,8 +34,9 @@ def candidates(minor: int) -> list[str]:
     on_path = shutil.which(f"python3.{minor}")
     if on_path:
         found.append(on_path)
-    pattern = os.path.expanduser(f"~/.local/share/uv/python/cpython-3.{minor}*/bin/python3.{minor}")
-    found += sorted(p for p in glob.glob(pattern) if os.access(p, os.X_OK))
+    uv_root = Path.home() / ".local" / "share" / "uv" / "python"
+    pattern = f"cpython-3.{minor}*/bin/python3.{minor}"
+    found += sorted(str(p) for p in uv_root.glob(pattern) if os.access(p, os.X_OK))
     return found
 
 
@@ -60,6 +61,7 @@ def run(python: str, lib: str, source: str) -> tuple[bool, str]:
 
 
 def main() -> int:
+    """Run the load and solve on each version found; return 0 when the check passes."""
     if len(sys.argv) != 3:
         print(
             "usage: load_matrix.py <libricemath_roots_capi.so> <python-source-dir>", file=sys.stderr
