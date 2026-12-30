@@ -11,8 +11,10 @@ The solve is one equation, x^3 - 2x - 5 = 0 on [2, 3], through the ctypes backen
 
 import os
 import shutil
-import subprocess
+import signal
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 VERSIONS = (11, 12, 13, 14)
@@ -40,6 +42,20 @@ def candidates(minor: int) -> list[str]:
     return found
 
 
+def wait_for(pid: int, seconds: float) -> int:
+    """Wait for the child process; kill it after `seconds` and return its exit code."""
+    deadline = time.monotonic() + seconds
+    while True:
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done == pid:
+            return os.waitstatus_to_exitcode(status)
+        if time.monotonic() >= deadline:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+            return -signal.SIGKILL
+        time.sleep(0.05)
+
+
 def run(python: str, lib: str, source: str) -> tuple[bool, str]:
     """Run the load and the solve in one interpreter; return success and its output."""
     env = {
@@ -48,16 +64,22 @@ def run(python: str, lib: str, source: str) -> tuple[bool, str]:
         "RICEMATH_ROOTS_LIB": lib,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    done = subprocess.run(  # fixed argument list, interpreters found above
-        [python, "-I", "-c", CHILD, source],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=120,
-    )
-    output = (done.stdout + done.stderr).strip()
-    return done.returncode == 0, output
+    # The interpreter is one of the paths found above; its output goes to temporary files.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        pid = os.posix_spawnp(
+            python,
+            [python, "-I", "-c", CHILD, source],
+            env,
+            file_actions=[
+                (os.POSIX_SPAWN_DUP2, out.fileno(), 1),
+                (os.POSIX_SPAWN_DUP2, err.fileno(), 2),
+            ],
+        )
+        code = wait_for(pid, 120)
+        out.seek(0)
+        err.seek(0)
+        text = (out.read() + err.read()).decode("utf-8", errors="replace").strip()
+    return code == 0, text
 
 
 def main() -> int:
