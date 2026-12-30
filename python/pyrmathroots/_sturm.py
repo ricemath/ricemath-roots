@@ -5,7 +5,7 @@ Coefficients are a list of `int`, constant term first, degree at most 30. The st
 `Overflow` of the C library raises `OverflowError`.
 """
 
-# Annotations are not evaluated at load time, so ct.Array[...] in a signature loads on Python 3.11 to 3.13.
+# Annotations are not evaluated at load time: ct.Array[...] in a signature then loads on 3.11 to 3.13.
 from __future__ import annotations
 
 import ctypes as ct

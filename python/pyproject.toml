@@ -53,3 +53,6 @@ include = [
   { path = "vendor/generated/num-core/**/*", format = "sdist" },
   { path = "benches/batch.rs", format = "sdist" },
 ]
+
+[tool.mypy]
+python_version = "3.11"

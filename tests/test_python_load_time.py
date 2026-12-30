@@ -1,4 +1,4 @@
-"""Load-time check of python/pyrmathroots: no ctypes subscript in an annotation without the future import.
+"""Load-time check of python/pyrmathroots: no ctypes subscript in an annotation without the future.
 
 ctypes._SimpleCData, Array and _Pointer are subscriptable at run time only from a later Python
 (_SimpleCData from 3.14). An annotation is evaluated when the module loads, unless the module has

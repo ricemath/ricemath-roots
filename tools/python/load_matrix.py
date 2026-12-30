@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load pyrmathroots with its ctypes layer on each Python 3.11 to 3.14 found on this box, and solve.
 
-Usage: python3 -I tools/python/load_matrix.py <libricemath_roots_capi.so> <python-source-dir>
+Usage: python3 -I tools/python/load_matrix.py <libricemath_roots_capi.so> <source-dir>
 
 Interpreters are looked up as `python3.N` on PATH and as `python3.N` under
 ~/.local/share/uv/python/cpython-3.N*/bin/. A missing version is printed as not found and is no error.
