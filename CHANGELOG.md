@@ -5,6 +5,7 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+- The npm package `@ricemath/roots` lists the keyword `polynomial-roots`, as the Cargo crate does. A gate step checks the npm keywords against the crate keywords.
 - The Python source package holds the vendored Rust crates and builds with no internet. It is published with the wheels.
 - The Python package loads again on Python 3.11, 3.12 and 3.13: the ctypes annotations are not evaluated at load time. A gate step loads and solves with the ctypes layer on each of 3.11 to 3.14 found on the box.
 
