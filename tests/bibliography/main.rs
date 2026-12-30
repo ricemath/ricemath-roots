@@ -206,7 +206,7 @@ fn a_written_file_that_differs_fails() {
                 "src/lib.rs",
                 "/// # References",
                 "/// # References\n/// hand edit",
-            )
+            );
         },
         "src/lib.rs: differs",
     );
