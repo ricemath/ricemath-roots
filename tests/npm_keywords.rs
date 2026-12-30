@@ -25,7 +25,10 @@ fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed
         "Cargo.toml keywords must not be empty"
     );
     // The unpacked crate has no wasm/ folder: this check belongs to the repository only.
-    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("wasm/js/package.json").exists() {
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("wasm/js/package.json")
+        .exists()
+    {
         return;
     }
     // when the npm keywords array of wasm/js/package.json is read,
