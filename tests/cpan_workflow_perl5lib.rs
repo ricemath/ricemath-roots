@@ -3,13 +3,15 @@
 // cpanm installs into ~/perl5 for a non-root user, so later steps need PERL5LIB to find the modules.
 use std::fs;
 
+// The crate package does not carry `.github/`: in an unpacked package there is no workflow to read,
+// so the check returns without asserting. tools/gate.sh runs it on the repository.
 #[test]
 fn every_cpanm_job_exports_perl5lib() {
-    let text = fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/.github/workflows/cpan.yml"
-    ))
-    .expect("read cpan.yml");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/cpan.yml");
+    if !std::path::Path::new(path).exists() {
+        return;
+    }
+    let text = fs::read_to_string(path).expect("read cpan.yml");
     let mut jobs: Vec<(String, String)> = Vec::new();
     let mut in_jobs = false;
     for line in text.lines() {
