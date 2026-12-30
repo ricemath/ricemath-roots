@@ -1,16 +1,23 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Systems of nonlinear equations over the C library (ctypes)."""
 
+# Annotations are not evaluated at load time, so ctypes._SimpleCData[...] (subscriptable from
+# 3.14 only) does not stop the package from loading on Python 3.11 to 3.13.
+from __future__ import annotations
+
 import ctypes as ct
 import logging
-from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from itertools import chain
 from numbers import Real
+from typing import TYPE_CHECKING
 
 from . import _native as native
 from ._solvers import InvalidInputError, _Capture, _raise_status
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableSequence, Sequence
 
 _LOG = logging.getLogger(__name__)
 MAX_UNKNOWNS = 50
