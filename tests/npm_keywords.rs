@@ -15,7 +15,9 @@ fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed
     // Given the Cargo.toml keywords line,
     let cargo = read("Cargo.toml");
     // cargo package rewrites the manifest with a multi-line array, so read up to the closing bracket.
-    let start = cargo.find("keywords =").expect("Cargo.toml has a keywords line");
+    let start = cargo
+        .find("keywords =")
+        .expect("Cargo.toml has a keywords line");
     let after = &cargo[start..];
     let array = &after[after.find('[').expect("keywords array start")..];
     let array = &array[..array.find(']').expect("keywords array end")];
