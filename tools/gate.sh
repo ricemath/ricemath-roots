@@ -997,6 +997,12 @@ else
   fail "pytest is not installed; Python package tests"
 fi
 
+step "Python: load-time check and load with the ctypes layer on each Python 3.11 to 3.14 on this box"
+python3 -I tests/test_python_load_time.py || fail "Python load-time annotation check failed"
+cargo build --offline --locked $J --release -p ricemath-roots-capi --features catalog --target-dir target/python
+python3 -I tools/python/load_matrix.py "$PWD/target/python/release/libricemath_roots_capi.so" "$PWD/python" \
+  || fail "Python package does not load and solve on every Python 3.11 to 3.14 found"
+
 step "Python: wheel build (maturin, pyo3 module), install and replay"
 if ! have maturin >/dev/null; then
   fail "maturin is not installed; wheel step"

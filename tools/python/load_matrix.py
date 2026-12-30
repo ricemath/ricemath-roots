@@ -50,7 +50,11 @@ def run(python: str, lib: str, source: str) -> tuple[bool, str]:
     }
     done = subprocess.run(  # noqa: S603 - fixed argument list, interpreters found above
         [python, "-I", "-c", CHILD, source],
-        env=env, capture_output=True, text=True, check=False, timeout=120,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
     )
     output = (done.stdout + done.stderr).strip()
     return done.returncode == 0, output
@@ -58,7 +62,9 @@ def run(python: str, lib: str, source: str) -> tuple[bool, str]:
 
 def main() -> int:
     if len(sys.argv) != 3:
-        print("usage: load_matrix.py <libricemath_roots_capi.so> <python-source-dir>", file=sys.stderr)
+        print(
+            "usage: load_matrix.py <libricemath_roots_capi.so> <python-source-dir>", file=sys.stderr
+        )
         return 2
     lib, source = sys.argv[1], sys.argv[2]
     if not Path(lib).is_file():
@@ -84,16 +90,13 @@ def main() -> int:
     if failed:
         print(f"ERROR: load failed on {', '.join(failed)}", file=sys.stderr)
         return 1
-    below_314 = [v for v in ran if v != "3.14"]
-    if not below_314 and any(v != "3.14" for v in missing + ["3.14"] if v not in ran):
-        pass
-    if not below_314 and missing != ["3.14"] and missing != [] and len(missing) == len(VERSIONS):
-        pass
-    if not below_314 and not any(v in ("3.11", "3.12", "3.13") for v in missing):
-        print("ERROR: no version below 3.14 ran although one is on this box", file=sys.stderr)
-        return 1
+    # Failures returned above, so every version found below 3.14 has run.
+    below_314_found = any(f"3.{m}" not in missing for m in (11, 12, 13))
     if not ran:
         print("ERROR: no Python 3.11 to 3.14 was found on this box", file=sys.stderr)
+        return 1
+    if below_314_found and not any(v != "3.14" for v in ran):
+        print("ERROR: no version below 3.14 ran although one is on this box", file=sys.stderr)
         return 1
     return 0
 
