@@ -1,1 +1,2 @@
 - plan: add polynomial-roots to wasm/js/package.json keywords; make tools/gate.sh run npm-keyword check against Cargo keywords; keep Cargo.toml at base.
+- fixed npm_keywords.rs to read multi-line Cargo keywords (cargo package rewrites manifest); focused test passes; negative check fails as required
