@@ -403,7 +403,7 @@ from pathlib import Path
 
 URL = "https://pypi.org/p/pyrmathroots"
 PUBLISH_CHECKS = [
-    (r"^    needs:\s*\[?\s*wheels\s*\]?\s*$", "publish must need the build job wheels"),
+    (r"^    needs:\s*\[\s*wheels\s*,\s*sdist\s*\]\s*$", "publish must need the build job wheels and the job sdist"),
     (r"^    runs-on:\s*ubuntu-24\.04\s*$", "publish must run on ubuntu-24.04"),
     (r"^      name:\s*pypi\s*$", "publish environment must be pypi"),
     (r"^      id-token: write\s*$", "publish must have id-token: write"),
