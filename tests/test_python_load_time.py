@@ -7,7 +7,6 @@ the future import fails to load on Python 3.11 to 3.13. Standard library only; r
 """
 
 import ast
-import sys
 import unittest
 from pathlib import Path
 
@@ -100,4 +99,4 @@ class LoadTimeAnnotationTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    sys.exit(unittest.main())
+    unittest.main()

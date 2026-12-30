@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Load pyrmathroots with its ctypes layer on each Python 3.11 to 3.14 found on this box, and solve.
 
 Usage: python3 -I tools/python/load_matrix.py <libricemath_roots_capi.so> <source-dir>
@@ -48,7 +47,7 @@ def run(python: str, lib: str, source: str) -> tuple[bool, str]:
         "RICEMATH_ROOTS_LIB": lib,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    done = subprocess.run(  # noqa: S603 - fixed argument list, interpreters found above
+    done = subprocess.run(  # fixed argument list, interpreters found above
         [python, "-I", "-c", CHILD, source],
         env=env,
         capture_output=True,
