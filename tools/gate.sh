@@ -20,6 +20,9 @@ export CARGO_NET_OFFLINE=true
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -276,9 +279,6 @@ JS
 fi
 
 require_tools bash node
-python3 -I tools/parts.py --write
-python3 -I tools/parts.py --check
-python3 -I tools/bibliography.py --write
 step "gate prerequisite regression tests"
 bash tools/gate.sh --self-test
 
