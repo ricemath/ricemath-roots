@@ -276,6 +276,9 @@ JS
 fi
 
 require_tools bash node
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 step "gate prerequisite regression tests"
 bash tools/gate.sh --self-test
 
@@ -1631,4 +1634,9 @@ cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalo
 mkdir -p target/xll/wine target/xll/run
 env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
 
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
 printf '\nGATE GREEN\n'

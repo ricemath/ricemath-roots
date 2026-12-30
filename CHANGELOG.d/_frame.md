@@ -5,6 +5,7 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+<!-- parts -->
 - The npm package `@ricemath/roots` lists the keyword `polynomial-roots`, as the Cargo crate does. A gate step checks the npm keywords against the crate keywords.
 - The CPAN workflow installs cpanminus in its own step and sets PERL5LIB to ~/perl5, so the Perl modules that cpanm installs for a non-root user are found.
 - The Python source package holds the vendored Rust crates and builds with no internet. It is published with the wheels.
