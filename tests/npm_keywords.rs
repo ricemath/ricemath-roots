@@ -14,11 +14,15 @@ fn read(rel: &str) -> String {
 fn given_cargo_keywords_when_npm_keywords_read_then_each_cargo_keyword_is_listed() {
     // Given the Cargo.toml keywords line,
     let cargo = read("Cargo.toml");
-    let line = cargo
-        .lines()
-        .find(|l| l.trim_start().starts_with("keywords ="))
+    // cargo package rewrites the manifest with a multi-line array, so read up to the closing bracket.
+    let start = cargo
+        .find("\nkeywords =")
+        .or_else(|| cargo.strip_prefix("keywords =").map(|_| 0))
         .expect("Cargo.toml has a keywords line");
-    let cargo_keywords: Vec<&str> = line.split('"').skip(1).step_by(2).collect();
+    let after = &cargo[start..];
+    let array = &after[after.find('[').expect("keywords array start")..];
+    let array = &array[..array.find(']').expect("keywords array end")];
+    let cargo_keywords: Vec<&str> = array.split('"').skip(1).step_by(2).collect();
     assert_ne!(
         cargo_keywords.len(),
         0,
