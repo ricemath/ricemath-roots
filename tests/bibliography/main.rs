@@ -200,9 +200,19 @@ fn a_direct_ref_without_a_locator_fails() {
 fn a_written_file_that_differs_fails() {
     fails_with(
         "stale",
-        |r| append(r, "docs/bibliography/works.bib", "% hand edit\n"),
-        "works.bib: differs",
+        |r| edit(r, "src/lib.rs", "/// # References", "/// # References\n/// hand edit"),
+        "src/lib.rs: differs",
     );
+}
+
+/// Given the sample after `--write`, when a file that is not in git is edited, then `--check` does not compare it.
+#[test]
+fn a_made_file_is_not_compared() {
+    let root = sample("made");
+    append(&root, "docs/bibliography/works.bib", "% hand edit\n");
+    append(&root, "docs/pages/bibliography.md", "hand edit\n");
+    assert!(run(&root, "--check").0);
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]
