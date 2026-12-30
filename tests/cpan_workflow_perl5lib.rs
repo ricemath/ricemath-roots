@@ -1,3 +1,4 @@
+//! Checks the CPAN workflow: every job that calls cpanm must export PERL5LIB.
 // Checks that every job of the CPAN workflow that calls cpanm also writes PERL5LIB to GITHUB_ENV.
 // cpanm installs into ~/perl5 for a non-root user, so later steps need PERL5LIB to find the modules.
 use std::fs;
