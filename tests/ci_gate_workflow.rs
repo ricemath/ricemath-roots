@@ -21,14 +21,18 @@ fn repo_file(relative: &str) -> Option<String> {
 // Given .github/workflows/ci.yml, when it is read, then the workflow is named gate.
 #[test]
 fn ci_workflow_is_named_gate() {
-    let Some(ci) = repo_file(".github/workflows/ci.yml") else { return };
+    let Some(ci) = repo_file(".github/workflows/ci.yml") else {
+        return;
+    };
     assert!(ci.lines().any(|line| line == "name: gate"));
 }
 
 // Given .github/workflows/ci.yml, when it is read, then it runs for pushes to main, dev-* and release/** and for tags.
 #[test]
 fn ci_workflow_triggers_on_branches_and_tags() {
-    let Some(ci) = repo_file(".github/workflows/ci.yml") else { return };
+    let Some(ci) = repo_file(".github/workflows/ci.yml") else {
+        return;
+    };
     assert!(ci.contains("branches: [main, 'dev-*', 'release/**']"));
     assert!(ci.contains("tags: ['**']"));
     assert!(ci.contains("\n  pull_request:"));
@@ -37,7 +41,9 @@ fn ci_workflow_triggers_on_branches_and_tags() {
 // Given .github/workflows/ci.yml, when it is read, then its job runs tools/gate.sh in the image with the digest of the task text.
 #[test]
 fn ci_job_runs_gate_in_pinned_image() {
-    let Some(ci) = repo_file(".github/workflows/ci.yml") else { return };
+    let Some(ci) = repo_file(".github/workflows/ci.yml") else {
+        return;
+    };
     assert!(ci.contains(&format!("image: {IMAGE_DIGEST}")));
     assert!(ci.contains("runs-on: ubuntu-24.04"));
     assert!(ci.contains("        run: tools/gate.sh"));
@@ -47,14 +53,18 @@ fn ci_job_runs_gate_in_pinned_image() {
 // Given .github/workflows/ci.yml, when it is read, then the checkout is pinned to a full commit id.
 #[test]
 fn ci_checkout_is_pinned_to_full_commit() {
-    let Some(ci) = repo_file(".github/workflows/ci.yml") else { return };
+    let Some(ci) = repo_file(".github/workflows/ci.yml") else {
+        return;
+    };
     assert!(ci.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"));
 }
 
 // Given .github/workflows/gate-setup.sh, when it is read, then it fetches the crates of every tracked Cargo.lock.
 #[test]
 fn gate_setup_fetches_every_tracked_lock() {
-    let Some(setup) = repo_file(".github/workflows/gate-setup.sh") else { return };
+    let Some(setup) = repo_file(".github/workflows/gate-setup.sh") else {
+        return;
+    };
     assert!(setup.contains("git ls-files '*Cargo.lock'"));
     assert!(setup.contains("cargo fetch --locked --manifest-path \"$folder/Cargo.toml\""));
 }
