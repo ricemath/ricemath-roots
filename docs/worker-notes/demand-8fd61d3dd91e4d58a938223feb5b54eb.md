@@ -1,2 +1,0 @@
-- Plan: fix clippy doc_markdown in tests/gate_scope_self_test.rs; verify tools/gate_scope.py + gate.sh; commit.
-- Fixed clippy doc_markdown; self-test ok, bash -n ok, clippy ok. Committing (44 steps left out for perl).
