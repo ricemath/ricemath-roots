@@ -69,6 +69,8 @@ Changes after the last release:
 
 Version 0.2.0 is the same number in every package of this repository. Compared with 0.1.2 (the commit of the 0.1.2 release state), no public name or call changed or was removed.
 
+- The CPAN workflow installs cpanminus in each job that calls cpanm and exports PERL5LIB, so the Perl modules that cpanm installs in ~/perl5 are found.
+
 ### Rust 0.2.0
 
 - Breaking changes: None.

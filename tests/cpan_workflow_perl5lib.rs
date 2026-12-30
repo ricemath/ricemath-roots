@@ -5,8 +5,11 @@ use std::fs;
 
 #[test]
 fn every_cpanm_job_exports_perl5lib() {
-    let text = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/cpan.yml"))
-        .expect("read cpan.yml");
+    let text = fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/cpan.yml"
+    ))
+    .expect("read cpan.yml");
     let mut jobs: Vec<(String, String)> = Vec::new();
     let mut in_jobs = false;
     for line in text.lines() {
@@ -17,7 +20,11 @@ fn every_cpanm_job_exports_perl5lib() {
         if !in_jobs {
             continue;
         }
-        if line.len() > 2 && line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':') {
+        if line.len() > 2
+            && line.starts_with("  ")
+            && !line.starts_with("   ")
+            && line.trim_end().ends_with(':')
+        {
             jobs.push((line.trim().to_string(), String::new()));
         } else if let Some(last) = jobs.last_mut() {
             last.1.push_str(line);
@@ -30,7 +37,9 @@ fn every_cpanm_job_exports_perl5lib() {
         if body.contains("cpanm ") {
             checked += 1;
             assert!(
-                body.contains("cpanminus") && body.contains("GITHUB_ENV") && body.contains("PERL5LIB="),
+                body.contains("cpanminus")
+                    && body.contains("GITHUB_ENV")
+                    && body.contains("PERL5LIB="),
                 "job {name} calls cpanm but does not install cpanminus and write PERL5LIB to GITHUB_ENV"
             );
         }
