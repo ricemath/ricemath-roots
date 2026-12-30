@@ -1,2 +1,3 @@
 Plan: fix gate failures: wheels publish needs wheels+sdist; test_pypi_docs no_work_text for python-notes.md; test_readme sections.
 - 2026-12-30T03:26:24Z launcher: no commit for 67 s; 98 s elapsed. Files changed so far: docs/python-notes.md, docs/worker-notes/demand-275f56c20d94413bafc3ea5fef3ebbc3.md, python/tests/test_readme.py.
+- 2026-12-30T03:27:25Z launcher: no commit for 60 s; 158 s elapsed. Files changed so far: docs/python-notes.md, docs/worker-notes/demand-275f56c20d94413bafc3ea5fef3ebbc3.md, python/tests/test_readme.py.
