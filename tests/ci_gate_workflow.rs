@@ -30,9 +30,7 @@ fn ci_job_runs_gate_in_pinned_image() {
 // Given .github/workflows/ci.yml, when it is read, then the checkout is pinned to a full commit id.
 #[test]
 fn ci_checkout_is_pinned_to_full_commit() {
-    assert!(CI.contains(
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
-    ));
+    assert!(CI.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"));
 }
 
 // Given .github/workflows/gate-setup.sh, when it is read, then it fetches the crates of every tracked Cargo.lock.
@@ -46,7 +44,13 @@ fn gate_setup_fetches_every_tracked_lock() {
 #[test]
 fn gate_setup_is_mode_755() {
     use std::os::unix::fs::PermissionsExt;
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/gate-setup.sh");
-    let mode = std::fs::metadata(path).expect("gate-setup.sh exists").permissions().mode();
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/gate-setup.sh"
+    );
+    let mode = std::fs::metadata(path)
+        .expect("gate-setup.sh exists")
+        .permissions()
+        .mode();
     assert_eq!(mode & 0o777, 0o755);
 }
