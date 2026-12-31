@@ -4,6 +4,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+fn main() {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    if !tools.exists() {
+        println!("SKIP: tools/ is not present in this crate package");
+        return;
+    }
+    assert!(tools.is_dir(), "tools/ exists but is not a folder");
+}
+
 fn copy_dir(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {
