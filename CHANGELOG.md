@@ -5,6 +5,8 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+- The gate checks exact decimal literals in 17 existing Rust source files; rounded formula numbers require fractions or documented marks.
+
 - The C# loader test expects the platform-specific native library filename in its error message.
 
 - A review of a change runs only the gate steps of the languages that the change touched (`tools/gate_scope.py`, set `SKYBUILD_REVIEW_BASE`). The merge gate still runs every step.

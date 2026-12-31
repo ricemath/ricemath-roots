@@ -131,12 +131,12 @@ def check_text(source: str, path: str) -> list[str]:
         exempt, missing = update_marks(comments.get(number, ""), active)
         if missing:
             errors.append(f"{path}:{number}: mark requires text after the colon")
-        for literal in literals(line, number):
-            if not exempt and not is_exact(literal.text):
-                errors.append(
-                    f"{path}:{literal.line}: literal {literal.text} is not exact; "
-                    "use a fraction or mark"
-                )
+        errors.extend(
+            f"{path}:{literal.line}: literal {literal.text} is not exact; "
+            "use a fraction or mark"
+            for literal in literals(line, number)
+            if not exempt and not is_exact(literal.text)
+        )
     return errors
 
 

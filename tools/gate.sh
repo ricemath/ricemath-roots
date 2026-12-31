@@ -1642,4 +1642,7 @@ cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalo
 mkdir -p target/xll/wine target/xll/run
 env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
 
+step "Exact numbers: no rounded decimal text in the files of tools/exact_scope.txt"
+python3 -I tools/check_exact_numbers.py --self-test
+python3 -I tools/check_exact_numbers.py
 printf '\nGATE GREEN\n'

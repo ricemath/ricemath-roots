@@ -106,3 +106,5 @@
 | `tests/fixtures/` | Generated reference values and their MANIFEST |
 | `tools/oracle/` | Problem definitions (mpmath) and the fixture generator |
 | `spec/` | One spec per public solver |
+In the files of tools/exact_scope.txt an exact number is a fraction of two integers, never rounded decimal text; `tools/check_exact_numbers.py` stops the gate on each other decimal literal.
+A task that adds a source file with new functions adds its path to tools/exact_scope.txt.
