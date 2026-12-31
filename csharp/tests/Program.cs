@@ -420,7 +420,10 @@ Run("loader message names the variable and the file", () =>
     string output = p.StandardOutput.ReadToEnd();
     p.WaitForExit();
     Check(p.ExitCode == 0, "probe exit " + p.ExitCode);
-    Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains("libricemath_roots_capi", StringComparison.Ordinal), "message: " + output);
+    string expectedFile = OperatingSystem.IsWindows() ? "ricemath_roots_capi.dll"
+        : OperatingSystem.IsMacOS() ? "libricemath_roots_capi.dylib"
+        : "libricemath_roots_capi.so";
+    Check(output.Contains("RICEMATH_ROOTS_LIB", StringComparison.Ordinal) && output.Contains(expectedFile, StringComparison.Ordinal), "message: " + output);
 });
 
 Run("polynomial roots replay and invalid input", () =>
