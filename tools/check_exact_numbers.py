@@ -17,7 +17,7 @@ _TOKEN = re.compile(
     r"|(?P<number>0(?:x[0-9a-fA-F_]+|o[0-7_]+|b[01_]+)[a-zA-Z0-9_]*"
     r"|[0-9][0-9_]*(?:\.(?:[0-9][0-9_]*|(?![.\w])))?"
     r"(?:[eE][+-]?[0-9][0-9_]*)?(?:[a-zA-Z_][a-zA-Z0-9_]*)?)"
-    r"|(?P<word>[a-zA-Z_][a-zA-Z0-9_]*)",
+    r"|(?P<word>[^\W\d]\w*)",
 )
 _DECIMAL = re.compile(r"(?:\.|[eE]|f(?:32|64)$)")
 _MARK = re.compile(r"^(cited(?:-begin)?|exact-ok(?:-begin)?):\s*(.*)$")
@@ -150,6 +150,7 @@ def self_test() -> None:
         "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
         "7 + 0xFF + 0b1 + 0o7 + 1_000 + 3usize + 2isize",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
+        "\u03b10.1; \u03b11e7;",
         '"0.1"; // 0.1',
         "/* 0.1 /* 0.1 */ 0.1 */",
         'r#"0.3"#',
@@ -186,6 +187,8 @@ def failing_cases() -> tuple[str, ...]:
         "0.1; // cited:",
         "0.1; // exact-ok:",
         "// cited-begin:",
+        "2.0; // cited:",
+        "2.0; // exact-ok:",
         "// exact-ok-begin:",
         "// cited-begin: x\n1.0\n// cited-end\n0.1",
         "0.1; // note: cited: x",
