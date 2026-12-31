@@ -132,8 +132,7 @@ def check_text(source: str, path: str) -> list[str]:
         if missing:
             errors.append(f"{path}:{number}: mark requires text after the colon")
         errors.extend(
-            f"{path}:{literal.line}: literal {literal.text} is not exact; "
-            "use a fraction or mark"
+            f"{path}:{literal.line}: literal {literal.text} is not exact; use a fraction or mark"
             for literal in literals(line, number)
             if not exempt and not is_exact(literal.text)
         )
