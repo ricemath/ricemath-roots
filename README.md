@@ -38,6 +38,8 @@ ricemath-roots = "0.1"
 - For `no_std`, add `default-features = false` to the dependency entry.
 - For the optional SIMD code of the batch functions, use `cargo add ricemath-roots --features simd`.
 
+- [Worked examples](https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/examples.md)
+
 The import line for the first example is `use ricemath_roots::{Options, brent};`.
 
 ## Quick start
