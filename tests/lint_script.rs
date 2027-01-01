@@ -26,7 +26,11 @@ fn temp(name: &str) -> PathBuf {
 
 fn tool(bin: &Path, name: &str, status: i32) {
     let path = bin.join(name);
-    fs::write(&path, format!("#!/bin/sh\necho \"{name} finding\" >&2\nexit {status}\n")).unwrap();
+    fs::write(
+        &path,
+        format!("#!/bin/sh\necho \"{name} finding\" >&2\nexit {status}\n"),
+    )
+    .unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
@@ -71,7 +75,11 @@ fn run(dir: &Path, bin: &Path, args: &[&str]) -> Output {
 }
 
 fn text(out: &Output) -> String {
-    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    )
 }
 
 fn good_bin(name: &str) -> PathBuf {
@@ -111,7 +119,11 @@ fn finding_exits_1_and_names_language() {
     tool(&bin, "mh_lint", 1);
     let out = run(&dir, &bin, &["matlab"]);
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(text(&out).contains("lint: matlab has findings"), "{}", text(&out));
+    assert!(
+        text(&out).contains("lint: matlab has findings"),
+        "{}",
+        text(&out)
+    );
 }
 
 #[test]
@@ -121,5 +133,9 @@ fn missing_tool_fails() {
     let bin = temp("missing-bin");
     let out = run(&dir, &bin, &["matlab"]);
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(text(&out).contains("lint: matlab has findings"), "{}", text(&out));
+    assert!(
+        text(&out).contains("lint: matlab has findings"),
+        "{}",
+        text(&out)
+    );
 }
