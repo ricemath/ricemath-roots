@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+quadratic_roots	yes	native	-	rounded	yes		1.0_f64, -3.0, 2.0	?
+cubic_roots	yes	native	-	rounded	yes		1.0_f64, -6.0, 11.0, -6.0	?
+polynomial_roots_work_len	-	-	-	-	-			no real number
+polynomial_roots	yes	native	-	rounded	yes		?	?
+polynomial_root_errors	yes	native	-	rounded	yes		?	?

@@ -701,3 +701,8 @@ pub fn polynomial_root_errors<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/polynomial.rs"]
+mod forms;
+pub use forms::*;
