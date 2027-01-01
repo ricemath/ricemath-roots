@@ -9,7 +9,7 @@ count_real_roots_in_rational	-	-	-	-	-			no real number
 count_positive_roots	-	-	-	-	-			no real number
 count_negative_roots	-	-	-	-	-			no real number
 sign_changes	-	-	-	-	-			no real number
-root_bound	yes	-	-	-	-			?
-isolate_real_roots	yes	-	-	-	-			?
-refine_real_roots	yes	-	-	-	-			?
+root_bound	yes	-	-	-	-			f32, uncertain, ratio, integer: the coefficients are already integers and the result is an f64 bound or interval of a root of an integer polynomial
+isolate_real_roots	yes	-	-	-	-			f32, uncertain, ratio, integer: the coefficients are already integers and the result is an f64 bound or interval of a root of an integer polynomial
+refine_real_roots	yes	-	-	-	-			f32, uncertain, ratio, integer: the coefficients are already integers and the result is an f64 bound or interval of a root of an integer polynomial
 real_roots	-	-	-	-	-			no real number

@@ -84,8 +84,3 @@ pub fn attach_derivative<T: Float, const N: usize>(
     let parts = residual.parts().map(|part| -part / slope);
     Some(Dual::new(root, parts))
 }
-
-#[rustfmt::skip]
-#[path = "generated/implicit.rs"]
-mod forms;
-pub use forms::*;
