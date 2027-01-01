@@ -8,6 +8,7 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 --exports compares the header with the names in the compiled C library.
 """
 
+import asyncio
 import re
 import subprocess
 import sys
@@ -168,13 +169,27 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+async def exported_names(library: str) -> set[str]:
+    """Read public names with nm, passing the library as a single path argument."""
+    process = await asyncio.create_subprocess_exec(
+        "nm",
+        "--dynamic",
+        "--defined-only",
+        "--format=posix",
+        "--",
+        library,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await process.communicate()
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, "nm", stdout, stderr)
+    return {x.split()[0] for x in stdout.decode().splitlines() if x.startswith("rm_")}
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    done = subprocess.run(
-        ["/usr/bin/nm", "--dynamic", "--defined-only", "--format=posix", library],
-        capture_output=True, text=True, check=True,
-    )
-    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+    there = asyncio.run(exported_names(library))
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
     return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
