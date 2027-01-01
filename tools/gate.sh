@@ -1310,13 +1310,22 @@ esac
 JAVA_PLATFORM="linux-$JAVA_ARCH"
 mkdir -p "target/java/jar-stage/native/$JAVA_PLATFORM" target/java/jar-classes
 javac --release 22 -Xlint:all -Werror -d target/java/jar-classes java/src/main/java/com/ricemath/roots/*.java
-cp target/python/release/libricemath_roots_capi.so "target/java/jar-stage/native/$JAVA_PLATFORM/"
+# The jar holds the library with no feature; the catalog library is a second file that only the test loads.
+cp target/release/libricemath_roots_capi.so "target/java/jar-stage/native/$JAVA_PLATFORM/"
+if nm -D --defined-only "target/java/jar-stage/native/$JAVA_PLATFORM/libricemath_roots_capi.so" | grep -q ' rm_roots_catalog_'; then
+  fail "the library of the jar exports a name that starts with rm_roots_catalog_"
+fi
 jar --create --file target/java/ricemath-roots-gate.jar -C target/java/jar-classes . -C target/java/jar-stage native
+python3 -I tools/java/stage_jar_replay.py target/java/jar-stage-test/ReplayTest.java
 javac --release 22 -Xlint:all -Werror -cp target/java/ricemath-roots-gate.jar -d target/java/jar-test-classes \
-  java/src/test/java/com/ricemath/roots/ReplayTest.java
+  target/java/jar-stage-test/ReplayTest.java
 env -u RICEMATH_ROOTS_LIB java --enable-native-access=ALL-UNNAMED \
+  -Dricemath.roots.catalog=target/python/release/libricemath_roots_capi.so \
   -cp target/java/jar-test-classes:target/java/ricemath-roots-gate.jar \
   com.ricemath.roots.ReplayTest target/python/catalog_results.tsv
+
+python3 -I tools/java/check_maven_replay.py
+python3 -I tools/java/check_maven_replay.py --self-test
 
 step "Kotlin: package over the Java classes, warnings as errors, header coverage, replay, errors and user page"
 have kotlinc
