@@ -136,6 +136,7 @@ Rules for all sections:
   - [Find a root without derivatives](https://github.com/ricemath/ricemath-roots/blob/main/docs/guide/find-root-without-derivatives.md): bisection, Brent, TOMS 748, Chandrupatla, ITP and Ridders.
   - [Find a root with derivatives](https://github.com/ricemath/ricemath-roots/blob/main/docs/guide/find-root-with-derivatives.md): Newton with a first derivative, and Halley with first and second derivatives.
   - [Expand an interval to bracket a root](https://github.com/ricemath/ricemath-roots/blob/main/docs/guide/expand-interval-to-bracket-root.md): find a sign change before you solve.
+  - [Numbers with an uncertainty](https://github.com/ricemath/ricemath-roots/blob/main/docs/guide/numbers-with-an-uncertainty.md): this library has no call that takes an uncertainty.
 
 Give finite bracket ends in either order.
 The signs at the ends must be opposite, or one end must be a zero.

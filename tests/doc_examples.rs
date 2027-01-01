@@ -503,6 +503,16 @@ fn find_root_with_bisection_block_1() -> Result<(), ricemath_roots::Error<f32>> 
     Ok::<(), ricemath_roots::Error<f32>>(())
 }
 
+#[test]
+fn numbers_with_an_uncertainty_block_1() -> Result<(), ricemath_roots::Error<f64>> {
+    use ricemath_roots::{Options, brent};
+
+    let options = Options::<f64>::default();
+    let root = brent(|x| x * x - 2.0, 0.0, 2.0, &options)?;
+    assert!((root.root - core::f64::consts::SQRT_2).abs() <= options.tolerance(root.root));
+    Ok::<(), ricemath_roots::Error<f64>>(())
+}
+
 // The tests that read docs/guide/ are in tests/doc_guide_pages.rs (not in the crate package).
 
 #[test]
