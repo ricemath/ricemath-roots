@@ -14,5 +14,13 @@
       "relation": "isSupplementTo",
       "scheme": "url"
     }
+  ],
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "root-finding",
+    "polynomial-roots",
+    "equation-solver",
+    "numerics",
+    "no-std"
   ]
 }
