@@ -28,6 +28,14 @@ with TemporaryDirectory() as directory:
     assert 'hidden' not in checker.names(root, 'go')
     assert 'polynomialrooterrorsf32' in checker.spellings('polynomial_errors_f32')
     assert 'bisectuf32' in checker.spellings('bisect_u_f32')
+    (root / 'docs').mkdir()
+    (root / checker.TABLE).write_text(
+        '| language | function | reason |\n'
+        '| --- | --- | --- |\n'
+        '| go | bisect_f32 | generic type |\n'
+        '| go | bisect |\n'
+        '| unknown | bisect | other language |\n')
+    assert checker.exceptions(root) == [('go', 'bisect_f32', 'generic type')]
     assert checker.check({('go', 'bisect')}, [('go', 'bisect', 'later')], set()) == [
         'go: bisect: this is no reason: later']
     assert checker.check(set(), [('go', 'bisect', 'the name is Bisect')], set()) == [
