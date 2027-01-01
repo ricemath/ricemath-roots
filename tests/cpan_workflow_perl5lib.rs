@@ -103,16 +103,16 @@ fn prerequisites(text: &str) -> Vec<String> {
                     errors.push(format!("undefined ${name}"));
                 }
             }
-            if step.contains("cpanm ")
+            if step.lines().any(|line| line.trim_start().starts_with("cpanm ") || line.trim_start().starts_with("run: cpanm "))
                 && !(earlier.contains("install -y cpanminus")
                     && earlier.contains("PERL5LIB=") && earlier.contains("GITHUB_ENV"))
             {
                 errors.push("cpanm needs an earlier cpanminus install and PERL5LIB in GITHUB_ENV".into());
             }
-            if step.contains("-m pytest ") || step.contains("pytest -") {
-                if !earlier.lines().any(|line| line.contains("pip install") && line.contains("pytest")) {
-                    errors.push("pytest needs an earlier pip install".into());
-                }
+            if (step.contains("-m pytest ") || step.contains("pytest -"))
+                && !earlier.lines().any(|line| line.contains("pip install") && line.contains("pytest"))
+            {
+                errors.push("pytest needs an earlier pip install".into());
             }
             if ["/javac\"", "/java\"", "mvn ", "javac ", "java --"].iter().any(|call| step.contains(call))
                 && !(earlier.contains(SETUP_JAVA) && earlier.contains("distribution: temurin")
