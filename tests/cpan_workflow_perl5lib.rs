@@ -94,7 +94,12 @@ fn prerequisites(text: &str) -> Vec<String> {
         let (job_env, _) = job.split_once("    steps:").expect("job has steps");
         let mut earlier = format!("{header}\n{job_env}");
         for step in sections(&job, "      - ") {
-            let available = format!("{earlier}\n{step}");
+            let exported = earlier
+                .lines()
+                .filter(|line| line.contains("GITHUB_ENV"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let available = format!("{header}\n{job_env}\n{exported}\n{step}");
             for name in lib_names(&step) {
                 let defined = available.lines().any(|line| {
                     line.trim_start().starts_with(&format!("{name}:"))
@@ -147,7 +152,16 @@ fn release_jobs_define_variables_and_install_tools_before_use() {
         eprintln!("skipping workflow checks: .github is absent from this package");
         return;
     }
-    for name in ["maven", "release", "npm", "wheels", "nuget", "cpan"] {
+    for name in [
+        "maven",
+        "release",
+        "npm",
+        "wheels",
+        "nuget",
+        "cpan",
+        "c-release",
+        "release-ci",
+    ] {
         let text = fs::read_to_string(root.join(format!(".github/workflows/{name}.yml")))
             .expect("workflow in the present .github folder must be readable");
         let errors = prerequisites(&text);
@@ -245,6 +259,23 @@ fn java_replay_staging_keeps_the_production_solver_lookup() {
     let source = fs::read_to_string(out.join("ReplayTest.java")).expect("read staged replay");
     assert!(source.contains("System.getProperty(\"ricemath.roots.catalog\")"));
     assert!(!source.contains("Roots.nativeFunction(\"catalog_fd2\""));
+    assert!(source.contains("lookup.find(\"rm_roots_catalog_fd2\")"));
     assert!(source.contains("Roots.class.getMethod(method"));
     fs::remove_dir_all(out).expect("remove temporary replay");
+}
+
+// Given step-local variables and missing Perl exports, when checked, then neither leaks into later steps.
+#[test]
+fn local_variables_and_missing_perl_exports_are_rejected() {
+    let workflow = "\njobs:\n  test:\n    steps:\n      - run: echo setup\n        env:\n          LIB_LOCAL: value\n      - run: echo $LIB_LOCAL\n";
+    assert_eq!(prerequisites(workflow), ["undefined $LIB_LOCAL"]);
+    for install in [
+        "sudo apt-get install -y cpanminus",
+        "echo PERL5LIB=x >> $GITHUB_ENV",
+    ] {
+        let workflow = format!(
+            "\njobs:\n  test:\n    steps:\n      - run: {install}\n      - run: cpanm FFI::Platypus\n"
+        );
+        assert!(!prerequisites(&workflow).is_empty());
+    }
 }

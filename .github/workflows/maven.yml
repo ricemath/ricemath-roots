@@ -159,7 +159,7 @@ jobs:
           cp "target/java/catalog/${{ matrix.target }}/release/${{ matrix.helper }}" "target/java/catalog_helper-${{ matrix.helper }}"
           python3 -I tools/java/stage_jar_replay.py target/java/ReplayTest.java
           cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/java/catalog_results.tsv
-      - name: Run the Java replay from the jar with no library property and no library path
+      - name: Run the Java replay with the embedded library and separate callbacks
         run: |
           jarpath=$(ls "$PWD"/jarfile/ricemath-roots-*.jar | grep -v -e sources -e javadoc | head -n 1)
           mkdir -p target/java/classes

@@ -18,7 +18,7 @@ helper = """
             return (MethodHandle) Linker.class
                     .getMethod("downcallHandle", MemorySegment.class, FunctionDescriptor.class,
                             Linker.Option[].class)
-                    .invoke(Linker.nativeLinker(), lookup.find("catalog_fd2").orElseThrow(),
+                    .invoke(Linker.nativeLinker(), lookup.find("rm_roots_catalog_fd2").orElseThrow(),
                             descriptor, new Linker.Option[0]);
         } catch (ReflectiveOperationException error) {
             throw new ExceptionInInitializerError(error);
