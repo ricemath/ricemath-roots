@@ -221,13 +221,23 @@ fn a_written_file_that_differs_fails() {
     );
 }
 
-/// Given the sample after `--write`, when a file that is not in git is edited, then `--check` does not compare it.
+/// Given edited release-only files, when `--check` runs, then it rewrites them without a fault.
 #[test]
-fn a_made_file_is_not_compared() {
+fn a_made_file_is_rewritten_without_comparison() {
     let root = sample("made");
+    let bib = fs::read_to_string(root.join("docs/bibliography/works.bib")).unwrap();
+    let page = fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap();
     append(&root, "docs/bibliography/works.bib", "% hand edit\n");
     append(&root, "docs/pages/bibliography.md", "hand edit\n");
     assert!(run(&root, "--check").0);
+    assert_eq!(
+        fs::read_to_string(root.join("docs/bibliography/works.bib")).unwrap(),
+        bib
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap(),
+        page
+    );
     let _ = fs::remove_dir_all(&root);
 }
 

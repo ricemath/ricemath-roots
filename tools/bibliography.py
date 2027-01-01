@@ -391,8 +391,12 @@ class Register:
         return "\n".join(out)
 
     def check_written(self) -> None:
-        """Compare each written file with what --write gives."""
-        made = set(self.outputs())
+        """Write release-only pages and compare the other files with what --write gives."""
+        outputs = self.outputs()
+        for path, text in outputs.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        made = set(outputs)
         for path, text in self.edited().items():
             if path not in made and (not path.exists() or path.read_text(encoding="utf-8") != text):
                 rel = path.relative_to(self.root)
