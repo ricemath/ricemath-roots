@@ -192,3 +192,8 @@ fn half_width<T: Float>(lo: T, hi: T) -> T {
         hi * T::HALF - lo * T::HALF
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/itp.rs"]
+mod forms;
+pub use forms::*;

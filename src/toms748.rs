@@ -266,6 +266,11 @@ fn next_point<T: Float>(
     x
 }
 
+#[rustfmt::skip]
+#[path = "generated/toms748.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{Options, Stop, inverse_cubic, quadratic, secant, toms748};

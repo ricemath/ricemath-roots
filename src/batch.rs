@@ -372,3 +372,8 @@ fn run<T: BatchFloat, F: FnMut(usize, &[T], &mut [T])>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/batch.rs"]
+mod forms;
+pub use forms::*;
