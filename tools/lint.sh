@@ -50,10 +50,8 @@ lint_go() {
     (cd go && go vet ./... && golangci-lint run --config .golangci.yml ./...)
 }
 
-lint_ada() {
-    for p in $(files ada '*.gpr'); do
-        gnatcheck -P "$p" -rules -from="$PWD/ada/gnatcheck.rules" || return 1
-    done
+lint_ada() { # the library project only, as the gate did
+    gnatcheck -P ada/ricemath_roots.gpr "-XRICEMATH_ROOTS_BUILD_ROOT=$OUT/ada" -q -o "$OUT/gnatcheck.out" -rules -from="$PWD/ada/gnatcheck.rules" || { cat "$OUT/gnatcheck.out"; return 1; }
 }
 
 lint_r() {
