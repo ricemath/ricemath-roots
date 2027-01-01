@@ -141,6 +141,18 @@ fn release_jobs_define_variables_and_install_tools_before_use() {
         assert!(errors.is_empty(), "{name}.yml: {errors:#?}");
         if name == "maven" {
             assert!(!text.contains("JAVA_HOME_"), "use setup-java's JAVA_HOME only");
+            let replay = text.split_once("\n  replay:\n").expect("replay job").1;
+            let build = replay.find("--features catalog --target-dir target/java/catalog").expect("build callback helper");
+            let stage = replay.find("tools/java/stage_jar_replay.py").expect("stage replay source");
+            let call = replay.find("\"$JAVA_HOME/bin/java\"").expect("run replay");
+            assert!(build < stage && stage < call);
+            assert!(replay.contains("-Dricemath.roots.catalog="));
+            assert!(replay.contains("catalog_helper-${{ matrix.helper }}"));
+        }
+        if name == "nuget" {
+            let package = text.split_once("\n  package:\n").expect("package job").1;
+            assert!(package.find("uses: dtolnay/rust-toolchain@") < package.find("run: bash csharp/pack.sh"));
+            assert!(package.contains("run: cargo fetch --locked"));
         }
     }
 }
@@ -168,4 +180,25 @@ fn late_or_cross_job_installs_are_rejected() {
         let text = format!("\njobs:\n  install:\n    steps:\n      - run: {install}\n  test:\n    steps:\n      - run: {call}\n");
         assert!(!prerequisites(&text).is_empty(), "cross-job install accepted: {call}");
     }
+}
+
+
+// Given the Java replay source, when staged, then only its catalog lookup uses the helper.
+#[test]
+fn java_replay_staging_keeps_the_production_solver_lookup() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").exists() {
+        eprintln!("skipping replay staging: tools is absent from this package");
+        return;
+    }
+    let out = std::env::temp_dir().join(format!("roots-jar-replay-{}", std::process::id()));
+    let status = std::process::Command::new("python3")
+        .arg("-I").arg(root.join("tools/java/stage_jar_replay.py"))
+        .arg(out.join("ReplayTest.java")).status().expect("stage replay");
+    assert!(status.success());
+    let source = fs::read_to_string(out.join("ReplayTest.java")).expect("read staged replay");
+    assert!(source.contains("System.getProperty(\"ricemath.roots.catalog\")"));
+    assert!(!source.contains("Roots.nativeFunction(\"catalog_fd2\""));
+    assert!(source.contains("Roots.class.getMethod(method"));
+    fs::remove_dir_all(out).expect("remove temporary replay");
 }
