@@ -12,7 +12,8 @@ const IMAGE_DIGEST: &str = "ghcr.io/ricemath/ricemath-gate@sha256:228e761ebd0252
 // (an unpacked crate package).
 fn repo_file(relative: &str) -> Option<String> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative);
-    if !path.exists() {
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github").exists() {
+        eprintln!("skipping workflow checks: .github is absent from this package");
         return None;
     }
     Some(std::fs::read_to_string(&path).expect("repository file is readable"))
@@ -73,8 +74,7 @@ fn gate_setup_fetches_every_tracked_lock() {
 // The mode is read from the git index, because a checkout gives the file the mode the index records.
 #[test]
 fn gate_setup_is_mode_755() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github/workflows/gate-setup.sh");
-    if !path.exists() {
+    if repo_file(".github/workflows/gate-setup.sh").is_none() {
         return;
     }
     let output = std::process::Command::new("git")

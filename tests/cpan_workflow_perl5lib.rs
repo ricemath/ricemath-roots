@@ -57,7 +57,10 @@ const SETUP_JAVA: &str = "actions/setup-java@b6effb05e454b25005698d916606bdc6ffc
 fn sections(text: &str, prefix: &str) -> Vec<String> {
     let mut result: Vec<String> = Vec::new();
     for line in text.lines() {
-        if line.starts_with(prefix) && !line[prefix.len()..].starts_with(' ') {
+        if line.starts_with(prefix)
+            && !line[prefix.len()..].starts_with(' ')
+            && (prefix != "  " || line.ends_with(':') && !line.trim_start().starts_with('#'))
+        {
             result.push(String::new());
         }
         if let Some(section) = result.last_mut() {
