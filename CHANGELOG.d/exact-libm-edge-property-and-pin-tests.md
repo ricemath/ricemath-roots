@@ -1,0 +1,1 @@
+- Pin libm to exactly 0.2.16 in the Rust, C and WebAssembly manifests; add public-call result pins, full API-name coverage, edge and scaling checks, and ARM64 pin replay in the gate.

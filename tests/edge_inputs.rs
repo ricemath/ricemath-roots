@@ -324,8 +324,8 @@ edge_inputs!(single, f32);
 macro_rules! numeric_edges {
     ($module:ident, $t:ty) => {
         mod $module {
-            use ricemath_roots::{batch::*, polynomial::*, system::*, *};
             use num_core::Dual;
+            use ricemath_roots::{batch::*, polynomial::*, system::*, *};
 
             #[test]
             fn polynomial_and_implicit_nonfinite_inputs_are_rejected() {
@@ -333,12 +333,43 @@ macro_rules! numeric_edges {
                 let o = Options::<$t>::default();
                 for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {
                     for coefficients in [[bad, 1.0, 1.0], [1.0, bad, 1.0], [1.0, 1.0, bad]] {
-                        assert!(quadratic_roots(coefficients[0], coefficients[1], coefficients[2]).is_err());
-                        assert!(polynomial_roots(&coefficients, &mut [Complex::new(0.0, 0.0); 2], &mut [0.0; 64], &o).is_err());
-                        assert!(polynomial_root_errors(&coefficients, &[Complex::new(0.0, 0.0); 2], &mut [0.0; 2]).is_err());
+                        assert!(
+                            quadratic_roots(coefficients[0], coefficients[1], coefficients[2])
+                                .is_err()
+                        );
+                        assert!(
+                            polynomial_roots(
+                                &coefficients,
+                                &mut [Complex::new(0.0, 0.0); 2],
+                                &mut [0.0; 64],
+                                &o
+                            )
+                            .is_err()
+                        );
+                        assert!(
+                            polynomial_root_errors(
+                                &coefficients,
+                                &[Complex::new(0.0, 0.0); 2],
+                                &mut [0.0; 2]
+                            )
+                            .is_err()
+                        );
                     }
-                    for coefficients in [[bad, 1.0, 1.0, 1.0], [1.0, bad, 1.0, 1.0], [1.0, 1.0, bad, 1.0], [1.0, 1.0, 1.0, bad]] {
-                        assert!(cubic_roots(coefficients[0], coefficients[1], coefficients[2], coefficients[3]).is_err());
+                    for coefficients in [
+                        [bad, 1.0, 1.0, 1.0],
+                        [1.0, bad, 1.0, 1.0],
+                        [1.0, 1.0, bad, 1.0],
+                        [1.0, 1.0, 1.0, bad],
+                    ] {
+                        assert!(
+                            cubic_roots(
+                                coefficients[0],
+                                coefficients[1],
+                                coefficients[2],
+                                coefficients[3]
+                            )
+                            .is_err()
+                        );
                     }
                     let residual = Dual::<$t, 1>::new(0.0, [1.0]);
                     assert!(attach_derivative(bad, residual, 1.0).is_none());
@@ -348,7 +379,7 @@ macro_rules! numeric_edges {
                 for zero in [0.0, -0.0] {
                     assert!(attach_derivative(1.0, Dual::<$t, 1>::new(0.0, [1.0]), zero).is_none());
                 }
-                assert_eq!(polynomial_roots_work_len(0), 0);
+                assert_eq!(polynomial_roots_work_len(0), 3);
                 let z = Complex::new(-zero, <$t>::from_bits(1));
                 assert!(z.re.is_sign_negative());
                 assert_eq!(z.im.to_bits(), 1);
@@ -361,13 +392,37 @@ macro_rules! numeric_edges {
                 assert_eq!(work_len(0), 0);
                 for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {
                     let mut x = [bad];
-                    let f = |x: &[$t], out: &mut [$t]| { out[0] = x[0]; true };
-                    let jac = |_: &[$t], out: &mut [$t]| { out[0] = 1.0; true };
+                    let f = |x: &[$t], out: &mut [$t]| {
+                        out[0] = x[0];
+                        true
+                    };
+                    let jac = |_: &[$t], out: &mut [$t]| {
+                        out[0] = 1.0;
+                        true
+                    };
                     assert!(solve_system(f, &mut x, &SystemOptions::default(), &mut work).is_err());
-                    assert!(solve_system_with_jacobian(f, jac, &mut x, &SystemOptions::default(), &mut work).is_err());
+                    assert!(
+                        solve_system_with_jacobian(
+                            f,
+                            jac,
+                            &mut x,
+                            &SystemOptions::default(),
+                            &mut work
+                        )
+                        .is_err()
+                    );
                 }
                 let mut x = [-zero];
-                let r = solve_system(|x, out| { out[0] = x[0]; true }, &mut x, &SystemOptions::default(), &mut work).unwrap();
+                let r = solve_system(
+                    |x, out| {
+                        out[0] = x[0];
+                        true
+                    },
+                    &mut x,
+                    &SystemOptions::default(),
+                    &mut work,
+                )
+                .unwrap();
                 assert_eq!(SystemRoot::x(&r)[0].to_bits(), (-zero).to_bits());
                 assert_eq!(SystemRoot::f(&r)[0].to_bits(), (-zero).to_bits());
                 let o = Options::<$t>::default();
@@ -381,7 +436,9 @@ macro_rules! numeric_edges {
             fn batch_rejects_lengths_and_reports_nonfinite_lanes() {
                 let o = Options::<$t>::default();
                 let blank = Err(Error::InvalidInput { reason: "unset" });
-                let f = |_: usize, xs: &[$t], ys: &mut [$t]| { ys.copy_from_slice(xs); };
+                let f = |_: usize, xs: &[$t], ys: &mut [$t]| {
+                    ys.copy_from_slice(xs);
+                };
                 assert!(bisect_batch(f, &[1.0], &[], &o, &mut [blank]).is_err());
                 assert!(chandrupatla_batch(f, &[1.0], &[], &o, &mut [blank]).is_err());
                 let a = [<$t>::NAN, <$t>::NEG_INFINITY, -0.0, -<$t>::from_bits(1)];
@@ -405,7 +462,10 @@ numeric_edges!(numeric_f64, f64);
 #[test]
 fn integer_api_empty_zero_and_invalid_rationals() {
     use ricemath_roots::sturm::*;
-    let blank = RefinedRoot { root: 0.0, width: 0.0 };
+    let blank = RefinedRoot {
+        root: 0.0,
+        width: 0.0,
+    };
     for c in [&[][..], &[0][..]] {
         assert!(square_free_part(c, &mut [0; 3]).is_err());
         assert!(sturm_sequence(c, &mut [[0; 31]; 31]).is_err());

@@ -13,7 +13,8 @@ fn public_names(dir: &Path, names: &mut BTreeSet<String>) {
         } else if path.extension().is_some_and(|ext| ext == "rs") {
             for line in read(&path).lines() {
                 let code = line.trim();
-                let signature = code.strip_prefix("pub fn ")
+                let signature = code
+                    .strip_prefix("pub fn ")
                     .or_else(|| code.strip_prefix("pub const fn "));
                 if let Some(signature) = signature {
                     let name = signature.split(['<', '(']).next().unwrap().trim();
@@ -31,8 +32,10 @@ fn public_names(dir: &Path, names: &mut BTreeSet<String>) {
 }
 
 fn registered_names(text: &str) -> BTreeSet<String> {
-    text.lines().filter_map(|line| line.trim().strip_prefix("[\"")?.strip_suffix("\"]"))
-        .map(str::to_string).collect()
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix("[\"")?.strip_suffix("\"]"))
+        .map(str::to_string)
+        .collect()
 }
 
 fn covered(text: &str, name: &str) -> bool {
@@ -54,9 +57,21 @@ fn every_public_name_has_pins_edges_and_a_report_row() {
     let mut names = BTreeSet::new();
     public_names(&root.join("src"), &mut names);
     // A joined file is read through parts.py so this also works in a fresh checkout.
-    let joined = Command::new("python3").args(["-I", "tools/parts.py", "--show", "docs/bibliography/functions.toml"])
-        .current_dir(root).output().unwrap();
-    assert!(joined.status.success(), "parts.py failed: {:?}", joined.stderr);
+    let joined = Command::new("python3")
+        .args([
+            "-I",
+            "tools/parts.py",
+            "--show",
+            "docs/bibliography/functions.toml",
+        ])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        joined.status.success(),
+        "parts.py failed: {:?}",
+        joined.stderr
+    );
     let mut registry = String::from_utf8(joined.stdout).unwrap();
     // Include every part as well: a missing generated register must never hide names.
     for entry in std::fs::read_dir(root.join("docs/bibliography/functions.d")).unwrap() {
@@ -68,19 +83,28 @@ fn every_public_name_has_pins_edges_and_a_report_row() {
     }
     names.extend(registered_names(&registry));
     let report = read(&root.join("docs/validation-gaps.tsv"));
-    let rows: BTreeSet<_> = report.lines().filter_map(|line| line.split_once('\t').map(|(name, _)| name)).collect();
+    let rows: BTreeSet<_> = report
+        .lines()
+        .filter_map(|line| line.split_once('\t').map(|(name, _)| name))
+        .collect();
     let mut missing = Vec::new();
     for file in ["tests/plain_api.rs", "tests/edge_inputs.rs"] {
         let text = read(&root.join(file));
         for name in &names {
             let exemption = format!("// not here: {name}: ");
-            if !covered(&text, name) && !text.lines().any(|line| line.starts_with(&exemption) && line.len() > exemption.len()) {
+            if !covered(&text, name)
+                && !text
+                    .lines()
+                    .any(|line| line.starts_with(&exemption) && line.len() > exemption.len())
+            {
                 missing.push(format!("{file} lacks {name}"));
             }
         }
     }
     for name in &names {
-        if !rows.contains(name.as_str()) { missing.push(format!("validation report lacks {name}")); }
+        if !rows.contains(name.as_str()) {
+            missing.push(format!("validation report lacks {name}"));
+        }
     }
     assert!(missing.is_empty(), "{}", missing.join("\n"));
 }
