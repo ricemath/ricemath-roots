@@ -11,8 +11,7 @@ chandrupatla: excel excel-xll
 chandrupatla_detail: cobol excel excel-xll perl r wasm
 chandrupatla_detail_f32: excel excel-xll go java perl r wasm
 chandrupatla_f32: cobol excel excel-xll java r
-cubic: excel
-cubic_f32: ada cobol excel excel-xll go java perl r wasm
+cubic_f32: ada cobol excel excel-xll go java r wasm
 expand_bracket: excel excel-xll
 expand_bracket_detail: cobol excel excel-xll wasm
 expand_bracket_detail_f32: excel excel-xll go java perl r wasm
@@ -29,14 +28,11 @@ newton: excel excel-xll
 newton_detail: cobol excel excel-xll perl wasm
 newton_detail_f32: cobol excel excel-xll go java perl r wasm
 newton_f32: cobol excel excel-xll java r
-options_default: excel excel-xll go
-options_default_f32: excel excel-xll go perl
-polynomial_errors: ada excel go
-polynomial_errors_f32: ada cobol excel excel-xll go java matlab perl r wasm
-polynomial_f32: ada cobol excel excel-xll go java matlab perl r wasm
-polynomial_work_len: ada excel go
-quadratic: excel
-quadratic_f32: ada cobol excel excel-xll go java perl r wasm
+options_default: excel excel-xll
+options_default_f32: excel excel-xll go
+polynomial_errors_f32: ada cobol excel excel-xll go java matlab r wasm
+polynomial_f32: ada cobol excel excel-xll go java matlab r wasm
+quadratic_f32: ada cobol excel excel-xll go java r wasm
 ridders: excel excel-xll
 ridders_detail: cobol excel excel-xll perl r wasm
 ridders_detail_f32: cobol excel excel-xll go java perl r wasm
@@ -45,8 +41,8 @@ solve_system: excel excel-xll
 solve_system_f32: ada cobol excel excel-xll go java matlab r wasm
 solve_system_with_jacobian: excel excel-xll
 solve_system_with_jacobian_f32: ada cobol excel excel-xll go java matlab r wasm
-system_options_default: ada cobol excel excel-xll go
-system_options_default_f32: ada cobol excel excel-xll go matlab perl wasm
+system_options_default: ada cobol excel excel-xll
+system_options_default_f32: ada cobol excel excel-xll go matlab wasm
 system_work_len: ada cobol excel excel-xll go
 toms748: excel excel-xll
 toms748_detail: cobol excel excel-xll perl r wasm

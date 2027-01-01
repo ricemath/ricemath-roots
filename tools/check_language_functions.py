@@ -47,6 +47,15 @@ ENDINGS = {
     "_propagate": ("propagate", "propagated", "p"),
     "_f32": ("f32", "float32", "single", "f"),
 }
+ALTERNATE_NAMES = {
+    "quadratic": ("quadratic_roots",),
+    "cubic": ("cubic_roots",),
+    "polynomial": ("polynomial_roots",),
+    "polynomial_errors": ("polynomial_root_errors",),
+    "polynomial_work_len": ("polynomial_roots_work_len",),
+    "options_default": ("default_options",),
+    "system_options_default": ("default_system_options", "system_default_options", "system_defaults"),
+}
 BAD_REASON = re.compile(
     r"not written|to ?do|tbd|later|missing|not done|under construction", re.IGNORECASE
 )
@@ -94,7 +103,7 @@ def spellings(name: str) -> set[str]:
             if name.endswith(ending):
                 name, again = name.removesuffix(ending), True
                 out = {word + rest for word in words for rest in out}
-    return {plain(name) + rest for rest in out}
+    return {plain(base) + rest for base in (name, *ALTERNATE_NAMES.get(name, ())) for rest in out}
 
 
 def names(root: Path, language: str) -> set[str]:

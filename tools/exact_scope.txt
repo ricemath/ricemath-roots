@@ -22,3 +22,5 @@ tools/make_sbom.py
 tests/repository_basics.rs
 tests/plain_api.rs
 tests/api_names.rs
+tools/check_language_functions.py
+tests/language_functions.mjs
