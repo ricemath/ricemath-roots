@@ -161,12 +161,12 @@ jobs:
           cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/java/catalog_results.tsv
       - name: Run the Java replay with the embedded library and separate callbacks
         run: |
-          jarpath=$(ls "$PWD"/jarfile/ricemath-roots-*.jar | grep -v -e sources -e javadoc | head -n 1)
+          jarpath=$(ls jarfile/ricemath-roots-*.jar | grep -v -e sources -e javadoc | head -n 1)
           mkdir -p target/java/classes
           "$JAVA_HOME/bin/javac" --release 22 -Xlint:all -Werror -cp "$jarpath" -d target/java/classes target/java/ReplayTest.java
           unset RICEMATH_ROOTS_LIB
           sep=":"; if [[ "$RUNNER_OS" == Windows ]]; then sep=";"; fi
-          "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -Dricemath.roots.catalog="$PWD/target/java/catalog_helper-${{ matrix.helper }}" -cp "target/java/classes${sep}${jarpath}" com.ricemath.roots.ReplayTest target/java/catalog_results.tsv
+          "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -Dricemath.roots.catalog="target/java/catalog_helper-${{ matrix.helper }}" -cp "target/java/classes${sep}${jarpath}" com.ricemath.roots.ReplayTest target/java/catalog_results.tsv
 
   publish:
     needs: replay
