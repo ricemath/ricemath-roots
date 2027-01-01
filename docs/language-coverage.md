@@ -1,10 +1,6 @@
 # Language coverage of the C header
 
-A language page may leave out a function of `capi/include/ricemath_roots.h`. Each such function has one line
-here, for each language that does not offer it. The coverage tests of Android, Kotlin, PHP, Swift and Visual Basic
-read the header, and accept a function that the language calls or that has a line in this table.
-
-The shared check uses folder names and short C names below. A name can differ when a language uses overloads, generic types or a precision argument. The earlier rows use full C names for the individual language checks. Functions still to be added are listed in `tools/language_gaps.txt`; that list only gets shorter.
+Each row explains why a language uses another name or cannot offer a C function. The shared check uses folder names and short function names; the individual checks use the earlier rows with full C names. A language may choose a type through an overload, a generic or an argument. The functions still to be added are in `tools/language_gaps.txt`, a list that only gets shorter. Keep both checks current when a C function is added.
 
 | language | function | reason |
 | --- | --- | --- |
@@ -179,8 +175,8 @@ The shared check uses folder names and short C names below. A name can differ wh
 | cobol | `halley_f32` | The name is rm_roots_halley_f32, called with CALL and the C callback adapter. |
 | cobol | `halley_detail` | The name is rm_roots_halley_detail, called with CALL and the C callback adapter. |
 | cobol | `halley_detail_f32` | The name is rm_roots_halley_detail_f32, called with CALL and the C callback adapter. |
-| java | `expand_bracket_f32` | The name is expandBracket, overloaded for float arguments and OptionsF32. |
-| java | `expand_bracket_detail_f32` | The name is expandBracketDetail, overloaded for float arguments and OptionsF32. |
+| java | `expand_bracket_f32` | The name is expandBracket, overloaded for float arguments. |
+| java | `expand_bracket_detail_f32` | The name is expandBracketDetail, overloaded for float arguments. |
 | r | `expand_bracket_f32` | The name is roots_expand_bracket, with single = TRUE. |
 | cobol | `expand_bracket_f32` | The name is rm_roots_expand_bracket_f32, called with CALL and the C callback adapter. |
 | cobol | `expand_bracket_detail` | The name is rm_roots_expand_bracket_detail, called with CALL and the C callback adapter. |

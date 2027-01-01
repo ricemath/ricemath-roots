@@ -54,7 +54,11 @@ ALTERNATE_NAMES = {
     "polynomial_errors": ("polynomial_root_errors",),
     "polynomial_work_len": ("polynomial_roots_work_len",),
     "options_default": ("default_options",),
-    "system_options_default": ("default_system_options", "system_default_options", "system_defaults"),
+    "system_options_default": (
+        "default_system_options",
+        "system_default_options",
+        "system_defaults",
+    ),
 }
 BAD_REASON = re.compile(
     r"not written|to ?do|tbd|later|missing|not done|under construction", re.IGNORECASE
