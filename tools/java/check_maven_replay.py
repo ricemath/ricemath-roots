@@ -6,11 +6,12 @@ from pathlib import Path
 
 
 def problems(text):
-    errors = []
-    for number, line in enumerate(text.splitlines(), 1):
-        if "cargo build" in line and "$LIB_CAPI_PACKAGE" in line and "--features" in line \
-                and "--target-dir target/java/catalog" not in line:
-            errors.append(f"line {number}: library of the jar is built with --features")
+    errors = [
+        f"line {number}: library of the jar is built with --features"
+        for number, line in enumerate(text.splitlines(), 1)
+        if "cargo build" in line and "$LIB_CAPI_PACKAGE" in line and "--features" in line
+        and "--target-dir target/java/catalog" not in line
+    ]
     if "--features catalog --target-dir target/java/catalog" not in text:
         errors.append("job replay does not build the catalog library")
     if "-Dricemath.roots.catalog=" not in text:
