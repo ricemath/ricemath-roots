@@ -1,0 +1,18 @@
+{
+  "title": "ricemath-roots",
+  "version": "0.2.0",
+  "description": "Root finding for f32 and f64, no_std: the zero of one function (Brent, bisection, TOMS 748, Newton, Halley), quadratic, cubic and polynomial roots, real-root counting and isolation, and systems of equations.",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Rice, Kevin J."
+    }
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ricemath/ricemath-roots",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
