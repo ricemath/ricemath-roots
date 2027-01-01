@@ -209,9 +209,36 @@ fn a_direct_ref_without_a_locator_fails() {
 fn a_written_file_that_differs_fails() {
     fails_with(
         "stale",
-        |r| append(r, "docs/bibliography/works.bib", "% hand edit\n"),
-        "works.bib: differs",
+        |r| {
+            edit(
+                r,
+                "src/lib.rs",
+                "/// # References",
+                "/// # References\n/// hand edit",
+            );
+        },
+        "src/lib.rs: differs",
     );
+}
+
+/// Given edited release-only files, when `--check` runs, then it rewrites them without a fault.
+#[test]
+fn a_made_file_is_rewritten_without_comparison() {
+    let root = sample("made");
+    let bib = fs::read_to_string(root.join("docs/bibliography/works.bib")).unwrap();
+    let page = fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap();
+    append(&root, "docs/bibliography/works.bib", "% hand edit\n");
+    append(&root, "docs/pages/bibliography.md", "hand edit\n");
+    assert!(run(&root, "--check").0);
+    assert_eq!(
+        fs::read_to_string(root.join("docs/bibliography/works.bib")).unwrap(),
+        bib
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap(),
+        page
+    );
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]

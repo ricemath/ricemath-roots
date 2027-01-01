@@ -11,6 +11,7 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | Papers: Brent 1973, Alefeld-Potra-Shi 1995, Chandrupatla 1997, Oliveira-Takahashi 2020, Ridders 1979 | as published | not code | text | the methods; none of them was read for the seed (see `spec/*.yaml`, `read: via`) |
 | Rust crate `libm`, `src/math/log2.rs` and `src/math/log2f.rs` | 0.2.16 | MIT / Apache-2.0, with Sun notice | source, read directly | Go port in `go/libm.go`; Ada port in `ada/src/ricemath_roots-libm_log2.adb`; Blood port in `blood/roots/log2.blood`, made from `go/libm.go` |
 | Microsoft Excel C API reference (public documentation on Microsoft Learn) | public documentation | not code | documentation | used for interoperability facts only (XLOPER12 type layout, xltype* and xlf*/xlc* constants, Excel12/Excel12v and xlAutoOpen/xlAutoClose/xlAutoFree12 signatures, calling convention). No documentation text, SDK header (xlcall.h) or sample code is copied; the Excel XLL SDK files are not used. Owner-approved 2026-12-04. |
+<!-- parts -->
 
 ## Library dependencies
 

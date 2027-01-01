@@ -21,8 +21,6 @@ ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 RANK = {"none": 0, "via": 1, "direct": 2}
 BIB_TYPE = {"paper": "article", "book": "book", "report": "techreport", "standard": "misc",
             "dataset": "misc", "web": "misc", "code": "misc"}
-MARK = ("<!-- bibliography:start -->", "<!-- bibliography:end -->")
-LINK = "https://github.com/ricemath/ricemath-roots/blob/main/"
 
 
 def public_functions(root: Path) -> dict[str, tuple[Path, int]]:
@@ -283,8 +281,8 @@ class Register:
             body.append(f"- Note: {e['note']}")
         return lines + (["```text", *body, "```"] if body else [])
 
-    def outputs(self) -> tuple[dict[Path, str], str]:
-        """Return the generated files and the README line."""
+    def outputs(self) -> dict[Path, str]:
+        """Return the generated files: they are not in git, so --check does not compare them."""
         bib = []
         for key, w in sorted(self.works.items()):
             kind = BIB_TYPE[w["kind"]]
@@ -323,19 +321,12 @@ class Register:
             )
             used = ", ".join(f"`{n}`" for n in self.users(key)) or "no function"
             page += [f"Read state: {plain}.", "", "Used by: " + used + ".", ""]
-        done = sum(1 for n in self.fns if self.complete(n))
-        stats = (
-            f"Source register: {done} of {len(self.fns)} public functions show a complete"
-            " source and method; the others are in the gap list."
-            f" See the [bibliography]({LINK}docs/pages/bibliography.md)."
-        )
         return {self.root / "docs/bibliography/works.bib": "\n".join(bib),
-                self.root / "docs/pages/bibliography.md": "\n".join(page).rstrip() + "\n"}, stats
+                self.root / "docs/pages/bibliography.md": "\n".join(page).rstrip() + "\n"}
 
     def edited(self) -> dict[Path, str]:
-        """Return the new text of the files edited in place (rustdoc, functions.md, README)."""
-        gen, stats = self.outputs()
-        out = gen.copy()
+        """Return the new text of the files edited in place (rustdoc, functions.md)."""
+        out = self.outputs().copy()
         for name, (path, i) in sorted(self.fns.items(), key=lambda kv: (str(kv[1][0]), -kv[1][1])):
             if self.entry(name) is None:
                 continue
@@ -343,14 +334,6 @@ class Register:
         fp = self.root / "docs/pages/functions.md"
         if fp.exists():
             out[fp] = self.sources_lines(fp.read_text(encoding="utf-8"))
-        rp = self.root / "README.md"
-        if rp.exists():
-            t = rp.read_text(encoding="utf-8")
-            if MARK[0] in t and MARK[1] in t:
-                a, b = t.index(MARK[0]), t.index(MARK[1])
-                out[rp] = t[:a] + MARK[0] + "\n" + stats + "\n" + t[b:]
-            else:
-                self.faults.append(f"README.md: add the two lines {MARK[0]} and {MARK[1]}")
         return out
 
     def with_refs(self, text: str, name: str, i: int) -> str:
@@ -408,9 +391,14 @@ class Register:
         return "\n".join(out)
 
     def check_written(self) -> None:
-        """Compare each written file with what --write gives."""
+        """Write release-only pages and compare the other files with what --write gives."""
+        outputs = self.outputs()
+        for path, text in outputs.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        made = set(outputs)
         for path, text in self.edited().items():
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
+            if path not in made and (not path.exists() or path.read_text(encoding="utf-8") != text):
                 rel = path.relative_to(self.root)
                 self.faults.append(f"{rel}: differs from what --write gives;"
                                    " run python3 -I tools/bibliography.py --write")

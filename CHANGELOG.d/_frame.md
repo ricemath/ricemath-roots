@@ -5,6 +5,7 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+<!-- parts -->
 - The gate checks exact decimal literals in 17 existing Rust source files; rounded formula numbers require fractions or documented marks.
 - The C# loader test expects the platform-specific native library filename in its error message.
 
