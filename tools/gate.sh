@@ -49,7 +49,7 @@ require_target() {
   have rustup
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
+  grep -qx "$1" <<< "$installed" || { printf 'MISSING TOOL: rust target %s\n' "$1" >&2; exit 1; }
 }
 # crates.io package: the file list of `cargo package --list` holds only allowed paths and the
 # required files, and a gzip tar archive of the listed files stays far below the 10 MB limit.
@@ -1626,7 +1626,7 @@ XLL_TARGET=x86_64-pc-windows-gnu
 # A missing tool or Rust target fails the step and names what is missing.
 xll_need() {
   have "$XLL_CC"; have clang-tidy; have cppcheck; have wine
-  [ -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ] || fail "required Rust target $XLL_TARGET is not installed"
+  [ -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ] || { printf 'MISSING TOOL: rust target %s\n' "$XLL_TARGET" >&2; exit 1; }
 }
 xll_need
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"
