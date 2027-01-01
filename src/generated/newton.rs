@@ -36,4 +36,17 @@ pub fn halley_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn newton_forms() {
+        assert_eq!(newton_ratio(|x: f64| (x * x - 2.0, 2.0 * x), 0_i64, 2_i64, 1_i64, &Options::default()), super::super::newton(|x: f64| (x * x - 2.0, 2.0 * x), 0.0, 2.0, 1.0, &Options::default()));
+        let big = newton_ratio(|x: f64| (x * x - 2.0, 2.0 * x), 9_007_199_254_740_993_i64, 2_i64, 1_i64, &Options::default());
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn halley_forms() {
+        assert_eq!(halley_ratio(|x: f64| (x * x - 2.0, 2.0 * x, 2.0), 0_i64, 2_i64, 1_i64, &Options::default()), super::super::halley(|x: f64| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &Options::default()));
+        let big = halley_ratio(|x: f64| (x * x - 2.0, 2.0 * x, 2.0), 9_007_199_254_740_993_i64, 2_i64, 1_i64, &Options::default());
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

@@ -44,4 +44,17 @@ pub fn chandrupatla_batch_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn bisect_batch_forms() {
+        assert_eq!(bisect_batch_ratio((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0_i64], &[2_i64], &Options::default(), &mut out, &mut [0.0; 64]), super::super::bisect_batch((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out));
+        let big = bisect_batch_ratio((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[9_007_199_254_740_993_i64], &[2_i64], &Options::default(), &mut out, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn chandrupatla_batch_forms() {
+        assert_eq!(chandrupatla_batch_ratio((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0_i64], &[2_i64], &Options::default(), &mut out, &mut [0.0; 64]), super::super::chandrupatla_batch((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out));
+        let big = chandrupatla_batch_ratio((|_, x, y| y[0] = x[0] * x[0] - 2.0), &[9_007_199_254_740_993_i64], &[2_i64], &Options::default(), &mut out, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

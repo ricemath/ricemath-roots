@@ -21,4 +21,10 @@ pub fn brent_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn brent_forms() {
+        assert_eq!(brent_ratio(|x: f64| x * x - 2.0, 0_i64, 2_i64, &Options::default()), super::super::brent(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()));
+        let big = brent_ratio(|x: f64| x * x - 2.0, 9_007_199_254_740_993_i64, 2_i64, &Options::default());
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

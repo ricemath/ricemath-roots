@@ -21,4 +21,10 @@ pub fn toms748_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn toms748_forms() {
+        assert_eq!(toms748_ratio(|x: f64| x * x - 2.0, 0_i64, 2_i64, &Options::default()), super::super::toms748(|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()));
+        let big = toms748_ratio(|x: f64| x * x - 2.0, 9_007_199_254_740_993_i64, 2_i64, &Options::default());
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

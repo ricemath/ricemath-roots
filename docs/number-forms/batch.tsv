@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch_kernel	-	-	-	-	-			no real number
-bisect_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	
-chandrupatla_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	
+bisect_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	uncertain: the result is a root with an error value, not a measured number
+chandrupatla_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	uncertain: the result is a root with an error value, not a measured number
