@@ -81,7 +81,7 @@ fn public_releases_have_sboms_and_build_proofs() {
 #[test]
 fn sbom_keeps_build_and_transitive_dependencies_but_omits_dev_only() {
     // Given a cyclic graph with build, normal and dev edges, when listed, then only build inputs remain.
-    let code = r#"
+    let code = r"
 import importlib.util
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('sbom', Path('tools/make_sbom.py'))
@@ -111,7 +111,7 @@ assert next(d['dependsOn'] for d in actual['dependencies']
             if d['ref'] == 'pkg:cargo/root@1') == [
                 'pkg:cargo/both@1', 'pkg:cargo/build@1', 'pkg:cargo/normal@1']
 assert actual == module.parts_list(metadata, 'root')
-"#;
+";
     let output = Command::new("python3")
         .args(["-I", "-c", code])
         .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")))
