@@ -8,7 +8,8 @@ use std::fs;
 #[test]
 fn every_cpanm_job_exports_perl5lib() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/cpan.yml");
-    if !std::path::Path::new(path).exists() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".github").exists() {
+        eprintln!("skipping workflow checks: .github is absent from this package");
         return;
     }
     let text = fs::read_to_string(path).expect("read cpan.yml");
@@ -47,4 +48,121 @@ fn every_cpanm_job_exports_perl5lib() {
         }
     }
     assert!(checked > 0, "no job calls cpanm");
+}
+
+
+const SETUP_JAVA: &str = "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961";
+
+// These parsers cover the fixed, space-indented layout of the repository workflows.
+fn sections(text: &str, prefix: &str) -> Vec<String> {
+    let mut result: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with(prefix) && !line[prefix.len()..].starts_with(' ') {
+            result.push(String::new());
+        }
+        if let Some(section) = result.last_mut() {
+            section.push_str(line);
+            section.push('\n');
+        }
+    }
+    result
+}
+
+fn lib_names(text: &str) -> Vec<String> {
+    let mut result = Vec::new();
+    for (index, _) in text.match_indices("LIB_") {
+        let name: String = text[index..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
+        if !result.contains(&name) {
+            result.push(name);
+        }
+    }
+    result
+}
+
+fn prerequisites(text: &str) -> Vec<String> {
+    let mut errors = Vec::new();
+    let (header, jobs) = text.split_once("\njobs:\n").expect("workflow has jobs");
+    for job in sections(jobs, "  ") {
+        let (job_env, _) = job.split_once("    steps:").expect("job has steps");
+        let mut earlier = format!("{header}\n{job_env}");
+        for step in sections(&job, "      - ") {
+            let available = format!("{earlier}\n{step}");
+            for name in lib_names(&step) {
+                let defined = available.lines().any(|line| {
+                    line.trim_start().starts_with(&format!("{name}:"))
+                        || line.trim_start().starts_with(&format!("{name}="))
+                        || line.contains(&format!("echo \"{name}="))
+                });
+                if !defined {
+                    errors.push(format!("undefined ${name}"));
+                }
+            }
+            if step.contains("cpanm ")
+                && !(earlier.contains("install -y cpanminus")
+                    && earlier.contains("PERL5LIB=") && earlier.contains("GITHUB_ENV"))
+            {
+                errors.push("cpanm needs an earlier cpanminus install and PERL5LIB in GITHUB_ENV".into());
+            }
+            if step.contains("-m pytest ") || step.contains("pytest -") {
+                if !earlier.lines().any(|line| line.contains("pip install") && line.contains("pytest")) {
+                    errors.push("pytest needs an earlier pip install".into());
+                }
+            }
+            if ["/javac\"", "/java\"", "mvn ", "javac ", "java --"].iter().any(|call| step.contains(call))
+                && !(earlier.contains(SETUP_JAVA) && earlier.contains("distribution: temurin")
+                    && earlier.contains("java-version: '25'"))
+            {
+                errors.push("Java needs an earlier pinned setup-java for Temurin 25".into());
+            }
+            earlier.push_str(&step);
+        }
+    }
+    errors
+}
+
+// Given release workflows, when checked, then variables and tool installs precede their use.
+#[test]
+fn release_jobs_define_variables_and_install_tools_before_use() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join(".github").exists() {
+        eprintln!("skipping workflow checks: .github is absent from this package");
+        return;
+    }
+    for name in ["maven", "release", "npm", "wheels", "nuget", "cpan"] {
+        let text = fs::read_to_string(root.join(format!(".github/workflows/{name}.yml")))
+            .expect("workflow in the present .github folder must be readable");
+        let errors = prerequisites(&text);
+        assert!(errors.is_empty(), "{name}.yml: {errors:#?}");
+        if name == "maven" {
+            assert!(!text.contains("JAVA_HOME_"), "use setup-java's JAVA_HOME only");
+        }
+    }
+}
+
+// Given an undefined variable, when checked, then its name appears in the diagnostic.
+#[test]
+fn undefined_lib_name_is_reported() {
+    for name in ["$LIB_MISSING", "${LIB_MISSING}", "${{ env.LIB_MISSING }}"] {
+        let text = format!("jobs:\n  test:\n    steps:\n      - run: echo {name}\n");
+        let errors = prerequisites(&format!("\n{text}"));
+        assert_eq!(errors, ["undefined $LIB_MISSING"]);
+    }
+}
+
+// Given late installs or an install in another job, when checked, then tool calls fail.
+#[test]
+fn late_or_cross_job_installs_are_rejected() {
+    for (call, install) in [
+        ("cpanm FFI::Platypus", "sudo apt-get install -y cpanminus\n          echo PERL5LIB=x >> $GITHUB_ENV".to_string()),
+        ("python -m pytest -q", "python -m pip install pytest".to_string()),
+        ("mvn package", format!("uses: {SETUP_JAVA}\n        with:\n          distribution: temurin\n          java-version: '25'")),
+    ] {
+        let text = format!("\njobs:\n  test:\n    steps:\n      - run: {call}\n      - run: {install}\n");
+        assert!(!prerequisites(&text).is_empty(), "late install accepted: {call}");
+        let text = format!("\njobs:\n  install:\n    steps:\n      - run: {install}\n  test:\n    steps:\n      - run: {call}\n");
+        assert!(!prerequisites(&text).is_empty(), "cross-job install accepted: {call}");
+    }
 }
