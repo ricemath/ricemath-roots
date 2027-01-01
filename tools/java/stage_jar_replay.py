@@ -16,11 +16,13 @@ helper = """
         try {
             var lookup = (SymbolLookup) SymbolLookup.class
                     .getMethod("libraryLookup", Path.class, Arena.class)
-                    .invoke(null, Path.of(System.getProperty("ricemath.roots.catalog")), Arena.global());
+                    .invoke(null, Path.of(System.getProperty("ricemath.roots.catalog")),
+                            Arena.global());
             return (MethodHandle) Linker.class
                     .getMethod("downcallHandle", MemorySegment.class, FunctionDescriptor.class,
                             Linker.Option[].class)
-                    .invoke(Linker.nativeLinker(), lookup.find("rm_roots_catalog_fd2").orElseThrow(),
+                    .invoke(Linker.nativeLinker(),
+                            lookup.find("rm_roots_catalog_fd2").orElseThrow(),
                             descriptor, new Linker.Option[0]);
         } catch (ReflectiveOperationException error) {
             throw new ExceptionInInitializerError(error);
