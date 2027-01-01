@@ -15,3 +15,8 @@ src/simd/mod.rs
 src/simd/x86_64.rs
 src/sturm.rs
 src/toms748.rs
+python/tests/gil_probe.py
+python/tests/test_gil_probe.py
+tools/check_basics.py
+tools/make_sbom.py
+tests/repository_basics.rs

@@ -37,3 +37,6 @@ blood/*/.blood/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+
+# Octave session state
+/docs/octave-workspace

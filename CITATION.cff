@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this software when you use it."
+type: software
+title: ricemath-roots
+version: "0.2.0"
+authors:
+  - family-names: Rice
+    given-names: Kevin J.
+repository-code: "https://github.com/ricemath/ricemath-roots"
+license: "MIT OR Apache-2.0"
