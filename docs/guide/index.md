@@ -8,6 +8,7 @@ Find a zero (root) of a continuous real function with a bracketed root-finding m
 - [Find a root with bisection](find-root-with-bisection.md): halve a bracket with a sign change, including an example with single precision (`f32`).
 - [Find a root with derivatives](find-root-with-derivatives.md): supply a first derivative for safeguarded Newton or first and second derivatives for safeguarded Halley.
 - [Expand an interval to bracket a root](expand-interval-to-bracket-root.md): search for a sign change, then pass the interval to a solver.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): this library has no call that takes an uncertainty.
 
 Each page gives a runnable Rust example, input units and ranges, errors, stopping rules and validation coverage. All task groups in the [README](../../README.md#what-you-can-compute) have a guide above.
 
