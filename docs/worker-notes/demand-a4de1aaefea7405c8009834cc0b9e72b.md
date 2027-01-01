@@ -3,3 +3,4 @@ Inspect the existing parts implementation and reproduce the gate self-test failu
 Repair only the task's affected tooling and run focused checks; the factory runs the whole gate.
 Reproduced the missing-Python assertion in the isolated prerequisite regression test; resolved conflict markers and moved generation after prerequisite validation.
 Prerequisite regression now passes. Found and repaired an additional packet requirement: bibliography --check must rewrite release-only files; enhanced its Rust regression test.
+All six joined files preserve base entries. Page and exact-number checks pass. mw-test misread the nested bibliography path as a filter; rerunning with explicit Cargo test targets. Added a focused prerequisite regression test.
