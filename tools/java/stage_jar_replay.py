@@ -1,14 +1,16 @@
-#!/usr/bin/env python3
 """Stage the Java replay with callbacks from a separate catalog helper library."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = (root / "java/src/test/java/com/ricemath/roots/ReplayTest.java").read_text(encoding="utf-8")
+source = (root / "java/src/test/java/com/ricemath/roots/ReplayTest.java").read_text(
+    encoding="utf-8"
+)
 old = 'Roots.nativeFunction("catalog_fd2",'
 # Reflection keeps the restricted calls in one adapter without a compiler lint exemption.
 # The runtime still enforces --enable-native-access for the caller module.
-new = 'catalogHandle('
+new = "catalogHandle("
 helper = """
     private static MethodHandle catalogHandle(FunctionDescriptor descriptor) {
         try {
@@ -29,5 +31,9 @@ if source.count(old) != 1:
     sys.exit("expected exactly one catalog callback lookup in ReplayTest.java")
 out = Path(sys.argv[1])
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(source.replace(old, new).replace("    private ReplayTest() {}",
-               "    private ReplayTest() {}" + helper), encoding="utf-8")
+out.write_text(
+    source.replace(old, new).replace(
+        "    private ReplayTest() {}", "    private ReplayTest() {}" + helper
+    ),
+    encoding="utf-8",
+)
