@@ -57,7 +57,10 @@ def tracked(root: Path) -> list[str]:
         return [str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()]
     done = subprocess.run(
         ["/usr/bin/env", "git", "ls-files", "-z"],
-        cwd=root, capture_output=True, text=True, check=True,
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return done.stdout.split("\0")
 
@@ -100,8 +103,14 @@ def workflows(root: Path) -> list[str]:
 def user_pages(root: Path) -> dict[str, str]:
     """Return user pages without code blocks."""
     paths = [root / "README.md", *root.glob("docs/*.md"), *root.glob("*/README.md")]
-    paths += [root / "wasm/js/README.md", *root.glob("docs/pages/*.md"), *root.glob("docs/guide/*.md")]
-    pages = {str(p.relative_to(root)): CODE.sub("", read(root, str(p.relative_to(root)))) for p in paths}
+    paths += [
+        root / "wasm/js/README.md",
+        *root.glob("docs/pages/*.md"),
+        *root.glob("docs/guide/*.md"),
+    ]
+    pages = {
+        str(p.relative_to(root)): CODE.sub("", read(root, str(p.relative_to(root)))) for p in paths
+    }
     return {name: text for name, text in pages.items() if name == "README.md" or MARK in text}
 
 
@@ -125,23 +134,36 @@ def links(root: Path) -> list[str]:
 def words(root: Path) -> list[str]:
     """Check user pages omit task names and home folders."""
     task = package(root)["name"].removeprefix("ricemath-").replace("-", "").upper()
-    bad = re.compile(rf"(?<![\w-]){task}(?:-[A-Z0-9]+){{3,}}|\bdev-\d{{3}}\b|/hom[e]/\w+|\bPLAN\.md\b")
+    bad = re.compile(
+        rf"(?<![\w-]){task}(?:-[A-Z0-9]+){{3,}}|\bdev-\d{{3}}\b|/hom[e]/\w+|\bPLAN\.md\b"
+    )
     pages = {n: t for n, t in user_pages(root).items() if n != "cobol/README.md"}
-    return [f"{n}: not for a user: {x}" for n, t in pages.items() for x in sorted(set(bad.findall(t)))]
+    return [
+        f"{n}: not for a user: {x}" for n, t in pages.items() for x in sorted(set(bad.findall(t)))
+    ]
 
 
 def packed(root: Path) -> list[str]:
     """Check Cargo's named targets are packaged."""
     folders = {"test": "tests", "example": "examples", "bench": "benches"}
     cargo = tomllib.loads(read(root, "Cargo.toml"))
-    named = [x.get("path", f"{d}/{x['name']}.rs") for k, d in folders.items() for x in cargo.get(k, [])]
+    named = [
+        x.get("path", f"{d}/{x['name']}.rs") for k, d in folders.items() for x in cargo.get(k, [])
+    ]
     if not named:
         return []
     done = subprocess.run(
         ["/usr/bin/env", "cargo", "package", "--list", "--allow-dirty", "--offline"],
-        cwd=root, capture_output=True, text=True, check=True,
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
     )
-    return [f"{x}: Cargo.toml names it, the package lacks it" for x in named if x not in done.stdout.split()]
+    return [
+        f"{x}: Cargo.toml names it, the package lacks it"
+        for x in named
+        if x not in done.stdout.split()
+    ]
 
 
 CHECKS: tuple[Callable[[Path], list[str]], ...] = (files, versions, workflows, links, words, packed)
@@ -157,8 +179,18 @@ def self_test() -> list[str]:
         ".github/workflows/a.yml": "runs-on: macos-13\n  - uses: actions/checkout@v4\n",
         ".zenodo.json": json.dumps({"version": "1.0.0"}),
     }
-    want = ("NOTICE: missing", ".gitattributes", "rust-toolchain", "left-over", "version 0.9.0",
-            "no section for 1.0.0", "full commit id", "retired runner", "broken link", "DEMO-ADD-ONE")
+    want = (
+        "NOTICE: missing",
+        ".gitattributes",
+        "rust-toolchain",
+        "left-over",
+        "version 0.9.0",
+        "no section for 1.0.0",
+        "full commit id",
+        "retired runner",
+        "broken link",
+        "DEMO-ADD-ONE",
+    )
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         for name, text in bad.items():

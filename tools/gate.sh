@@ -1059,7 +1059,8 @@ else
     RICEMATH_ROOTS_LIB="$ROOT/target/python/release/libricemath_roots_capi.so" \
     RICEMATH_ROOTS_CATALOG="$ROOT/target/python/catalog_results.tsv" \
     "$ROOT/target/wheel-threads-venv/bin/python" -m pytest -q -p no:cacheprovider \
-    "$ROOT/python/tests/test_threads_four.py" "$ROOT/python/tests/test_error_classes.py")
+    "$ROOT/python/tests/test_threads_four.py" "$ROOT/python/tests/test_error_classes.py" \
+    "$ROOT/python/tests/test_gil_probe.py")
 fi
 
 step "Python: keep.rs lists every exported C function (tools/gen_keep.py --check)"
