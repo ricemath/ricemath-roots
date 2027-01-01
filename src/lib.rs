@@ -25,9 +25,9 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
+mod number;
 mod options;
 mod outcome;
-mod number;
 #[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
@@ -53,9 +53,9 @@ pub mod system;
 pub mod toms748;
 
 pub use float::{BatchFloat, Float, Scalar};
+pub use number::{ExactNumber, Fraction};
 pub use options::Options;
 pub use outcome::{Bracket, Error, Root, Stop};
-pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the solvers.
 pub use bisect::bisect;
