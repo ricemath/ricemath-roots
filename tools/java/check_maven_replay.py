@@ -1,11 +1,12 @@
-"""Check the text of maven.yml: jar library has no feature, replay has a catalog library, no $PWD in class paths."""
+"""Check maven.yml text: jar library feature-free, catalog library in replay, no $PWD."""
 
 import re
 import sys
 from pathlib import Path
 
 
-def problems(text):
+def problems(text: str) -> list[str]:
+    """Return the faults found in the text of maven.yml."""
     errors = [
         f"line {number}: library of the jar is built with --features"
         for number, line in enumerate(text.splitlines(), 1)
@@ -27,15 +28,21 @@ def problems(text):
     return errors
 
 
-def main():
+def main() -> None:
+    """Run the check, or its self-test with --self-test."""
     text = Path(".github/workflows/maven.yml").read_text(encoding="utf-8")
     if "--self-test" in sys.argv:
         bad = [
             text.replace("jarpath=$(ls jarfile/", 'jarpath=$(ls "$PWD"/jarfile/'),
-            text.replace('-Dricemath.roots.catalog="target', '-Dricemath.roots.catalog="$PWD/target'),
+            text.replace(
+                '-Dricemath.roots.catalog="target', '-Dricemath.roots.catalog="$PWD/target'
+            ),
             text.replace('--target "$TARGET" -p "$LIB_CAPI_PACKAGE"',
                          '--target "$TARGET" -p "$LIB_CAPI_PACKAGE" --features catalog'),
-            text.replace("--features catalog --target-dir target/java/catalog", "--target-dir target/java/catalog"),
+            text.replace(
+                "--features catalog --target-dir target/java/catalog",
+                "--target-dir target/java/catalog",
+            ),
             text.replace("-Dricemath.roots.catalog=", "-Dother="),
         ]
         for n, copy in enumerate(bad):
