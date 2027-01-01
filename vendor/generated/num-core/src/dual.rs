@@ -3,9 +3,20 @@ use crate::{BaseFloat, Real, Scalar, rules, scalar::sealed};
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
-/// A value and `N` first derivatives, with no ordering or allocation.
+/// A number that carries its value and `N` slopes (first derivatives) through every calculation.
 ///
-/// A dual number is a `Real` and a `Scalar`, but never a `Float`.
+/// Use it when you need the exact slope of a formula, not only its value. Make the inputs with
+/// [`Dual::variable`], run the formula with `+ - * /` and the [`Scalar`] functions, then read the
+/// result with [`Dual::value`] and [`Dual::parts`]. The type is `Copy`, has no ordering and never
+/// allocates. The method is forward-mode
+/// [automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation) with
+/// [dual numbers](https://en.wikipedia.org/wiki/Dual_number).
+///
+/// # How it fits
+///
+/// A dual number is a [`Real`] and a [`Scalar`], but never a [`Float`](crate::Float). A function that is generic
+/// over [`Scalar`] or [`Real`] works for `f32`, `f64` and `Dual` with one body.
+///
 /// ```compile_fail
 /// use ricemath_core::{Dual, Float};
 /// fn float<T: Float>(_: T) {}
@@ -18,9 +29,12 @@ pub struct Dual<T, const N: usize> {
 }
 
 impl<T: BaseFloat, const N: usize> Dual<T, N> {
-    /// Constructs a dual number with explicit derivative parts.
+    /// Builds a dual number from a value and its slopes, when you already know the slopes.
     /// # Usage
     /// Supply one part per independent variable.
+    /// # How it fits
+    /// For a clean start, [`Self::variable`] and [`Self::constant`] are easier.
+    /// Read the result back with [`Self::value`] and [`Self::parts`].
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -28,13 +42,18 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::constant`], [`Self::variable`].
+    /// # References
+    /// Method: docs/methods/dual.md#constructors.
+    /// This repository defines it; no outside source is used.
     #[must_use]
     pub const fn new(value: T, parts: [T; N]) -> Self {
         Self { value, parts }
     }
-    /// Constructs a value with zero derivatives.
+    /// Lifts a plain number into a dual calculation. All slopes are zero.
     /// # Usage
     /// Lift a constant into a dual calculation.
+    /// # How it fits
+    /// It is the partner of [`Self::variable`], which gives one slope the value one.
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -42,13 +61,20 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::new`].
+    /// # References
+    /// Method: docs/methods/dual.md#constructors.
+    /// This repository defines it; no outside source is used.
     #[must_use]
     pub fn constant(value: T) -> Self {
         Self::new(value, [T::ZERO; N])
     }
-    /// Seeds one derivative with one; returns `None` for an invalid index.
+    /// Makes a variable: slope number `index` is one and the other slopes are zero.
+    /// It returns `None` for an invalid index.
     /// # Usage
     /// Indices must lie in `0..N`, including when `N` is zero.
+    /// # How it fits
+    /// Use one variable for each input and [`Self::constant`] for fixed numbers.
+    /// After the formula, read the slopes with [`Self::parts`].
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -56,15 +82,20 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::constant`].
+    /// # References
+    /// Method: docs/methods/dual.md#constructors.
+    /// This repository defines it; no outside source is used.
     #[must_use]
     pub fn variable(value: T, index: usize) -> Option<Self> {
         let mut result = Self::constant(value);
         *result.parts.get_mut(index)? = T::ONE;
         Some(result)
     }
-    /// Borrows the derivative array.
+    /// Reads the `N` slopes (first derivatives) of the number.
     /// # Usage
     /// Inspect derivatives in seed index order.
+    /// # How it fits
+    /// The plain value is in [`Self::value`]. The inputs come from [`Self::variable`].
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -72,13 +103,19 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::value`].
+    /// # References
+    /// Method: docs/methods/dual.md#accessors.
+    /// This repository defines it; no outside source is used.
     #[must_use]
     pub const fn parts(&self) -> &[T; N] {
         &self.parts
     }
-    /// Extracts the underlying value.
+    /// Reads the plain value, without the slopes.
     /// # Usage
     /// Read the plain result of a dual calculation.
+    /// # How it fits
+    /// It pairs with [`Self::parts`]. The value has the same bits as the same calculation on plain
+    /// floats.
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -86,13 +123,21 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::parts`].
+    /// # References
+    /// Method: docs/methods/dual.md#accessors.
+    /// This repository defines it; no outside source is used.
     #[must_use]
     pub const fn value(self) -> T {
         self.value
     }
-    /// Applies a unary chain rule, preserving inactive parts.
+    /// Applies the [chain rule](https://en.wikipedia.org/wiki/Chain_rule) for a function of one
+    /// number. Use it to add a function that this crate does not have.
     /// # Usage
     /// Supply the function value and its derivative at this value.
+    /// Each slope is multiplied by the derivative. Inactive (zero) slopes stay zero.
+    /// # How it fits
+    /// [`Self::chain2`] does the same for two numbers. The [`Scalar`] functions of a dual number
+    /// are built on this rule.
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -100,13 +145,21 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::chain2`].
+    /// # References
+    /// Method: docs/methods/dual.md#chain-rule-for-one-input.
+    /// This repository derives it; no outside source is used.
     #[must_use]
     pub fn chain(self, value: T, derivative: T) -> Self {
         Self::new(value, self.parts.map(|p| rules::scale(p, derivative)))
     }
-    /// Applies a binary chain rule, preserving inactive parts.
+    /// Applies the [chain rule](https://en.wikipedia.org/wiki/Chain_rule) for a function of two
+    /// numbers. Use it to add a function of two inputs that this crate does not have.
     /// # Usage
     /// Supply the result value and the left and right partial derivatives.
+    /// Inactive (zero) slopes are skipped.
+    /// # How it fits
+    /// It is the two-input form of [`Self::chain`]. The operators `+ - * /` and the functions
+    /// `atan2`, `hypot` and `powf` of [`Scalar`] use it on a dual number.
     /// # Examples
     /// ```
     /// use ricemath_core::Dual;
@@ -115,6 +168,9 @@ impl<T: BaseFloat, const N: usize> Dual<T, N> {
     /// ```
     /// # See also
     /// [`Self::chain`].
+    /// # References
+    /// Method: docs/methods/dual.md#chain-rule-for-two-inputs.
+    /// This repository derives it; no outside source is used.
     #[must_use]
     pub fn chain2(self, other: Self, value: T, left: T, right: T) -> Self {
         let mut parts = self.parts;

@@ -1,10 +1,25 @@
-//! The permanent f32/f64 bound and primitive implementations.
+//! The trait [`Float`]: the permanent bound for `f32` and `f64` only.
+//!
+//! It adds bit, exponent and next-float tools to [`BaseFloat`] and [`Real`]. A dual number never
+//! has it.
 use crate::{
     BaseFloat, Real, Scalar,
     scalar::{operations, sealed},
 };
-/// Floating-point operations restricted to f32 and f64, forever.
-pub trait Float: BaseFloat + Real {
+/// A marker for `f32` and `f64` only, with tools for the inside of a float: bits, exponent and
+/// the next float.
+///
+/// This set never grows. Use it when a function cannot work with dual numbers. A
+/// [`Dual`](crate::Dual) is never a `Float`.
+///
+/// # How it fits
+///
+/// It is [`BaseFloat`] plus [`Real`], so it also has everything in [`Scalar`]. The method
+/// `mul_add` is a
+/// [fused multiply-add](https://en.wikipedia.org/wiki/Multiply%E2%80%93accumulate_operation#Fused_multiply%E2%80%93add)
+/// and `ln_gamma` is the logarithm of the [gamma function](https://en.wikipedia.org/wiki/Gamma_function).
+///
+pub trait Float: BaseFloat + Real + crate::measured::MeasuredFloat {
     operations!(to_f64(self) -> f64: "Converts exactly to f64.");
     /// Converts an index, rounding to the target precision.
     fn from_usize(x: usize) -> Self {
@@ -39,12 +54,77 @@ pub trait Float: BaseFloat + Real {
     operations!(to_bits_u64(self) -> u64: "Raw bits, zero-extended for f32.");
     operations!(from_bits_u64(bits: u64) -> Self: "Reconstructs raw bits; f32 uses the low 32 bits.");
 }
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "f64 to f32 rounds to nearest once; that is the stated rule"
-)]
-fn round_to_f32(x: f64) -> f32 {
-    x as f32
+/// Rounds to the nearest f32, ties to even, overflowing to infinity.
+///
+/// The bits are those of an f64-to-f32 cast. Integer narrowing keeps that
+/// result without a truncating cast: a NaN keeps its sign and high payload
+/// bits and is quiet; a subnormal f64 is too small and becomes a signed zero.
+#[must_use]
+fn round_to_f32(value: f64) -> f32 {
+    let bits = value.to_bits();
+    let sign = u32::from((bits >> 63) != 0) << 31;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    f32::from_bits(match exponent {
+        0 => sign,
+        0x7ff => sign | 0x7f80_0000 | nan_or_inf_mantissa(fraction),
+        _ => finite_bits(sign, exponent, fraction),
+    })
+}
+/// An all-ones exponent is infinity when the fraction is zero, otherwise a quiet NaN.
+#[must_use]
+fn nan_or_inf_mantissa(fraction: u64) -> u32 {
+    if fraction == 0 {
+        return 0;
+    }
+    let high = fraction >> 29;
+    (u32::try_from(high).unwrap_or(0) & 0x007f_ffff) | 0x0040_0000
+}
+/// A finite normal f64, shifted into an f32 field.
+#[must_use]
+fn finite_bits(sign: u32, exponent: u64, fraction: u64) -> u32 {
+    let unbiased = i32::from(u16::try_from(exponent).unwrap_or(0)) - 1023;
+    if unbiased > 127 {
+        return sign | 0x7f80_0000;
+    }
+    let significand = (1_u64 << 52) | fraction;
+    if unbiased >= -126 {
+        return normal_bits(sign, unbiased, significand);
+    }
+    let rounded = round_ties_even(significand, -unbiased - 97);
+    if rounded >= (1_u64 << 23) {
+        return sign | (1_u32 << 23);
+    }
+    sign | u32::try_from(rounded).unwrap_or(0)
+}
+/// Normal f32 field, including a carry into the next exponent.
+#[must_use]
+fn normal_bits(sign: u32, unbiased: i32, significand: u64) -> u32 {
+    let mut rounded = round_ties_even(significand, 29);
+    let mut biased = unbiased + 127;
+    if rounded >= (1_u64 << 24) {
+        rounded >>= 1;
+        biased += 1;
+    }
+    if biased >= 255 {
+        return sign | 0x7f80_0000;
+    }
+    let mantissa = u32::try_from(rounded & 0x007f_ffff).unwrap_or(0);
+    let exponent = u32::try_from(biased).unwrap_or(0) << 23;
+    sign | exponent | mantissa
+}
+/// Shift right and round ties to even. A shift of 64 or more is below a half ulp.
+#[must_use]
+fn round_ties_even(value: u64, shift: i32) -> u64 {
+    if !(1..64).contains(&shift) {
+        return u64::from(shift <= 0) * value;
+    }
+    let shift_u = u32::try_from(shift).unwrap_or(63);
+    let main = value >> shift_u;
+    let lost = value & ((1_u64 << shift_u) - 1);
+    let half = 1_u64 << (shift_u - 1);
+    let increment = u64::from(lost > half || (lost == half && (main & 1) == 1));
+    main + increment
 }
 fn identity(x: f64) -> f64 {
     x

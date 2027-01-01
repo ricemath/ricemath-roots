@@ -63,6 +63,15 @@ fn append(root: &Path, file: &str, text: &str) {
 /// Given the sample, when the check runs after `--write`, then it fails nothing; after the change it
 /// fails and the output holds `expect`.
 fn fails_with(name: &str, change: impl Fn(&Path), expect: &str) {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    if !tools.is_dir() {
+        println!("SKIP: tools/ is not present in this crate package");
+        return;
+    }
+    assert!(
+        tools.join("bibliography.py").is_file(),
+        "tools/ exists but tools/bibliography.py is absent"
+    );
     let root = sample(name);
     assert!(run(&root, "--check").0, "the sample is not clean");
     change(&root);

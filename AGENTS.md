@@ -106,6 +106,7 @@
 | `tests/fixtures/` | Generated reference values and their MANIFEST |
 | `tools/oracle/` | Problem definitions (mpmath) and the fixture generator |
 | `spec/` | One spec per public solver |
+<<<<<<< HEAD
 
 ## One file for each writer
 
@@ -136,3 +137,7 @@ A Rust test that reads a joined file gets its text at run time from `python3 -I 
 (`std::process::Command`, `current_dir` is `CARGO_MANIFEST_DIR`), because `cargo test --offline` must also pass in a fresh clone
 where `tools/parts.py --write` never ran. Use no `include_str!` and no `read_to_string` of a joined file. A test that reads
 files outside of the package gets a line `"!/tests/NAME.rs"` in `include` of Cargo.toml when it cannot pass in the package.
+=======
+In the files of tools/exact_scope.txt an exact number is a fraction of two integers, never rounded decimal text; `tools/check_exact_numbers.py` stops the gate on each other decimal literal.
+A task that adds a source file with new functions adds its path to tools/exact_scope.txt.
+>>>>>>> 6846c1ca12123937744808c74394d1ab3c5b38df

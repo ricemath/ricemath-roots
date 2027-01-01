@@ -5,7 +5,14 @@ Each release has a header with its date. The newest release is first.
 
 ## Unreleased
 
+<<<<<<< HEAD:CHANGELOG.d/_frame.md
 <!-- parts -->
+=======
+- The gate checks exact decimal literals in 17 existing Rust source files; rounded formula numbers require fractions or documented marks.
+- The C# loader test expects the platform-specific native library filename in its error message.
+
+- A review of a change runs only the gate steps of the languages that the change touched (`tools/gate_scope.py`, set `SKYBUILD_REVIEW_BASE`). The merge gate still runs every step.
+>>>>>>> 6846c1ca12123937744808c74394d1ab3c5b38df:CHANGELOG.md
 - The npm package `@ricemath/roots` lists the keyword `polynomial-roots`, as the Cargo crate does. A gate step checks the npm keywords against the crate keywords.
 - The CPAN workflow installs cpanminus in its own step and sets PERL5LIB to ~/perl5, so the Perl modules that cpanm installs for a non-root user are found.
 - The Python source package holds the vendored Rust crates and builds with no internet. It is published with the wheels.
