@@ -77,7 +77,7 @@ def functions(root: Path) -> list[str]:
         del pieces[:size]
     while parts:  # another start that nine of ten names have
         first, count = Counter(p[0] for p in parts).most_common(1)[0]
-        if count < max(0.9 * len(parts), 3):
+        if count < max((9 * len(parts) / 10), 3):
             break
         parts = [p[1:] if p[0] == first and len(p) > 1 else p for p in parts]
     return sorted({n for p in parts if not HELPER.fullmatch(n := "_".join(p))})
@@ -170,8 +170,10 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
 
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        ["/usr/bin/nm", "--dynamic", "--defined-only", "--format=posix", library],
+        capture_output=True, text=True, check=True,
+    )
     there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
