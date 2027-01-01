@@ -276,6 +276,6 @@ fn local_variables_and_missing_perl_exports_are_rejected() {
         let workflow = format!(
             "\njobs:\n  test:\n    steps:\n      - run: {install}\n      - run: cpanm FFI::Platypus\n"
         );
-        assert!(!prerequisites(&workflow).is_empty());
+        assert_ne!(prerequisites(&workflow), Vec::<String>::new());
     }
 }
