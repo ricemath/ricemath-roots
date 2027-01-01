@@ -24,8 +24,7 @@ fn python3_present() -> bool {
     Command::new("python3")
         .arg("--version")
         .output()
-        .map(|run| run.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|run| run.status.success())
 }
 
 fn tool(root: &Path, args: &[&str]) -> (bool, String) {
