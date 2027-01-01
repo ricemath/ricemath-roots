@@ -12,6 +12,12 @@ fn worked_examples_run_and_match_their_printed_results() {
         return;
     }
     let page = std::fs::read_to_string(page_path).expect("worked examples page must be readable");
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("README must be readable");
+    assert!(
+        readme.contains(
+            "https://github.com/ricemath/ricemath-roots/blob/main/docs/pages/examples.md"
+        )
+    );
     let examples = page.split("\n## ").skip(1).collect::<Vec<_>>();
     assert!(examples.len() >= 3, "page needs at least three examples");
 
