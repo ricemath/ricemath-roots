@@ -13,11 +13,14 @@ old = 'Roots.nativeFunction("catalog_fd2",'
 new = "catalogHandle("
 helper = """
     private static MethodHandle catalogHandle(FunctionDescriptor descriptor) {
+        String property = System.getProperty("ricemath.roots.catalog");
+        if (property == null) {
+            throw new IllegalStateException("system property ricemath.roots.catalog is not set");
+        }
         try {
             var lookup = (SymbolLookup) SymbolLookup.class
                     .getMethod("libraryLookup", Path.class, Arena.class)
-                    .invoke(null, Path.of(System.getProperty("ricemath.roots.catalog")),
-                            Arena.global());
+                    .invoke(null, Path.of(property).toAbsolutePath(), Arena.global());
             return (MethodHandle) Linker.class
                     .getMethod("downcallHandle", MemorySegment.class, FunctionDescriptor.class,
                             Linker.Option[].class)
