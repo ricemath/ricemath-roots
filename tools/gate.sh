@@ -163,7 +163,7 @@ try {
     'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 10000});
   assert.equal(missing.error, undefined);
   assert.notEqual(missing.status, 0);
-  assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
+  assert.ok(missing.stderr.includes('MISSING TOOL: roots-gate-nonexistent-tool'));
   assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIPPED'));
   // Given multiple missing tools, When preflight runs, Then it reports every
   // missing tool in one failure so provisioning can address them together.
@@ -175,7 +175,7 @@ try {
   for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
     assert.ok(multiple.stderr.includes(`MISSING TOOL: ${tool}`));
   }
-  assert.ok(!multiple.stderr.includes('required tool bash'));
+  assert.ok(!multiple.stderr.includes('MISSING TOOL: bash'));
   assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
   // Given missing required tools, When the full gate runs, Then it fails
   // before compilation and reports all missing tools without claiming success.
@@ -188,7 +188,7 @@ try {
     {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingBash.error, undefined);
   assert.notEqual(missingBash.status, 0);
-  assert.ok(missingBash.stderr.includes('required tool bash is not installed'),
+  assert.ok(missingBash.stderr.includes('MISSING TOOL: bash'),
     missingBash.stderr);
   assert.ok(!`${missingBash.stdout}${missingBash.stderr}`.includes('SKIPPED'));
   fs.symlinkSync('/bin/bash', path.join(temp, 'bash'));
@@ -198,7 +198,7 @@ try {
   assert.notEqual(fullMissingTools.status, 0);
   for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
                       'gnatprove', 'perlcritic', 'perltidy', 'blood']) {
-    assert.ok(fullMissingTools.stderr.includes(`required tool ${tool} is not installed`),
+    assert.ok(fullMissingTools.stderr.includes(`MISSING TOOL: ${tool}`),
       fullMissingTools.stderr);
   }
   assert.ok(!`${fullMissingTools.stdout}${fullMissingTools.stderr}`.includes('SKIPPED'));
@@ -209,7 +209,7 @@ try {
     {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingNode.error, undefined);
   assert.notEqual(missingNode.status, 0);
-  assert.ok(missingNode.stderr.includes('required tool node is not installed'),
+  assert.ok(missingNode.stderr.includes('MISSING TOOL: node'),
     missingNode.stderr);
   assert.ok(!`${missingNode.stdout}${missingNode.stderr}`.includes('SKIPPED'));
   fs.renameSync(path.join(temp, 'saved-node'), path.join(temp, 'node'));
