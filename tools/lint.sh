@@ -42,7 +42,7 @@ type_check() { # each TypeScript project below the folder
 
 lint_wasm() {
     for f in $(files wasm '*.js' '*.mjs'); do node --check "$f" || return 1; done
-    type_check wasm
+    # wasm/tests/typescript/tsconfig.json is valid only in the staged package; consumer.mjs runs tsc there in the gate.
 }
 
 lint_go() {
