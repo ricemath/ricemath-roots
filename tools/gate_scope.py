@@ -57,6 +57,10 @@ TOGETHER = re.compile(
     r"\b(every|each|all) (language )?bindings?\b|uncertainty guide: every example"
 )
 NEUTRAL = ("CHANGELOG.d/", "PROVENANCE.d/", "CHANGELOG.md", "docs/language-coverage.md")
+# Pages and text that no language step reads; each check that reads them still runs.
+TEXT = ("AGENTS.md", "README.md", "docs/")
+TESTS = "@tests"  # a change in tests/ keeps the Rust steps (CORE) and drops the binding steps
+PAGES = "@text"
 STEP = re.compile(r'^step "([^"]*)"')
 PATH = re.compile(r"^(export )?PATH=", re.MULTILINE)
 SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
@@ -74,7 +78,13 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    return None
+            # A gate part, a language-gaps file or a lint file that names the language.
+            part = rf"tools/(gate\.d/\d+-|language_gaps[/._-]|lint/){stem}([-_./].*)?"
+            if re.fullmatch(part, name):
+                return lang
+    if name.startswith("tests/"):
+        return TESTS
+    return PAGES if name.startswith(TEXT) else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -82,7 +92,10 @@ def kept(changed: list[str]) -> set[str] | None:
     owners = [owner(name) for name in changed]
     if None in owners or not any(owners):
         return None
-    langs = {str(x) for x in owners if x}
+    marks = {x for x in owners if x and x.startswith("@")}
+    langs = {str(x) for x in owners if x and x not in marks}
+    if TESTS in marks:
+        langs.add("core")
     langs |= {lang for lang, uses in NEEDS.items() if langs & set(uses)}
     for _ in NEEDS:
         langs |= {use for lang in langs for use in NEEDS.get(lang, ())}
@@ -163,7 +176,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or CORE.match(title) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and "core" not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -216,6 +233,21 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["tests/a.rs"], {"core"}),
+            (["tests/a.rs", "CHANGELOG.md"], {"core"}),
+            (["src/a.rs"], None),
+            (["capi/a.rs"], None),
+            (["tests/a.rs", "src/a.rs"], None),
+            (["tools/gate.d/50-php.sh"], {"php"}),
+            (["tools/gate.d/20-basics.sh"], None),
+            (["tools/lint/go.toml"], {"go"}),
+            (["tools/lint/ruff.toml"], None),
+            (["tools/language_gaps/swift.txt"], {"swift"}),
+            (["AGENTS.md"], set()),
+            (["README.md", "docs/a.md"], set()),
+            (["docs/php.md", "README.md"], {"php"}),
+            (["docs/unknown/x.bin", "weird.xyz"], None),
+            (["kotlin/a.kt"], {"kotlin", "java"}),
         )
         if kept(files) != want
     ]
@@ -227,6 +259,14 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    short, left_out = shorten(text, {"core"})
+    if not valid(short) or any(CORE.match(t) for t in left_out):
+        errors.append("tests: a Rust step is left out or the shell cannot read it")
+    if not any(language(t) for t in left_out):
+        errors.append("tests: no language step is left out")
+    short, left_out = shorten(text, set())
+    if not valid(short):
+        errors.append("text: the shell cannot read the shorter gate")
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
 
