@@ -8,7 +8,10 @@ use std::fs;
 #[test]
 fn every_cpanm_job_exports_perl5lib() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/cpan.yml");
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".github").exists() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .exists()
+    {
         eprintln!("skipping workflow checks: .github is absent from this package");
         return;
     }
@@ -49,7 +52,6 @@ fn every_cpanm_job_exports_perl5lib() {
     }
     assert!(checked > 0, "no job calls cpanm");
 }
-
 
 const SETUP_JAVA: &str = "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961";
 
@@ -103,19 +105,30 @@ fn prerequisites(text: &str) -> Vec<String> {
                     errors.push(format!("undefined ${name}"));
                 }
             }
-            if step.lines().any(|line| line.trim_start().starts_with("cpanm ") || line.trim_start().starts_with("run: cpanm ") || line.trim_start().starts_with("- run: cpanm "))
-                && !(earlier.contains("install -y cpanminus")
-                    && earlier.contains("PERL5LIB=") && earlier.contains("GITHUB_ENV"))
+            if step.lines().any(|line| {
+                line.trim_start().starts_with("cpanm ")
+                    || line.trim_start().starts_with("run: cpanm ")
+                    || line.trim_start().starts_with("- run: cpanm ")
+            }) && !(earlier.contains("install -y cpanminus")
+                && earlier.contains("PERL5LIB=")
+                && earlier.contains("GITHUB_ENV"))
             {
-                errors.push("cpanm needs an earlier cpanminus install and PERL5LIB in GITHUB_ENV".into());
+                errors.push(
+                    "cpanm needs an earlier cpanminus install and PERL5LIB in GITHUB_ENV".into(),
+                );
             }
             if (step.contains("-m pytest ") || step.contains("pytest -"))
-                && !earlier.lines().any(|line| line.contains("pip install") && line.contains("pytest"))
+                && !earlier
+                    .lines()
+                    .any(|line| line.contains("pip install") && line.contains("pytest"))
             {
                 errors.push("pytest needs an earlier pip install".into());
             }
-            if ["/javac\"", "/java\"", "mvn ", "javac ", "java --"].iter().any(|call| step.contains(call))
-                && !(earlier.contains(SETUP_JAVA) && earlier.contains("distribution: temurin")
+            if ["/javac\"", "/java\"", "mvn ", "javac ", "java --"]
+                .iter()
+                .any(|call| step.contains(call))
+                && !(earlier.contains(SETUP_JAVA)
+                    && earlier.contains("distribution: temurin")
                     && earlier.contains("java-version: '25'"))
             {
                 errors.push("Java needs an earlier pinned setup-java for Temurin 25".into());
@@ -140,10 +153,17 @@ fn release_jobs_define_variables_and_install_tools_before_use() {
         let errors = prerequisites(&text);
         assert!(errors.is_empty(), "{name}.yml: {errors:#?}");
         if name == "maven" {
-            assert!(!text.contains("JAVA_HOME_"), "use setup-java's JAVA_HOME only");
+            assert!(
+                !text.contains("JAVA_HOME_"),
+                "use setup-java's JAVA_HOME only"
+            );
             let replay = text.split_once("\n  replay:\n").expect("replay job").1;
-            let build = replay.find("--features catalog --target-dir target/java/catalog").expect("build callback helper");
-            let stage = replay.find("tools/java/stage_jar_replay.py").expect("stage replay source");
+            let build = replay
+                .find("--features catalog --target-dir target/java/catalog")
+                .expect("build callback helper");
+            let stage = replay
+                .find("tools/java/stage_jar_replay.py")
+                .expect("stage replay source");
             let call = replay.find("\"$JAVA_HOME/bin/java\"").expect("run replay");
             assert!(build < stage && stage < call);
             assert!(replay.contains("-Dricemath.roots.catalog="));
@@ -151,7 +171,10 @@ fn release_jobs_define_variables_and_install_tools_before_use() {
         }
         if name == "nuget" {
             let package = text.split_once("\n  package:\n").expect("package job").1;
-            assert!(package.find("uses: dtolnay/rust-toolchain@") < package.find("run: bash csharp/pack.sh"));
+            assert!(
+                package.find("uses: dtolnay/rust-toolchain@")
+                    < package.find("run: bash csharp/pack.sh")
+            );
             assert!(package.contains("run: cargo fetch --locked"));
         }
     }
@@ -171,17 +194,37 @@ fn undefined_lib_name_is_reported() {
 #[test]
 fn late_or_cross_job_installs_are_rejected() {
     for (call, install) in [
-        ("cpanm FFI::Platypus", "sudo apt-get install -y cpanminus\n          echo PERL5LIB=x >> $GITHUB_ENV".to_string()),
-        ("python -m pytest -q", "python -m pip install pytest".to_string()),
-        ("mvn package", format!("uses: {SETUP_JAVA}\n        with:\n          distribution: temurin\n          java-version: '25'")),
+        (
+            "cpanm FFI::Platypus",
+            "sudo apt-get install -y cpanminus\n          echo PERL5LIB=x >> $GITHUB_ENV"
+                .to_string(),
+        ),
+        (
+            "python -m pytest -q",
+            "python -m pip install pytest".to_string(),
+        ),
+        (
+            "mvn package",
+            format!(
+                "uses: {SETUP_JAVA}\n        with:\n          distribution: temurin\n          java-version: '25'"
+            ),
+        ),
     ] {
-        let text = format!("\njobs:\n  test:\n    steps:\n      - run: {call}\n      - run: {install}\n");
-        assert!(!prerequisites(&text).is_empty(), "late install accepted: {call}");
-        let text = format!("\njobs:\n  install:\n    steps:\n      - run: {install}\n  test:\n    steps:\n      - run: {call}\n");
-        assert!(!prerequisites(&text).is_empty(), "cross-job install accepted: {call}");
+        let text =
+            format!("\njobs:\n  test:\n    steps:\n      - run: {call}\n      - run: {install}\n");
+        assert!(
+            !prerequisites(&text).is_empty(),
+            "late install accepted: {call}"
+        );
+        let text = format!(
+            "\njobs:\n  install:\n    steps:\n      - run: {install}\n  test:\n    steps:\n      - run: {call}\n"
+        );
+        assert!(
+            !prerequisites(&text).is_empty(),
+            "cross-job install accepted: {call}"
+        );
     }
 }
-
 
 // Given the Java replay source, when staged, then only its catalog lookup uses the helper.
 #[test]
@@ -193,8 +236,11 @@ fn java_replay_staging_keeps_the_production_solver_lookup() {
     }
     let out = std::env::temp_dir().join(format!("roots-jar-replay-{}", std::process::id()));
     let status = std::process::Command::new("python3")
-        .arg("-I").arg(root.join("tools/java/stage_jar_replay.py"))
-        .arg(out.join("ReplayTest.java")).status().expect("stage replay");
+        .arg("-I")
+        .arg(root.join("tools/java/stage_jar_replay.py"))
+        .arg(out.join("ReplayTest.java"))
+        .status()
+        .expect("stage replay");
     assert!(status.success());
     let source = fs::read_to_string(out.join("ReplayTest.java")).expect("read staged replay");
     assert!(source.contains("System.getProperty(\"ricemath.roots.catalog\")"));

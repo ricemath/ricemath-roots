@@ -12,7 +12,10 @@ const IMAGE_DIGEST: &str = "ghcr.io/ricemath/ricemath-gate@sha256:228e761ebd0252
 // (an unpacked crate package).
 fn repo_file(relative: &str) -> Option<String> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative);
-    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github").exists() {
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .exists()
+    {
         eprintln!("skipping workflow checks: .github is absent from this package");
         return None;
     }

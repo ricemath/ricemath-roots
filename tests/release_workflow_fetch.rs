@@ -9,7 +9,10 @@ use std::path::PathBuf;
 // (an unpacked crate package).
 fn release_workflow() -> Option<String> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github/workflows/release.yml");
-    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github").exists() {
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .exists()
+    {
         eprintln!("skipping workflow checks: .github is absent from this package");
         return None;
     }
