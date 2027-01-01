@@ -108,7 +108,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.4142135623733338,
+     "value": 6.754596881819452e-13,
+     "lo": 1.4142135623715149,
+     "hi": 1.4142135623733338,
+     "iterations": 40,
+     "evaluations": 42,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -121,7 +129,9 @@
     "fzero",
     "zero of a function",
     "solve f(x)=0",
-    "goal seek"
+    "goal seek",
+    "interest rate of a loan",
+    "loan balance zero"
    ],
    "group": "interval",
    "whole_task": true,
@@ -193,7 +203,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.4142135623731575,
+     "value": 1.7674750552032492e-13,
+     "lo": 1.414213562372157,
+     "hi": 1.4142135623731575,
+     "iterations": 16,
+     "evaluations": 18,
+     "stop": 2
+    }
    },
    "source": "brent1973"
   },
@@ -277,7 +295,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.4142135623730954,
+     "value": 8.881784197001252e-16,
+     "lo": 1.4142135623720948,
+     "hi": 1.4142135623730954,
+     "iterations": 7,
+     "evaluations": 9,
+     "stop": 2
+    }
    },
    "source": "chandrupatla1997"
   },
@@ -314,7 +340,7 @@
       1
      ]
     },
-    "result": null
+    "result": 1
    },
    "source": "derivation"
   },
@@ -351,7 +377,7 @@
       1
      ]
     },
-    "result": null
+    "result": 1
    },
    "source": "derivation"
   },
@@ -389,7 +415,7 @@
       1
      ]
     },
-    "result": null
+    "result": 2
    },
    "source": "derivation"
   },
@@ -445,7 +471,7 @@
       1
      ]
     },
-    "result": null
+    "result": 1
    },
    "source": "derivation"
   },
@@ -510,7 +536,7 @@
       1
      ]
     },
-    "result": null
+    "result": 1
    },
    "source": "derivation"
   },
@@ -557,7 +583,7 @@
       1
      ]
     },
-    "result": null
+    "result": 2
    },
    "source": "derivation"
   },
@@ -595,7 +621,11 @@
    ],
    "example": {
     "arguments": {},
-    "result": null
+    "result": {
+     "xtol": 2e-12,
+     "rtol": 8.881784197001252e-16,
+     "max_iter": 100
+    }
    },
    "source": "definition"
   },
@@ -642,7 +672,13 @@
    ],
    "example": {
     "arguments": {},
-    "result": null
+    "result": {
+     "f_tol": 1e-10,
+     "x_tol": 1.7763568394002505e-15,
+     "max_evals": 10000,
+     "scale": null,
+     "step": null
+    }
    },
    "source": "definition"
   },
@@ -721,7 +757,13 @@
      "a": 0.0,
      "b": 1.0
     },
-    "result": null
+    "result": {
+     "lo": -15.5,
+     "hi": 16.5,
+     "f_lo": -25.5,
+     "f_hi": 6.5,
+     "evaluations": 12
+    }
    },
    "source": "definition"
   },
@@ -810,7 +852,15 @@
      "b": 2.0,
      "x0": 1.0
     },
-    "result": null
+    "result": {
+     "root": 1.414213562373095,
+     "value": -4.440892098500626e-16,
+     "lo": 1.414213562373095,
+     "hi": 1.4142135623730951,
+     "iterations": 8,
+     "evaluations": 10,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -848,7 +898,7 @@
       1
      ]
     },
-    "result": null
+    "result": true
    },
    "source": "derivation"
   },
@@ -886,7 +936,16 @@
       1
      ]
     },
-    "result": null
+    "result": [
+     [
+      -4.0,
+      0.0
+     ],
+     [
+      0.0,
+      4.0
+     ]
+    ]
    },
    "source": "derivation"
   },
@@ -969,7 +1028,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.414213562373095,
+     "value": -4.440892098500626e-16,
+     "lo": 1.414213562373095,
+     "hi": 1.4142135623730951,
+     "iterations": 9,
+     "evaluations": 11,
+     "stop": 2
+    }
    },
    "source": "oliveira2020"
   },
@@ -1059,7 +1126,15 @@
      "b": 2.0,
      "x0": 1.0
     },
-    "result": null
+    "result": {
+     "root": 1.414213562373095,
+     "value": -4.440892098500626e-16,
+     "lo": 1.414213562373095,
+     "hi": 1.4142135623730951,
+     "iterations": 36,
+     "evaluations": 38,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -1097,7 +1172,16 @@
       1
      ]
     },
-    "result": null
+    "result": [
+     [
+      -1.4142135623730951,
+      2.220446049250313e-16
+     ],
+     [
+      1.4142135623730951,
+      2.220446049250313e-16
+     ]
+    ]
    },
    "source": "derivation"
   },
@@ -1152,7 +1236,12 @@
      ],
      "tolerance": 1e-09
     },
-    "result": null
+    "result": [
+     [
+      1.4142135625257028,
+      5.000002634147904e-10
+     ]
+    ]
    },
    "source": "derivation"
   },
@@ -1235,7 +1324,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.414213562373095,
+     "value": -4.440892098500626e-16,
+     "lo": 1.414213562373095,
+     "hi": 1.4142135623730998,
+     "iterations": 6,
+     "evaluations": 14,
+     "stop": 2
+    }
    },
    "source": "ridders1979"
   },
@@ -1273,7 +1370,7 @@
       1
      ]
     },
-    "result": null
+    "result": 3.0
    },
    "source": "derivation"
   },
@@ -1310,7 +1407,7 @@
       1
      ]
     },
-    "result": null
+    "result": 1
    },
    "source": "derivation"
   },
@@ -1396,7 +1493,22 @@
       1.0
      ]
     },
-    "result": null
+    "result": {
+     "x": [
+      1.0,
+      1.0
+     ],
+     "f": [
+      0.0,
+      0.0
+     ],
+     "stop": 1,
+     "residual": 0.0,
+     "iterations": 23,
+     "evaluations": 42,
+     "jacobian_evaluations": 0,
+     "condition": 48.12000059604645
+    }
    },
    "source": "plan2026"
   },
@@ -1487,7 +1599,22 @@
       1.0
      ]
     },
-    "result": null
+    "result": {
+     "x": [
+      1.0,
+      1.0
+     ],
+     "f": [
+      0.0,
+      0.0
+     ],
+     "stop": 1,
+     "residual": 0.0,
+     "iterations": 23,
+     "evaluations": 24,
+     "jacobian_evaluations": 9,
+     "condition": 48.12000000000001
+    }
    },
    "source": "plan2026"
   },
@@ -1571,7 +1698,15 @@
      "a": 0.0,
      "b": 2.0
     },
-    "result": null
+    "result": {
+     "root": 1.4142135623730951,
+     "value": 4.440892098500626e-16,
+     "lo": 1.4142135623720946,
+     "hi": 1.4142135623730951,
+     "iterations": 4,
+     "evaluations": 11,
+     "stop": 2
+    }
    },
    "source": "alefeld1995"
   }
