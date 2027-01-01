@@ -155,7 +155,7 @@ try {
     {env, encoding: 'utf8', timeout: 10000});
   assert.equal(full.error, undefined);
   assert.notEqual(full.status, 0);
-  assert.ok(full.stderr.includes('required Rust target thumbv7em-none-eabihf'));
+  assert.ok(full.stderr.includes('MISSING TOOL: rust target thumbv7em-none-eabihf'));
   assert.ok(!`${full.stdout}${full.stderr}`.includes('SKIPPED'));
   assert.ok(!full.stdout.includes('GATE GREEN'));
   // Given a missing tool, When checked, Then it fails with the tool's name.
