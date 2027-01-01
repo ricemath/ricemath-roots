@@ -36,7 +36,9 @@ with TemporaryDirectory() as directory:
     assert checker.check(checker.absent(all_names, {'go': set()}), [], set()) == ['go: bisect is absent']
     gaps = root / 'gaps.txt'
     checker.write_gaps(gaps, {('go', 'bisect')}, [])
-    assert checker.check(set(), [], checker.read_gaps(gaps)) == ['go: bisect is there: run --write']
+    written = {'go': checker.names(root, 'go')}
+    assert checker.check(checker.absent(all_names, written), [], checker.read_gaps(gaps)) == [
+        'go: bisect is there: run --write']
     checker.write_gaps(gaps, set(), [])
     assert not checker.read_gaps(gaps)
     checker.write_gaps(gaps, {('go', 'bisect')}, [])
