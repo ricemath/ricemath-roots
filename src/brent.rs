@@ -218,11 +218,6 @@ fn next_point<T: Float>(
     (x, step, previous_step, interpolation_width)
 }
 
-#[rustfmt::skip]
-#[path = "generated/brent.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::next_point;

@@ -187,8 +187,3 @@ fn next_point<T: Float>(
     }
     next
 }
-
-#[rustfmt::skip]
-#[path = "generated/chandrupatla.rs"]
-mod forms;
-pub use forms::*;

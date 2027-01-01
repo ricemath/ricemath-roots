@@ -180,11 +180,6 @@ fn correction<T: Float>(lo: T, mid: T, f_lo: T, f_hi: T, fm: T) -> (T, T) {
     (candidate, denominator)
 }
 
-#[rustfmt::skip]
-#[path = "generated/ridders.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::correction;

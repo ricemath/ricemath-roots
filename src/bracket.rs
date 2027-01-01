@@ -132,8 +132,3 @@ pub fn expand_bracket<T: Float, F: FnMut(T) -> T>(
     }
     Err(Error::NoSignChange { lo, hi, f_lo, f_hi })
 }
-
-#[rustfmt::skip]
-#[path = "generated/bracket.rs"]
-mod forms;
-pub use forms::*;

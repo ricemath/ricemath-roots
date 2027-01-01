@@ -134,11 +134,6 @@ pub fn bisect<T: Float, F: FnMut(T) -> T>(
     }
 }
 
-#[rustfmt::skip]
-#[path = "generated/bisect.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::bisect;

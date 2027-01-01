@@ -276,11 +276,6 @@ fn validate_start<T: Float>(a: T, b: T, x0: T) -> Result<(), Error<T>> {
     Ok(())
 }
 
-#[rustfmt::skip]
-#[path = "generated/newton.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::next_point;
