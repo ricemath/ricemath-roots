@@ -1,6 +1,6 @@
-//! Pins for the plain public calls, including output buffers, in tests/data/plain_api.tsv.
+//! Pins for the plain public calls, including output buffers, in `tests/data/plain_api.tsv`.
 //! Float Debug text round trips to the same bits. Generate before a deliberate numerical change
-//! with WRITE_PINS=1; ordinary tests only read the pins. Host and ARM64 replay the same file.
+//! with `WRITE_PINS=1`; ordinary tests only read the pins. Host and ARM64 replay the same file.
 
 use core::fmt::Debug;
 use num_core::Dual;
@@ -118,7 +118,7 @@ fn integer_calls() -> Vec<(&'static str, String)> {
         with(&[0_i128; 3], |out| square_free_part(&c, out));
         { let mut out = [[0_i128; 31]; 31]; (sturm_sequence(&c, &mut out), out) };
         with(&[(0.0, 0.0); 3], |out| isolate_real_roots(&c, out));
-        with(&[rr; 3], |out| refine_real_roots(&c, &[(-(23.0 / 10.0), -(11.0 / 10.0)), ((11.0 / 10.0), (17.0 / 10.0))], 13.0 / 100000000000000.0, out));
+        with(&[rr; 3], |out| refine_real_roots(&c, &[(-(23.0 / 10.0), -(11.0 / 10.0)), ((11.0 / 10.0), (17.0 / 10.0))], 13.0 / 100_000_000_000_000.0, out));
         with(&[rr; 3], |out| real_roots(&c, out));
     }.to_vec()
 }
