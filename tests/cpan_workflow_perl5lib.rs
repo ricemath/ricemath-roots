@@ -103,7 +103,7 @@ fn prerequisites(text: &str) -> Vec<String> {
                     errors.push(format!("undefined ${name}"));
                 }
             }
-            if step.lines().any(|line| line.trim_start().starts_with("cpanm ") || line.trim_start().starts_with("run: cpanm "))
+            if step.lines().any(|line| line.trim_start().starts_with("cpanm ") || line.trim_start().starts_with("run: cpanm ") || line.trim_start().starts_with("- run: cpanm "))
                 && !(earlier.contains("install -y cpanminus")
                     && earlier.contains("PERL5LIB=") && earlier.contains("GITHUB_ENV"))
             {

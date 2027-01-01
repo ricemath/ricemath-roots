@@ -120,14 +120,19 @@ jobs:
         include:
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
+            helper: libricemath_roots_capi.so
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
+            helper: libricemath_roots_capi.so
           - os: macos-15-intel
             target: x86_64-apple-darwin
+            helper: libricemath_roots_capi.dylib
           - os: macos-15
             target: aarch64-apple-darwin
+            helper: libricemath_roots_capi.dylib
           - os: windows-2025
             target: x86_64-pc-windows-msvc
+            helper: ricemath_roots_capi.dll
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -150,15 +155,18 @@ jobs:
         run: |
           cargo fetch --locked --target "${{ matrix.target }}"
           mkdir -p target/java
+          cargo build --offline --locked --release --target "${{ matrix.target }}" -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/java/catalog
+          cp "target/java/catalog/${{ matrix.target }}/release/${{ matrix.helper }}" "target/java/catalog_helper-${{ matrix.helper }}"
+          python3 -I tools/java/stage_jar_replay.py target/java/ReplayTest.java
           cargo run --offline --locked --quiet -p ricemath-roots-wasm --features catalog --example catalog_results > target/java/catalog_results.tsv
       - name: Run the Java replay from the jar with no library property and no library path
         run: |
           jarpath=$(ls "$PWD"/jarfile/ricemath-roots-*.jar | grep -v -e sources -e javadoc | head -n 1)
           mkdir -p target/java/classes
-          "$JAVA_HOME/bin/javac" --release 22 -Xlint:all -Werror -cp "$jarpath" -d target/java/classes java/src/test/java/com/ricemath/roots/ReplayTest.java
+          "$JAVA_HOME/bin/javac" --release 22 -Xlint:all -Werror -cp "$jarpath" -d target/java/classes target/java/ReplayTest.java
           unset RICEMATH_ROOTS_LIB
           sep=":"; if [[ "$RUNNER_OS" == Windows ]]; then sep=";"; fi
-          "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -cp "target/java/classes${sep}${jarpath}" com.ricemath.roots.ReplayTest target/java/catalog_results.tsv
+          "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -Dricemath.roots.catalog="$PWD/target/java/catalog_helper-${{ matrix.helper }}" -cp "target/java/classes${sep}${jarpath}" com.ricemath.roots.ReplayTest target/java/catalog_results.tsv
 
   publish:
     needs: replay
