@@ -8,7 +8,7 @@ import sysconfig
 
 def compare(*, before: bool, after: bool, free_threaded: bool) -> bool:
     """Accept unchanged lock state, requiring no lock on a free-threaded interpreter."""
-    return before is after and (not free_threaded or before is False)
+    return before is after and (not free_threaded or not before)
 
 
 def main() -> None:

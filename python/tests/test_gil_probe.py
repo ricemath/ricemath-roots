@@ -28,7 +28,7 @@ def test_import_preserves_gil_state() -> None:
             process.kill()
             await process.wait()
             raise
-        return process.returncode, stdout, stderr
+        return await process.wait(), stdout, stderr
 
     code, stdout, stderr = asyncio.run(probe())
     assert code == 0, stderr.decode()
