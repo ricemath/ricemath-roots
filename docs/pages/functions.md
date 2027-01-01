@@ -86,6 +86,7 @@ need all processor features of their level. They give the same result bits.
 - **Interval and derivative:** call [newton](#newton) (slope) or [halley](#halley) (slope and second derivative). They need a start point `x0` inside the interval. When a derivative step is not safe, they halve the interval.
 - **Many intervals:** call [bisect_batch](#bisect_batch) or [chandrupatla_batch](#chandrupatla_batch). Each lane gives the same bits as the single function. [batch_kernel](#batch_kernel) only reports the code path.
 - **After the solve:** call [attach_derivative](#attach_derivative) to get how the root changes with a parameter.
+- **Numbers with an uncertainty:** no function takes one. Read the [guide](https://github.com/ricemath/ricemath-roots/blob/main/docs/guide/numbers-with-an-uncertainty.md).
 
 ![A map of the calls: Options feeds every solver; expand_bracket finds an interval; the interval goes to a bracketing solver, to newton or halley, or to the batch functions; attach_derivative comes after a solve](../images/roots-call-map.svg)
 
