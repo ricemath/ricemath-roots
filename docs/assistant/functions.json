@@ -1,0 +1,1579 @@
+{
+ "library": "pyrmathroots",
+ "groups": [
+  {
+   "id": "interval",
+   "title": "Find a root in an interval"
+  },
+  {
+   "id": "derivative",
+   "title": "Find a root with derivatives"
+  },
+  {
+   "id": "bracket",
+   "title": "Find an interval"
+  },
+  {
+   "id": "sturm",
+   "title": "Count and isolate the real roots of an integer polynomial"
+  },
+  {
+   "id": "system",
+   "title": "Systems of equations"
+  },
+  {
+   "id": "settings",
+   "title": "Settings"
+  }
+ ],
+ "functions": [
+  {
+   "function": "bisect",
+   "summary": "Root of a function in an interval, found by halving the interval again and again",
+   "other_names": [
+    "bisection",
+    "binary search root",
+    "halving method",
+    "interval halving",
+    "solve f(x)=0"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "bisect_f32",
+    "bisect_batch"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "brent",
+   "summary": "Root of a function in an interval, fast and safe, when you have no slope",
+   "other_names": [
+    "brentq",
+    "brent method",
+    "fzero",
+    "zero of a function",
+    "solve f(x)=0",
+    "goal seek"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "brent_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "brent1973"
+  },
+  {
+   "function": "chandrupatla",
+   "summary": "Root of a function in an interval, quick on smooth functions and safe on hard ones",
+   "other_names": [
+    "chandrupatla method",
+    "quadratic bisection hybrid",
+    "zero finding",
+    "find zero"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "chandrupatla_f32",
+    "chandrupatla_batch"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "chandrupatla1997"
+  },
+  {
+   "function": "count_negative_roots",
+   "summary": "Number of different negative real roots of a polynomial",
+   "other_names": [
+    "negative solutions count",
+    "roots below zero",
+    "negative real zeros"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct roots below 0"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "count_positive_roots",
+   "summary": "Number of different positive real roots of a polynomial",
+   "other_names": [
+    "positive solutions count",
+    "roots above zero",
+    "positive real zeros"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct roots above 0"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "count_real_roots",
+   "summary": "Number of different real roots of a polynomial with whole-number coefficients, exactly",
+   "other_names": [
+    "how many real roots",
+    "number of real solutions",
+    "sturm count",
+    "real root count"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct real roots"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "count_real_roots_in",
+   "summary": "Number of different real roots of a polynomial inside an interval, exactly",
+   "other_names": [
+    "roots in a range",
+    "roots between two values",
+    "sturm count in interval",
+    "real roots in interval"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    },
+    {
+     "name": "a",
+     "unit": "x as a pair (numerator, denominator)",
+     "meaning": "low end, excluded"
+    },
+    {
+     "name": "b",
+     "unit": "x as a pair (numerator, denominator)",
+     "meaning": "high end, included"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct real roots in (a, b]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ],
+     "a": [
+      0,
+      1
+     ],
+     "b": [
+      2,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "count_real_roots_in_rational",
+   "summary": "Number of different real roots inside an interval, for rational coefficients",
+   "other_names": [
+    "rational roots in a range",
+    "roots between two values rational",
+    "fraction coefficients roots in interval"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "num",
+     "unit": "1",
+     "meaning": "integer numerators of the coefficients, constant term first"
+    },
+    {
+     "name": "den",
+     "unit": "1",
+     "meaning": "integer denominators of the coefficients, no zero"
+    },
+    {
+     "name": "a",
+     "unit": "x as a pair (numerator, denominator)",
+     "meaning": "low end, excluded"
+    },
+    {
+     "name": "b",
+     "unit": "x as a pair (numerator, denominator)",
+     "meaning": "high end, included"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct real roots in (a, b]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "num": [
+      -2,
+      0,
+      1
+     ],
+     "den": [
+      1,
+      1,
+      1
+     ],
+     "a": [
+      0,
+      1
+     ],
+     "b": [
+      2,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "count_real_roots_rational",
+   "summary": "Number of different real roots of a polynomial given as a fraction of two integer polynomials",
+   "other_names": [
+    "real roots of a rational function",
+    "rational polynomial roots",
+    "fraction coefficients root count"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "num",
+     "unit": "1",
+     "meaning": "integer numerators of the coefficients, constant term first"
+    },
+    {
+     "name": "den",
+     "unit": "1",
+     "meaning": "integer denominators of the coefficients, no zero"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of distinct real roots"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "num": [
+      -2,
+      0,
+      1
+     ],
+     "den": [
+      1,
+      1,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "default_options",
+   "summary": "Standard tolerances and iteration limit for the root finders",
+   "other_names": [
+    "default settings",
+    "default tolerance",
+    "standard tolerance",
+    "solver settings"
+   ],
+   "group": "settings",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "xtol",
+     "unit": "unit of x",
+     "meaning": "absolute tolerance on x"
+    },
+    {
+     "name": "rtol",
+     "unit": "1",
+     "meaning": "relative tolerance on x"
+    },
+    {
+     "name": "max_iter",
+     "unit": "count",
+     "meaning": "largest number of iterations"
+    }
+   ],
+   "forms": [
+    "default_options_f32"
+   ],
+   "example": {
+    "arguments": {},
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "default_system_options",
+   "summary": "Standard tolerances and call limit for the solver of systems of equations",
+   "other_names": [
+    "default system settings",
+    "system tolerance",
+    "system solver settings"
+   ],
+   "group": "settings",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "f_tol",
+     "unit": "unit of f(x)",
+     "meaning": "tolerance on the residual"
+    },
+    {
+     "name": "x_tol",
+     "unit": "unit of x",
+     "meaning": "tolerance on the step"
+    },
+    {
+     "name": "max_evals",
+     "unit": "count",
+     "meaning": "largest number of calls of f"
+    },
+    {
+     "name": "scale",
+     "unit": "none",
+     "meaning": "scale of each unknown, or none"
+    },
+    {
+     "name": "step",
+     "unit": "none",
+     "meaning": "difference step of each unknown, or none"
+    }
+   ],
+   "forms": [
+    "default_system_options_f32"
+   ],
+   "example": {
+    "arguments": {},
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "expand_bracket",
+   "summary": "Interval with a sign change around a start interval, by widening it again and again",
+   "other_names": [
+    "find a bracket",
+    "widen interval",
+    "bracketing interval",
+    "search for sign change",
+    "initial bracket"
+   ],
+   "group": "bracket",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the start interval"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the start interval"
+    },
+    {
+     "name": "factor",
+     "unit": "1",
+     "meaning": "growth of the width at each step, above 1"
+    },
+    {
+     "name": "max_steps",
+     "unit": "count",
+     "meaning": "largest number of widening steps"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the interval"
+    },
+    {
+     "name": "f_lo",
+     "unit": "unit of f(x)",
+     "meaning": "function value at lo"
+    },
+    {
+     "name": "f_hi",
+     "unit": "unit of f(x)",
+     "meaning": "function value at hi"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    }
+   ],
+   "forms": [
+    "expand_bracket_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x-10",
+     "a": 0.0,
+     "b": 1.0
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "halley",
+   "summary": "Root of a function in an interval when you give its slope and curvature and a first guess",
+   "other_names": [
+    "halley method",
+    "second derivative root finder",
+    "cubic convergence root",
+    "solve f(x)=0 with curvature"
+   ],
+   "group": "derivative",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns the triple (f(x), slope, second derivative)"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "x0",
+     "unit": "unit of x",
+     "meaning": "the first guess, inside the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "halley_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "(x*x-2, 2*x, 2)",
+     "a": 0.0,
+     "b": 2.0,
+     "x0": 1.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "has_multiple_root",
+   "summary": "Whether a polynomial has a repeated root",
+   "other_names": [
+    "double root",
+    "repeated root",
+    "square free test",
+    "multiple zero"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "multiple",
+     "unit": "1",
+     "meaning": "true when a root is repeated"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      1,
+      -2,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "isolate_real_roots",
+   "summary": "One small interval for each real root of a polynomial, in rising order",
+   "other_names": [
+    "root isolation",
+    "separate real roots",
+    "intervals containing roots",
+    "root intervals"
+   ],
+   "group": "sturm",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "intervals",
+     "unit": "unit of x",
+     "meaning": "pairs (lo, hi], one real root in each"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "itp",
+   "summary": "Root of a function in an interval, with a firm limit on the number of steps",
+   "other_names": [
+    "interpolate truncate project",
+    "worst case bounded root",
+    "bracketing root finder",
+    "zero finding"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "itp_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "oliveira2020"
+  },
+  {
+   "function": "newton",
+   "summary": "Root of a function in an interval when you also give its slope and a first guess",
+   "other_names": [
+    "newton raphson",
+    "tangent method",
+    "derivative root finder",
+    "solve f(x)=0 with slope",
+    "secant alternative"
+   ],
+   "group": "derivative",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns the pair (f(x), slope)"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "x0",
+     "unit": "unit of x",
+     "meaning": "the first guess, inside the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "newton_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "(x*x-2, 2*x)",
+     "a": 0.0,
+     "b": 2.0,
+     "x0": 1.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "real_roots",
+   "summary": "All different real roots of a polynomial with whole-number coefficients, with a proof of the count",
+   "other_names": [
+    "all real zeros",
+    "solve polynomial real solutions",
+    "real solutions of an integer polynomial",
+    "roots of polynomial real only"
+   ],
+   "group": "sturm",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "roots",
+     "unit": "unit of x",
+     "meaning": "pairs (root, width), in rising order"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "refine_real_roots",
+   "summary": "Real roots from isolating intervals, narrowed to a given width",
+   "other_names": [
+    "narrow root intervals",
+    "polish roots",
+    "refine intervals",
+    "root refinement"
+   ],
+   "group": "sturm",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    },
+    {
+     "name": "intervals",
+     "unit": "unit of x",
+     "meaning": "pairs (lo, hi] from the isolation, one root in each"
+    },
+    {
+     "name": "tolerance",
+     "unit": "unit of x",
+     "meaning": "largest width of the answer, at least 0"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "roots",
+     "unit": "unit of x",
+     "meaning": "pairs (root, width), one for each interval"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ],
+     "intervals": [
+      [
+       1,
+       2
+      ]
+     ],
+     "tolerance": 1e-09
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "ridders",
+   "summary": "Root of a function in an interval, by a smooth steady search faster than halving",
+   "other_names": [
+    "ridders method",
+    "exponential interpolation root",
+    "zero finding",
+    "find zero"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "ridders_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "ridders1979"
+  },
+  {
+   "function": "root_bound",
+   "summary": "Bound on the size of all roots of a polynomial",
+   "other_names": [
+    "cauchy bound",
+    "root magnitude limit",
+    "largest root size",
+    "root radius bound"
+   ],
+   "group": "sturm",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bound",
+     "unit": "unit of x",
+     "meaning": "every root has absolute value at most this"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "sign_changes",
+   "summary": "Number of sign changes along the coefficients of a polynomial",
+   "other_names": [
+    "descartes rule of signs",
+    "sign variations",
+    "coefficient sign changes"
+   ],
+   "group": "sturm",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "integer coefficients of the polynomial, constant term first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "count",
+     "meaning": "number of sign changes, zeros dropped"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": [
+      -2,
+      0,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "solve_system",
+   "summary": "Point where several equations are all zero at once, with no slopes given",
+   "other_names": [
+    "nonlinear system",
+    "simultaneous equations",
+    "fsolve",
+    "multidimensional root",
+    "newton for systems"
+   ],
+   "group": "system",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes the point x and returns one residual for each unknown"
+    },
+    {
+     "name": "x0",
+     "unit": "unit of x",
+     "meaning": "the first guess, one number for each unknown"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances and call limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "unit of x",
+     "meaning": "the root"
+    },
+    {
+     "name": "f",
+     "unit": "unit of f(x)",
+     "meaning": "the residuals at the root"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    },
+    {
+     "name": "residual",
+     "unit": "unit of f(x)",
+     "meaning": "size of the residual"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "jacobian_evaluations",
+     "unit": "count",
+     "meaning": "calls of the slope function"
+    },
+    {
+     "name": "condition",
+     "unit": "1",
+     "meaning": "estimate of the condition of the Jacobian"
+    }
+   ],
+   "forms": [
+    "solve_system_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "(10*(x[1]-x[0]*x[0]), 1-x[0])",
+     "x0": [
+      -1.2,
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "plan2026"
+  },
+  {
+   "function": "solve_system_with_jacobian",
+   "summary": "Point where several equations are all zero at once, when you also give all the slopes",
+   "other_names": [
+    "system with jacobian",
+    "simultaneous equations with derivatives",
+    "fsolve with jacobian",
+    "nonlinear system analytic jacobian"
+   ],
+   "group": "system",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes the point x and returns one residual for each unknown"
+    },
+    {
+     "name": "jac",
+     "unit": "function",
+     "meaning": "your slope function: takes x and returns the rows of slopes, unit of f(x) per unit of x"
+    },
+    {
+     "name": "x0",
+     "unit": "unit of x",
+     "meaning": "the first guess, one number for each unknown"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances and call limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "unit of x",
+     "meaning": "the root"
+    },
+    {
+     "name": "f",
+     "unit": "unit of f(x)",
+     "meaning": "the residuals at the root"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    },
+    {
+     "name": "residual",
+     "unit": "unit of f(x)",
+     "meaning": "size of the residual"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "jacobian_evaluations",
+     "unit": "count",
+     "meaning": "calls of the slope function"
+    },
+    {
+     "name": "condition",
+     "unit": "1",
+     "meaning": "estimate of the condition of the Jacobian"
+    }
+   ],
+   "forms": [
+    "solve_system_with_jacobian_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "(10*(x[1]-x[0]*x[0]), 1-x[0])",
+     "jac": "((-20*x[0], 10), (-1, 0))",
+     "x0": [
+      -1.2,
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "plan2026"
+  },
+  {
+   "function": "toms748",
+   "summary": "Root of a function in an interval when each call of the function is costly",
+   "other_names": [
+    "algorithm 748",
+    "alefeld potra shi",
+    "expensive function root",
+    "zero finding",
+    "few evaluations"
+   ],
+   "group": "interval",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "function",
+     "meaning": "your function: takes x and returns f(x) as a finite number"
+    },
+    {
+     "name": "a",
+     "unit": "unit of x",
+     "meaning": "one end of the interval; f must change sign between the ends"
+    },
+    {
+     "name": "b",
+     "unit": "unit of x",
+     "meaning": "the other end of the interval"
+    },
+    {
+     "name": "options",
+     "unit": "none",
+     "meaning": "tolerances xtol, rtol and the iteration limit; the default when left out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "unit of x",
+     "meaning": "the root found"
+    },
+    {
+     "name": "value",
+     "unit": "unit of f(x)",
+     "meaning": "the function value at the root"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of x",
+     "meaning": "low end of the final interval"
+    },
+    {
+     "name": "hi",
+     "unit": "unit of x",
+     "meaning": "high end of the final interval"
+    },
+    {
+     "name": "iterations",
+     "unit": "count",
+     "meaning": "steps made"
+    },
+    {
+     "name": "evaluations",
+     "unit": "count",
+     "meaning": "calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "code of the reason the search stopped"
+    }
+   ],
+   "forms": [
+    "toms748_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": "x*x-2",
+     "a": 0.0,
+     "b": 2.0
+    },
+    "result": null
+   },
+   "source": "alefeld1995"
+  }
+ ]
+}
