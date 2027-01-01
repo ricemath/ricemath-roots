@@ -19,7 +19,10 @@ fn worked_examples_run_and_match_their_printed_results() {
         let rust = fenced_block(example, "rust");
         let python = fenced_block(example, "python");
         let printed = fenced_block(example, "text");
-        assert!(example.lines().count() > 4, "example needs a situation and meaning");
+        assert!(
+            example.lines().count() > 4,
+            "example needs a situation and meaning"
+        );
 
         let output = Command::new("python3")
             .arg("-c")
@@ -32,7 +35,11 @@ fn worked_examples_run_and_match_their_printed_results() {
             String::from_utf8_lossy(&output.stderr)
         );
         let actual = String::from_utf8(output.stdout).expect("Python output must be UTF-8");
-        assert_eq!(actual.trim_end(), printed.trim_end(), "Python printed result");
+        assert_eq!(
+            actual.trim_end(),
+            printed.trim_end(),
+            "Python printed result"
+        );
 
         if rust.contains("brent(|time: f64| 150.0 - 75.0 * time") {
             use ricemath_roots::{Options, brent};
