@@ -5,3 +5,4 @@
 - 17:47 gate step --complete done; tests/number_forms.rs written; running it
 - 17:47 generated solver ratio forms did not compile; set ratio - with reason; batch.rs restored
 - 17:48 number_forms tests pass (2/2). next: docs paragraphs, changelog part, lint
+- 17:48 docs paragraphs + changelog part done; committing

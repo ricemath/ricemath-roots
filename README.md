@@ -1167,6 +1167,8 @@ It uses scalar code on other targets, and in `no_std` without the target feature
 `RICEMATH_ROOTS_BATCH_KERNEL=scalar` forces the scalar code.
 The [measured batch benchmarks](https://github.com/ricemath/ricemath-roots/blob/main/docs/benchmarks.md) give the timings and tell how to run them again.
 
+The function `name` takes `f64`. The form `name_f32` takes `f32` and rounds one time. The form `name_u` takes measured numbers, and `name_ratio` takes integers and exact ratios. The ratio result is exact when the formula has only `+`, `-`, `*`, `/` and whole powers. A 64-bit integer that `f64` cannot hold is an error: `9_007_199_254_740_993_i64.to_f64()` gives `None`, and `7_u32.to_f64()` gives `Some(7.0)`. `(1, 3).to_f64()` gives `Some(0.3333333333333333)`, rounded one time. The file `docs/number-forms.tsv` has the list of the forms of each function.
+
 ## Accuracy
 
 The team compared each solver with other ways to find the same roots.
