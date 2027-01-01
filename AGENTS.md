@@ -107,6 +107,14 @@
 | `tools/oracle/` | Problem definitions (mpmath) and the fixture generator |
 | `spec/` | One spec per public solver |
 
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio`
+(integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to
+src/generated/ and the list to docs/number-forms/MODULE.tsv. Edit only the columns formula, example and reason of that list. Never
+edit a generated file. When you change a public function, run `--write` for its module, then `--join` when
+docs/number-forms.tsv exists.
+
 ## One file for each writer
 
 Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
