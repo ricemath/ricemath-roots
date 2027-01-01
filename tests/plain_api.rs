@@ -43,11 +43,11 @@ fn changes(old: &str, new: &str) -> Vec<String> {
 }
 
 fn scalar_calls<T: BatchFloat>() -> Vec<(&'static str, String)> {
-    let a = T::from_f64(-0.713);
-    let b = T::from_f64(2.317);
-    let x0 = T::from_f64(1.193);
+    let a = T::from_f64(-(713.0 / 1000.0));
+    let b = T::from_f64((2317.0 / 1000.0));
+    let x0 = T::from_f64((1193.0 / 1000.0));
     let o = Options::<T>::default();
-    let f = |x: T| x * x * x - T::from_f64(1.713);
+    let f = |x: T| x * x * x - T::from_f64((1713.0 / 1000.0));
     let df = |x: T| (f(x), T::from_f64(3.0) * x * x);
     let ddf = |x: T| (f(x), T::from_f64(3.0) * x * x, T::from_f64(6.0) * x);
     pins! {
@@ -59,32 +59,32 @@ fn scalar_calls<T: BatchFloat>() -> Vec<(&'static str, String)> {
         ridders(f, a, b, &o);
         newton(df, a, b, x0, &o);
         halley(ddf, a, b, x0, &o);
-        expand_bracket(f, a, x0, T::from_f64(1.713), 17);
+        expand_bracket(f, a, x0, T::from_f64((1713.0 / 1000.0)), 17);
         Options::tolerance(&o, x0);
         Options::converged(&o, a, b, x0);
         Options::validate(&o);
         Options::<T>::default();
         Complex::new(x0, a);
-        quadratic_roots(T::from_f64(1.173), a, -b);
-        cubic_roots(T::from_f64(1.173), a, -b, x0);
+        quadratic_roots(T::from_f64((1173.0 / 1000.0)), a, -b);
+        cubic_roots(T::from_f64((1173.0 / 1000.0)), a, -b, x0);
         with(&[Complex::new(T::ZERO, T::ZERO); 3], |out| polynomial_roots(&[a, b, x0, T::ONE], out, &mut [T::ZERO; 64], &o));
         with(&[T::ZERO; 2], |out| polynomial_root_errors(&[a, b, x0], &[Complex::new(x0, a), Complex::new(x0, -a)], out));
-        attach_derivative(x0, Dual::new(T::ZERO, [a, b]), T::from_f64(2.317));
+        attach_derivative(x0, Dual::new(T::ZERO, [a, b]), T::from_f64((2317.0 / 1000.0)));
         with(&[Err(Error::InvalidInput { reason: "unset" }); 2], |out| bisect_batch(|_, xs, ys| { for (x, y) in xs.iter().zip(ys) { *y = f(*x); } }, &[a, a], &[b, b], &o, out));
         with(&[Err(Error::InvalidInput { reason: "unset" }); 2], |out| chandrupatla_batch(|_, xs, ys| { for (x, y) in xs.iter().zip(ys) { *y = f(*x); } }, &[a, a], &[b, b], &o, out));
     }.to_vec()
 }
 
 fn system_calls<T: Float>() -> Vec<(&'static str, String)> {
-    let mut x = [T::from_f64(1.317)];
+    let mut x = [T::from_f64((1317.0 / 1000.0))];
     let mut work = [T::ZERO; 13];
     let o = SystemOptions::<T>::default();
-    let f = |x: &[T], out: &mut [T]| { out[0] = x[0] * x[0] - T::from_f64(1.713); true };
+    let f = |x: &[T], out: &mut [T]| { out[0] = x[0] * x[0] - T::from_f64((1713.0 / 1000.0)); true };
     let jac = |x: &[T], out: &mut [T]| { out[0] = T::from_f64(2.0) * x[0]; true };
     let r = solve_system(f, &mut x, &o, &mut work).unwrap();
     pins! {
-        with(&[T::from_f64(1.317)], |out| solve_system(f, out, &o, &mut work));
-        with(&[T::from_f64(1.317)], |out| solve_system_with_jacobian(f, jac, out, &o, &mut work));
+        with(&[T::from_f64((1317.0 / 1000.0))], |out| solve_system(f, out, &o, &mut work));
+        with(&[T::from_f64((1317.0 / 1000.0))], |out| solve_system_with_jacobian(f, jac, out, &o, &mut work));
         SystemRoot::x(&r);
         SystemRoot::f(&r);
         SystemOptions::<T>::default();
@@ -109,7 +109,7 @@ fn integer_calls() -> Vec<(&'static str, String)> {
         with(&[0_i128; 3], |out| square_free_part(&c, out));
         { let mut out = [[0_i128; 31]; 31]; (sturm_sequence(&c, &mut out), out) };
         with(&[(0.0, 0.0); 3], |out| isolate_real_roots(&c, out));
-        with(&[rr; 3], |out| refine_real_roots(&c, &[(-2.3, -1.1), (1.1, 1.7)], 1.3e-13, out));
+        with(&[rr; 3], |out| refine_real_roots(&c, &[(-(23.0 / 10.0), -(11.0 / 10.0)), ((11.0 / 10.0), (17.0 / 10.0))], (13.0 / 100000000000000.0), out));
         with(&[rr; 3], |out| real_roots(&c, out));
     }.to_vec()
 }

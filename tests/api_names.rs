@@ -38,7 +38,7 @@ fn registered_names(text: &str) -> BTreeSet<String> {
 fn covered(text: &str, name: &str) -> bool {
     let short = name.rsplit("::").next().unwrap();
     text.lines().any(|line| {
-        if line.trim().starts_with("//") { return false; }
+        let line = line.split("//").next().unwrap();
         line.match_indices(short).any(|(at, _)| {
             let before = &line[..at];
             let after = &line[at + short.len()..];
