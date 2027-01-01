@@ -123,3 +123,60 @@ assert actual == module.parts_list(metadata, 'root')
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn r_page_has_the_shared_language_line_mark_and_footer() {
+    // Given the R page, when read, then it has the shared navigation, mark and footer.
+    let code = r"
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('pages', Path('tools/check_pages.py'))
+pages = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pages)
+text = Path('r/README.md').read_text(encoding='utf-8')
+assert pages.MARK in text, 'R page mark missing'
+assert pages.LANGUAGES in text, 'R page language line differs'
+assert pages.FOOTER in text, 'R page footer differs'
+";
+    let output = Command::new("python3")
+        .args(["-I", "-c", code])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("check the R page layout");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn zenodo_metadata_matches_the_package_and_names_its_author_without_email() {
+    // Given the release metadata, when read, then it describes this package without an email.
+    let code = r"
+import json
+import tomllib
+from pathlib import Path
+package = tomllib.loads(Path('Cargo.toml').read_text(encoding='utf-8'))['package']
+text = Path('.zenodo.json').read_text(encoding='utf-8')
+metadata = json.loads(text)
+assert metadata['title'] == package['name']
+assert metadata['version'] == package['version']
+assert metadata['license'] == package['license']
+assert metadata['keywords'] == package['keywords']
+assert metadata['description'] == package['description']
+assert metadata['creators'] == [{'name': 'Rice, Kevin J.'}]
+assert '@' not in text
+assert Path('CITATION.cff').is_file()
+";
+    let output = Command::new("python3")
+        .args(["-I", "-c", code])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("check the Zenodo metadata");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
