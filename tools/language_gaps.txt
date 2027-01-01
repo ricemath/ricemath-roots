@@ -1,0 +1,55 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+bisect: excel excel-xll
+bisect_detail: cobol excel excel-xll perl r wasm
+bisect_detail_f32: cobol excel excel-xll go java perl r wasm
+bisect_f32: cobol excel excel-xll java r
+brent: excel excel-xll
+brent_detail: cobol excel excel-xll perl r wasm
+brent_detail_f32: cobol excel excel-xll go java perl r wasm
+brent_f32: cobol excel excel-xll java r
+chandrupatla: excel excel-xll
+chandrupatla_detail: cobol excel excel-xll perl r wasm
+chandrupatla_detail_f32: excel excel-xll go java perl r wasm
+chandrupatla_f32: cobol excel excel-xll java r
+cubic: excel
+cubic_f32: ada cobol excel excel-xll go java perl r wasm
+expand_bracket: excel excel-xll
+expand_bracket_detail: cobol excel excel-xll wasm
+expand_bracket_detail_f32: excel excel-xll go java perl r wasm
+expand_bracket_f32: cobol excel excel-xll java r
+halley: excel excel-xll
+halley_detail: cobol excel excel-xll perl wasm
+halley_detail_f32: cobol excel excel-xll go java perl r wasm
+halley_f32: cobol excel excel-xll java r
+itp: excel excel-xll
+itp_detail: cobol excel excel-xll perl r wasm
+itp_detail_f32: cobol excel excel-xll go java perl r wasm
+itp_f32: cobol excel excel-xll java r
+newton: excel excel-xll
+newton_detail: cobol excel excel-xll perl wasm
+newton_detail_f32: cobol excel excel-xll go java perl r wasm
+newton_f32: cobol excel excel-xll java r
+options_default: excel excel-xll go
+options_default_f32: excel excel-xll go perl
+polynomial_errors: ada excel go
+polynomial_errors_f32: ada cobol excel excel-xll go java matlab perl r wasm
+polynomial_f32: ada cobol excel excel-xll go java matlab perl r wasm
+polynomial_work_len: ada excel go
+quadratic: excel
+quadratic_f32: ada cobol excel excel-xll go java perl r wasm
+ridders: excel excel-xll
+ridders_detail: cobol excel excel-xll perl r wasm
+ridders_detail_f32: cobol excel excel-xll go java perl r wasm
+ridders_f32: cobol excel excel-xll java r
+solve_system: excel excel-xll
+solve_system_f32: ada cobol excel excel-xll go java matlab r wasm
+solve_system_with_jacobian: excel excel-xll
+solve_system_with_jacobian_f32: ada cobol excel excel-xll go java matlab r wasm
+system_options_default: ada cobol excel excel-xll go
+system_options_default_f32: ada cobol excel excel-xll go matlab perl wasm
+system_work_len: ada cobol excel excel-xll go
+toms748: excel excel-xll
+toms748_detail: cobol excel excel-xll perl r wasm
+toms748_detail_f32: cobol excel excel-xll go java perl r wasm
+toms748_f32: cobol excel excel-xll java r
+version: excel-xll
