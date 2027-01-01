@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-ridders	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
+ridders	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number

@@ -1,21 +1,21 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch	batch_kernel	-	-	-	-	-			no real number
-batch	bisect_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	uncertain: the result is a root with an error value, not a measured number
-batch	chandrupatla_batch	yes	native	-	rounded	yes		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	uncertain: the result is a root with an error value, not a measured number
-bisect	bisect	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
-bracket	expand_bracket	yes	native	-	rounded	yes		|x: f64| x - 2.0, 0.0, 1.0, 2.0, 4	uncertain: the result is a root with an error value, not a measured number
-brent	brent	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
-chandrupatla	chandrupatla	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
+batch	bisect_batch	yes	native	-	-	-		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+batch	chandrupatla_batch	yes	native	-	-	-		(|_, x, y| y[0] = x[0] * x[0] - 2.0), &[0.0], &[2.0], &Options::default(), &mut out	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+bisect	bisect	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+bracket	expand_bracket	yes	native	-	-	-		|x: f64| x - 2.0, 0.0, 1.0, 2.0, 4	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+brent	brent	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+chandrupatla	chandrupatla	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
 implicit	attach_derivative	yes	native	-	-	-			ratio, integer: the plain function has a const generic length N and a dual number argument, and the tool makes code that does not compile
-itp	itp	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
-newton	newton	yes	native	-	rounded	yes		|x: f64| (x * x - 2.0, 2.0 * x), 0.0, 2.0, 1.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
-newton	halley	yes	native	-	rounded	yes		|x: f64| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
+itp	itp	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+newton	newton	yes	native	-	-	-		|x: f64| (x * x - 2.0, 2.0 * x), 0.0, 2.0, 1.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
+newton	halley	yes	native	-	-	-		|x: f64| (x * x - 2.0, 2.0 * x, 2.0), 0.0, 2.0, 1.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
 polynomial	quadratic_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
 polynomial	cubic_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
 polynomial	polynomial_roots_work_len	-	-	-	-	-			no real number
 polynomial	polynomial_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
 polynomial	polynomial_root_errors	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
-ridders	ridders	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
+ridders	ridders	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
 sturm	square_free_part	-	-	-	-	-			no real number
 sturm	has_multiple_root	-	-	-	-	-			no real number
 sturm	sturm_sequence	-	-	-	-	-			no real number
@@ -33,4 +33,4 @@ sturm	real_roots	-	-	-	-	-			no real number
 system	work_len	-	-	-	-	-			no real number
 system	solve_system	-	-	-	-	-			no real number
 system	solve_system_with_jacobian	-	-	-	-	-			no real number
-toms748	toms748	yes	native	-	rounded	yes		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	uncertain: the result is a root with an error value, not a measured number
+toms748	toms748	yes	native	-	-	-		|x: f64| x * x - 2.0, 0.0, 2.0, &Options::default()	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
