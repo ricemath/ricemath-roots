@@ -1,3 +1,5 @@
+python/tests/gil_probe.py
+python/tests/test_gil_probe.py
 src/batch.rs
 src/batch/kernel.rs
 src/bisect.rs
@@ -8,6 +10,7 @@ src/float.rs
 src/implicit.rs
 src/lib.rs
 src/newton.rs
+src/number.rs
 src/outcome.rs
 src/ridders.rs
 src/simd/aarch64.rs
@@ -15,12 +18,10 @@ src/simd/mod.rs
 src/simd/x86_64.rs
 src/sturm.rs
 src/toms748.rs
-python/tests/gil_probe.py
-python/tests/test_gil_probe.py
-tools/check_basics.py
-tools/make_sbom.py
-tests/repository_basics.rs
-tests/plain_api.rs
 tests/api_names.rs
-tools/check_language_functions.py
 tests/language_functions.mjs
+tests/plain_api.rs
+tests/repository_basics.rs
+tools/check_basics.py
+tools/check_language_functions.py
+tools/make_sbom.py

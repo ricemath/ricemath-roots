@@ -8,6 +8,8 @@
 //! Solvers are available at the crate root and through their public modules. The polynomial
 //! functions are in the module [`polynomial`] only (`polynomial::polynomial_roots` and others).
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
 //!
@@ -23,6 +25,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
+mod number;
 mod options;
 mod outcome;
 #[cfg(feature = "simd")]
@@ -50,6 +53,7 @@ pub mod system;
 pub mod toms748;
 
 pub use float::{BatchFloat, Float, Scalar};
+pub use number::{ExactNumber, Fraction};
 pub use options::Options;
 pub use outcome::{Bracket, Error, Root, Stop};
 

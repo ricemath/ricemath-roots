@@ -1,0 +1,1 @@
+- Give the R page the Languages line, an introduction and the footer; add licence and keywords to `.zenodo.json`.
