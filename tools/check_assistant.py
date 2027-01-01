@@ -4,12 +4,14 @@ Usage: PYTHONPATH=python check_assistant.py PACKAGE [--write | --self-test]
 PACKAGE is the Python package. --write puts the results of the examples and the copy into it.
 """
 
+import ast
 import copy
 import dataclasses
 import importlib
 import inspect
 import json
 import math
+import operator
 import re
 import sys
 import typing
@@ -42,6 +44,14 @@ COMMON = frozenset(
 )
 SUMMARY, FIRST, WORD_START, PHRASE = 100, 3, 4, 20.0
 OTHER_NAMES, QUESTION_COUNT = range(2, 9), range(20, 51)
+OPERATORS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Pow: operator.pow,
+    ast.USub: operator.neg,
+}
 Entry = dict[str, typing.Any]
 Function = Callable[..., object]
 
@@ -59,10 +69,31 @@ def public(package: ModuleType) -> dict[str, Function]:
     return {n: f for n, f in every.items() if bases[n] not in every}
 
 
+def evaluate(node: ast.AST, x: object) -> object:
+    """Evaluate a formula in x: numbers, + - * / **, x[i], pairs, lists and math functions."""
+    match node:
+        case ast.Constant():
+            return node.value
+        case ast.Name():
+            return x
+        case ast.Subscript():
+            return evaluate(node.value, x)[evaluate(node.slice, x)]  # type: ignore[index]
+        case ast.Tuple() | ast.List():
+            return tuple(evaluate(e, x) for e in node.elts)
+        case ast.UnaryOp() | ast.BinOp():
+            parts = [evaluate(c, x) for c in ast.iter_child_nodes(node) if hasattr(c, "lineno")]
+            return OPERATORS[type(node.op)](*parts)
+        case ast.Call():
+            return getattr(math, node.func.id)(*[evaluate(a, x) for a in node.args])  # type: ignore[attr-defined]
+    message = f"not a formula: {ast.dump(node)}"
+    raise ValueError(message)
+
+
 def build(kind: object, value: object) -> object:
     """Make the argument: an object of names is a record of the package."""
     if isinstance(value, str):  # a function of the example is a formula in x
-        return lambda x: eval(value, {"__builtins__": {}, **vars(math)}, {"x": x})  # noqa: S307
+        tree = ast.parse(value, mode="eval").body
+        return lambda x: evaluate(tree, x)
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
     if isinstance(value, list) and typing.get_args(kind):
