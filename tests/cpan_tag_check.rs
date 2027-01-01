@@ -68,6 +68,13 @@ fn step_passes(script: &str, tag: &str, case: &str) -> bool {
 
 #[test]
 fn verify_step_accepts_matching_tags_and_rejects_other_version() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .exists()
+    {
+        eprintln!("skipping workflow checks: .github is absent from this package");
+        return;
+    }
     if !bash_available() {
         assert!(
             std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
