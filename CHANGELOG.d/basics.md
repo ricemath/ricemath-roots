@@ -1,0 +1,1 @@
+- Add repository metadata checks, citation metadata, an exact Rust toolchain version, release parts lists and artifact attestations, and a Python import lock-state probe.

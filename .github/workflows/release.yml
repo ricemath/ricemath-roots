@@ -33,6 +33,10 @@ jobs:
           git ls-files -- 'Cargo.lock' '*/Cargo.lock' | while read -r lock; do
             (cd "$(dirname "$lock")" && if [ -f Cargo.toml ]; then cargo fetch --locked; fi) || exit 1
           done
+      - name: Generate repository documents
+        run: |
+          python3 -I tools/parts.py --write
+          python3 -I tools/bibliography.py --write
       - run: cargo test --workspace --locked --release
       - name: The tag is v plus the version of Cargo.toml
         if: startsWith(github.ref, 'refs/tags/')
@@ -78,6 +82,8 @@ jobs:
           package: ricemath-roots
       - name: Parts list
         run: |
+          python3 -I tools/parts.py --write
+          python3 -I tools/bibliography.py --write
           cargo package --locked --no-verify
           python3 -I tools/make_sbom.py ricemath-roots target/ricemath-roots.cdx.json
       - name: Build proof
