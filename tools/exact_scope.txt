@@ -18,5 +18,4 @@ src/toms748.rs
 python/tests/gil_probe.py
 python/tests/test_gil_probe.py
 tools/check_basics.py
-tools/check_basics_package.py
 tools/make_sbom.py
