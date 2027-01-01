@@ -42,7 +42,7 @@ fn changes(old: &str, new: &str) -> Vec<String> {
         .collect()
 }
 
-fn scalar_calls<T: Float>() -> Vec<(&'static str, String)> {
+fn scalar_calls<T: BatchFloat>() -> Vec<(&'static str, String)> {
     let a = T::from_f64(-0.713);
     let b = T::from_f64(2.317);
     let x0 = T::from_f64(1.193);
@@ -93,7 +93,7 @@ fn system_calls<T: Float>() -> Vec<(&'static str, String)> {
 
 fn integer_calls() -> Vec<(&'static str, String)> {
     let c = [-17, 3, 7];
-    let rr = RefinedRoot { root: 0.0, multiplicity: 0 };
+    let rr = RefinedRoot { root: 0.0, width: 0.0 };
     pins! {
         polynomial_roots_work_len(7);
         work_len(7);
