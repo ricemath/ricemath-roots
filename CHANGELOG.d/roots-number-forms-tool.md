@@ -1,0 +1,1 @@
+- A tool, `tools/gen_number_forms.py`, writes the `f32` and ratio forms of each public function and their list. A gate step checks that the forms agree with the code.
