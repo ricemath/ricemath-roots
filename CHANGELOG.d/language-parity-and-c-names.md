@@ -1,0 +1,1 @@
+- Check language function coverage and C shared library exports in the gate; track remaining gaps with a shrinking list and document alternate binding names.
