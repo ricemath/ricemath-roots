@@ -31,9 +31,6 @@ export CARGO_NET_OFFLINE=true
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
-python3 -I tools/parts.py --write
-python3 -I tools/parts.py --check
-python3 -I tools/bibliography.py --write
 
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -305,6 +302,10 @@ require_tools bash nice grep find sort cmp awk diff cp mkdir dirname python3 car
             gnatformat gnatcheck gnatprove maturin perl podchecker perlcritic \
             perltidy prove gfortran fpm R Rscript javac java javadoc kotlinc dotnet swift blood
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
+
 step "crates.io package: file list and size"
 check_package
 
@@ -523,9 +524,6 @@ python3 -I tools/check_action_pins.py
 step "Rust toolchain input: dtolnay/rust-toolchain commit pins name their toolchain (standard-library check)"
 python3 -I tools/check_toolchain_input.py --self-test
 python3 -I tools/check_toolchain_input.py
-step "User pages: function sections, plain words, Languages line, footer (standard-library check)"
-python3 -I tools/check_pages.py --self-test
-python3 -I tools/check_pages.py
 
 step "User text: no plan row, no task name, no task before a row name (standard-library check)"
 python3 -I tools/check_user_text.py --self-test
@@ -1645,15 +1643,15 @@ cargo run --offline --locked $J --quiet -p ricemath-roots-wasm --features catalo
 mkdir -p target/xll/wine target/xll/run
 env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/run" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_roots.xll target/xll/fixture_results.tsv tests/fixtures
 
-<<<<<<< HEAD
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
     (. "./$part")
 done
-=======
 step "Exact numbers: no rounded decimal text in the files of tools/exact_scope.txt"
 python3 -I tools/check_exact_numbers.py --self-test
 python3 -I tools/check_exact_numbers.py
->>>>>>> 6846c1ca12123937744808c74394d1ab3c5b38df
+step "User pages: function sections, plain words, Languages line, footer (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 printf '\nGATE GREEN\n'
