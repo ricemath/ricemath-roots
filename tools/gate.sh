@@ -34,12 +34,12 @@ step() { printf '\n== %s\n' "$*"; }
 
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+have() { command -v "$1" >/dev/null 2>&1 || { printf 'MISSING TOOL: %s\n' "$1" >&2; exit 1; }; }
 require_tools() {
   local tool missing=0
   for tool in "$@"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-      printf 'ERROR: required tool %s is not installed\n' "$tool" >&2
+      printf 'MISSING TOOL: %s\n' "$tool" >&2
       missing=1
     fi
   done
@@ -173,7 +173,7 @@ try {
   assert.equal(multiple.error, undefined);
   assert.notEqual(multiple.status, 0);
   for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
-    assert.ok(multiple.stderr.includes(`required tool ${tool} is not installed`));
+    assert.ok(multiple.stderr.includes(`MISSING TOOL: ${tool}`));
   }
   assert.ok(!multiple.stderr.includes('required tool bash'));
   assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
@@ -608,10 +608,9 @@ MSRV=$(sed -n 's/^rust-version = "\([^"]*\)"$/\1/p' Cargo.toml)
 if [ -z "$MSRV" ]; then fail "Cargo.toml does not declare rust-version"; fi
 if rustup toolchain list | grep -qx "$MSRV" || rustup toolchain list | grep -qx "$MSRV-x86_64-unknown-linux-gnu"; then
   RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
-elif [ "${CI:-false}" = true ]; then
-  fail "Rust $MSRV toolchain is required in CI"
 else
-  printf 'SKIPPED: Rust %s toolchain is not installed\n' "$MSRV"
+  printf 'MISSING TOOL: Rust %s toolchain\n' "$MSRV" >&2
+  exit 1
 fi
 
 step "cargo fmt --check"
