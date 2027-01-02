@@ -186,7 +186,13 @@ fn uncertain_root_forms_keep_the_plain_values() {
     use ricemath_roots::polynomial::{cubic_roots_u, quadratic_roots_u};
     let m = |v: f64| Measured::new(v, 0.01).unwrap();
     let q = quadratic_roots_u(m(1.0), m(-3.0), m(2.0)).unwrap();
-    assert_eq!(q.re[0].value, quadratic_roots(1.0, -3.0, 2.0).unwrap().re[0]);
+    assert_eq!(
+        q.re[0].value,
+        quadratic_roots(1.0, -3.0, 2.0).unwrap().re[0]
+    );
     let c = cubic_roots_u(m(1.0), m(0.0), m(0.0), m(-8.0)).unwrap();
-    assert_eq!(c.re[0].value, cubic_roots(1.0, 0.0, 0.0, -8.0).unwrap().re[0]);
+    assert_eq!(
+        c.re[0].value,
+        cubic_roots(1.0, 0.0, 0.0, -8.0).unwrap().re[0]
+    );
 }

@@ -26,8 +26,8 @@
 
 mod float;
 mod number;
-mod options;
 mod numeric_slope;
+mod options;
 mod outcome;
 #[cfg(feature = "simd")]
 #[cfg_attr(

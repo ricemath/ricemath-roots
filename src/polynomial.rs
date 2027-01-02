@@ -421,11 +421,9 @@ pub fn cubic_roots_u(
     let (x, u) = split(&[a, b, c, d]);
     let plain = cubic_roots(x[0], x[1], x[2], x[3])?;
     let f = |v: &[f64; 4]| {
-        cubic_roots(v[0], v[1], v[2], v[3]).ok().map(|r| {
-            [
-                r.re[0], r.re[1], r.re[2], r.im[0], r.im[1], r.im[2],
-            ]
-        })
+        cubic_roots(v[0], v[1], v[2], v[3])
+            .ok()
+            .map(|r| [r.re[0], r.re[1], r.re[2], r.im[0], r.im[1], r.im[2]])
     };
     let (sd, warning) = numeric_slope::std_devs(f, &["a", "b", "c", "d"], &x, &u)?;
     Ok(pack(&plain, sd, warning))
@@ -891,7 +889,11 @@ mod uncertain_tests {
             assert_eq!(r.re[i].value.to_bits(), plain.re[i].to_bits());
             let x = plain.re[i];
             let fp = 3.0 * c[0] * x * x + 2.0 * c[1] * x + c[2];
-            let var: f64 = (0..4).map(|k| (x.powi(3 - k as i32) * s[k]).powi(2)).sum();
+            let var: f64 = s
+                .iter()
+                .zip([3_i32, 2, 1, 0])
+                .map(|(sk, p)| (x.powi(p) * sk).powi(2))
+                .sum();
             close(r.re[i].std_dev, var.sqrt() / fp.abs());
         }
     }
