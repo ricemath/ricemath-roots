@@ -158,7 +158,7 @@ function build(out) {
   runFunctionsJson(["--out", join(out, "excel/generated/functions.json")]);
   const wasm = join(repo, "target/wasm/ricemath_roots_wasm.wasm");
   if (existsSync(wasm)) put(wasm, "excel/src/ricemath_roots_wasm.wasm");
-  else console.log("addin: SKIPPED the wasm module (it is not built)");
+  else console.log("addin: the wasm module is not built, so it is left out");
   for (const file of BUILT) {
     if (file.endsWith(".wasm") && !existsSync(wasm)) continue;
     if (!existsSync(join(out, file))) fail(`build did not write ${file}`);

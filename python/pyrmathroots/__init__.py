@@ -6,11 +6,11 @@ PYRMATHROOTS_BACKEND=ctypes, the package loads the C library through ctypes.
 """
 
 import os
-from importlib.util import find_spec
+from importlib.util import find_spec as _find_spec
 
 from ._errors import LibraryNotFoundError
 
-if os.environ.get("PYRMATHROOTS_BACKEND") != "ctypes" and find_spec(f"{__name__}._native_pyo3"):
+if os.environ.get("PYRMATHROOTS_BACKEND") != "ctypes" and _find_spec(f"{__name__}._native_pyo3"):
     from ._native_pyo3 import (
         Bracket,
         InvalidInputError,
