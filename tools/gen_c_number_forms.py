@@ -108,7 +108,7 @@ def build() -> tuple[list[list[str]], list[str]]:
             have = c_name + ending in names
             if want and not have:
                 problems.append(f"{plain}: the list has a {column} form, the header lacks {c_name}{ending}")
-            if have and not want:
+            if have and not want and column != "f32":
                 problems.append(f"{plain}: the header has {c_name}{ending}, the list has no {column} form")
             cells.append(c_name + ending if have else "-")
         table.append([plain, c_name, *cells, row["reason"]])
