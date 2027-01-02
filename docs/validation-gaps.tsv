@@ -40,3 +40,5 @@ square_free_part	tests/plain_api.rs	tests/edge_inputs.rs	-
 sturm_sequence	tests/plain_api.rs	tests/edge_inputs.rs	-
 toms748	tests/plain_api.rs	tests/edge_inputs.rs	-
 work_len	tests/plain_api.rs	tests/edge_inputs.rs	-
+quadratic_roots_u	tests/plain_api.rs	tests/edge_inputs.rs	-
+cubic_roots_u	tests/plain_api.rs	tests/edge_inputs.rs	-

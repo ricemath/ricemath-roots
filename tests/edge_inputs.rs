@@ -497,3 +497,15 @@ fn polynomial_scaling_and_sturm_count_agree() {
     assert_eq!(count_positive_roots(&[-17, 3, 7]), Ok(1));
     assert_eq!(count_negative_roots(&[-17, 3, 7]), Ok(1));
 }
+
+#[test]
+fn uncertain_root_forms_refuse_a_double_root_and_pass_plain_errors() {
+    use num_core::measured::Measured;
+    use ricemath_roots::polynomial::{RootsUError, cubic_roots_u, quadratic_roots_u};
+    let m = |v: f64, s: f64| Measured::new(v, s).unwrap();
+    assert!(quadratic_roots_u(m(1.0, 0.0), m(-2.0, 0.1), m(1.0, 0.0)).is_err());
+    assert!(matches!(
+        cubic_roots_u(m(0.0, 0.1), m(1.0, 0.1), m(1.0, 0.1), m(1.0, 0.1)),
+        Err(RootsUError::Roots(_))
+    ));
+}
