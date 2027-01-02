@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in cc java javac kotlinc python3; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed" >&2; exit 1; }
+  command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool" >&2; exit 1; }
 done
 LIBDIR="$PWD/target/python/release"
 CATALOG="$PWD/target/python/catalog_results.tsv"
