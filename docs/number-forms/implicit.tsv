@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-attach_derivative	yes	native	-	-	-			ratio, integer: the plain function has a const generic length N and a dual number argument, and the tool makes code that does not compile
+attach_derivative	yes	native	-	-	-			uncertain: the input is a function (the residual) and the result is a dual number, not a measured number; ratio, integer: the plain function has a const generic length N and a dual number argument, and the tool makes code that does not compile
