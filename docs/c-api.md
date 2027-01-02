@@ -1026,6 +1026,10 @@ typedef struct rm_roots_error {
 - `double` is a 64-bit decimal number. `float` is a 32-bit decimal number. The `_f32` functions use `float` everywhere, including the settings and the result.
 - Counts (`iterations`, `evaluations`, `max_iter`, `max_steps`) are `uint32_t`. A status and a `stop` are `int32_t`.
 - The settings `rm_roots_options` have `xtol`, `rtol` and `max_iter`. The defaults are `xtol` = 2e-12 (rounded to the type), `rtol` = 4 times the machine epsilon of the type, and `max_iter` = 100.
+- Forms. The plain function takes `double`. The `_f32` form takes and gives `float`. The list of the forms is `docs/number-forms.tsv`; the C part of it is `docs/c-number-forms.tsv`, which `tools/gen_c_number_forms.py` writes. A form with `-` in the list does not exist in the C library.
+- The `_ratio` form (struct `rm_ratio`) and the `_i64` form (`int64_t`) do not exist in this library now, because the list has `-` for each function: every solver takes a callback, and a function with a list or a structure as input would need memory that the library allocates. The reason of each function is in `docs/c-number-forms.tsv`. The `_i64` form is needed for one reason when it comes: C changes an `int64_t` to `double` with no message, also above 2^53, and an `int32_t` goes into `_i64` with no loss.
+- Example of the `_f32` form: `rm_roots_bisect_f32(f, NULL, 0.0f, 2.0f, &options, &result)` with `f(x) = x * x - 2` and the result of `rm_roots_options_default_f32`; printing `result.root` with `%.5f` gives `1.41421`. A bound above the range of `float` (1e39 is infinity) gives an error status and no root.
+- Functions with no `_f32` form: the counting and isolation functions (`rm_roots_count_real_roots` and the like, `rm_roots_root_bound`, `rm_roots_real_roots`) take integer or rational coefficients, and the list has `-` for them. The batch functions and `attach_derivative` have no C function.
 - The library owns no memory that you must free. You own every struct and every `ctx` that you pass. The texts from `rm_roots_status_name` and `rm_roots_version` are static: do not free them.
 
 ## Accuracy
