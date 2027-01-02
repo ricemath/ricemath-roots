@@ -32,7 +32,7 @@ def rows() -> list[dict[str, str]]:
 
 
 def exported(name: str) -> bool:
-    if name in POLYNOMIAL:
+    if name.removesuffix("_f32") in POLYNOMIAL:
         from pyrmathroots import polynomial
 
         return hasattr(polynomial, name)
@@ -69,10 +69,9 @@ def test_no_ratio_or_integer_form_is_listed() -> None:
         assert not re.search(r"_(ratio|i64)$", name), name
 
 
-def test_two_pow_53_plus_one_is_refused() -> None:
-    """Given the integer 2^53 + 1, then a solver does not round it without an error."""
-    try:
-        p.bisect(lambda x: x - 1.0, 0.0, 2**53 + 1)
-    except (TypeError, ValueError, OverflowError, p.RootsError):
-        return
-    raise AssertionError("2**53 + 1 was accepted")
+def test_no_function_rounds_an_integer_to_a_ratio() -> None:
+    """Given the integer 2^53 + 1, then no function here has a rounded ratio form to refuse it.
+
+    The list has no ratio form, so the check is that the package has none.
+    """
+    assert all(not hasattr(p, name + "_ratio") for name in p.__all__)

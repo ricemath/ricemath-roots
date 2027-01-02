@@ -481,6 +481,8 @@ Give `int` or `float` values for the numbers. Your function must return real num
 
 The default options are `xtol=2e-12`, `rtol=4*EPSILON` of the type and `max_iter=100`. A solver meets the tolerance when the interval width is `<= xtol + rtol * abs(root)`. `max_iter` and `max_steps` must fit in an unsigned 32-bit integer.
 
+The name of a function stays one name, and it takes `float` values. The f32 form has the ending `_f32`, for example `bisect_f32`. The list `docs/number-forms.tsv` has no ratio form and no integer form for any function, so `fractions.Fraction` and `numpy.float32` are not special: each is used as a `float` when it converts, and the result is a `float`. These functions have no Python form, because the C library has no function for them: `batch_kernel`, `bisect_batch`, `chandrupatla_batch`, `attach_derivative` and `work_len`. A batch function takes a list and a callback, `attach_derivative` has a generic length and a dual number, and `work_len` gives a buffer size of the C library.
+
 ## Accuracy
 
 The validation report covers the Rust core that does the calculations.
