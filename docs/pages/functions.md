@@ -49,6 +49,8 @@ The [C library](../c-api.md#prebuilt-archives) has normal archives, which are re
 and fixed x86-64-v3 and x86-64-v4 archives for Linux and Windows. The fixed archives
 need all processor features of their level. They give the same result bits.
 
+The function `name` takes `f64`. The form `name_f32` takes `f32` and rounds one time. The form `name_u` takes measured numbers, and `name_ratio` takes integers and exact ratios. The ratio result is exact when the formula has only `+`, `-`, `*`, `/` and whole powers. A 64-bit integer that `f64` cannot hold is an error: `9_007_199_254_740_993_i64.to_f64()` gives `None`, and `7_u32.to_f64()` gives `Some(7.0)`. `(1, 3).to_f64()` gives `Some(0.3333333333333333)`, rounded one time. The file `docs/number-forms.tsv` has the list of the forms of each function.
+
 ## Words to know
 
 - **[Function](https://en.wikipedia.org/wiki/Function_%28mathematics%29):** a rule that takes one number and gives one number. You write it in your own code.

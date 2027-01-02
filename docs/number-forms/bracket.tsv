@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+expand_bracket	yes	native	-	-	-		|x: f64| x - 2.0, 0.0, 1.0, 2.0, 4	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
