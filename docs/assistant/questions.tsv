@@ -1,0 +1,27 @@
+where does this curve cross zero between two values	brent
+solve an equation by cutting the interval in half again and again	bisect
+find the interest rate that makes a loan balance zero	brent
+I know the slope of my function and have a good first guess, find its zero	newton
+find a zero using the slope and the curvature	halley
+my function is expensive to call, use as few calls as possible to find a zero	toms748
+find a zero with a firm limit on the number of steps	itp
+I have no interval with a sign change, help me find one	expand_bracket
+widen my start interval until the function changes sign	expand_bracket
+several equations with several unknowns, all equal to zero at once	solve_system
+solve simultaneous nonlinear equations when I can write all the slopes	solve_system_with_jacobian
+how many real solutions does my polynomial have	count_real_roots
+how many real roots lie between two numbers	count_real_roots_in
+count the positive solutions of a polynomial	count_positive_roots
+count the negative solutions of a polynomial	count_negative_roots
+does the polynomial have a repeated root	has_multiple_root
+how large can the roots of a polynomial be at most	root_bound
+rule of signs for a polynomial	sign_changes
+list every real solution of a polynomial with integer coefficients	real_roots
+give small intervals that each hold one real root of a polynomial	isolate_real_roots
+make the root intervals narrower	refine_real_roots
+what tolerance and iteration limit do the solvers use when I give none	default_options
+what are the standard settings of the solver for several equations	default_system_options
+count real roots of a polynomial with fractions as coefficients	count_real_roots_rational
+count real roots in a range for a polynomial with fractional coefficients	count_real_roots_in_rational
+root finder with smooth exponential steady search	ridders
+quick on smooth functions and still safe on hard ones, find a zero	chandrupatla
