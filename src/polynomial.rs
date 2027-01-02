@@ -338,8 +338,8 @@ fn pack<const N: usize, const M: usize>(
         warning,
     };
     SmallRootsU {
-        re: core::array::from_fn(|i| make(plain.re[i], i)),
-        im: core::array::from_fn(|i| make(plain.im[i], N + i)),
+        re: core::array::from_fn(|i| make(plain.re.get(i).copied().unwrap_or(0.0), i)),
+        im: core::array::from_fn(|i| make(plain.im.get(i).copied().unwrap_or(0.0), N + i)),
     }
 }
 
