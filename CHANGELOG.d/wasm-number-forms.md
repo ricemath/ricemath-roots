@@ -1,0 +1,1 @@
+- JavaScript package: the list of number forms (docs/wasm-number-forms.tsv), its generator and check, the `Number types` page, and tests. No function changes.

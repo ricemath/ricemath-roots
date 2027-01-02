@@ -519,6 +519,23 @@ Only status 4 sets `partial` to the root found so far. For other statuses, `part
 
 All values are JavaScript numbers (64-bit floats). The `f32` functions round their arguments, and the outputs of your function, to single precision. `maxIter` and `maxSteps` must be integers from 0 to 4294967295. Missing options use `defaults()`. TypeScript types are in `roots.d.ts`: `Options`, `Root`, `Bracket`, `Solvers`, `Roots` and `RootsError`.
 
+This package has two forms of number: double precision and single precision.
+
+- **Double precision (`f64`):** the functions of `roots.f64`, and the functions of `roots` itself.
+- **Single precision (`f32`):** the same solver on the object `roots.f32`. The name does not change; you pick the form with the object. Each number is rounded with `Math.fround`, so a result is a number that has a single-precision value. A bracket that is above the range of `f32` (about 3.4e38) is an error of the kind `invalid_input`, not an infinity.
+
+```js
+const cubic = x => x * x * x - 2 * x - 5;
+console.log(roots.f32.bisect(cubic, 2, 3).root.toPrecision(6));
+// => 2.09455
+```
+
+There is no form with exact ratios or with integers for a function of this package. The solvers take a function of yours, and the result of a solver is a root with an error value, so an exact ratio has no meaning there. The functions that count or isolate the roots of an integer polynomial (`countRealRoots` and the others) take `bigint` or safe integers already, and give a count or an interval. The functions with no real number (`systemWorkLen`, `polynomialRootsWorkLen` and the system solvers) have no form of number.
+
+Functions that have an `f32` form in the C library and none here: `quadraticRoots`, `cubicRoots`, `polynomialRoots` and `polynomialRootErrors`. The reason: the WebAssembly module exports only the double-precision form of them, and a wrapper that rounds the result would not give the bits of the C function. Use the `f64` function.
+
+Functions of the list that this package does not have at all, so no `f32` form: `bisect_batch`, `chandrupatla_batch` and `attach_derivative`. They are in the Rust crate only.
+
 ## Accuracy
 
 The results of the module have the same bits as the Rust crate. We compared 204 test problems, in `f64` and in `f32`, bit by bit: each root, value, status and count. The largest difference is 0 bits. One loaded instance serves one thread.
