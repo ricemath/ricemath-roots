@@ -11,8 +11,8 @@ attach_derivative	-	-	-	-	the C library has no function for it
 itp	rm_roots_itp	rm_roots_itp_f32	-	-	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
 newton	rm_roots_newton	rm_roots_newton_f32	-	-	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
 halley	rm_roots_halley	rm_roots_halley_f32	-	-	ratio: the solver takes a closure, so no exact ratio form is written; uncertain: the result is a root with an error value, not a measured number
-quadratic_roots	rm_roots_quadratic	rm_roots_quadratic_f32	-	-	uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
-cubic_roots	rm_roots_cubic	rm_roots_cubic_f32	-	-	uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
+quadratic_roots	rm_roots_quadratic	rm_roots_quadratic_f32	-	-	ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
+cubic_roots	rm_roots_cubic	rm_roots_cubic_f32	-	-	ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
 polynomial_roots_work_len	rm_roots_polynomial_work_len	-	-	-	no real number
 polynomial_roots	rm_roots_polynomial	rm_roots_polynomial_f32	-	-	uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
 polynomial_root_errors	rm_roots_polynomial_errors	rm_roots_polynomial_errors_f32	-	-	uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
