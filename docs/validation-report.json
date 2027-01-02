@@ -1,6 +1,6 @@
 [
 {"solver":"quadratic_roots","type":"f64","rows":1,"skipped":0,"error_rows":0,"unit":"distance to the oracle root, unit of x","max_error":{"row":"random.02","error":0.00000000000000000e0,"tolerance":4.34872468525258456e-14}},
-{"solver":"cubic_roots","type":"f64","rows":1,"skipped":0,"error_rows":0,"unit":"distance to the oracle root, unit of x","max_error":{"row":"random.03","error":3.46944695195361419e-17,"tolerance":5.17625030147719655e-14}},
+{"solver":"cubic_roots","type":"f64","rows":1,"skipped":0,"error_rows":0,"unit":"distance to the oracle root, unit of x","max_error":{"row":"random.03","error":2.77555756156289135e-17,"tolerance":5.17625030147719655e-14}},
 {"solver":"polynomial_roots","type":"f64","rows":24,"skipped":0,"error_rows":0,"unit":"distance to the oracle root, unit of x","max_error":{"row":"wide.m150","error":3.88533778445145814e85,"tolerance":1.42996725571720160e87}},
 {"solver":"polynomial_root_errors","type":"f64","rows":17,"skipped":0,"error_rows":0,"unit":"distance beyond the error bound, unit of x","max_error":{"row":"random.01","error":0.00000000000000000e0,"tolerance":1.24677523068750966e-14}},
 {"solver":"count_real_roots","type":"f64","rows":86,"skipped":0,"error_rows":14,"unit":"roots","max_error":{"row":"sturm-000","error":0.00000000000000000e0,"tolerance":0.00000000000000000e0}},
