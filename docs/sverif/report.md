@@ -334,6 +334,6 @@ All 41 old tests of tests/sverif.rs ran on the code of today and pass (51 passed
 tests cover keeps its result; D2.9 is now yes (F13 closed above). The old statements that no test covers (D5, D6 and D7
 read-only checks, D7.9) keep the evidence of the older report lines; D7.9 stays no (F14).
 
-Recheck 5 (2026-01-01, base 2bf6bf2685fb): `cargo test --offline --test sverif -- --include-ignored` -> 47 passed, 0 failed, 0 ignored (the F15 and F16 tests are on and pass). F15 and F16 closed. Open: F14 (D7.9, grade B): it needs a cargo-mutants run per module group with a long budget; this run has 40 minutes and no mutation tool run, so it is a limit with its reason and keeps grade B. Still SKIPPED: D4.14 (product of the roots not coded), D5.20 (full surface not compared).
+Recheck 5 (2027-01-01, base 2bf6bf2685fb): `cargo test --offline --test sverif -- --include-ignored` -> 47 passed, 0 failed, 0 ignored (the F15 and F16 tests are on and pass). F15 and F16 closed. Open: F14 (D7.9, grade B): it needs a cargo-mutants run per module group with a long budget; this run has 40 minutes and no mutation tool run, so it is a limit with its reason and keeps grade B. Still SKIPPED: D4.14 (product of the roots not coded), D5.20 (full surface not compared).
 
 SVERIF: B 2027-01-01 2bf6bf2685fb
