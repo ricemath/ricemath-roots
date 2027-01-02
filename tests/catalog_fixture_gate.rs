@@ -118,10 +118,7 @@ fn fixture_gate_rejects_dense_catalogs_with_matching_manifests() {
         .arg("--version")
         .output()
         .is_ok_and(|o| o.status.success());
-    if !python_starts {
-        eprintln!("SKIP: python3 is not installed");
-        return;
-    }
+    assert!(python_starts, "MISSING TOOL: python3");
     let output = std::process::Command::new("python3")
         .args(["-I", "-c", DENSE_GATE_SCRIPT])
         .output()

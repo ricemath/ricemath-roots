@@ -34,12 +34,12 @@ step() { printf '\n== %s\n' "$*"; }
 
 # These entry points exercise the same prerequisite checks used by the full gate.
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-have() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+have() { command -v "$1" >/dev/null 2>&1 || { printf 'MISSING TOOL: %s\n' "$1" >&2; exit 1; }; }
 require_tools() {
   local tool missing=0
   for tool in "$@"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-      printf 'ERROR: required tool %s is not installed\n' "$tool" >&2
+      printf 'MISSING TOOL: %s\n' "$tool" >&2
       missing=1
     fi
   done
@@ -49,7 +49,7 @@ require_target() {
   have rustup
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  grep -qx "$1" <<< "$installed" || fail "required Rust target $1 is not installed"
+  grep -qx "$1" <<< "$installed" || { printf 'MISSING TOOL: rust target %s\n' "$1" >&2; exit 1; }
 }
 # crates.io package: the file list of `cargo package --list` holds only allowed paths and the
 # required files, and a gzip tar archive of the listed files stays far below the 10 MB limit.
@@ -155,7 +155,7 @@ try {
     {env, encoding: 'utf8', timeout: 10000});
   assert.equal(full.error, undefined);
   assert.notEqual(full.status, 0);
-  assert.ok(full.stderr.includes('required Rust target thumbv7em-none-eabihf'));
+  assert.ok(full.stderr.includes('MISSING TOOL: rust target thumbv7em-none-eabihf'));
   assert.ok(!`${full.stdout}${full.stderr}`.includes('SKIPPED'));
   assert.ok(!full.stdout.includes('GATE GREEN'));
   // Given a missing tool, When checked, Then it fails with the tool's name.
@@ -163,7 +163,7 @@ try {
     'roots-gate-nonexistent-tool'], {env, encoding: 'utf8', timeout: 10000});
   assert.equal(missing.error, undefined);
   assert.notEqual(missing.status, 0);
-  assert.ok(missing.stderr.includes('required tool roots-gate-nonexistent-tool'));
+  assert.ok(missing.stderr.includes('MISSING TOOL: roots-gate-nonexistent-tool'));
   assert.ok(!`${missing.stdout}${missing.stderr}`.includes('SKIPPED'));
   // Given multiple missing tools, When preflight runs, Then it reports every
   // missing tool in one failure so provisioning can address them together.
@@ -173,9 +173,9 @@ try {
   assert.equal(multiple.error, undefined);
   assert.notEqual(multiple.status, 0);
   for (const tool of ['roots-gate-missing-first', 'roots-gate-missing-second']) {
-    assert.ok(multiple.stderr.includes(`required tool ${tool} is not installed`));
+    assert.ok(multiple.stderr.includes(`MISSING TOOL: ${tool}`));
   }
-  assert.ok(!multiple.stderr.includes('required tool bash'));
+  assert.ok(!multiple.stderr.includes('MISSING TOOL: bash'));
   assert.ok(!`${multiple.stdout}${multiple.stderr}`.includes('SKIPPED'));
   // Given missing required tools, When the full gate runs, Then it fails
   // before compilation and reports all missing tools without claiming success.
@@ -188,7 +188,7 @@ try {
     {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingBash.error, undefined);
   assert.notEqual(missingBash.status, 0);
-  assert.ok(missingBash.stderr.includes('required tool bash is not installed'),
+  assert.ok(missingBash.stderr.includes('MISSING TOOL: bash'),
     missingBash.stderr);
   assert.ok(!`${missingBash.stdout}${missingBash.stderr}`.includes('SKIPPED'));
   fs.symlinkSync('/bin/bash', path.join(temp, 'bash'));
@@ -198,7 +198,7 @@ try {
   assert.notEqual(fullMissingTools.status, 0);
   for (const tool of ['tsc', 'gnatformat', 'gnatcheck', 'mh_style',
                       'gnatprove', 'perlcritic', 'perltidy', 'blood']) {
-    assert.ok(fullMissingTools.stderr.includes(`required tool ${tool} is not installed`),
+    assert.ok(fullMissingTools.stderr.includes(`MISSING TOOL: ${tool}`),
       fullMissingTools.stderr);
   }
   assert.ok(!`${fullMissingTools.stdout}${fullMissingTools.stderr}`.includes('SKIPPED'));
@@ -209,7 +209,7 @@ try {
     {env: {...env, PATH: temp}, encoding: 'utf8', timeout: 10000});
   assert.equal(missingNode.error, undefined);
   assert.notEqual(missingNode.status, 0);
-  assert.ok(missingNode.stderr.includes('required tool node is not installed'),
+  assert.ok(missingNode.stderr.includes('MISSING TOOL: node'),
     missingNode.stderr);
   assert.ok(!`${missingNode.stdout}${missingNode.stderr}`.includes('SKIPPED'));
   fs.renameSync(path.join(temp, 'saved-node'), path.join(temp, 'node'));
@@ -608,10 +608,9 @@ MSRV=$(sed -n 's/^rust-version = "\([^"]*\)"$/\1/p' Cargo.toml)
 if [ -z "$MSRV" ]; then fail "Cargo.toml does not declare rust-version"; fi
 if rustup toolchain list | grep -qx "$MSRV" || rustup toolchain list | grep -qx "$MSRV-x86_64-unknown-linux-gnu"; then
   RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
-elif [ "${CI:-false}" = true ]; then
-  fail "Rust $MSRV toolchain is required in CI"
 else
-  printf 'SKIPPED: Rust %s toolchain is not installed\n' "$MSRV"
+  printf 'MISSING TOOL: Rust %s toolchain\n' "$MSRV" >&2
+  exit 1
 fi
 
 step "cargo fmt --check"
@@ -1627,7 +1626,7 @@ XLL_TARGET=x86_64-pc-windows-gnu
 # A missing tool or Rust target fails the step and names what is missing.
 xll_need() {
   have "$XLL_CC"; have clang-tidy; have cppcheck; have wine
-  [ -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ] || fail "required Rust target $XLL_TARGET is not installed"
+  [ -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ] || { printf 'MISSING TOOL: rust target %s\n' "$XLL_TARGET" >&2; exit 1; }
 }
 xll_need
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"

@@ -14,10 +14,7 @@ fn gate_scope_self_test_passes() {
     }
     let python = match Command::new("python3").arg("--version").output() {
         Ok(out) if out.status.success() => "python3",
-        _ => {
-            println!("skipped: python3 is not installed");
-            return;
-        }
+        _ => panic!("MISSING TOOL: python3"),
     };
     let out = Command::new(python)
         .args(["-I", "tools/gate_scope.py", "--self-test"])
