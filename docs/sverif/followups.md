@@ -26,3 +26,8 @@ CRITERIA:
 1. Given each module group, when cargo-mutants has run, then the report gives mutants, caught, unviable and missed counts.
 2. Given a missed mutant, when the report is read, then it has a test that kills it or a reason.
 3. Given the head, when `tools/gate.sh` runs, then its last line is `GATE GREEN`.
+
+STATUS OF THE FINDINGS (SVERIF-FIX-OPEN-FINDINGS)
+- F15: repaired. `cargo test --offline --test sverif cubic_roots_keep_the_small_roots_when_one_root_is_large` passes; it failed before the change (the small roots lost 2 to 3 digits). The real pair is polished against the original cubic and the sum of the pair is taken from the product form when `b + r` cancels.
+- F16: repaired. `cargo test --offline --test sverif cubic_roots_f32_keep_the_complex_pair_when_b_is_large` passes; the imaginary part was 0.19 and is now within the bound of the row.
+- F14: open. It needs a cargo-mutants run per module group (batch, bracket, brent, chandrupatla, itp, newton, ridders, simd, toms748). This task runs no mutation test. Needed: the run with a longer budget and the counts (mutants, caught, unviable, missed) in docs/sverif/report.md.

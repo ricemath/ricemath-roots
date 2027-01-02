@@ -1,0 +1,2 @@
+- `cubic_roots` keeps the digits of the small roots when one root is large: the real pair is polished against the original cubic, and the sum of a pair is taken from the product form when `b + r` cancels. The f32 complex pair for a large `b` now meets its bound (was imaginary part 0.19, now 0.012).
+- Result change from that repair: the plain call `cubic_roots(1.173, a, -b, x0)` moves by one unit in the last place in one root (f64 `-1.372057188556613` is now `-1.3720571885566129`; f32 `0.501338` is now `0.5013379`). The pins in `tests/data/plain_api.tsv` are written again.

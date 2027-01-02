@@ -1626,13 +1626,11 @@ const F15: [&str; 3] = ["cubic.f64.rand5", "cubic.f64.big1", "cubic.f32.big1"];
 const F16: [&str; 1] = ["cubic.f32.big2"];
 
 #[test]
-#[ignore = "F15"]
 fn cubic_roots_keep_the_small_roots_when_one_root_is_large() {
     closed_form_rows("cubic", &F15, true);
 }
 
 #[test]
-#[ignore = "F16"]
 fn cubic_roots_f32_keep_the_complex_pair_when_b_is_large() {
     closed_form_rows("cubic", &F16, true);
 }

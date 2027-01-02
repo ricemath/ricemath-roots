@@ -13,7 +13,7 @@ f64 Options::validate(&o)	Ok(())
 f64 Options::<T>::default()	Options { xtol: 2e-12, rtol: 8.881784197001252e-16, max_iter: 100 }
 f64 Complex::new(x0, a)	Complex { re: 1.193, im: -0.713 }
 f64 quadratic_roots(T::from_f64(1173.0 / 1000.0), a, -b)	Ok(SmallRoots { re: [-1.134009371030518, 1.7418525082854195], im: [0.0, 0.0] })
-f64 cubic_roots(T::from_f64(1173.0 / 1000.0), a, -b, x0)	Ok(SmallRoots { re: [1.4785623994804724, -1.372057188556613, 0.5013379263310425], im: [0.0, 0.0, 0.0] })
+f64 cubic_roots(T::from_f64(1173.0 / 1000.0), a, -b, x0)	Ok(SmallRoots { re: [1.4785623994804724, -1.3720571885566129, 0.5013379263310425], im: [0.0, 0.0, 0.0] })
 f64 with(&[Complex::new(T::ZERO, T::ZERO); 3], |out| polynomial_roots(&[a, b, x0, T::ONE], out, &mut [T::ZERO; 64], &o))	(Ok(3), [Complex { re: 0.26392551216440485, im: 0.0 }, Complex { re: -0.7284627560822026, im: 1.4733844796876683 }, Complex { re: -0.7284627560822026, im: -1.4733844796876683 }])
 f64 with(&[T::ZERO; 2], |out| polynomial_root_errors(&[a, b, x0], &[Complex::new(x0, a), Complex::new(x0, -a)], out))	(Ok(()), [1.7807197504391887, 1.7807197504391887])
 f64 attach_derivative(x0, Dual::new(T::ZERO, [a, b]), T::from_f64(2317.0 / 1000.0))	Some(Dual { value: 1.193, parts: [0.3077255071212775, -1.0] })
@@ -34,7 +34,7 @@ f32 Options::validate(&o)	Ok(())
 f32 Options::<T>::default()	Options { xtol: 2e-12, rtol: 4.7683716e-7, max_iter: 100 }
 f32 Complex::new(x0, a)	Complex { re: 1.193, im: -0.713 }
 f32 quadratic_roots(T::from_f64(1173.0 / 1000.0), a, -b)	Ok(SmallRoots { re: [-1.1340094, 1.7418524], im: [0.0, 0.0] })
-f32 cubic_roots(T::from_f64(1173.0 / 1000.0), a, -b, x0)	Ok(SmallRoots { re: [1.4785624, -1.3720572, 0.501338], im: [0.0, 0.0, 0.0] })
+f32 cubic_roots(T::from_f64(1173.0 / 1000.0), a, -b, x0)	Ok(SmallRoots { re: [1.4785624, -1.3720572, 0.5013379], im: [0.0, 0.0, 0.0] })
 f32 with(&[Complex::new(T::ZERO, T::ZERO); 3], |out| polynomial_roots(&[a, b, x0, T::ONE], out, &mut [T::ZERO; 64], &o))	(Ok(3), [Complex { re: 0.26392552, im: 0.0 }, Complex { re: -0.7284627, im: 1.4733845 }, Complex { re: -0.7284627, im: -1.4733845 }])
 f32 with(&[T::ZERO; 2], |out| polynomial_root_errors(&[a, b, x0], &[Complex::new(x0, a), Complex::new(x0, -a)], out))	(Ok(()), [1.7807198, 1.7807198])
 f32 attach_derivative(x0, Dual::new(T::ZERO, [a, b]), T::from_f64(2317.0 / 1000.0))	Some(Dual { value: 1.193, parts: [0.30772552, -1.0] })

@@ -269,7 +269,14 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
     };
     let found = brent(f, -radius, radius, &options)?;
     let r = polish(found.root, b, c, d);
-    let q1 = b + r;
+    let mut q1 = b + r;
+    if r != T::ZERO && q1.abs() * T::TWO < b.abs() {
+        // b + r cancels: take the sum of the pair from q0 = c + r q1, with q0 = -d / r.
+        let alt = (-d / r - c) / r;
+        if alt.is_finite() {
+            q1 = alt;
+        }
+    }
     let by_product = c + r * q1;
     let q0 = if r != T::ZERO && (r * q1).abs() > c.abs() {
         -d / r
@@ -281,7 +288,12 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
         re: [r, s.re[0], s.re[1]],
         im: [T::ZERO, s.im[0], s.im[1]],
     };
-    if out.im[1] != T::ZERO {
+    if out.im[1] == T::ZERO {
+        // A real pair: polish each small root against the original cubic, because the
+        // deflation by a large root loses digits of the small ones.
+        out.re[1] = polish(out.re[1], b, c, d);
+        out.re[2] = polish(out.re[2], b, c, d);
+    } else {
         // The pair is complex: refine one root of it against the whole cubic, keep the conjugate.
         let z = refine(&[d, c, b, T::ONE], Complex::new(out.re[1], out.im[1]));
         out.re = [r, z.re, z.re];
@@ -292,7 +304,7 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
 
 /// Two guarded complex Newton steps; a step is kept only when `|p|` does not grow.
 fn refine<T: Float>(c: &[T], mut z: Complex<T>) -> Complex<T> {
-    for _ in 0..2 {
+    for _ in 0..8 {
         let next = z.sub(newton_ratio(c, z).0);
         if next.is_finite() && horner(c, false, next).0.abs() <= horner(c, false, z).0.abs() {
             z = next;
