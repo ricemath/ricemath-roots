@@ -1,0 +1,1 @@
+- Add tools/lint.sh: one lint script for the languages other than Rust and Python, run by the gate with --all.
