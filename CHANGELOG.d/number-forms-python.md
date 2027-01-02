@@ -1,0 +1,1 @@
+- Add a Python number forms coverage test and a page note: the f32 forms keep the ending _f32, and the list has no ratio or integer form.
