@@ -184,7 +184,7 @@ fn the_version_of_libm_is_exact() {
 fn uncertain_root_forms_keep_the_plain_values() {
     use num_core::measured::Measured;
     use ricemath_roots::polynomial::{cubic_roots_u, quadratic_roots_u};
-    let m = |v: f64| Measured::new(v, 0.01).unwrap();
+    let m = |v: f64| Measured::new(v, 0.01).unwrap(); // exact-ok: test standard deviation
     let q = quadratic_roots_u(m(1.0), m(-3.0), m(2.0)).unwrap();
     assert_eq!(
         q.re[0].value,
