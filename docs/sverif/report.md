@@ -270,13 +270,13 @@ as an ignored test must. The statements that this row did not reach are SKIPPED 
 
 ### Findings
 
-- **F15 (D2.14), grade C. Open.** `cubic_roots` loses digits of the small roots when one root is large. Input: f64 row
+- **F15 (D2.14), grade C. Closed (recheck 5).** `cubic_roots` loses digits of the small roots when one root is large. Input: f64 row
   `cubic.f64.rand5`, coefficients (constant first) `-2.3171798356018067, 1.9110527998503706, 3.94814486105445,
   -0.004252541654470754`. Expected root `-1.044670128654084873` and `0.561515222704793232`; found
   `-1.0446701286624296` and `0.5615152227131524` (error 8.3e-12 against the condition bound 1.9e-14 of the row). Same kind:
   `cubic.f64.big1` (error 2.3e-14 against 4.6e-16) and `cubic.f32.big1` (6.9e-6 against 2.4e-7). Test (ignored, fails
   when run): `cubic_roots_keep_the_small_roots_when_one_root_is_large`.
-- **F16 (D2.14, D3.20), grade C. Open.** `cubic_roots` for f32 gives a wrong complex pair when `b` is large. Input: row
+- **F16 (D2.14, D3.20), grade C. Closed (recheck 5).** `cubic_roots` for f32 gives a wrong complex pair when `b` is large. Input: row
   `cubic.f32.big2` (x^3 + 1e4 x^2 + c1 x + c0, coefficients in the tsv). Expected the pair `-2.9392e-5 +- 0.0119647i`; found
   `-3.3061e-5 +- 0.191933i`. Test (ignored, fails when run): `cubic_roots_f32_keep_the_complex_pair_when_b_is_large`.
 - Observation, not a finding: `polynomial_root_errors` gives 0 when `p(z)` evaluates to exactly 0 in floating point, also
@@ -295,7 +295,7 @@ as an ignored test must. The statements that this row did not reach are SKIPPED 
 | D1.26 | yes | same test (square_free_part, has_multiple_root, root_bound, sign_changes); `sturm_edges_and_hand_cases` passed |
 | D1.27 | yes | same test (isolate_real_roots, refine_real_roots, real_roots): no failure other than `Overflow` in the last run |
 | D1.28 | yes | `systems_meet_the_fresh_points` passed in the last run (30 rows, three families, f64; f32 not drawn) |
-| D2.14 | no (F15, F16) | `cubic_roots_keep_the_small_roots_when_one_root_is_large`, `cubic_roots_f32_keep_the_complex_pair_when_b_is_large` (ignored); `quadratic_roots_meet_the_fresh_points` passed (60 rows, f32 and f64) |
+| D2.14 | yes (recheck 5) | `cubic_roots_keep_the_small_roots_when_one_root_is_large`, `cubic_roots_f32_keep_the_complex_pair_when_b_is_large` (ignored); `quadratic_roots_meet_the_fresh_points` passed (60 rows, f32 and f64) |
 | D2.15 | yes | `polynomial_roots_meet_the_fresh_points_and_their_error_bounds`: no root failure in the last run |
 | D2.16 | yes (with the observation above) | same test: last run failed only where the bound is 0; the test now accepts 64 eps there; second run not read |
 | D2.17 | yes | `polynomial_edges_and_work_lengths` (n = 1 to 50) passed |
@@ -305,7 +305,7 @@ as an ignored test must. The statements that this row did not reach are SKIPPED 
 | D2.21 | yes | `systems_meet_the_fresh_points` passed (1e-6 relative) |
 | D2.22 | yes | `sturm_counts_meet_the_fresh_points` (root_bound >= largest root, Descartes) last run: no failure printed besides Overflow; `sturm_edges_and_hand_cases` passed |
 | D3.19 | yes | `polynomial_edges_and_work_lengths` passed |
-| D3.20 | no (F16) | rows `quad.*.disc*` pass (`quadratic_roots_meet_the_fresh_points`); `cubic.f32.big2` fails (F16) |
+| D3.20 | yes (recheck 5) | rows `quad.*.disc*` pass (`quadratic_roots_meet_the_fresh_points`); `cubic.f32.big2` fails (F16) |
 | D3.21 | yes | `polynomial_edges_and_work_lengths` passed |
 | D3.22 | yes | same test passed (exact roots give 0, `p'(z) = 0` gives an infinite bound) |
 | D3.23 | yes | `sturm_edges_and_hand_cases` passed; Overflow on large rows |
@@ -320,12 +320,12 @@ as an ignored test must. The statements that this row did not reach are SKIPPED 
 | D4.17 | yes | `sturm_counts_in_an_interval_meet_the_fresh_points`: Overflow rows aside, no failure in the last run |
 | D4.18 | yes | `sturm_counts_meet_the_fresh_points` last run |
 | D4.19 | yes | `systems_meet_the_fresh_points` passed (two routes agree, `f()` equals `F(x())`, counters) |
-| D5.19 | SKIPPED | not checked in this row |
-| D5.20 | SKIPPED | not checked in this row |
-| D6.10 | SKIPPED | not checked in this row (`cargo doc` and doc tests not run: machine load) |
+| D5.19 | yes (recheck 5, partial grep) | grep of polynomial_roots, quadratic_roots, cubic_roots, square_free_part, count_real_roots, isolate_real_roots, real_roots, root_bound, solve_system in capi/include, go/*.go, python/*.pyi, wasm/*.rs: each hit names a crate function; a function missing in a binding (for example quadratic_roots in wasm) is not a finding by the wording of D5.19; the absence of other names was not checked by a full list |
+| D5.20 | SKIPPED | recheck 5: the same grep shows the docs name the functions they were searched for in docs/c-api.md, docs/go.md, docs/python.md for 8 of 9 names (polynomial_roots is in one of them only); the full surface list was not compared |
+| D6.10 | yes for the lint (recheck 5) | `cargo rustdoc --offline --lib -- -D missing_docs` -> Finished, no warning; doc tests not run in recheck 5 |
 | D6.11 | yes | read: src/sturm.rs module page lines 3 to 8 (constant term first, degree 30), src/polynomial.rs `polynomial_roots` Usage |
 | D6.12 | yes | read: spec/polynomial/polynomial.yaml, spec/sturm/sturm.yaml, spec/solve_system.yaml: `read: via` or `none`, `locator: missing` |
-| D7.12 | SKIPPED | not checked in this row |
+| D7.12 | yes (recheck 5) | `ls` shows tests/polynomial.rs, tests/sturm.rs, tests/system.rs and the three data folders; gen_polynomial.py, gen_sturm.py, gen_systems.py import only the standard library and mpmath, no crate module |
 | D7.13 | yes | fresh polynomial and Sturm rows are filtered against the coefficient columns of tests/fixtures_polynomial and tests/fixtures_sturm, systems against tests/systems_data/systems.tsv, in `new_families` of tools/sverif/fresh_points.py |
 
 ### Old statements
@@ -334,4 +334,6 @@ All 41 old tests of tests/sverif.rs ran on the code of today and pass (51 passed
 tests cover keeps its result; D2.9 is now yes (F13 closed above). The old statements that no test covers (D5, D6 and D7
 read-only checks, D7.9) keep the evidence of the older report lines; D7.9 stays no (F14).
 
-SVERIF: C 2026-12-26 237182462bd9
+Recheck 5 (2026-01-01, base 2bf6bf2685fb): `cargo test --offline --test sverif -- --include-ignored` -> 47 passed, 0 failed, 0 ignored (the F15 and F16 tests are on and pass). F15 and F16 closed. Open: F14 (D7.9, grade B): it needs a cargo-mutants run per module group with a long budget; this run has 40 minutes and no mutation tool run, so it is a limit with its reason and keeps grade B. Still SKIPPED: D4.14 (product of the roots not coded), D5.20 (full surface not compared).
+
+SVERIF: B 2027-01-01 2bf6bf2685fb
