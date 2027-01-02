@@ -112,7 +112,7 @@ def build() -> tuple[list[list[str]], list[str]]:
 
 def main(argv: list[str]) -> int:
     """Run the tool."""
-    return run(argv, __doc__ or "", "gen_c_number_forms.py", COLUMNS, build, OUTPUT)
+    return run(argv, __doc__, "gen_c_number_forms.py", COLUMNS, build, OUTPUT)
 
 
 if __name__ == "__main__":
