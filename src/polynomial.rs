@@ -349,6 +349,11 @@ fn pack<const N: usize, const M: usize>(
 /// rule for independent inputs, with the slopes by central difference. At a double root, or where the
 /// roots change from real to complex, there is no single slope and the result is an error.
 ///
+/// # Usage
+///
+/// Each input is a `Measured<f64>`: the value and its standard deviation. The inputs are independent.
+/// An input with standard deviation 0 is not varied. The result has the unit of `x`.
+///
 /// # Examples
 ///
 /// ```
@@ -359,6 +364,10 @@ fn pack<const N: usize, const M: usize>(
 /// assert_eq!(r.re[0].value, 1.0);
 /// assert!(r.re[0].std_dev > 0.0);
 /// ```
+///
+/// # See also
+///
+/// [`quadratic_roots`], [`cubic_roots_u`].
 ///
 /// # Errors
 ///
@@ -393,6 +402,11 @@ pub fn quadratic_roots_u(
 /// rule for independent inputs, with the slopes by central difference. Where the order of the roots
 /// is not a smooth function of the inputs, there is no single slope and the result is an error.
 ///
+/// # Usage
+///
+/// Each input is a `Measured<f64>`: the value and its standard deviation. The inputs are independent.
+/// An input with standard deviation 0 is not varied. The result has the unit of `x`.
+///
 /// # Examples
 ///
 /// ```
@@ -402,6 +416,10 @@ pub fn quadratic_roots_u(
 /// let r = cubic_roots_u(m(1.0), m(0.0), m(0.0), m(-8.0)).unwrap();
 /// assert!(r.re[0].std_dev > 0.0);
 /// ```
+///
+/// # See also
+///
+/// [`cubic_roots`], [`quadratic_roots_u`].
 ///
 /// # Errors
 ///
