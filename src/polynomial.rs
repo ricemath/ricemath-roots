@@ -368,7 +368,8 @@ fn pack<const N: usize, const M: usize>(
 /// # References
 ///
 /// ```text
-/// - No outside source: first-order propagation (Method: docs/methods/polynomial.md#quadratic_roots).
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/polynomial.md#quadratic_roots
 /// ```
 pub fn quadratic_roots_u(
     a: Measured<f64>,
@@ -410,7 +411,8 @@ pub fn quadratic_roots_u(
 /// # References
 ///
 /// ```text
-/// - No outside source: first-order propagation (Method: docs/methods/polynomial.md#cubic_roots).
+/// - No outside source: derived (the derivation is in the method page).
+/// - Method: docs/methods/polynomial.md#cubic_roots_u
 /// ```
 pub fn cubic_roots_u(
     a: Measured<f64>,

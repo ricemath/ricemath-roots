@@ -222,5 +222,5 @@ refs = []
 
 ["cubic_roots_u"]
 kind = "derived"
-method = "docs/methods/polynomial.md#cubic_roots"
+method = "docs/methods/polynomial.md#cubic_roots_u"
 refs = []
