@@ -90,7 +90,7 @@ def build() -> tuple[list[list[str]], list[str]]:
             reason = NO_F32_REASON if wants["f32"] else row["reason"]
             table.append([plain, NO_F32[plain], "-", "-", "-", reason])
         elif wants["f32"]:
-            table.append([plain, "-", "-", "-", "-", NO_F32_REASON])
+            table.append([plain, "-", "-", "-", "-", "the package has no function for it"])
         else:
             table.append([plain, "-", "-", "-", "-", row["reason"]])
     return table, problems
