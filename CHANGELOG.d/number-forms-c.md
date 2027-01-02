@@ -1,0 +1,1 @@
+- Add the list of the C number forms (docs/c-number-forms.tsv), its generator and check, a coverage test and the Number types text of the C page.
