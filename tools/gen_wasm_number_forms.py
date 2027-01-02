@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Write docs/wasm-number-forms.tsv: the number forms of the JavaScript package, from docs/number-forms.tsv.
+"""Write docs/wasm-number-forms.tsv: the number forms of the JavaScript package.
+
+The source is docs/number-forms.tsv.
 
 usage, always with `python3 -I tools/gen_wasm_number_forms.py`:
   --write   write docs/wasm-number-forms.tsv
@@ -45,7 +47,8 @@ NO_F32 = {
     "polynomial_root_errors": "polynomialRootErrors",
 }
 NO_F32_REASON = (
-    "the module exports only the f64 form; the f32 form is in the C library, not in this package yet"
+    "the module exports only the f64 form; "
+    "the f32 form is in the C library, not in this package yet"
 )
 
 
@@ -64,8 +67,8 @@ def read_list() -> list[dict[str, str]]:
 def solver_methods() -> set[str]:
     """Return the method names of the interface `Solvers` in roots.d.ts."""
     text = TYPES.read_text(encoding="utf-8")
-    body = re.search(r"export interface Solvers \{(.*?)\n\}", text, re.S)
-    return set(re.findall(r"^\s+(\w+)\(", body.group(1) if body else "", re.M))
+    body = re.search(r"export interface Solvers \{(.*?)\n\}", text, re.DOTALL)
+    return set(re.findall(r"^\s+(\w+)\(", body.group(1) if body else "", re.MULTILINE))
 
 
 def build() -> tuple[list[list[str]], list[str]]:
@@ -76,9 +79,11 @@ def build() -> tuple[list[list[str]], list[str]]:
     for row in read_list():
         plain = row["function"]
         wants = {c: row[c] not in ("-", "") for c in ("f32", "ratio", "integer")}
-        for column in ("ratio", "integer"):
-            if wants[column]:
-                problems.append(f"{plain}: the list has {column}; this package has no such form")
+        problems.extend(
+            f"{plain}: the list has {column}; this package has no such form"
+            for column in ("ratio", "integer")
+            if wants[column]
+        )
         if plain in SOLVERS:
             name = SOLVERS[plain]
             if name not in methods:
