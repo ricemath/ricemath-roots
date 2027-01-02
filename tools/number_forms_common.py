@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,8 +31,14 @@ def render(table: list[list[str]], columns: list[str], generator: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def run(argv: list[str], doc: str, generator: str, columns: list[str], build, output: Path) -> int:
+Build = Callable[[], tuple[list[list[str]], list[str]]]
+
+
+def run(
+    argv: list[str], names: tuple[str, str], columns: list[str], build: Build, output: Path
+) -> int:
     """Run the tool: `--write` writes the output, `--check` compares it."""
+    doc, generator = names
     if len(argv) != 2 or argv[1] not in ("--write", "--check"):
         print(doc)
         return 2
