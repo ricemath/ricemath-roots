@@ -1,0 +1,1 @@
+- Add a Monte Carlo test (fixed seed) that compares the `_u` standard deviations of the quadratic and cubic roots with a simulation.
