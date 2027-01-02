@@ -1,0 +1,1 @@
+- `cubic_roots` keeps the digits of the small roots when one root is large: the real pair is polished against the original cubic, and the sum of a pair is taken from the product form when `b + r` cancels. The f32 complex pair for a large `b` now meets its bound (was imaginary part 0.19, now 0.012).
