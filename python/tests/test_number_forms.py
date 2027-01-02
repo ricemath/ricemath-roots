@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pyrmathroots as p
+from pyrmathroots import polynomial
 
 ROOT = Path(__file__).resolve().parents[2]
 README = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
@@ -27,14 +28,14 @@ POLYNOMIAL = {
 
 
 def rows() -> list[dict[str, str]]:
+    """Read the rows of docs/number-forms.tsv."""
     with (ROOT / "docs" / "number-forms.tsv").open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
 def exported(name: str) -> bool:
+    """Tell whether the package (or its polynomial module) exports the name."""
     if name.removesuffix("_f32") in POLYNOMIAL:
-        from pyrmathroots import polynomial
-
         return hasattr(polynomial, name)
     return hasattr(p, name)
 
