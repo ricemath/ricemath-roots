@@ -1,0 +1,1 @@
+- `quadratic_roots_u` and `cubic_roots_u` give the roots with a standard deviation for each measured coefficient (first order, slopes by central difference; the value is the plain result bit for bit).

@@ -41,6 +41,15 @@ Calculates the roots of `a x^3 + b x^2 + c x + d = 0`. The code does:
 
 Source: none read for steps 2 to 5; the function is in the gap list.
 
+## cubic_roots_u
+
+Calculates the roots of `a x^3 + b x^2 + c x + d = 0` for inputs with a standard deviation.
+
+Derivation: for independent inputs the first-order rule is `s_y^2 = sum_i (dy/dx_i s_i)^2`. Each slope
+`dy/dx_i` is a central difference of `cubic_roots` (`src/numeric_slope.rs`), accepted only if the slopes from
+the left and from the right and two step widths agree. The value is the plain result of `cubic_roots`, bit
+for bit.
+
 ## polynomial_roots
 
 Calculates all complex roots of a real polynomial by the Aberth-Ehrlich iteration. The code does:
