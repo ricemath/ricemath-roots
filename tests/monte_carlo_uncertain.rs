@@ -12,8 +12,8 @@ impl Rng {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
-        let v = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11;
-        (v as f64 + 0.5) / (1u64 << 53) as f64
+        let v = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32;
+        (f64::from(u32::try_from(v).unwrap()) + 0.5) / 4_294_967_296.0
     }
 
     fn normal(&mut self) -> f64 {
@@ -23,7 +23,7 @@ impl Rng {
 }
 
 fn sample_sd(values: &[f64]) -> f64 {
-    let n = values.len() as f64;
+    let n = f64::from(u32::try_from(values.len()).unwrap());
     let mean = values.iter().sum::<f64>() / n;
     (values.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / (n - 1.0)).sqrt()
 }
@@ -77,9 +77,9 @@ fn monte_carlo_cubic_roots_u() {
         real.push(r.re[0]);
     }
     let mc = sample_sd(&real);
-    let rel = (mc - u.re[0].std_dev).abs() / mc;
+    let gap = (mc - u.re[0].std_dev).abs() / mc;
     assert!(
-        rel < 0.05,
+        gap < 0.05,
         "monte carlo {mc}, first order {}",
         u.re[0].std_dev
     );
