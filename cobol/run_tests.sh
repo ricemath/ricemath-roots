@@ -6,7 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/.."
 lib="$root/target/release"
 [ -f "$lib/libricemath_roots_capi.so" ] || { echo "ERROR: build the C library first" >&2; exit 1; }
-command -v cobc >/dev/null || { echo "ERROR: cobc (GnuCOBOL 3 or later) is not installed" >&2; exit 1; }
+command -v cobc >/dev/null || { echo "MISSING TOOL: cobc" >&2; exit 1; }
 major=$(cobc --version | grep -Eo '[0-9]+\.[0-9]+' | head -n 1 | cut -d. -f1)
 [ "${major:-0}" -ge 3 ] || { echo "ERROR: GnuCOBOL 3 or later is needed" >&2; exit 1; }
 out="$root/target/cobol"
