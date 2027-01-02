@@ -214,13 +214,3 @@ of = "count_real_roots"
 ["count_real_roots_in_rational"]
 kind = "same-as"
 of = "count_real_roots_in"
-
-["quadratic_roots_u"]
-kind = "derived"
-method = "docs/methods/polynomial.md#quadratic_roots"
-refs = []
-
-["cubic_roots_u"]
-kind = "derived"
-method = "docs/methods/polynomial.md#cubic_roots_u"
-refs = []
