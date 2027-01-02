@@ -61,61 +61,65 @@ unsafe extern "C" fn square_f32(x: f32, _ctx: *mut c_void) -> f32 {
     x * x - 2.0
 }
 
+fn plain_bisect(b: f64) -> (i32, RmRootsResult<f64>) {
+    let mut o = RmRootsOptions::<f64>::default();
+    let mut r = RmRootsResult::<f64>::default();
+    let o_ptr: *mut RmRootsOptions<f64> = &raw mut o;
+    // SAFETY: both pointers are valid for the call, and the callback does not unwind.
+    // SAFETY: `o_ptr` is valid for one write.
+    let s = unsafe { rm_roots_options_default(o_ptr) };
+    assert_eq!(s, 0);
+    // SAFETY: the pointers are valid for the call and the callback does not unwind.
+    let status = unsafe {
+        rm_roots_bisect(
+            Some(square_f64),
+            core::ptr::null_mut(),
+            0.0,
+            b,
+            &raw const o,
+            &raw mut r,
+        )
+    };
+    (status, r)
+}
+
+fn f32_bisect(b: f32) -> (i32, RmRootsResult<f32>) {
+    let mut o = RmRootsOptions::<f32>::default();
+    let mut r = RmRootsResult::<f32>::default();
+    let o_ptr: *mut RmRootsOptions<f32> = &raw mut o;
+    // SAFETY: both pointers are valid for the call, and the callback does not unwind.
+    // SAFETY: `o_ptr` is valid for one write.
+    let s = unsafe { rm_roots_options_default_f32(o_ptr) };
+    assert_eq!(s, 0);
+    // SAFETY: the pointers are valid for the call and the callback does not unwind.
+    let status = unsafe {
+        rm_roots_bisect_f32(
+            Some(square_f32),
+            core::ptr::null_mut(),
+            0.0,
+            b,
+            &raw const o,
+            &raw mut r,
+        )
+    };
+    (status, r)
+}
+
 #[test]
 fn f32_form_agrees_with_the_plain_function() {
     // Given the example of the list (x * x - 2 on [0, 2]), when bisect and bisect_f32 run, then the
     // roots agree to f32 precision.
-    let mut o = core::mem::MaybeUninit::uninit();
-    let mut o32 = core::mem::MaybeUninit::uninit();
-    let mut r = core::mem::MaybeUninit::uninit();
-    let mut r32 = core::mem::MaybeUninit::uninit();
-    // SAFETY: each pointer is valid for one write of its type, and the callbacks do not unwind.
-    unsafe {
-        assert_eq!(rm_roots_options_default(o.as_mut_ptr()), 0);
-        assert_eq!(rm_roots_options_default_f32(o32.as_mut_ptr()), 0);
-        let (o, o32) = (o.assume_init(), o32.assume_init());
-        let plain = rm_roots_bisect(
-            Some(square_f64),
-            core::ptr::null_mut(),
-            0.0,
-            2.0,
-            &o,
-            r.as_mut_ptr(),
-        );
-        let form = rm_roots_bisect_f32(
-            Some(square_f32),
-            core::ptr::null_mut(),
-            0.0,
-            2.0,
-            &o32,
-            r32.as_mut_ptr(),
-        );
-        assert_eq!((plain, form), (0, 0));
-        let (r, r32) = (r.assume_init(), r32.assume_init());
-        assert!((r.root - f64::from(r32.root)).abs() < 1e-6);
-    }
+    let (plain, r) = plain_bisect(2.0);
+    let (form, r32) = f32_bisect(2.0);
+    assert_eq!((plain, form), (0, 0));
+    assert!((r.root - f64::from(r32.root)).abs() < 1e-6);
 }
 
 #[test]
 fn f32_form_rejects_a_value_above_the_f32_range() {
-    // Given an endpoint above the f32 range (1e39 becomes infinity), when bisect_f32 runs, then the
-    // call answers an error status and no root.
-    let mut o = core::mem::MaybeUninit::uninit();
-    let mut r = core::mem::MaybeUninit::uninit();
-    // SAFETY: each pointer is valid for one write of its type, and the callback does not unwind.
-    unsafe {
-        assert_eq!(rm_roots_options_default_f32(o.as_mut_ptr()), 0);
-        let o = o.assume_init();
-        let big = 1e39_f64 as f32;
-        assert!(big.is_infinite());
-        let status = rm_roots_bisect_f32(
-            Some(square_f32),
-            core::ptr::null_mut(),
-            0.0,
-            big,
-            &o,
-            r.as_mut_ptr(),
-        );
-        assert_ne!(status, 0);
-    }
+    // Given an endpoint above the f32 range (infinity as float), when bisect_f32 runs, then the call
+    // answers an error status.
+    let big = f32::INFINITY;
+    let (status, _) = f32_bisect(big);
+    assert_ne!(status, 0);
 }
