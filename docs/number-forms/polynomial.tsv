@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+quadratic_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
+cubic_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
+polynomial_roots_work_len	-	-	-	-	-			no real number
+polynomial_roots	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
+polynomial_root_errors	yes	native	-	-	-			uncertain: to do; ratio, integer: the function returns Result with Error<T>, and the tool makes a ratio form with the bare Error type that does not compile
