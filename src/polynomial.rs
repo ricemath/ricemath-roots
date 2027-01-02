@@ -16,7 +16,8 @@
 //! (z_k - z_j))`, `z_k = z_k - w_k` (source: article "Aberth method" of Wikipedia, read on
 //! 2026-12-24). Here each update uses the newest `z_j` (the sequential form).
 
-use crate::{Error, Float, Options, brent};
+use crate::{Error, Float, Options, brent, numeric_slope};
+use num_core::measured::{Measured, Uncertain, UncertainError, Warning};
 
 /// A complex number as a pair of real numbers: `re + i im`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -288,6 +289,146 @@ pub fn cubic_roots<T: Float>(a: T, b: T, c: T, d: T) -> Result<SmallRoots<T, 3>,
         out.im = [T::ZERO, z.im, -z.im];
     }
     Ok(out)
+}
+
+/// Roots with a standard deviation for each real and imaginary part.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SmallRootsU<const N: usize> {
+    /// The real parts.
+    pub re: [Uncertain<f64>; N],
+    /// The imaginary parts.
+    pub im: [Uncertain<f64>; N],
+}
+
+/// The error of a root form with uncertainty: the plain error, or no usable standard deviation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RootsUError {
+    /// The plain function failed for the values.
+    Roots(Error<f64>),
+    /// A standard deviation is not valid or has no single finite slope.
+    Uncertain(UncertainError),
+}
+
+impl From<UncertainError> for RootsUError {
+    fn from(e: UncertainError) -> Self {
+        Self::Uncertain(e)
+    }
+}
+
+impl From<Error<f64>> for RootsUError {
+    fn from(e: Error<f64>) -> Self {
+        Self::Roots(e)
+    }
+}
+
+/// Splits the values and standard deviations of the inputs.
+fn split<const N: usize>(m: &[Measured<f64>; N]) -> ([f64; N], [f64; N]) {
+    (m.map(|v| v.value()), m.map(|v| v.std_dev()))
+}
+
+/// Packs `2 N` numbers (real parts, then imaginary parts) into the roots with a standard deviation.
+fn pack<const N: usize, const M: usize>(
+    plain: &SmallRoots<f64, N>,
+    sd: [f64; M],
+    warning: Option<Warning>,
+) -> SmallRootsU<N> {
+    let make = |value: f64, k: usize| Uncertain {
+        value,
+        std_dev: sd.get(k).copied().unwrap_or(0.0),
+        warning,
+    };
+    SmallRootsU {
+        re: core::array::from_fn(|i| make(plain.re[i], i)),
+        im: core::array::from_fn(|i| make(plain.im[i], N + i)),
+    }
+}
+
+/// [`quadratic_roots`] with a standard deviation for each input.
+///
+/// The value of each root is the plain result, bit for bit. The standard deviation is the first-order
+/// rule for independent inputs, with the slopes by central difference. At a double root, or where the
+/// roots change from real to complex, there is no single slope and the result is an error.
+///
+/// # Examples
+///
+/// ```
+/// use num_core::measured::Measured;
+/// use ricemath_roots::polynomial::quadratic_roots_u;
+/// let m = |v| Measured::new(v, 0.01).unwrap();
+/// let r = quadratic_roots_u(m(1.0), m(-3.0), m(2.0)).unwrap();
+/// assert_eq!(r.re[0].value, 1.0);
+/// assert!(r.re[0].std_dev > 0.0);
+/// ```
+///
+/// # Errors
+///
+/// [`RootsUError::Roots`] when the plain function fails; [`RootsUError::Uncertain`] when a
+/// result has no single finite slope.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: first-order propagation (Method: docs/methods/polynomial.md#quadratic_roots).
+/// ```
+pub fn quadratic_roots_u(
+    a: Measured<f64>,
+    b: Measured<f64>,
+    c: Measured<f64>,
+) -> Result<SmallRootsU<2>, RootsUError> {
+    let (x, u) = split(&[a, b, c]);
+    let plain = quadratic_roots(x[0], x[1], x[2])?;
+    let f = |v: &[f64; 3]| {
+        quadratic_roots(v[0], v[1], v[2])
+            .ok()
+            .map(|r| [r.re[0], r.re[1], r.im[0], r.im[1]])
+    };
+    let (sd, warning) = numeric_slope::std_devs(f, &["a", "b", "c"], &x, &u)?;
+    Ok(pack(&plain, sd, warning))
+}
+
+/// [`cubic_roots`] with a standard deviation for each input.
+///
+/// The value of each root is the plain result, bit for bit. The standard deviation is the first-order
+/// rule for independent inputs, with the slopes by central difference. Where the order of the roots
+/// is not a smooth function of the inputs, there is no single slope and the result is an error.
+///
+/// # Examples
+///
+/// ```
+/// use num_core::measured::Measured;
+/// use ricemath_roots::polynomial::cubic_roots_u;
+/// let m = |v| Measured::new(v, 0.01).unwrap();
+/// let r = cubic_roots_u(m(1.0), m(0.0), m(0.0), m(-8.0)).unwrap();
+/// assert!(r.re[0].std_dev > 0.0);
+/// ```
+///
+/// # Errors
+///
+/// [`RootsUError::Roots`] when the plain function fails; [`RootsUError::Uncertain`] when a
+/// result has no single finite slope.
+///
+/// # References
+///
+/// ```text
+/// - No outside source: first-order propagation (Method: docs/methods/polynomial.md#cubic_roots).
+/// ```
+pub fn cubic_roots_u(
+    a: Measured<f64>,
+    b: Measured<f64>,
+    c: Measured<f64>,
+    d: Measured<f64>,
+) -> Result<SmallRootsU<3>, RootsUError> {
+    let (x, u) = split(&[a, b, c, d]);
+    let plain = cubic_roots(x[0], x[1], x[2], x[3])?;
+    let f = |v: &[f64; 4]| {
+        cubic_roots(v[0], v[1], v[2], v[3]).ok().map(|r| {
+            [
+                r.re[0], r.re[1], r.re[2], r.im[0], r.im[1], r.im[2],
+            ]
+        })
+    };
+    let (sd, warning) = numeric_slope::std_devs(f, &["a", "b", "c", "d"], &x, &u)?;
+    Ok(pack(&plain, sd, warning))
 }
 
 /// Two guarded complex Newton steps; a step is kept only when `|p|` does not grow.
@@ -700,4 +841,66 @@ pub fn polynomial_root_errors<T: Float>(
         };
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod uncertain_tests {
+    use super::*;
+
+    fn m(v: f64, s: f64) -> Measured<f64> {
+        Measured::new(v, s).unwrap()
+    }
+
+    fn close(a: f64, b: f64) {
+        assert!((a - b).abs() <= 1e-6 * b.abs().max(1e-12), "{a} {b}");
+    }
+
+    #[test]
+    fn quadratic_matches_the_analytic_derivative() {
+        let (a, b, c) = (1.0, -3.0, 2.0);
+        let (sa, sb, sc) = (0.01, 0.02, 0.03);
+        let r = quadratic_roots_u(m(a, sa), m(b, sb), m(c, sc)).unwrap();
+        let plain = quadratic_roots(a, b, c).unwrap();
+        for i in 0..2 {
+            assert_eq!(r.re[i].value.to_bits(), plain.re[i].to_bits());
+            let x = plain.re[i];
+            let fp = 2.0 * a * x + b;
+            let var = (x * x * sa).powi(2) + (x * sb).powi(2) + sc.powi(2);
+            close(r.re[i].std_dev, var.sqrt() / fp.abs());
+            assert_eq!(r.im[i].std_dev, 0.0);
+        }
+    }
+
+    #[test]
+    fn quadratic_complex_pair_and_double_root() {
+        let r = quadratic_roots_u(m(1.0, 0.01), m(2.0, 0.02), m(5.0, 0.0)).unwrap();
+        // re = -b / (2a)
+        let sd = ((0.02_f64 / 2.0).powi(2) + (0.01_f64 * 1.0).powi(2)).sqrt();
+        close(r.re[0].std_dev, sd);
+        assert!(r.im[0].std_dev > 0.0);
+        assert!(quadratic_roots_u(m(1.0, 0.0), m(-2.0, 0.1), m(1.0, 0.0)).is_err());
+    }
+
+    #[test]
+    fn cubic_matches_the_analytic_derivative() {
+        let c = [1.0, -6.0, 11.0, -6.0];
+        let s = [0.01, 0.02, 0.03, 0.04];
+        let r = cubic_roots_u(m(c[0], s[0]), m(c[1], s[1]), m(c[2], s[2]), m(c[3], s[3])).unwrap();
+        let plain = cubic_roots(c[0], c[1], c[2], c[3]).unwrap();
+        for i in 0..3 {
+            assert_eq!(r.re[i].value.to_bits(), plain.re[i].to_bits());
+            let x = plain.re[i];
+            let fp = 3.0 * c[0] * x * x + 2.0 * c[1] * x + c[2];
+            let var: f64 = (0..4).map(|k| (x.powi(3 - k as i32) * s[k]).powi(2)).sum();
+            close(r.re[i].std_dev, var.sqrt() / fp.abs());
+        }
+    }
+
+    #[test]
+    fn plain_errors_pass_through() {
+        assert!(matches!(
+            quadratic_roots_u(m(0.0, 0.1), m(1.0, 0.1), m(1.0, 0.1)),
+            Err(RootsUError::Roots(_))
+        ));
+    }
 }
